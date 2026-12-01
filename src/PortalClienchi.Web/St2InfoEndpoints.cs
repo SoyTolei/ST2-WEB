@@ -52,6 +52,10 @@ public static class St2InfoEndpoints
                 dias = date.DayNumber - today.DayNumber,
                 // Un puente turístico va pegado a un feriado: se dice cuál (p. ej. el 8/12).
                 motivo = IsBridge(next) ? BridgeReason(next, holidays) : null,
+                // Días seguidos sin trabajar desde el próximo (puente + feriado, Carnaval…).
+                seguidos = ConsecutiveFrom(next, holidays)
+                    .Select(h => new { fecha = h.Fecha, nombre = h.Nombre, puente = IsBridge(h) })
+                    .ToList(),
             });
         });
 
@@ -84,6 +88,22 @@ public static class St2InfoEndpoints
             .Where(h => string.CompareOrdinal(h.Fecha, from) >= 0)
             .OrderBy(h => h.Fecha, StringComparer.Ordinal)
             .ToList();
+    }
+
+    /// <summary>El feriado dado y los que le siguen día tras día (sin huecos).</summary>
+    private static List<Holiday> ConsecutiveFrom(Holiday first, List<Holiday> holidays)
+    {
+        var run = new List<Holiday> { first };
+        var day = DateOnly.ParseExact(first.Fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        while (true)
+        {
+            var nextDay = day.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var following = holidays.FirstOrDefault(h => h.Fecha == nextDay);
+            if (following is null) break;
+            run.Add(following);
+            day = day.AddDays(1);
+        }
+        return run;
     }
 
     private static bool IsBridge(Holiday h) =>

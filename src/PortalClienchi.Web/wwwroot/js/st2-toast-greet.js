@@ -165,24 +165,45 @@ function holidayReason(name) {
  * "El martes que viene es feriado por Inmaculada Concepción." Ordenado y sin agregados.
  * Sin banderas emoji (en Windows se ven como "AR"/"CL"): para Chile se aclara en el texto.
  */
+/** "lunes 7" */
+function dayLabel(iso) {
+  const [, , d] = String(iso).split("-").map(Number);
+  return `${WEEKDAYS[isoWeekday(iso)]} ${d}`;
+}
+
+/** "a, b y c" */
+function joinEs(parts) {
+  if (parts.length <= 1) return parts.join("");
+  return `${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}`;
+}
+
 function holidayLine(info, country) {
   if (!info?.fecha || typeof info.dias !== "number") return "";
   const where = country === "Chile" ? " en Chile" : "";
-  const dayName = WEEKDAYS[isoWeekday(info.fecha)];
-  const [, m, d] = String(info.fecha).split("-").map(Number);
-  const puente = /puente/i.test(String(info.tipo || "")) || /puente tur/i.test(String(info.nombre || ""));
-  const motivo = String(info.motivo || "").trim();
-  const what = puente
-    ? `hay puente turístico${where}${motivo ? ` (${holidayReason(motivo)})` : ""}`
-    : `es feriado${where} ${holidayReason(info.nombre)}`;
+  const isBridge = (name, tipo) => /puente/i.test(String(tipo || "")) || /puente tur/i.test(String(name || ""));
+  const run = Array.isArray(info.seguidos) && info.seguidos.length
+    ? info.seguidos.map((h) => ({ fecha: h.fecha, nombre: h.nombre, puente: !!h.puente }))
+    : [{ fecha: info.fecha, nombre: info.nombre, puente: isBridge(info.nombre, info.tipo) }];
 
+  // Varios días seguidos: "El lunes 7 y el martes 8 son feriado (puente turístico y Día de …)."
+  if (run.length > 1) {
+    const dates = joinEs(run.map((h, i) => `${i === 0 ? "El" : "el"} ${dayLabel(h.fecha)}`));
+    const names = [...new Set(run.filter((h) => !h.puente).map((h) => String(h.nombre || "").trim()))];
+    const hasBridge = run.some((h) => h.puente);
+    const detail = hasBridge
+      ? ` (puente turístico${names.length ? ` y ${joinEs(names)}` : ""})`
+      : names.length ? ` ${holidayReason(joinEs(names))}` : "";
+    return `📅 ${dates} son feriado${where}${detail}.`;
+  }
+
+  const one = run[0];
+  const motivo = String(info.motivo || "").trim();
+  const what = one.puente
+    ? `hay puente turístico${where}${motivo ? ` (${holidayReason(motivo)})` : ""}`
+    : `es feriado${where} ${holidayReason(one.nombre)}`;
   if (info.dias <= 0) return `📅 Hoy ${what}.`;
   if (info.dias === 1) return `📅 Mañana ${what}.`;
-  let when;
-  if (info.dias < 7) when = `El ${dayName}`;
-  else if (info.dias < 14) when = `El ${dayName} que viene`;
-  else when = `El ${dayName} ${d}/${m}`;
-  return `📅 ${when} ${what}.`;
+  return `📅 El ${dayLabel(one.fecha)} ${what}.`;
 }
 
 /** Códigos WMO de Open-Meteo → ícono y cómo está el cielo. */
