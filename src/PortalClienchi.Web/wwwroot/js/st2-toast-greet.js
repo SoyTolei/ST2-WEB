@@ -1,6 +1,6 @@
 import { getPlanUserEmail, getPlanUserDisplayName } from "./plan-user.js";
 import { getViewAsProfile, canSeePlanillasChile } from "./module-access.js";
-import { isBirthdayGreetingForEmail } from "./planillas-easter-eggs.js";
+import { isBirthdayGreetingForEmail, birthdayPreviewMode } from "./planillas-easter-eggs.js";
 
 export const TOAST_FOOD_MARK = "{{toast-food}}";
 const TOAST_FOOD_KEY = "st2-toast-food-pizza-used";
@@ -326,7 +326,14 @@ async function buildGreetData(email) {
     fetchInfo(`/api/info/clima?ciudad=${city}`),
     fetchInfo("/api/info/cumples"),
   ]);
-  return { email, withChile, ar, cl, clima, cumples: Array.isArray(cumples) ? cumples : [] };
+  // Vista previa local (?cumple=1 / ?cumple=otros): cumpleaños de ejemplo.
+  const sample = birthdayPreviewMode()
+    ? [
+      { nombre: "Eleana Blanco", email: "eleana.blanco@thomsonreuters.com", cuando: "hoy" },
+      { nombre: "Franco Zanna", email: "franco.zanna@thomsonreuters.com", cuando: "sabado" },
+    ]
+    : null;
+  return { email, withChile, ar, cl, clima, cumples: sample || (Array.isArray(cumples) ? cumples : []) };
 }
 
 const BIRTHDAY_WHEN = {

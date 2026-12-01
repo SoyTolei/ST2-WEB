@@ -7,6 +7,11 @@
   <title>ST² · Suite Web</title>
   <script>
     try {
+      // Vista previa de cumpleaños, solo en localhost: ?cumple=1 (festejo propio + aviso de otros),
+      // ?cumple=otros (solo el aviso de otros), ?cumple=0 la apaga.
+      var cumple = new URLSearchParams(location.search).get("cumple");
+      if (cumple === "1" || cumple === "otros") sessionStorage.setItem("st2-cumple-preview", cumple);
+      if (cumple === "0") sessionStorage.removeItem("st2-cumple-preview");
       // Vista previa de la nieve de diciembre (?nieve=1 / ?nieve=0), antes de que el router limpie la URL.
       var nieve = new URLSearchParams(location.search).get("nieve");
       if (nieve === "1") sessionStorage.setItem("st2-nieve-preview", "1");

@@ -156,7 +156,22 @@ export function setSessionBirthdayMmDd(mmDd) {
   } catch { /* ignore */ }
 }
 
+/** Vista previa de cumpleaños (solo localhost): "1" = festejo propio + aviso de otros, "otros" = solo el aviso. */
+export function birthdayPreviewMode() {
+  try {
+    const host = String(location.hostname || "").toLowerCase();
+    if (host !== "localhost" && host !== "127.0.0.1") return "";
+    return sessionStorage.getItem("st2-cumple-preview") || "";
+  } catch {
+    return "";
+  }
+}
+
 export function getSessionBirthdayMmDd() {
+  if (birthdayPreviewMode() === "1") {
+    const { month, day } = argentinaMonthDay();
+    return `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
   try {
     return sessionStorage.getItem(SESSION_BDAY_KEY) || "";
   } catch {
