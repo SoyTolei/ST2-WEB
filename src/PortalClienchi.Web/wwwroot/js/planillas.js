@@ -1943,7 +1943,7 @@ const BDAY_SALUDO = (cls, file, w, h) =>
 /**
  * Banner de cumpleaños del resto del año (en diciembre lo arma la decoración navideña): torta y
  * regalos a la izquierda, título al medio, regalos y globos a la derecha, cañones de confeti en las
- * puntas y confeti con destellos de fondo. Piezas pixel art a tamaño nativo o a la mitad exacta.
+ * puntas y confeti con destellos de fondo. Piezas pixel art al 75 % (píxel de 3, sin deformarse).
  */
 function syncBirthdaySaludo(hero, on) {
   hero.classList.toggle("has-bday-saludo", on);
@@ -1959,18 +1959,18 @@ function syncBirthdaySaludo(hero, on) {
   deco.innerHTML = `
     <div class="planillas-bday-saludo__confetti"></div>
     <div class="planillas-bday-saludo__sparkles"></div>
-    ${BDAY_SALUDO("planillas-bday-saludo__cannon is-left", "canon_confeti_izquierda.png", 116, 128)}
-    ${BDAY_SALUDO("planillas-bday-saludo__cannon is-right", "canon_confeti_derecha.png", 116, 128)}
+    ${BDAY_SALUDO("planillas-bday-saludo__cannon is-left", "canon_confeti_izquierda.png", 87, 96)}
+    ${BDAY_SALUDO("planillas-bday-saludo__cannon is-right", "canon_confeti_derecha.png", 87, 96)}
     <div class="planillas-bday-saludo__side is-left">
-      ${BDAY_SALUDO("planillas-bday-saludo__cake", "torta_frutillas.png", 136, 184)}
-      ${BDAY_SALUDO("", "regalo_violeta.png", 48, 52)}
-      ${BDAY_SALUDO("", "regalo_turquesa.png", 36, 28)}
+      ${BDAY_SALUDO("planillas-bday-saludo__cake", "torta_frutillas.png", 102, 138)}
+      ${BDAY_SALUDO("", "regalo_violeta.png", 36, 39)}
+      ${BDAY_SALUDO("", "regalo_turquesa.png", 27, 21)}
     </div>
-    ${BDAY_SALUDO("planillas-bday-saludo__title", "titulo_feliz_cumpleanos.png", 760, 108)}
+    ${BDAY_SALUDO("planillas-bday-saludo__title", "titulo_feliz_cumpleanos.png", 570, 81)}
     <div class="planillas-bday-saludo__side is-right">
-      ${BDAY_SALUDO("", "regalo_rosa.png", 48, 52)}
-      ${BDAY_SALUDO("", "regalo_naranja.png", 32, 28)}
-      ${BDAY_SALUDO("planillas-bday-saludo__balloons", "globos_corazon_estrella.png", 152, 184)}
+      ${BDAY_SALUDO("", "regalo_rosa.png", 36, 39)}
+      ${BDAY_SALUDO("", "regalo_naranja.png", 24, 21)}
+      ${BDAY_SALUDO("planillas-bday-saludo__balloons", "globos_corazon_estrella.png", 114, 138)}
     </div>`;
   hero.appendChild(deco);
 }

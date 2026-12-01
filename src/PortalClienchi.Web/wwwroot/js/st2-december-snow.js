@@ -139,15 +139,17 @@ const GIFTS = (first, second) => `
 const RED_GIFT = IMG("st2-xmas-deco__gift", "regalo_rojo.png", 44, 40);
 const GREEN_GIFT = IMG("st2-xmas-deco__gift", "regalo_verde.png", 36, 28);
 
-/** Luces arriba; muñeco y regalos a la izquierda; regalos y arbolito a la derecha. Los regalos se tocan. */
 /** Assets del festejo de cumpleaños (img/cumple). Mismo criterio: tamaño nativo o la mitad exacta. */
 const BDAY_IMG = (cls, file, w, h) =>
   `<img class="${cls}" src="/img/cumple/${file}?v=20261201" alt="" width="${w}" height="${h}" draggable="false">`;
+const SALUDO_IMG = (cls, file, w, h) =>
+  `<img class="${cls}" src="/img/cumple-saludo/${file}?v=20261201" alt="" width="${w}" height="${h}" draggable="false">`;
 
 /**
  * Luces arriba; muñeco y regalos a la izquierda; regalos y arbolito a la derecha. Los regalos se tocan.
  * El día del cumpleaños (título en modo banner) se cambia por: banderines, confeti, muñeco con
- * gorrito, cartel "¡Feliz cumple!" con la torta entre dos regalos al medio y globos a la derecha.
+ * gorrito, cartel "¡Feliz cumple!" y la torta rodeada de regalos al medio, y dos ramos de globos a la
+ * derecha. Cartel y torta al 75 % (píxel de 3); el resto a la mitad exacta.
  * Los regalos rojo y verde siguen ahí y siguen abriendo el video.
  */
 const XMAS_DECO = `
@@ -157,15 +159,19 @@ const XMAS_DECO = `
   ${IMG("st2-xmas-deco__snowman", "muneco_ventilador.png", 150, 98)}
   ${BDAY_IMG("st2-bday-snowman", "muneco_cumple.png", 144, 116)}
   <div class="st2-bday-center" aria-hidden="true">
-    ${BDAY_IMG("st2-bday-sign", "cartel_feliz_cumple.png", 328, 56)}
+    ${BDAY_IMG("st2-bday-sign", "cartel_feliz_cumple.png", 492, 84)}
     <div class="st2-bday-table">
+      ${SALUDO_IMG("is-extra", "regalo_turquesa.png", 36, 28)}
+      ${SALUDO_IMG("", "regalo_violeta.png", 48, 52)}
       ${BDAY_IMG("", "regalo_cumple_azul.png", 44, 40)}
-      ${BDAY_IMG("", "torta_cumple.png", 88, 76)}
+      ${BDAY_IMG("st2-bday-cake", "torta_cumple.png", 132, 114)}
       ${BDAY_IMG("", "regalo_cumple_amarillo.png", 36, 28)}
+      ${SALUDO_IMG("", "regalo_rosa.png", 48, 52)}
+      ${SALUDO_IMG("is-extra", "regalo_naranja.png", 32, 28)}
     </div>
   </div>
   <div class="st2-xmas-deco__side is-left">${GIFTS(RED_GIFT, GREEN_GIFT)}</div>
-  <div class="st2-xmas-deco__side is-right">${GIFTS(GREEN_GIFT, RED_GIFT)}${IMG("st2-xmas-deco__tree", "arbolito.png", 64, 83)}${BDAY_IMG("st2-bday-balloons", "globos_cumple.png", 100, 140)}</div>`;
+  <div class="st2-xmas-deco__side is-right">${GIFTS(GREEN_GIFT, RED_GIFT)}${IMG("st2-xmas-deco__tree", "arbolito.png", 64, 83)}${SALUDO_IMG("st2-bday-balloons is-second", "globos_corazon_estrella.png", 76, 92)}${BDAY_IMG("st2-bday-balloons", "globos_cumple.png", 100, 140)}</div>`;
 
 const VIDEO_SRC = XMAS_ASSET("pone-cronica.mp4");
 /** El video es vertical (540×960). */

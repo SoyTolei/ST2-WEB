@@ -155,7 +155,7 @@ body:not(.st2-snow-on) .st2-xmas-deco {
 }
 
 .planillas-hero.has-xmas-deco.is-easter-banner {
-  height: 192px;
+  height: 236px;
   padding: 0;
 }
 
@@ -206,11 +206,11 @@ body:not(.st2-snow-on) .st2-xmas-deco {
 
 .st2-bday-center {
   position: absolute;
-  top: 34px;
+  top: 30px;
   left: 50%;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   translate: -50% 0;
 }
 
@@ -231,6 +231,52 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   width: 100px;
   height: 140px;
   margin-left: 8px;
+}
+
+.planillas-hero.is-easter-banner .st2-bday-snowman {
+  width: 216px;
+  height: 174px;
+}
+
+.planillas-hero.is-easter-banner .st2-xmas-deco__side.is-left {
+  left: 244px;
+}
+
+.st2-bday-balloons.is-second {
+  width: 76px;
+  height: 92px;
+  margin-left: 10px;
+}
+
+/* Si no entra todo, cartel y torta vuelven a la mitad exacta y se van los regalos de las puntas. */
+@media (max-width: 1240px) {
+  .planillas-hero.has-xmas-deco.is-easter-banner {
+    height: 200px;
+  }
+
+  .st2-bday-sign {
+    width: 328px;
+    height: 56px;
+  }
+
+  .st2-bday-cake {
+    width: 88px;
+    height: 76px;
+  }
+
+  .planillas-hero.is-easter-banner .st2-bday-snowman {
+    width: 144px;
+    height: 116px;
+  }
+
+  .planillas-hero.is-easter-banner .st2-xmas-deco__side.is-left {
+    left: 180px;
+  }
+
+  .st2-bday-table .is-extra,
+  .st2-bday-balloons.is-second {
+    display: none !important;
+  }
 }
 
 @media (max-width: 760px) {

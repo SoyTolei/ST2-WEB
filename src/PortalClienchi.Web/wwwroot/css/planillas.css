@@ -639,8 +639,8 @@
  * Banner de cumpleaños del resto del año: se arma con las piezas de img/cumple-saludo en vez del gif.
  * En diciembre manda la decoración navideña (st2-snow.css).
  */
-.planillas-hero.has-bday-saludo {
-  height: 192px;
+#planillas-menu .planillas-hero.has-bday-saludo {
+  height: 144px;
   padding: 0;
   overflow: hidden;
 }
@@ -667,7 +667,7 @@
 .planillas-bday-saludo__sparkles {
   position: absolute;
   inset: 0;
-  background: url("/img/cumple-saludo/confeti_cayendo.png?v=20261201") repeat-x center top / 1152px 192px;
+  background: url("/img/cumple-saludo/confeti_cayendo.png?v=20261201") repeat-x center top / 864px 144px;
   image-rendering: pixelated;
 }
 
@@ -700,39 +700,39 @@
 }
 
 .planillas-bday-saludo__side.is-left {
-  left: 40px;
+  left: 36px;
 }
 
 .planillas-bday-saludo__side.is-right {
-  right: 20px;
+  right: 16px;
 }
 
 .planillas-bday-saludo__side.is-right img:nth-child(2) {
-  margin-right: 18px;
+  margin-right: 14px;
 }
 
 .planillas-bday-saludo__title {
-  top: 40px;
+  top: 30px;
   left: 50%;
   translate: -50% 0;
 }
 
 /* El título va a tamaño nativo si entra entre la torta y los globos; si no, a la mitad exacta. */
-@container (max-width: 1080px) {
+@container (max-width: 860px) {
   .planillas-bday-saludo__title {
     width: 380px;
     height: 54px;
-    top: 66px;
+    top: 44px;
   }
 }
 
 @media (max-width: 760px) {
-  .planillas-hero.has-bday-saludo {
-    height: 140px;
+  #planillas-menu .planillas-hero.has-bday-saludo {
+    height: 120px;
   }
 
   .planillas-bday-saludo__title {
-    top: 40px !important;
+    top: 30px !important;
   }
 
   .planillas-bday-saludo__side img:not(.planillas-bday-saludo__cake):not(.planillas-bday-saludo__balloons),
