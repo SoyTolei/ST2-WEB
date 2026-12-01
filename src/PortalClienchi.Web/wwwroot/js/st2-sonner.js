@@ -301,10 +301,11 @@ export function setSt2AlertToast({
 
 export function clearSt2AlertToast(id) {
   if (!id) return;
-  const had = registry.delete(id);
+  registry.delete(id);
   lastPainted.delete(id);
   dismissProgrammatically(id);
-  if (had && GREET_STACK.includes(id)) paintGreetStack();
+  // No se repintan los demás: las alertas viven en la campanita. Repintar acá hacía aparecer
+  // flotando bajo el blobatar el aviso de descargas al cerrarse otro (p. ej. al pasar a Chile).
 }
 
 const FLASH_TOAST_ID = "st2-toast-flash";
