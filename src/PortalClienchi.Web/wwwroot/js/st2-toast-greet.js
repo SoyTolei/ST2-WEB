@@ -81,8 +81,7 @@ export function toastUserEmail() {
 /*
  * Globo del blobatar: mensajes que van rotando (reemplazan al saludo por hora).
  * - Clima actual: Buenos Aires, o Mar del Plata para quienes viven allá.
- * - Dólar oficial y blue del día.
- * - Próximo feriado en Argentina y, para quien tiene Chile, el de Chile y la hora en Santiago.
+ * * - Próximo feriado en Argentina y, para quien tiene Chile, el de Chile y la hora en Santiago.
  * - Si falta el Críptico, el recordatorio (tocando el globo se abre).
  * - Los viernes, cuánto falta para el finde.
  * - En diciembre, cuánto falta para Navidad / Año Nuevo.
@@ -200,17 +199,6 @@ async function fetchInfo(url) {
   }
 }
 
-function pesos(value) {
-  return typeof value === "number" ? `$${Math.round(value).toLocaleString("es-AR")}` : "";
-}
-
-function dollarLine(info) {
-  const oficial = pesos(info?.oficial?.venta);
-  const blue = pesos(info?.blue?.venta);
-  if (!oficial && !blue) return "";
-  return `💵 Dólar ${[oficial && `oficial ${oficial}`, blue && `blue ${blue}`].filter(Boolean).join(" · ")}`;
-}
-
 function chileTimeLine() {
   try {
     const time = new Intl.DateTimeFormat("es-AR", {
@@ -272,25 +260,23 @@ function crypticLine() {
 async function buildGreetData(email) {
   const city = livesInMarDelPlata(email) ? "mdp" : "caba";
   const withChile = canSeePlanillasChile();
-  const [ar, cl, clima, dolar] = await Promise.all([
+  const [ar, cl, clima] = await Promise.all([
     fetchInfo("/api/info/feriado?pais=AR"),
     withChile ? fetchInfo("/api/info/feriado?pais=CL") : Promise.resolve(null),
     fetchInfo(`/api/info/clima?ciudad=${city}`),
-    fetchInfo("/api/info/dolar"),
   ]);
-  return { email, withChile, ar, cl, clima, dolar };
+  return { email, withChile, ar, cl, clima };
 }
 
 /** Frases del momento (las de hora y Críptico cambian solas). */
 function currentGreetMessages() {
   if (!greetData) return [];
-  const { email, withChile, ar, cl, clima, dolar } = greetData;
+  const { email, withChile, ar, cl, clima } = greetData;
   const list = [
     isBirthdayGreetingForEmail(email) ? `🎂 ¡Feliz cumpleaños, ${toastFirstName()}!` : "",
     weatherLine(clima),
     crypticLine(),
     holidayLine(ar, "Argentina"),
-    dollarLine(dolar),
     withChile ? holidayLine(cl, "Chile") : "",
     withChile ? chileTimeLine() : "",
     fridayLine(),

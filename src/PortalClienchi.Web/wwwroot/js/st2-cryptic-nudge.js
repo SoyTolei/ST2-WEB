@@ -1,11 +1,12 @@
 /**
  * Recordatorio del Críptico: uno por día, a las 14:00 (Argentina), solo si quedan rondas
- * por jugar. Va a la campanita y, con la pestaña oculta, como notificación de escritorio.
+ * por jugar, como notificación de escritorio con la pestaña oculta. En la página el aviso
+ * vive en el globo del blobatar: la campanita ya no lo lleva (para no llenarla).
  * "Una vez por día" se guarda en localStorage: no se repite al recargar ni entre pestañas.
  */
 import { clearSt2AlertToast, ST2_TOAST } from "./st2-sonner.js";
 import { notifyCrypticDesktop } from "./st2-desktop-notif.js";
-import { removeNotifInboxEntry, upsertNotifInboxEntry } from "./st2-notif-inbox.js";
+import { removeNotifInboxEntry } from "./st2-notif-inbox.js";
 
 /** Hora del recordatorio (minutos desde 00:00, hora Argentina): después de que abre la ronda de 13:30. */
 const REMIND_AT_MINUTE = 14 * 60;
@@ -60,21 +61,17 @@ function writeLastDay(date) {
 
 function sync(detail = lastDetail) {
   clearSt2AlertToast(ST2_TOAST.cryptic);
+  // Si quedó uno de antes en la campanita, se saca.
+  removeNotifInboxEntry(DAY_ID);
   const now = argentinaNow();
   const today = String(detail?.date || "") === now.date;
   const due = !!detail?.pending && today && now.minute >= REMIND_AT_MINUTE;
 
-  if (!due) {
-    // Ya jugó todo, todavía no son las 14 o no es día de Críptico: sin recordatorio.
-    removeNotifInboxEntry(DAY_ID);
-    return;
-  }
+  // Ya jugó todo, todavía no son las 14 o no es día de Críptico: sin recordatorio.
+  if (!due) return;
   if (readLastDay() === now.date) return; // ya se avisó hoy (en esta u otra pestaña)
 
   writeLastDay(now.date);
-  // Sacar el de ayer antes de agregar: así entra como "sin ver" aunque el texto sea el mismo.
-  removeNotifInboxEntry(DAY_ID);
-  upsertNotifInboxEntry({ id: DAY_ID, title: "Críptico", body: BODY, tone: "warn" });
   notifyCrypticDesktop(BODY, `day-${now.date}`, { allowWhileVisible: false });
 }
 
