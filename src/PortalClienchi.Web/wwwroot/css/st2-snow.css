@@ -106,13 +106,13 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   image-rendering: pixelated;
 }
 
-/* Muñeco a 1,5× su grilla de píxeles (86×56): más chico que el banner pero bien visible. */
+/* Muñeco a 1,75× su grilla de píxeles (86×56). */
 .st2-xmas-deco__snowman {
   position: absolute;
   left: 16px;
   bottom: 4px;
-  width: 129px;
-  height: 84px;
+  width: 150px;
+  height: 98px;
   filter: drop-shadow(0 3px 5px rgba(2, 3, 10, 0.3));
 }
 
@@ -125,7 +125,7 @@ body:not(.st2-snow-on) .st2-xmas-deco {
 
 /* Regalos al lado del muñeco. */
 .st2-xmas-deco__side.is-left {
-  left: 162px;
+  left: 180px;
 }
 
 /* Regalos al pie del arbolito. */
@@ -133,8 +133,24 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   right: 18px;
 }
 
+/* Arbolito al 80 %: acompaña sin competir con el título. */
 .st2-xmas-deco__tree {
+  width: 64px;
+  height: 83px;
   margin-left: 6px;
+}
+
+/* En diciembre el título crece un poco para no quedar chico entre tanta decoración. */
+.planillas-hero.has-xmas-deco .planillas-hero-st2-mark {
+  font-size: 2.2rem;
+}
+
+.planillas-hero.has-xmas-deco .planillas-hero-title-main {
+  font-size: 1.9rem;
+}
+
+.planillas-hero.has-xmas-deco .planillas-hero-tagline {
+  font-size: var(--text-7);
 }
 
 /* Los regalos se tocan: abren el video. Saltan seguido para que se note. */
