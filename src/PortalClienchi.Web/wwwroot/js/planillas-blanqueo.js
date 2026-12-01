@@ -404,6 +404,7 @@ function syncLoadFormVisibility() {
   if (previewCheck && showPreview) {
     previewCheck.checked = isPreviewConfirmListOnly();
   }
+  syncClaveVisibility();
 }
 
 function syncSolicitanteBadge() {
@@ -814,13 +815,14 @@ function syncDefaultClave(clave) {
   syncClaveUi(value);
 }
 
+/** Contraseña sugerida arriba del listado: solo para quien confirma (la usa al blanquear). */
 function syncClaveVisibility() {
   const hint = document.getElementById("blanqueo-clave-hint");
   if (!hint) return;
-  // Ya no mostramos clave por defecto: quien confirma indica la contraseña usada.
-  hint.classList.add("hidden");
-  hint.hidden = true;
-  hint.setAttribute("aria-hidden", "true");
+  const show = !!canConfirm;
+  hint.classList.toggle("hidden", !show);
+  hint.hidden = !show;
+  hint.setAttribute("aria-hidden", show ? "false" : "true");
 }
 
 function syncClaveUi(clave) {

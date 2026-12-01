@@ -156,8 +156,16 @@ let xmasZoom = null;
  * Muñeco con ventilador chiquito en el encabezado de cada módulo (todas las plataformas),
  * a la izquierda del título. 86×56 es su grilla de píxeles real (el PNG está a 4×).
  */
+/** Del otro lado del título va rotando: regalos, arbolito o nada (a la mitad: siguen nítidos). */
+const HEAD_EXTRAS = [
+  `<span class="st2-xmas-head-extra">${IMG("", "regalo_rojo.png", 22, 20)}${IMG("", "regalo_verde.png", 18, 14)}</span>`,
+  `<span class="st2-xmas-head-extra">${IMG("", "arbolito.png", 40, 52)}</span>`,
+  "",
+];
+
 function mountModuleSnowmen() {
   const snowman = IMG("st2-xmas-head-snowman", "muneco_ventilador.png", 86, 56);
+  let turn = 0;
   for (const bar of document.querySelectorAll(".plan-module-sticky-head > .plan-module-header-bar")) {
     if (bar.querySelector(".st2-xmas-head-snowman")) continue;
     let row = bar.querySelector(":scope > .plan-module-title-row");
@@ -169,6 +177,7 @@ function mountModuleSnowmen() {
     }
     row.classList.add("has-xmas-snowman");
     row.insertAdjacentHTML("afterbegin", snowman);
+    row.insertAdjacentHTML("beforeend", HEAD_EXTRAS[turn++ % HEAD_EXTRAS.length]);
   }
   // Generador de PDF (ventana aparte): al lado del botón de cerrar.
   const pdfClose = document.getElementById("pdf-portal-modal-close");

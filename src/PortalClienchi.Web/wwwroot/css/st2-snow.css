@@ -227,12 +227,37 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   margin-right: 12px;
 }
 
+/* Regalos o arbolito del otro lado del título (va rotando entre módulos). */
+.st2-xmas-head-extra {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.st2-xmas-head-extra img {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.plan-module-title-row.is-xmas-solo .st2-xmas-head-extra {
+  position: static;
+  translate: none;
+  margin-left: 10px;
+}
+
+body:not(.st2-snow-on) .st2-xmas-head-extra,
 body:not(.st2-snow-on) .st2-xmas-head-snowman {
   display: none;
 }
 
 @media (max-width: 1000px) {
-  .st2-xmas-head-snowman {
+  .st2-xmas-head-snowman,
+  .st2-xmas-head-extra {
     display: none;
   }
 }
