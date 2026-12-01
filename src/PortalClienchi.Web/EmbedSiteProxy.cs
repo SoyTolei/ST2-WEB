@@ -97,7 +97,6 @@ internal sealed class EmbedSiteProxy
         "/api/cryptic/",
         "/api/capturas/",
         "/api/tools/",
-        "/api/clima/",
     ];
 
     private static readonly string[] St2ReservedExact =

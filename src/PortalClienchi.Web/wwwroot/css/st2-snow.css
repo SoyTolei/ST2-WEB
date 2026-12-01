@@ -36,63 +36,8 @@ body.st2-snow-on .st2-snow {
   height: 100%;
 }
 
-/* Muñeco de nieve con ventilador (pixel art) a la izquierda del título: al tocarlo se agranda
-   la bola de nieve (la del Obelisco, o la que se derrite si hace más de 30 °C). */
-.st2-snowglobe {
-  position: absolute;
-  z-index: 3;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  transition: transform 0.18s ease;
-}
-
-.st2-snowman {
-  left: 14px;
-  bottom: 4px;
-}
-
-.st2-snowman img {
-  display: block;
-  width: 172px;
-  height: 112px;
-  image-rendering: pixelated;
-  transform-origin: 30% 100%;
-  /* Pista de que se toca: se bambolea seguido. */
-  animation: st2-snowman-wiggle 2.8s ease-in-out 1s infinite;
-  filter: drop-shadow(0 3px 5px rgba(2, 3, 10, 0.3));
-}
-
-.st2-snowglobe:hover {
-  transform: translateY(-2px);
-}
-
-.st2-snowglobe:focus-visible {
-  outline: 2px solid var(--c-orange-500);
-  outline-offset: 3px;
-  border-radius: 12px;
-}
-
-@keyframes st2-snowman-wiggle {
-  0%, 72%, 100% { transform: none; }
-  77% { transform: rotate(-4deg); }
-  83% { transform: rotate(3.5deg); }
-  89% { transform: rotate(-2deg); }
-  95% { transform: rotate(1deg); }
-}
-
-.st2-snowglobe.is-zoomed {
-  opacity: 0.45;
-  transform: none;
-}
-
-.st2-snowglobe.is-zoomed img {
-  animation: none;
-}
-
-/* Bola ASCII agrandada en el lugar: crece desde el ícono y vuelve a él al cerrarse. */
-.st2-snowglobe-zoom {
+/* Video de Crónica agrandado en el lugar: crece desde el regalo tocado y vuelve a él al cerrarse. */
+.st2-xmas-zoom {
   position: fixed;
   z-index: var(--z-dialog);
   padding: 0 0 6px;
@@ -106,25 +51,29 @@ body.st2-snow-on .st2-snow {
   transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.12), opacity 0.18s ease;
 }
 
-.st2-snowglobe-zoom.is-open {
+.st2-xmas-zoom.is-open {
   opacity: 1;
   transform: none;
 }
 
-.st2-snowglobe-zoom__globe {
+.st2-xmas-zoom__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 540 / 960;
+  background: #02030a;
   cursor: pointer;
 }
 
-.st2-snowglobe-zoom__hint {
-  margin: 0;
+.st2-xmas-zoom__hint {
+  margin: 5px 0 0;
   color: #4a6a96;
   font-family: ui-monospace, Consolas, monospace;
   font-size: 12px;
   text-align: center;
 }
 
-/* Decoración del título: luces arriba, regalos a los dos lados y arbolito a la derecha.
-   Pixel art a tamaño nativo (o la mitad exacta) para que quede nítido. */
+/* Decoración del título: luces arriba, muñeco y regalos a la izquierda, regalos y arbolito
+   a la derecha. Pixel art a tamaño nativo (o la mitad exacta) para que quede nítido. */
 .planillas-hero.has-xmas-deco {
   padding-top: 28px;
 }
@@ -138,8 +87,7 @@ body.st2-snow-on .st2-snow {
   pointer-events: none;
 }
 
-body:not(.st2-snow-on) .st2-xmas-deco,
-body:not(.st2-snow-on) .st2-snowman {
+body:not(.st2-snow-on) .st2-xmas-deco {
   display: none;
 }
 
@@ -158,12 +106,20 @@ body:not(.st2-snow-on) .st2-snowman {
   image-rendering: pixelated;
 }
 
+.st2-xmas-deco__snowman {
+  position: absolute;
+  left: 14px;
+  bottom: 4px;
+  width: 172px;
+  height: 112px;
+  filter: drop-shadow(0 3px 5px rgba(2, 3, 10, 0.3));
+}
+
 .st2-xmas-deco__side {
   position: absolute;
   bottom: 4px;
   display: flex;
   align-items: flex-end;
-  gap: 4px;
 }
 
 /* Regalos al lado del muñeco. */
@@ -180,37 +136,75 @@ body:not(.st2-snow-on) .st2-snowman {
   margin-left: 6px;
 }
 
-/* Pantallas angostas: los regalos le dejan lugar al título. */
+/* Los regalos se tocan: abren el video. Saltan seguido para que se note. */
+.st2-xmas-gifts {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.18s ease;
+}
+
+.st2-xmas-gifts:hover {
+  transform: translateY(-3px);
+}
+
+.st2-xmas-gifts:focus-visible {
+  outline: 2px solid var(--c-orange-500);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.st2-xmas-gifts img {
+  transform-origin: 50% 100%;
+  animation: st2-gift-hop 2.8s ease-in-out 1s infinite;
+}
+
+.st2-xmas-gifts img + img {
+  animation-delay: 1.15s;
+}
+
+.st2-xmas-gifts.is-zoomed img {
+  animation: none;
+}
+
+@keyframes st2-gift-hop {
+  0%, 72%, 100% { transform: none; }
+  78% { transform: translateY(-5px) rotate(-5deg); }
+  84% { transform: translateY(0) rotate(3deg); }
+  89% { transform: translateY(-2px) rotate(-2deg); }
+  94% { transform: none; }
+}
+
+/* Pantallas medianas: los regalos de la izquierda le dejan lugar al título. */
 @media (max-width: 1180px) {
-  .st2-xmas-deco__side.is-left,
-  .st2-xmas-deco__gift {
-    display: none !important;
+  .st2-xmas-deco__side.is-left {
+    display: none;
   }
 }
 
 @media (max-width: 760px) {
-  .st2-xmas-deco__side.is-right {
+  .st2-xmas-deco__tree {
     display: none;
   }
 
-  .st2-snowman img {
+  .st2-xmas-deco__snowman {
     width: 129px;
     height: 84px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .st2-snowman img {
+  .st2-xmas-gifts img {
     animation: none;
   }
 
-  .st2-snowglobe-zoom {
+  .st2-xmas-zoom,
+  .st2-xmas-gifts {
     transition: none;
-  }
-
-  .st2-snowglobe,
-  .st2-snowglobe:hover {
-    transition: none;
-    transform: none;
   }
 }

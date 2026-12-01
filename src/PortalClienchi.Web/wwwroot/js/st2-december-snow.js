@@ -123,163 +123,127 @@ function moveBodyBackground(on) {
 }
 
 /**
- * Dos bolas, scripts clásicos que se bajan recién al tocar el ícono:
- * - la ASCII del Obelisco (window.SnowGlobe), la de siempre;
- * - la que se derrite (window.SnowGlobeMelt), cuando en Buenos Aires hace más de 30 °C.
- * Las dos tienen la misma API: mount(el, { bg }) → { shake, destroy }.
- */
-const GLOBES = {
-  snow: { src: "/js/st2-snowglobe.js", global: "SnowGlobe", ratio: 0.876, label: "Bola de nieve con el Obelisco" },
-  melt: {
-    src: "/js/st2-snowglobe-melt.js",
-    global: "SnowGlobeMelt",
-    ratio: 176 / 200,
-    label: "Bola de nieve derritiéndose por el calor de Buenos Aires",
-  },
-};
-
-function loadGlobe(kind) {
-  const { src, global } = GLOBES[kind];
-  if (window[global]) return Promise.resolve(window[global]);
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = src;
-    script.onload = () => resolve(window[global]);
-    script.onerror = reject;
-    document.head.appendChild(script);
-  });
-}
-
-const HEAT_PREVIEW_KEY = "st2-calor-preview";
-const HEAT_TTL_MS = 10 * 60 * 1000;
-let heat = { hot: false, at: 0 };
-
-/**
- * ¿Hace más de 30 °C en Buenos Aires? Lo responde el servidor (cachea la temperatura).
- * Sin dato o con error: bola de siempre. Vista previa: ?calor=1 / ?calor=0 (?calor=auto vuelve al real).
- */
-async function isHotInBuenosAires() {
-  try {
-    const preview = sessionStorage.getItem(HEAT_PREVIEW_KEY);
-    if (preview === "1" || preview === "0") return preview === "1";
-  } catch {
-    /* sin storage: dato real */
-  }
-  if (Date.now() - heat.at < HEAT_TTL_MS) return heat.hot;
-  try {
-    const res = await fetch("/api/clima/buenos-aires", { credentials: "same-origin" });
-    const data = res.ok ? await res.json() : null;
-    heat = { hot: data?.hot === true, at: Date.now() };
-  } catch {
-    heat = { hot: false, at: Date.now() };
-  }
-  return heat.hot;
-}
-
-/**
  * Decoración del título en pixel art (img/navidad, PNG animados). Se muestran a tamaño nativo
  * o a la mitad exacta para que los píxeles queden nítidos.
  */
-const XMAS_IMG = (name) => `/img/navidad/${name}.png?v=20261201`;
+const XMAS_ASSET = (file) => `/img/navidad/${file}?v=20261201`;
 
-const SNOWMAN_IMG = `<img src="${XMAS_IMG("muneco_ventilador")}" alt="" width="172" height="112" draggable="false">`;
+const IMG = (cls, file, w, h) =>
+  `<img class="${cls}" src="${XMAS_ASSET(file)}" alt="" width="${w}" height="${h}" draggable="false">`;
 
-const GIFT = (name, w, h) => `<img class="st2-xmas-deco__gift" src="${XMAS_IMG(name)}" alt="" width="${w}" height="${h}" draggable="false">`;
+const GIFTS = (first, second) => `
+    <button type="button" class="st2-xmas-gifts" aria-label="Abrir el regalo: video de Crónica" aria-expanded="false" title="Abrí el regalo">
+      ${first}${second}
+    </button>`;
 
-/** Luces arriba de todo; regalos a los dos lados; arbolito a la derecha (el muñeco va aparte: es el botón). */
+const RED_GIFT = IMG("st2-xmas-deco__gift", "regalo_rojo.png", 44, 40);
+const GREEN_GIFT = IMG("st2-xmas-deco__gift", "regalo_verde.png", 36, 28);
+
+/** Luces arriba; muñeco y regalos a la izquierda; regalos y arbolito a la derecha. Los regalos se tocan. */
 const XMAS_DECO = `
-  <div class="st2-xmas-deco__lights"></div>
-  <div class="st2-xmas-deco__side is-left">${GIFT("regalo_rojo", 44, 40)}${GIFT("regalo_verde", 36, 28)}</div>
-  <div class="st2-xmas-deco__side is-right">${GIFT("regalo_verde", 36, 28)}${GIFT("regalo_rojo", 44, 40)}<img class="st2-xmas-deco__tree" src="${XMAS_IMG("arbolito")}" alt="" width="80" height="104" draggable="false"></div>`;
+  <div class="st2-xmas-deco__lights" aria-hidden="true"></div>
+  ${IMG("st2-xmas-deco__snowman", "muneco_ventilador.png", 172, 112)}
+  <div class="st2-xmas-deco__side is-left">${GIFTS(RED_GIFT, GREEN_GIFT)}</div>
+  <div class="st2-xmas-deco__side is-right">${GIFTS(GREEN_GIFT, RED_GIFT)}${IMG("st2-xmas-deco__tree", "arbolito.png", 80, 104)}</div>`;
 
-let globeZoom = null;
+const VIDEO_SRC = XMAS_ASSET("pone-cronica.mp4");
+/** El video es vertical (540×960). */
+const VIDEO_RATIO = 540 / 960;
+
+let xmasZoom = null;
 
 /**
- * La bola ASCII se ve bien a partir de ~450 px: al tocar el ícono crece desde ahí mismo
- * (sin ventana ni fondo oscuro), se agita al tocarla y vuelve al ícono al tocar afuera,
- * con Esc o al scrollear. Se libera al cerrarse.
+ * Al tocar un regalo, el video de Crónica crece desde ahí mismo (sin ventana ni fondo oscuro)
+ * y arranca con sonido. Tocarlo lo pausa o lo vuelve a pasar; se achica de nuevo al regalo al
+ * tocar afuera, con Esc o al scrollear.
  */
-async function toggleSnowGlobeZoom(icon) {
-  if (globeZoom) {
-    globeZoom.close();
-    return;
+function toggleVideoZoom(anchor) {
+  if (xmasZoom) {
+    const same = xmasZoom.anchor === anchor;
+    xmasZoom.close();
+    if (same) return;
   }
-  const kind = (await isHotInBuenosAires()) ? "melt" : "snow";
-  let Globe;
-  try {
-    Globe = await loadGlobe(kind);
-  } catch {
-    return;
-  }
-  if (!Globe || globeZoom) return;
-  const { ratio, label } = GLOBES[kind];
 
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const width = Math.round(Math.min(480, vw - 32, (vh - 72) * ratio));
-  const height = Math.round(width / ratio) + 26;
-  const r = icon.getBoundingClientRect();
+  const width = Math.round(Math.min(380, vw - 32, (vh - 72) * VIDEO_RATIO));
+  const height = Math.round(width / VIDEO_RATIO) + 26;
+  const r = anchor.getBoundingClientRect();
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
   const left = Math.round(Math.min(Math.max(16, cx - width / 2), vw - 16 - width));
   const top = Math.round(Math.min(Math.max(16, r.top - 8), vh - 16 - height));
 
   const pop = document.createElement("div");
-  pop.className = "st2-snowglobe-zoom";
+  pop.className = "st2-xmas-zoom";
   pop.setAttribute("role", "dialog");
-  pop.setAttribute("aria-label", label);
+  pop.setAttribute("aria-label", "Video de Crónica");
   pop.style.cssText = `left:${left}px;top:${top}px;width:${width}px;` +
     `transform-origin:${Math.round(cx - left)}px ${Math.round(cy - top)}px;` +
     `--st2-zoom-from:${(r.width / width).toFixed(3)}`;
   pop.innerHTML = `
-    <div class="st2-snowglobe-zoom__globe"></div>
-    <p class="st2-snowglobe-zoom__hint">Tocá para agitar</p>`;
+    <video class="st2-xmas-zoom__video" src="${VIDEO_SRC}" playsinline preload="auto"></video>
+    <p class="st2-xmas-zoom__hint">Tocá el video para pausarlo</p>`;
   document.body.appendChild(pop);
-  const globe = Globe.mount(pop.querySelector(".st2-snowglobe-zoom__globe"), { bg: "#02030a" });
-  icon.classList.add("is-zoomed");
-  icon.setAttribute("aria-expanded", "true");
+  const video = pop.querySelector("video");
+  const hint = pop.querySelector(".st2-xmas-zoom__hint");
+  anchor.classList.add("is-zoomed");
+  anchor.setAttribute("aria-expanded", "true");
+
+  // Viene de un clic: el navegador deja arrancar con sonido. Si igual lo frena, arranca mudo.
+  video.play().catch(() => {
+    video.muted = true;
+    hint.textContent = "Tocá el video para activar el sonido";
+    void video.play().catch(() => {});
+  });
+  video.addEventListener("click", () => {
+    if (video.muted) {
+      video.muted = false;
+      hint.textContent = "Tocá el video para pausarlo";
+      return;
+    }
+    if (video.paused || video.ended) void video.play().catch(() => {});
+    else video.pause();
+  });
+  video.addEventListener("play", () => {
+    if (!video.muted) hint.textContent = "Tocá el video para pausarlo";
+  });
+  video.addEventListener("pause", () => {
+    hint.textContent = video.ended ? "Tocá el video para verlo de nuevo" : "Tocá el video para seguir";
+  });
 
   const onPointer = (e) => {
-    if (!pop.contains(e.target) && !icon.contains(e.target)) close();
+    if (!pop.contains(e.target) && !anchor.contains(e.target)) close();
   };
   const onKey = (e) => {
     if (e.key === "Escape") close();
   };
   const close = () => {
-    if (!globeZoom) return;
-    globeZoom = null;
+    if (xmasZoom?.pop !== pop) return;
+    xmasZoom = null;
     document.removeEventListener("pointerdown", onPointer, true);
     document.removeEventListener("keydown", onKey);
     window.removeEventListener("scroll", close, true);
     window.removeEventListener("resize", close);
-    icon.classList.remove("is-zoomed");
-    icon.setAttribute("aria-expanded", "false");
+    anchor.classList.remove("is-zoomed");
+    anchor.setAttribute("aria-expanded", "false");
+    video.pause();
     pop.classList.remove("is-open");
     const done = () => {
-      globe?.destroy();
+      video.removeAttribute("src");
+      video.load();
       pop.remove();
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) done();
     else window.setTimeout(done, 240);
   };
-  globeZoom = { close };
+  xmasZoom = { close, anchor, pop };
   document.addEventListener("pointerdown", onPointer, true);
   document.addEventListener("keydown", onKey);
   window.addEventListener("scroll", close, true);
   window.addEventListener("resize", close);
-  // Dos frames: primero se pinta chico sobre el ícono y después crece.
+  // Dos frames: primero se pinta chico sobre el regalo y después crece.
   requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add("is-open")));
-}
-
-/** El muñeco va solo en el menú, a la izquierda del título. En los módulos no va (se saca y se cierra el zoom). */
-function placeSnowGlobe(host) {
-  const hero = document.querySelector("#planillas-menu .planillas-hero");
-  if (!hero || hero.offsetParent === null) {
-    globeZoom?.close();
-    host.remove();
-    return;
-  }
-  if (host.parentElement !== hero) hero.appendChild(host);
 }
 
 let started = false;
@@ -300,16 +264,6 @@ export async function initDecemberSnow() {
   let bg = null;
   let title = null;
 
-  // Bola de nieve: para todos en diciembre, a la izquierda del título del menú. Ícono → zoom en el lugar.
-  const globeHost = document.createElement("button");
-  globeHost.type = "button";
-  globeHost.className = "st2-snowglobe st2-snowman";
-  globeHost.title = "Tocá al muñeco para ver la bola de nieve";
-  globeHost.setAttribute("aria-label", "Abrir la bola de nieve del Obelisco");
-  globeHost.setAttribute("aria-expanded", "false");
-  globeHost.innerHTML = SNOWMAN_IMG;
-  globeHost.addEventListener("click", () => void toggleSnowGlobeZoom(globeHost));
-
   const mountTitle = () => {
     const hero = document.querySelector("#planillas-menu .planillas-hero");
     if (!hero || hero.querySelector(".st2-snow--title")) return;
@@ -318,10 +272,13 @@ export async function initDecemberSnow() {
     titleHost.setAttribute("aria-hidden", "true");
     hero.prepend(titleHost);
     title = createPixelSnow(titleHost, { ...TITLE, ...currentTheme() });
+    // Decoración navideña para todos en diciembre, solo en el título del menú.
     const deco = document.createElement("div");
     deco.className = "st2-xmas-deco";
-    deco.setAttribute("aria-hidden", "true");
     deco.innerHTML = XMAS_DECO;
+    for (const gifts of deco.querySelectorAll(".st2-xmas-gifts")) {
+      gifts.addEventListener("click", () => toggleVideoZoom(gifts));
+    }
     hero.appendChild(deco);
     hero.classList.add("has-xmas-deco");
   };
@@ -330,10 +287,12 @@ export async function initDecemberSnow() {
     const show = isPlanillasTab();
     document.body.classList.toggle("st2-snow-on", show);
     if (show !== bodyBgMoved) moveBodyBackground(show);
+    const hero = document.querySelector("#planillas-menu .planillas-hero");
+    // Fuera del menú (módulos u otra pestaña) el video se cierra.
+    if (!show || !hero || hero.offsetParent === null) xmasZoom?.close();
     if (!show) return;
     if (!bg) bg = createPixelSnow(bgHost, { ...BACKGROUND, ...currentTheme() });
     if (!title) mountTitle();
-    placeSnowGlobe(globeHost);
   };
 
   // Tema claro/oscuro: cambiar color sin recrear.
@@ -349,7 +308,4 @@ export async function initDecemberSnow() {
   document.addEventListener("st2:planillas-view-changed", () => requestAnimationFrame(sync));
   window.setInterval(sync, CHECK_MS);
   sync();
-
-  // Se pregunta el clima de entrada: al tocar el muñeco ya se sabe qué bola mostrar.
-  void isHotInBuenosAires();
 }
