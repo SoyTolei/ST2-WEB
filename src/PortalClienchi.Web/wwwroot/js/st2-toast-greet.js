@@ -157,7 +157,8 @@ function isoWeekday(iso) {
 function holidayReason(name) {
   const clean = String(name || "").trim();
   if (!clean) return "";
-  return `por ${clean}`;
+  // "por el Día de la Soberanía…", "por Navidad".
+  return /^d[ií]a/i.test(clean) ? `por el ${clean}` : `por ${clean}`;
 }
 
 /**
@@ -170,7 +171,10 @@ function holidayLine(info, country) {
   const dayName = WEEKDAYS[isoWeekday(info.fecha)];
   const [, m, d] = String(info.fecha).split("-").map(Number);
   const puente = /puente/i.test(String(info.tipo || "")) || /puente tur/i.test(String(info.nombre || ""));
-  const what = puente ? `hay puente turístico${where}` : `es feriado${where} ${holidayReason(info.nombre)}`;
+  const motivo = String(info.motivo || "").trim();
+  const what = puente
+    ? `hay puente turístico${where}${motivo ? ` (${holidayReason(motivo)})` : ""}`
+    : `es feriado${where} ${holidayReason(info.nombre)}`;
 
   if (info.dias <= 0) return `📅 Hoy ${what}.`;
   if (info.dias === 1) return `📅 Mañana ${what}.`;

@@ -38,7 +38,9 @@ public static class St2InfoEndpoints
             St2HttpCache.NoStore(ctx);
             var country = string.Equals(pais, "CL", StringComparison.OrdinalIgnoreCase) ? "CL" : "AR";
             var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, ArTz).DateTime);
-            var next = await NextHolidayAsync(app.Logger, country, today, ct);
+            var holidays = await HolidaysFromAsync(app.Logger, country, today, ct);
+            var todayIso = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var next = holidays.FirstOrDefault(h => string.CompareOrdinal(h.Fecha, todayIso) >= 0);
             if (next is null) return Results.Ok(new { pais = country, fecha = (string?)null });
             var date = DateOnly.ParseExact(next.Fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture);
             return Results.Ok(new
@@ -48,6 +50,8 @@ public static class St2InfoEndpoints
                 nombre = next.Nombre,
                 tipo = next.Tipo,
                 dias = date.DayNumber - today.DayNumber,
+                // Un puente turístico va pegado a un feriado: se dice cuál (p. ej. el 8/12).
+                motivo = IsBridge(next) ? BridgeReason(next, holidays) : null,
             });
         });
 
@@ -60,20 +64,43 @@ public static class St2InfoEndpoints
         });
     }
 
-    private static async Task<Holiday?> NextHolidayAsync(ILogger logger, string country, DateOnly today, CancellationToken ct)
+    /// <summary>Feriados desde hace 3 días en adelante (este año y el que viene), ordenados.
+    /// Los de hace unos días sirven para explicar un puente que viene después de un feriado.</summary>
+    private static async Task<List<Holiday>> HolidaysFromAsync(ILogger logger, string country, DateOnly today, CancellationToken ct)
     {
+        var all = new List<Holiday>();
         // Este año y el que viene: en diciembre el próximo feriado puede ser 1/1.
         foreach (var year in new[] { today.Year, today.Year + 1 })
         {
-            var list = await GetCachedAsync(
-                $"feriados:{country}:{year}", HolidaysTtl, () => FetchHolidaysAsync(country, year, ct), logger, ct) as List<Holiday>;
-            var next = list?
-                .Where(h => string.CompareOrdinal(h.Fecha, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) >= 0)
-                .OrderBy(h => h.Fecha, StringComparer.Ordinal)
-                .FirstOrDefault();
-            if (next is not null) return next;
+            if (await GetCachedAsync(
+                    $"feriados:{country}:{year}", HolidaysTtl, () => FetchHolidaysAsync(country, year, ct), logger, ct)
+                is List<Holiday> list)
+            {
+                all.AddRange(list);
+            }
         }
-        return null;
+        var from = today.AddDays(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return all
+            .Where(h => string.CompareOrdinal(h.Fecha, from) >= 0)
+            .OrderBy(h => h.Fecha, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    private static bool IsBridge(Holiday h) =>
+        h.Tipo.Equals("puente", StringComparison.OrdinalIgnoreCase)
+        || h.Nombre.Contains("puente", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>El feriado de verdad que está a 1–3 días del puente (normalmente el día siguiente).</summary>
+    private static string? BridgeReason(Holiday bridge, List<Holiday> holidays)
+    {
+        var day = DateOnly.ParseExact(bridge.Fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return holidays
+            .Where(h => !IsBridge(h))
+            .Select(h => (h, gap: Math.Abs(DateOnly.ParseExact(h.Fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture).DayNumber - day.DayNumber)))
+            .Where(x => x.gap is >= 1 and <= 3)
+            .OrderBy(x => x.gap)
+            .Select(x => x.h.Nombre)
+            .FirstOrDefault();
     }
 
     private static async Task<object?> FetchHolidaysAsync(string country, int year, CancellationToken ct)
