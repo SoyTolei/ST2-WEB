@@ -106,12 +106,13 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   image-rendering: pixelated;
 }
 
+/* Muñeco a 1,5× su grilla de píxeles (86×56): más chico que el banner pero bien visible. */
 .st2-xmas-deco__snowman {
   position: absolute;
-  left: 14px;
+  left: 16px;
   bottom: 4px;
-  width: 172px;
-  height: 112px;
+  width: 129px;
+  height: 84px;
   filter: drop-shadow(0 3px 5px rgba(2, 3, 10, 0.3));
 }
 
@@ -124,7 +125,7 @@ body:not(.st2-snow-on) .st2-xmas-deco {
 
 /* Regalos al lado del muñeco. */
 .st2-xmas-deco__side.is-left {
-  left: 196px;
+  left: 162px;
 }
 
 /* Regalos al pie del arbolito. */
@@ -193,8 +194,8 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   }
 
   .st2-xmas-deco__snowman {
-    width: 129px;
-    height: 84px;
+    width: 86px;
+    height: 56px;
   }
 }
 

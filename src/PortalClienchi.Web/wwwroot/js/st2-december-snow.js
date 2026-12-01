@@ -142,7 +142,7 @@ const GREEN_GIFT = IMG("st2-xmas-deco__gift", "regalo_verde.png", 36, 28);
 /** Luces arriba; muñeco y regalos a la izquierda; regalos y arbolito a la derecha. Los regalos se tocan. */
 const XMAS_DECO = `
   <div class="st2-xmas-deco__lights" aria-hidden="true"></div>
-  ${IMG("st2-xmas-deco__snowman", "muneco_ventilador.png", 172, 112)}
+  ${IMG("st2-xmas-deco__snowman", "muneco_ventilador.png", 129, 84)}
   <div class="st2-xmas-deco__side is-left">${GIFTS(RED_GIFT, GREEN_GIFT)}</div>
   <div class="st2-xmas-deco__side is-right">${GIFTS(GREEN_GIFT, RED_GIFT)}${IMG("st2-xmas-deco__tree", "arbolito.png", 80, 104)}</div>`;
 
