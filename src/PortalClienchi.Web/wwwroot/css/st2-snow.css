@@ -96,6 +96,8 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   image-rendering: pixelated;
 }
 
+/* La tira de arriba cambia por día (luces, luces con estrellas, guirnalda): la imagen y el alto
+   vienen en el style del elemento. */
 .st2-xmas-deco__lights {
   position: absolute;
   top: 0;
@@ -103,15 +105,89 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   right: 0;
   height: 20px;
   background: url("/img/navidad/luces_guirnalda.png?v=20261201") repeat-x left top / auto 20px;
+  background-repeat: repeat-x;
+  background-position: left top;
   image-rendering: pixelated;
 }
 
-/* Muñeco a 1,75× su grilla de píxeles (86×56). */
+/* La guirnalda de pino es más alta: el título baja un poco. */
+.planillas-hero.has-xmas-deco.has-xmas-tall-top {
+  padding-top: 38px;
+}
+
+/* Algunos días cuelgan bolas en los costados (no sobre el título). */
+.st2-xmas-deco__baubles {
+  position: absolute;
+  top: 0;
+  /* Múltiplo del paso entre bolas (64 px): ninguna queda cortada al borde. */
+  width: 320px;
+  height: 68px;
+  background: url("/img/navidad/esferas_colgantes.png?v=20261201") repeat-x left top / 640px 68px;
+  image-rendering: pixelated;
+}
+
+.st2-xmas-deco__baubles.is-left {
+  left: 0;
+}
+
+.st2-xmas-deco__baubles.is-right {
+  right: 0;
+  background-position: right top;
+}
+
+/* Otros días caen copos pixel art sobre el título. */
+.st2-xmas-deco__flakes {
+  position: absolute;
+  inset: 0;
+  background: url("/img/navidad/copos_cayendo.png?v=20261201") repeat left top / 576px 96px;
+  image-rendering: pixelated;
+}
+
+/* Del 24 al 31 el título es pixel art ("¡Feliz Navidad!", "¡Felices Fiestas!", "¡Feliz 2027!"). */
+.st2-xmas-deco__title {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -40%;
+  filter: drop-shadow(0 3px 6px rgba(2, 3, 10, 0.35));
+}
+
+.planillas-hero.has-xmas-title:not(.is-easter-banner) .planillas-hero-copy,
+.planillas-hero.has-xmas-title:not(.is-easter-banner) .accent-bar {
+  visibility: hidden;
+}
+
+.planillas-hero.is-easter-banner .st2-xmas-deco__title,
+.planillas-hero.is-easter-banner .st2-xmas-deco__baubles,
+.planillas-hero.is-easter-banner .st2-xmas-deco__flakes,
+.planillas-hero.is-easter-banner .st2-xmas-deco__fireworks,
+.planillas-hero.is-easter-banner .st2-xmas-deco__extra {
+  display: none !important;
+}
+
+/* 31 de diciembre: fuegos artificiales detrás de todo. */
+.st2-xmas-deco__fireworks img {
+  position: absolute;
+  width: 160px;
+  height: 160px;
+}
+
+.st2-xmas-deco__fireworks .is-a { left: 20%; top: -34px; }
+.st2-xmas-deco__fireworks .is-b { left: 38%; top: -60px; }
+.st2-xmas-deco__fireworks .is-c { left: 56%; top: -40px; }
+.st2-xmas-deco__fireworks .is-d { left: 72%; top: -64px; }
+
+/* Adornos y regalos del día al lado de los regalos que abren el video. */
+.st2-xmas-deco__side {
+  gap: 6px;
+}
+
+/* Muñeco que se derrite, a 1,75× su grilla de píxeles (96×56), igual que el del ventilador. */
 .st2-xmas-deco__snowman {
   position: absolute;
-  left: 16px;
+  left: 12px;
   bottom: 4px;
-  width: 150px;
+  width: 168px;
   height: 98px;
   filter: drop-shadow(0 3px 5px rgba(2, 3, 10, 0.3));
 }
@@ -125,7 +201,15 @@ body:not(.st2-snow-on) .st2-xmas-deco {
 
 /* Regalos al lado del muñeco. */
 .st2-xmas-deco__side.is-left {
-  left: 180px;
+  left: 188px;
+}
+
+/* Si no entra todo, los adornos del día se van y quedan los regalos y el árbol. */
+@media (max-width: 1240px) {
+  .st2-xmas-deco__extra,
+  .st2-xmas-deco__baubles {
+    display: none !important;
+  }
 }
 
 /* Regalos al pie del arbolito. */
@@ -352,7 +436,7 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   }
 
   .st2-xmas-deco__snowman {
-    width: 86px;
+    width: 96px;
     height: 56px;
   }
 }
@@ -367,7 +451,7 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   position: absolute;
   right: calc(100% + 12px);
   top: 50%;
-  width: 86px;
+  width: 96px;
   height: 56px;
   translate: 0 -50%;
   image-rendering: pixelated;

@@ -13,6 +13,13 @@
       var cumple = new URLSearchParams(location.search).get("cumple");
       if (cumple === "1" || cumple === "otros" || cumple === "anio") sessionStorage.setItem("st2-cumple-preview", cumple);
       if (cumple === "0") sessionStorage.removeItem("st2-cumple-preview");
+      // Vista previa de la decoración de diciembre, solo en localhost: ?navidad=24 (día) y ?hora=15.5
+      // (hora del muñeco que se derrite). ?navidad=0 la apaga.
+      var navDia = new URLSearchParams(location.search).get("navidad");
+      var navHora = new URLSearchParams(location.search).get("hora");
+      if (navDia === "0") { sessionStorage.removeItem("st2-navidad-dia"); sessionStorage.removeItem("st2-navidad-hora"); }
+      else if (navDia) sessionStorage.setItem("st2-navidad-dia", navDia);
+      if (navHora) sessionStorage.setItem("st2-navidad-hora", navHora);
       // Vista previa de la nieve de diciembre (?nieve=1 / ?nieve=0), antes de que el router limpie la URL.
       var nieve = new URLSearchParams(location.search).get("nieve");
       if (nieve === "1") sessionStorage.setItem("st2-nieve-preview", "1");

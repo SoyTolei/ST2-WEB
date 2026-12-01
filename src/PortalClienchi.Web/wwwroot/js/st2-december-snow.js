@@ -146,17 +146,143 @@ const SALUDO_IMG = (cls, file, w, h) =>
   `<img class="${cls}" src="/img/cumple-saludo/${file}?v=20261201" alt="" width="${w}" height="${h}" draggable="false">`;
 
 /**
- * Luces arriba; muñeco y regalos a la izquierda; regalos y arbolito a la derecha. Los regalos se tocan.
+ * Hora Argentina (día del mes y hora con decimales). En localhost se puede forzar con
+ * ?navidad=24&hora=15.5 para ver cómo queda un día o un momento del muñeco.
+ */
+function argentinaNow() {
+  let day;
+  let hour;
+  try {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Argentina/Buenos_Aires",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        hourCycle: "h23",
+      })
+        .formatToParts(new Date())
+        .map((p) => [p.type, p.value]),
+    );
+    day = Number(parts.day);
+    hour = Number(parts.hour) + Number(parts.minute) / 60;
+  } catch {
+    const d = new Date();
+    day = d.getDate();
+    hour = d.getHours() + d.getMinutes() / 60;
+  }
+  try {
+    const host = String(location.hostname || "").toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1") {
+      const pd = Number(sessionStorage.getItem("st2-navidad-dia"));
+      const ph = sessionStorage.getItem("st2-navidad-hora");
+      if (pd >= 1 && pd <= 31) day = pd;
+      if (ph !== null && ph !== "" && Number.isFinite(Number(ph))) hour = Number(ph);
+    }
+  } catch { /* ignore */ }
+  return { day, hour };
+}
+
+/**
+ * Muñeco que se derrite con el ventilador: arranca armado a las 9 y a las 18 ya es un charco.
+ * Seis cuadros repartidos en esas nueve horas; antes de las 9 está entero.
+ */
+const MELT_FROM = 9;
+const MELT_TO = 18;
+function snowmanFrame(hour) {
+  const t = Math.min(1, Math.max(0, (hour - MELT_FROM) / (MELT_TO - MELT_FROM)));
+  return 1 + Math.min(5, Math.floor(t * 5 + 1e-9));
+}
+const snowmanFile = (frame) => `muneco_derritiendo_${frame}.png`;
+
+/** Arriba va rotando: luces, luces con estrellas o guirnalda de pino (a la mitad). */
+const TOPS = [
+  { file: "luces_guirnalda.png", h: 20 },
+  { file: "luces_estrellas.png", h: 24 },
+  { file: "guirnalda_pino.png", h: 32 },
+];
+/** Del lado derecho: arbolito, árbol grande o pino nevado. */
+const TREES = [
+  ["arbolito.png", 64, 83],
+  ["arbol_navidad_grande.png", 90, 126],
+  ["pino_nevado.png", 90, 112],
+];
+/** Adornos que acompañan a los regalos (a la mitad). */
+const ITEMS = [
+  ["baston_caramelo.png", 34, 50],
+  ["campana.png", 54, 52],
+  ["chocolate_caliente.png", 46, 54],
+  ["galleta_jengibre.png", 46, 54],
+  ["media_navidena.png", 46, 56],
+  ["vela_navidena.png", 30, 54],
+  ["estrella_dorada.png", 40, 34],
+  ["pan_dulce.png", 44, 48],
+  ["corona_navidena.png", 64, 70],
+];
+const EXTRA_GIFTS = [
+  ["regalo_dorado.png", 32, 34],
+  ["regalo_plata.png", 32, 30],
+  ["regalo_rayado.png", 28, 32],
+  ["regalo_verde_grande.png", 44, 42],
+];
+/** Fechas con título propio (en lugar de "ST² Suite Web"), al 75 %: píxel de 3. */
+function specialTitle(day) {
+  if (day === 24 || day === 25) return ["titulo_feliz_navidad.png", 471, 66];
+  if (day >= 26 && day <= 30) return ["titulo_felices_fiestas.png", 537, 66];
+  if (day === 31) return ["titulo_feliz_2027.png", 372, 66];
+  return null;
+}
+
+/**
+ * Cómo se ve el título cada día de diciembre. Todo rota con el día del mes, así cada día es
+ * distinto y los cruces no se repiten seguido: arriba (3), árbol (3), adornos (9), regalos (4),
+ * bolas colgando a los costados y copos cayendo, algunos días. Del 24 en adelante, título propio;
+ * el 31 hay fuegos artificiales y sidra.
+ */
+function dayLook(day) {
+  const d = day - 1;
+  return {
+    top: TOPS[d % TOPS.length],
+    tree: TREES[Math.floor(d / 3) % TREES.length],
+    leftItem: ITEMS[d % ITEMS.length],
+    rightItem: ITEMS[(d + 4) % ITEMS.length],
+    leftGift: EXTRA_GIFTS[(d + 2) % EXTRA_GIFTS.length],
+    rightGift: EXTRA_GIFTS[d % EXTRA_GIFTS.length],
+    baubles: d % 4 === 1 || day === 24 || day === 25,
+    flakes: d % 3 === 2,
+    title: specialTitle(day),
+    fireworks: day === 31,
+    cider: day === 31,
+  };
+}
+
+const ARR = (cls, [file, w, h]) => IMG(cls, file, w, h);
+
+/**
+ * Arriba la tira del día; muñeco que se derrite y regalos a la izquierda; regalos y árbol a la
+ * derecha. Los regalos rojo y verde se tocan (abren el video).
  * El día del cumpleaños (título en modo banner) se cambia por: banderines, confeti, muñeco con
  * gorrito, cartel "¡Feliz cumple!" y la torta rodeada de regalos al medio, y dos ramos de globos a la
  * derecha. Cartel y torta al 75 % (píxel de 3); el resto a la mitad exacta.
- * Los regalos rojo y verde siguen ahí y siguen abriendo el video.
  */
-const XMAS_DECO = `
-  <div class="st2-xmas-deco__lights" aria-hidden="true"></div>
+function buildDeco(look, frame) {
+  const fireworks = look.fireworks
+    ? `<div class="st2-xmas-deco__fireworks" aria-hidden="true">
+        ${IMG("is-a", "fuego_artificial_dorado.png", 160, 160)}
+        ${IMG("is-b", "fuego_artificial_azul.png", 160, 160)}
+        ${IMG("is-c", "fuego_artificial_rojo.png", 160, 160)}
+        ${IMG("is-d", "fuego_artificial_dorado.png", 160, 160)}
+      </div>`
+    : "";
+  return `
+  ${fireworks}
+  ${look.flakes ? '<div class="st2-xmas-deco__flakes" aria-hidden="true"></div>' : ""}
+  <div class="st2-xmas-deco__lights" aria-hidden="true" style="background-image:url('${XMAS_ASSET(look.top.file)}');height:${look.top.h}px;background-size:auto ${look.top.h}px"></div>
+  ${look.baubles ? '<div class="st2-xmas-deco__baubles is-left" aria-hidden="true"></div><div class="st2-xmas-deco__baubles is-right" aria-hidden="true"></div>' : ""}
+  ${look.title ? ARR("st2-xmas-deco__title", look.title) : ""}
   <div class="st2-bday-confetti" aria-hidden="true"></div>
   <div class="st2-bday-flags" aria-hidden="true"></div>
-  ${IMG("st2-xmas-deco__snowman", "muneco_ventilador.png", 150, 98)}
+  ${IMG("st2-xmas-deco__snowman", snowmanFile(frame), 168, 98)}
   ${BDAY_IMG("st2-bday-snowman", "muneco_cumple.png", 144, 116)}
   <div class="st2-bday-center" aria-hidden="true">
     ${BDAY_IMG("st2-bday-sign", "cartel_feliz_cumple.png", 492, 84)}
@@ -170,8 +296,9 @@ const XMAS_DECO = `
       ${SALUDO_IMG("is-extra", "regalo_naranja.png", 32, 28)}
     </div>
   </div>
-  <div class="st2-xmas-deco__side is-left">${GIFTS(RED_GIFT, GREEN_GIFT)}</div>
-  <div class="st2-xmas-deco__side is-right">${GIFTS(GREEN_GIFT, RED_GIFT)}${IMG("st2-xmas-deco__tree", "arbolito.png", 64, 83)}${SALUDO_IMG("st2-bday-balloons is-second", "globos_corazon_estrella.png", 76, 92)}${BDAY_IMG("st2-bday-balloons", "globos_cumple.png", 100, 140)}</div>`;
+  <div class="st2-xmas-deco__side is-left">${GIFTS(RED_GIFT, GREEN_GIFT)}${ARR("st2-xmas-deco__extra", look.leftGift)}${ARR("st2-xmas-deco__extra", look.leftItem)}</div>
+  <div class="st2-xmas-deco__side is-right">${ARR("st2-xmas-deco__extra", look.rightItem)}${look.cider ? IMG("st2-xmas-deco__extra", "sidra_brindis.png", 38, 114) : ""}${ARR("st2-xmas-deco__extra", look.rightGift)}${GIFTS(GREEN_GIFT, RED_GIFT)}${ARR("st2-xmas-deco__tree", look.tree)}${SALUDO_IMG("st2-bday-balloons is-second", "globos_corazon_estrella.png", 76, 92)}${BDAY_IMG("st2-bday-balloons", "globos_cumple.png", 100, 140)}</div>`;
+}
 
 const VIDEO_SRC = XMAS_ASSET("pone-cronica.mp4");
 /** El video es vertical (540×960). */
@@ -180,19 +307,26 @@ const VIDEO_RATIO = 540 / 960;
 let xmasZoom = null;
 
 /**
- * Muñeco con ventilador chiquito en el encabezado de cada módulo (todas las plataformas),
- * a la izquierda del título. 86×56 es su grilla de píxeles real (el PNG está a 4×).
+ * Muñeco chiquito en el encabezado de cada módulo (todas las plataformas), a la izquierda del
+ * título: el mismo que se derrite en el menú, a su grilla de píxeles real (96×56; el PNG está a 4×).
  */
-/** Del otro lado del título va rotando: regalos, arbolito o nada (a la mitad: siguen nítidos). */
+const HEAD_SNOWMAN = (frame) => IMG("st2-xmas-head-snowman", snowmanFile(frame), 96, 56);
+
+/** Del otro lado del título va rotando por módulo y por día (a la mitad o a un cuarto: siguen nítidos). */
 const HEAD_EXTRAS = [
   `<span class="st2-xmas-head-extra">${IMG("", "regalo_rojo.png", 22, 20)}${IMG("", "regalo_verde.png", 18, 14)}</span>`,
   `<span class="st2-xmas-head-extra">${IMG("", "arbolito.png", 40, 52)}</span>`,
   "",
+  `<span class="st2-xmas-head-extra">${IMG("", "campana.png", 27, 26)}${IMG("", "regalo_dorado.png", 16, 17)}</span>`,
+  `<span class="st2-xmas-head-extra">${IMG("", "pino_nevado.png", 45, 56)}</span>`,
+  `<span class="st2-xmas-head-extra">${IMG("", "baston_caramelo.png", 17, 25)}${IMG("", "regalo_plata.png", 16, 15)}</span>`,
+  `<span class="st2-xmas-head-extra">${IMG("", "corona_navidena.png", 32, 35)}</span>`,
+  `<span class="st2-xmas-head-extra">${IMG("", "chocolate_caliente.png", 23, 27)}${IMG("", "galleta_jengibre.png", 23, 27)}</span>`,
 ];
 
-function mountModuleSnowmen() {
-  const snowman = IMG("st2-xmas-head-snowman", "muneco_ventilador.png", 86, 56);
-  let turn = 0;
+function mountModuleSnowmen(day, frame) {
+  const snowman = HEAD_SNOWMAN(frame);
+  let turn = day;
   for (const bar of document.querySelectorAll(".plan-module-sticky-head > .plan-module-header-bar")) {
     // Blanqueo siempre lleva arbolito; el resto va rotando.
     const extra = bar.closest("#planillas-blanqueo") ? HEAD_EXTRAS[1] : HEAD_EXTRAS[turn++ % HEAD_EXTRAS.length];
@@ -329,6 +463,41 @@ export async function initDecemberSnow() {
   let bg = null;
   let title = null;
   let moduleSnowmen = false;
+  let deco = null;
+  let lookKey = "";
+  let shownFrame = 0;
+
+  /** Arma (o rearma, si cambió el día) la decoración del título. */
+  const renderDeco = (hero) => {
+    const { day } = argentinaNow();
+    const frame = snowmanFrame(argentinaNow().hour);
+    const key = String(day);
+    if (deco && key === lookKey) return;
+    xmasZoom?.close();
+    const look = dayLook(day);
+    if (!deco) {
+      deco = document.createElement("div");
+      deco.className = "st2-xmas-deco";
+      hero.appendChild(deco);
+    }
+    deco.innerHTML = buildDeco(look, frame);
+    for (const gifts of deco.querySelectorAll(".st2-xmas-gifts")) {
+      gifts.addEventListener("click", () => toggleVideoZoom(gifts));
+    }
+    hero.classList.toggle("has-xmas-title", !!look.title);
+    hero.classList.toggle("has-xmas-tall-top", look.top.h > 24);
+    lookKey = key;
+    shownFrame = frame;
+  };
+
+  /** El muñeco del menú y los de los módulos se derriten juntos: cambia el cuadro, cambia el src. */
+  const syncMelt = () => {
+    const frame = snowmanFrame(argentinaNow().hour);
+    if (frame === shownFrame) return;
+    shownFrame = frame;
+    const src = XMAS_ASSET(snowmanFile(frame));
+    for (const img of document.querySelectorAll(".st2-xmas-deco__snowman, .st2-xmas-head-snowman")) img.src = src;
+  };
 
   const mountTitle = () => {
     const hero = document.querySelector("#planillas-menu .planillas-hero");
@@ -339,13 +508,7 @@ export async function initDecemberSnow() {
     hero.prepend(titleHost);
     title = createPixelSnow(titleHost, { ...TITLE, ...currentTheme() });
     // Decoración navideña para todos en diciembre, solo en el título del menú.
-    const deco = document.createElement("div");
-    deco.className = "st2-xmas-deco";
-    deco.innerHTML = XMAS_DECO;
-    for (const gifts of deco.querySelectorAll(".st2-xmas-gifts")) {
-      gifts.addEventListener("click", () => toggleVideoZoom(gifts));
-    }
-    hero.appendChild(deco);
+    renderDeco(hero);
     hero.classList.add("has-xmas-deco");
   };
 
@@ -366,9 +529,12 @@ export async function initDecemberSnow() {
     if (!isPlanillasTab()) return;
     if (!title) mountTitle();
     if (!moduleSnowmen) {
-      mountModuleSnowmen();
+      mountModuleSnowmen(argentinaNow().day, snowmanFrame(argentinaNow().hour));
       moduleSnowmen = true;
     }
+    // Cambió el día (quedó abierto a la medianoche): decoración nueva. Cambió la hora: el muñeco.
+    if (hero && deco) renderDeco(hero);
+    syncMelt();
   };
 
   // Tema claro/oscuro: cambiar color sin recrear.
