@@ -1960,7 +1960,9 @@ function syncPlanillasHeroEaster() {
   });
   document.querySelectorAll(".planillas-hero-easter, .planillas-corner-easter").forEach((el) => {
     const isHero = el.classList.contains("planillas-hero-easter");
-    if (showVisual && egg?.src) el.src = egg.src;
+    // El banner de cumpleaños va solo en el título del menú, no en los encabezados de los módulos.
+    const visible = showVisual && (isHero || !heroBanner);
+    if (visible && egg?.src) el.src = egg.src;
     else el.removeAttribute("src");
     el.classList.toggle("is-wag", egg?.motion === "wag");
     el.classList.toggle("is-still", egg?.motion === "still");
@@ -1973,8 +1975,8 @@ function syncPlanillasHeroEaster() {
     el.classList.toggle("is-hero-banner", isHero && heroBanner);
     el.classList.toggle("is-behind-title", isHero && behindTitle);
     el.classList.toggle("is-smooth", !!(showEgg && egg?.heroBanner));
-    el.classList.toggle("is-hidden", !showVisual);
-    el.setAttribute("aria-hidden", showVisual ? "false" : "true");
+    el.classList.toggle("is-hidden", !visible);
+    el.setAttribute("aria-hidden", visible ? "false" : "true");
   });
   syncEasterBalloons(showEgg ? egg : null);
   const hero = document.querySelector("#planillas-menu .planillas-hero");
