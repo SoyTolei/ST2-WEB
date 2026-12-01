@@ -176,60 +176,21 @@ async function isHotInBuenosAires() {
   return heat.hot;
 }
 
-/** Ícono de bola de nieve (SVG nítido a cualquier tamaño): vidrio, Obelisco, pinitos y base. */
-const GLOBE_ICON = `
-<svg viewBox="0 0 64 72" aria-hidden="true" focusable="false">
-  <defs>
-    <radialGradient id="st2-globe-glass" cx="40%" cy="32%" r="70%">
-      <stop offset="0" stop-color="#1e3a6e"/>
-      <stop offset="0.65" stop-color="#0b1730"/>
-      <stop offset="1" stop-color="#02030a"/>
-    </radialGradient>
-    <clipPath id="st2-globe-clip"><circle cx="32" cy="30" r="23"/></clipPath>
-  </defs>
-  <circle cx="32" cy="30" r="24" fill="url(#st2-globe-glass)" stroke="#8ec8ff" stroke-width="2"/>
-  <g clip-path="url(#st2-globe-clip)">
-    <ellipse cx="32" cy="50" rx="26" ry="8" fill="#dbeafe"/>
-    <polygon points="32,10 35,15 35,45 29,45 29,15" fill="#e8f0ff"/>
-    <rect x="31" y="18" width="2" height="3" fill="#1e3a6e"/>
-    <polygon points="14,45 19,33 24,45" fill="#16a34a"/>
-    <polygon points="40,45 45,34 50,45" fill="#16a34a"/>
-    <circle cx="18" cy="41" r="1.2" fill="#ff3c3c"/><circle cx="20" cy="38" r="1.1" fill="#ffd23c"/>
-    <circle cx="45" cy="40" r="1.2" fill="#5096ff"/><circle cx="47" cy="43" r="1.1" fill="#ff6edc"/>
-    <g class="st2-globe-flakes" fill="#ffffff">
-      <circle cx="16" cy="18" r="1.1"/><circle cx="24" cy="10" r="0.9"/><circle cx="42" cy="14" r="1.1"/>
-      <circle cx="49" cy="24" r="0.9"/><circle cx="20" cy="27" r="0.8"/><circle cx="40" cy="28" r="0.9"/>
-      <circle cx="12" cy="31" r="0.8"/><circle cx="52" cy="33" r="0.8"/>
-    </g>
-  </g>
-  <ellipse cx="25" cy="17" rx="7" ry="4" fill="#ffffff" opacity="0.18" transform="rotate(-30 25 17)"/>
-  <path d="M15 52h34l4 12a3 3 0 0 1-3 4H14a3 3 0 0 1-3-4z" fill="#b45309"/>
-  <rect x="13" y="50" width="38" height="5" rx="2" fill="#92400e"/>
-</svg>`;
+/**
+ * Decoración del título en pixel art (img/navidad, PNG animados). Se muestran a tamaño nativo
+ * o a la mitad exacta para que los píxeles queden nítidos.
+ */
+const XMAS_IMG = (name) => `/img/navidad/${name}.png?v=20261201`;
 
-/** Arbolito con estrella, guirnaldas, bolitas que titilan y regalos: del otro lado del título. */
-const TREE_ICON = `
-<svg viewBox="0 0 64 76" aria-hidden="true" focusable="false">
-  <polygon points="32,12 19,30 45,30" fill="#16a34a"/>
-  <polygon points="32,22 14,44 50,44" fill="#15803d"/>
-  <polygon points="32,34 9,60 55,60" fill="#166534"/>
-  <path d="M22 27 Q32 32 42 26" stroke="#fbbf24" stroke-width="1.6" fill="none"/>
-  <path d="M18 41 Q32 48 46 40" stroke="#fbbf24" stroke-width="1.6" fill="none"/>
-  <path d="M13 56 Q32 64 51 55" stroke="#fbbf24" stroke-width="1.6" fill="none"/>
-  <rect x="28" y="60" width="8" height="8" fill="#92400e"/>
-  <g class="st2-tree-lights">
-    <circle cx="27" cy="23" r="1.8" fill="#ff3c3c"/><circle cx="38" cy="21" r="1.6" fill="#5096ff"/>
-    <circle cx="22" cy="37" r="1.9" fill="#ffd23c"/><circle cx="33" cy="34" r="1.6" fill="#ff6edc"/>
-    <circle cx="43" cy="37" r="1.8" fill="#ff3c3c"/><circle cx="17" cy="52" r="1.9" fill="#5096ff"/>
-    <circle cx="28" cy="50" r="1.7" fill="#ff3c3c"/><circle cx="39" cy="51" r="1.9" fill="#ffd23c"/>
-    <circle cx="48" cy="52" r="1.7" fill="#ff6edc"/>
-  </g>
-  <polygon class="st2-tree-star" fill="#fde047" points="32,2 34.1,7.6 40,7.8 35.4,11.4 37,17 32,13.8 27,17 28.6,11.4 24,7.8 29.9,7.6"/>
-  <rect x="7" y="64" width="13" height="11" rx="1" fill="#dc2626"/>
-  <rect x="12.5" y="64" width="2" height="11" fill="#fde047"/>
-  <rect x="44" y="66" width="12" height="9" rx="1" fill="#2563eb"/>
-  <rect x="49" y="66" width="2" height="9" fill="#e8f0ff"/>
-</svg>`;
+const SNOWMAN_IMG = `<img src="${XMAS_IMG("muneco_ventilador")}" alt="" width="172" height="112" draggable="false">`;
+
+const GIFT = (name, w, h) => `<img class="st2-xmas-deco__gift" src="${XMAS_IMG(name)}" alt="" width="${w}" height="${h}" draggable="false">`;
+
+/** Luces arriba de todo; regalos a los dos lados; arbolito a la derecha (el muñeco va aparte: es el botón). */
+const XMAS_DECO = `
+  <div class="st2-xmas-deco__lights"></div>
+  <div class="st2-xmas-deco__side is-left">${GIFT("regalo_rojo", 44, 40)}${GIFT("regalo_verde", 36, 28)}</div>
+  <div class="st2-xmas-deco__side is-right">${GIFT("regalo_verde", 36, 28)}${GIFT("regalo_rojo", 44, 40)}<img class="st2-xmas-deco__tree" src="${XMAS_IMG("arbolito")}" alt="" width="80" height="104" draggable="false"></div>`;
 
 let globeZoom = null;
 
@@ -244,7 +205,6 @@ async function toggleSnowGlobeZoom(icon) {
     return;
   }
   const kind = (await isHotInBuenosAires()) ? "melt" : "snow";
-  icon.classList.toggle("is-hot", kind === "melt");
   let Globe;
   try {
     Globe = await loadGlobe(kind);
@@ -311,17 +271,7 @@ async function toggleSnowGlobeZoom(icon) {
   requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add("is-open")));
 }
 
-const GLOBE_KNOWN_KEY = "st2-bola-agitada";
-
-function globeKnown() {
-  try {
-    return localStorage.getItem(GLOBE_KNOWN_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-/** Solo en el menú, a la izquierda del título. En los módulos no va (se saca y se cierra el zoom). */
+/** El muñeco va solo en el menú, a la izquierda del título. En los módulos no va (se saca y se cierra el zoom). */
 function placeSnowGlobe(host) {
   const hero = document.querySelector("#planillas-menu .planillas-hero");
   if (!hero || hero.offsetParent === null) {
@@ -353,24 +303,12 @@ export async function initDecemberSnow() {
   // Bola de nieve: para todos en diciembre, a la izquierda del título del menú. Ícono → zoom en el lugar.
   const globeHost = document.createElement("button");
   globeHost.type = "button";
-  globeHost.className = "st2-snowglobe is-hero";
-  globeHost.title = "Bola de nieve: tocá para agrandarla";
-  globeHost.setAttribute("aria-label", "Agrandar la bola de nieve del Obelisco");
+  globeHost.className = "st2-snowglobe st2-snowman";
+  globeHost.title = "Tocá al muñeco para ver la bola de nieve";
+  globeHost.setAttribute("aria-label", "Abrir la bola de nieve del Obelisco");
   globeHost.setAttribute("aria-expanded", "false");
-  globeHost.innerHTML = GLOBE_ICON;
-  // Pista (halo) hasta que la toquen por primera vez en este navegador; el bamboleo queda siempre.
-  globeHost.classList.toggle("is-known", globeKnown());
-  globeHost.addEventListener("click", () => {
-    if (!globeHost.classList.contains("is-known")) {
-      globeHost.classList.add("is-known");
-      try {
-        localStorage.setItem(GLOBE_KNOWN_KEY, "1");
-      } catch {
-        /* sin storage: la pista vuelve a aparecer al recargar */
-      }
-    }
-    void toggleSnowGlobeZoom(globeHost);
-  });
+  globeHost.innerHTML = SNOWMAN_IMG;
+  globeHost.addEventListener("click", () => void toggleSnowGlobeZoom(globeHost));
 
   const mountTitle = () => {
     const hero = document.querySelector("#planillas-menu .planillas-hero");
@@ -380,11 +318,12 @@ export async function initDecemberSnow() {
     titleHost.setAttribute("aria-hidden", "true");
     hero.prepend(titleHost);
     title = createPixelSnow(titleHost, { ...TITLE, ...currentTheme() });
-    const tree = document.createElement("div");
-    tree.className = "st2-xmas-tree";
-    tree.setAttribute("aria-hidden", "true");
-    tree.innerHTML = TREE_ICON;
-    hero.appendChild(tree);
+    const deco = document.createElement("div");
+    deco.className = "st2-xmas-deco";
+    deco.setAttribute("aria-hidden", "true");
+    deco.innerHTML = XMAS_DECO;
+    hero.appendChild(deco);
+    hero.classList.add("has-xmas-deco");
   };
 
   const sync = () => {
@@ -411,9 +350,6 @@ export async function initDecemberSnow() {
   window.setInterval(sync, CHECK_MS);
   sync();
 
-  // Con más de 30 °C el vidrio del ícono se pone naranja (adentro está la bola que se derrite).
-  const syncHeat = () =>
-    void isHotInBuenosAires().then((hot) => globeHost.classList.toggle("is-hot", hot));
-  syncHeat();
-  window.setInterval(syncHeat, HEAT_TTL_MS);
+  // Se pregunta el clima de entrada: al tocar el muñeco ya se sabe qué bola mostrar.
+  void isHotInBuenosAires();
 }

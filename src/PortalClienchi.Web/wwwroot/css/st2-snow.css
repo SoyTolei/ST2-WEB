@@ -36,7 +36,8 @@ body.st2-snow-on .st2-snow {
   height: 100%;
 }
 
-/* Bola de nieve: ícono SVG a la izquierda del título del menú que agranda la bola ASCII en el lugar. */
+/* Muñeco de nieve con ventilador (pixel art) a la izquierda del título: al tocarlo se agranda
+   la bola de nieve (la del Obelisco, o la que se derrite si hace más de 30 °C). */
 .st2-snowglobe {
   position: absolute;
   z-index: 3;
@@ -44,18 +45,27 @@ body.st2-snow-on .st2-snow {
   border: 0;
   background: none;
   cursor: pointer;
-  filter: drop-shadow(0 3px 6px rgba(2, 3, 10, 0.35));
   transition: transform 0.18s ease;
 }
 
-.st2-snowglobe svg {
+.st2-snowman {
+  left: 14px;
+  bottom: 4px;
+}
+
+.st2-snowman img {
   display: block;
-  width: 100%;
-  height: auto;
+  width: 172px;
+  height: 112px;
+  image-rendering: pixelated;
+  transform-origin: 30% 100%;
+  /* Pista de que se toca: se bambolea seguido. */
+  animation: st2-snowman-wiggle 2.8s ease-in-out 1s infinite;
+  filter: drop-shadow(0 3px 5px rgba(2, 3, 10, 0.3));
 }
 
 .st2-snowglobe:hover {
-  transform: translateY(-2px) rotate(-6deg);
+  transform: translateY(-2px);
 }
 
 .st2-snowglobe:focus-visible {
@@ -64,76 +74,20 @@ body.st2-snow-on .st2-snow {
   border-radius: 12px;
 }
 
-.st2-snowglobe.is-hero {
-  left: 26px;
-  top: 50%;
-  width: 66px;
-  translate: 0 -50%;
-}
-
-/* Pista sutil de que se toca: se bambolea seguido y un halo late alrededor del vidrio.
-   El halo se va después del primer toque. */
-.st2-snowglobe svg {
-  transform-origin: 50% 100%;
-  animation: st2-globe-wiggle 2.8s ease-in-out 1s infinite;
-}
-
-.st2-snowglobe::before {
-  content: "";
-  position: absolute;
-  top: 8.3%;
-  left: 12.5%;
-  width: 75%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  pointer-events: none;
-  animation: st2-globe-halo 2.8s ease-out infinite;
-}
-
-.st2-snowglobe.is-known::before {
-  display: none;
-}
-
-@keyframes st2-globe-wiggle {
+@keyframes st2-snowman-wiggle {
   0%, 72%, 100% { transform: none; }
-  77% { transform: rotate(-9deg); }
-  83% { transform: rotate(8deg); }
-  89% { transform: rotate(-5deg); }
-  95% { transform: rotate(3deg); }
-}
-
-@keyframes st2-globe-halo {
-  0% { box-shadow: 0 0 0 0 rgba(142, 200, 255, 0.5); }
-  75%, 100% { box-shadow: 0 0 0 11px rgba(142, 200, 255, 0); }
-}
-
-
-/* Más de 30 °C en Buenos Aires: vidrio naranja, como la bola que se derrite. */
-.st2-snowglobe.is-hot stop:nth-child(1) { stop-color: #fdba74; }
-.st2-snowglobe.is-hot stop:nth-child(2) { stop-color: #f97316; }
-.st2-snowglobe.is-hot stop:nth-child(3) { stop-color: #9a3412; }
-.st2-snowglobe.is-hot .st2-globe-flakes { fill: #d8f2ff; }
-
-/* Copitos dentro del vidrio: caen suave. */
-.st2-globe-flakes circle {
-  animation: st2-globe-flake 3.2s linear infinite;
-}
-
-.st2-globe-flakes circle:nth-child(2n) { animation-duration: 4.1s; animation-delay: -1.3s; }
-.st2-globe-flakes circle:nth-child(3n) { animation-duration: 3.6s; animation-delay: -2.2s; }
-
-@keyframes st2-globe-flake {
-  from { transform: translateY(-6px); opacity: 0; }
-  20% { opacity: 1; }
-  to { transform: translateY(16px); opacity: 0; }
+  77% { transform: rotate(-4deg); }
+  83% { transform: rotate(3.5deg); }
+  89% { transform: rotate(-2deg); }
+  95% { transform: rotate(1deg); }
 }
 
 .st2-snowglobe.is-zoomed {
-  opacity: 0.35;
+  opacity: 0.45;
   transform: none;
 }
 
-.st2-snowglobe.is-zoomed svg {
+.st2-snowglobe.is-zoomed img {
   animation: none;
 }
 
@@ -169,57 +123,84 @@ body.st2-snow-on .st2-snow {
   text-align: center;
 }
 
-/* Arbolito decorado: del otro lado del título, haciendo juego con la bola. */
-.st2-xmas-tree {
-  position: absolute;
-  right: 26px;
-  top: 50%;
-  z-index: 3;
-  width: 62px;
-  translate: 0 -50%;
-  pointer-events: none;
-  filter: drop-shadow(0 3px 6px rgba(2, 3, 10, 0.35));
+/* Decoración del título: luces arriba, regalos a los dos lados y arbolito a la derecha.
+   Pixel art a tamaño nativo (o la mitad exacta) para que quede nítido. */
+.planillas-hero.has-xmas-deco {
+  padding-top: 28px;
 }
 
-body:not(.st2-snow-on) .st2-xmas-tree {
+.st2-xmas-deco {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+body:not(.st2-snow-on) .st2-xmas-deco,
+body:not(.st2-snow-on) .st2-snowman {
   display: none;
 }
 
-.st2-xmas-tree svg {
+.st2-xmas-deco img {
   display: block;
-  width: 100%;
-  height: auto;
+  image-rendering: pixelated;
 }
 
-.st2-tree-lights circle {
-  animation: st2-tree-twinkle 1.8s ease-in-out infinite;
+.st2-xmas-deco__lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: url("/img/navidad/luces_guirnalda.png?v=20261201") repeat-x left top / auto 20px;
+  image-rendering: pixelated;
 }
 
-.st2-tree-lights circle:nth-child(2n) { animation-delay: -0.6s; }
-.st2-tree-lights circle:nth-child(3n) { animation-delay: -1.2s; }
-
-.st2-tree-star {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: st2-tree-star 2.4s ease-in-out infinite;
+.st2-xmas-deco__side {
+  position: absolute;
+  bottom: 4px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
 }
 
-@keyframes st2-tree-twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+/* Regalos al lado del muñeco. */
+.st2-xmas-deco__side.is-left {
+  left: 196px;
 }
 
-@keyframes st2-tree-star {
-  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 #fde047); }
-  50% { transform: scale(1.12); filter: drop-shadow(0 0 3px #fde047); }
+/* Regalos al pie del arbolito. */
+.st2-xmas-deco__side.is-right {
+  right: 18px;
+}
+
+.st2-xmas-deco__tree {
+  margin-left: 6px;
+}
+
+/* Pantallas angostas: los regalos le dejan lugar al título. */
+@media (max-width: 1180px) {
+  .st2-xmas-deco__side.is-left,
+  .st2-xmas-deco__gift {
+    display: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .st2-xmas-deco__side.is-right {
+    display: none;
+  }
+
+  .st2-snowman img {
+    width: 129px;
+    height: 84px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .st2-globe-flakes circle,
-  .st2-tree-lights circle,
-  .st2-tree-star,
-  .st2-snowglobe svg,
-  .st2-snowglobe::before {
+  .st2-snowman img {
     animation: none;
   }
 
