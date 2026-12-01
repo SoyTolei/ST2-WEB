@@ -6,10 +6,10 @@ namespace PortalClienchi.Web;
 
 /// <summary>
 /// Datos para los mensajes que rotan en el globo del blobatar: próximo feriado (Argentina y Chile)
-/// y clima actual (Buenos Aires o Mar del Plata). Se consultan desde el servidor con cache, así los
+/// clima actual (Buenos Aires o Mar del Plata) y dólar oficial/blue. Se consultan desde el servidor con cache, así los
 /// navegadores no salen a internet y las fuentes reciben pocas consultas.
 /// Fuentes (gratis, sin clave): ArgentinaDatos (feriados AR con puentes), Nager.Date (feriados CL)
-/// y Open-Meteo (clima).
+/// Open-Meteo (clima) y DolarApi (dólar).
 /// </summary>
 public static class St2InfoEndpoints
 {
@@ -17,6 +17,7 @@ public static class St2InfoEndpoints
     private static readonly TimeZoneInfo ArTz = ResolveArTz();
     private static readonly TimeSpan HolidaysTtl = TimeSpan.FromHours(12);
     private static readonly TimeSpan WeatherTtl = TimeSpan.FromMinutes(20);
+    private static readonly TimeSpan DollarTtl = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan FailTtl = TimeSpan.FromMinutes(5);
 
     private static readonly Dictionary<string, (double Lat, double Lon, string Name)> Cities = new()
@@ -49,6 +50,13 @@ public static class St2InfoEndpoints
                 tipo = next.Tipo,
                 dias = date.DayNumber - today.DayNumber,
             });
+        });
+
+        app.MapGet("/api/info/dolar", async (HttpContext ctx, CancellationToken ct) =>
+        {
+            St2HttpCache.NoStore(ctx);
+            var dolar = await GetCachedAsync("dolar", DollarTtl, () => FetchDollarAsync(ct), app.Logger, ct);
+            return Results.Ok(dolar ?? new { oficial = (object?)null, blue = (object?)null });
         });
 
         app.MapGet("/api/info/clima", async (HttpContext ctx, string? ciudad, CancellationToken ct) =>
@@ -125,6 +133,24 @@ public static class St2InfoEndpoints
             maxC = daily.GetProperty("temperature_2m_max")[0].GetDouble(),
             minC = daily.GetProperty("temperature_2m_min")[0].GetDouble(),
         };
+    }
+
+    private static async Task<object?> FetchDollarAsync(CancellationToken ct)
+    {
+        async Task<object> Quote(string casa)
+        {
+            using var doc = await GetJsonAsync($"https://dolarapi.com/v1/dolares/{casa}", ct);
+            var root = doc.RootElement;
+            return new
+            {
+                compra = root.GetProperty("compra").GetDouble(),
+                venta = root.GetProperty("venta").GetDouble(),
+            };
+        }
+
+        var oficial = Quote("oficial");
+        var blue = Quote("blue");
+        return new { oficial = await oficial, blue = await blue };
     }
 
     private static async Task<JsonDocument> GetJsonAsync(string url, CancellationToken ct)

@@ -81,7 +81,10 @@ export function toastUserEmail() {
 /*
  * Globo del blobatar: mensajes que van rotando (reemplazan al saludo por hora).
  * - Clima actual: Buenos Aires, o Mar del Plata para quienes viven allá.
- * - Próximo feriado en Argentina y, para quien tiene Chile, también el de Chile.
+ * - Dólar oficial y blue del día.
+ * - Próximo feriado en Argentina y, para quien tiene Chile, el de Chile y la hora en Santiago.
+ * - Si falta el Críptico, el recordatorio (tocando el globo se abre).
+ * - Los viernes, cuánto falta para el finde.
  * - En diciembre, cuánto falta para Navidad / Año Nuevo.
  * - El día del cumpleaños, el saludo va primero.
  * Los datos los da el servidor (/api/info/…, con cache); si algo falla, ese mensaje no aparece.
@@ -89,10 +92,24 @@ export function toastUserEmail() {
 const ROTATE_MS = 12_000;
 const INFO_TTL_MS = 10 * 60_000;
 
-/** Quienes viven en Mar del Plata ven el clima de allá (correos en minúscula). */
-const MAR_DEL_PLATA = new Set([
-]);
+/**
+ * Quienes viven en Mar del Plata ven el clima de allá. Se reconoce por nombre y apellido
+ * dentro del correo (así "yohanaelizabeth.orellana" también entra).
+ */
+const MAR_DEL_PLATA = [
+  ["yohana", "orellana"],
+  ["franco", "zanna"],
+  ["william", "cespedes"],
+  ["ariel", "alves"],
+];
 
+function livesInMarDelPlata(email) {
+  const local = String(email || "").split("@")[0].toLowerCase();
+  return MAR_DEL_PLATA.some(([first, last]) => local.includes(first) && local.includes(last));
+}
+
+/** Datos ya bajados para el usuario actual; las frases se arman al mostrarlas (hora, Críptico…). */
+let greetData = null;
 let greetMessages = [];
 let greetIndex = 0;
 let greetFor = null;
@@ -183,23 +200,105 @@ async function fetchInfo(url) {
   }
 }
 
-async function buildGreetMessages(email) {
-  const city = MAR_DEL_PLATA.has(email) ? "mdp" : "caba";
+function pesos(value) {
+  return typeof value === "number" ? `$${Math.round(value).toLocaleString("es-AR")}` : "";
+}
+
+function dollarLine(info) {
+  const oficial = pesos(info?.oficial?.venta);
+  const blue = pesos(info?.blue?.venta);
+  if (!oficial && !blue) return "";
+  return `💵 Dólar ${[oficial && `oficial ${oficial}`, blue && `blue ${blue}`].filter(Boolean).join(" · ")}`;
+}
+
+function chileTimeLine() {
+  try {
+    const time = new Intl.DateTimeFormat("es-AR", {
+      timeZone: "America/Santiago",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date());
+    return `🕒 En Santiago de Chile son las ${time}`;
+  } catch {
+    return "";
+  }
+}
+
+/** Viernes (hora AR): cuánto falta para las 18. */
+function fridayLine() {
+  const now = new Date();
+  let weekday;
+  let hour;
+  let minute;
+  try {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Argentina/Buenos_Aires",
+        weekday: "short",
+        hour: "numeric",
+        minute: "numeric",
+        hour12: false,
+      })
+        .formatToParts(now)
+        .map((p) => [p.type, p.value]),
+    );
+    weekday = parts.weekday;
+    hour = Number(parts.hour) % 24;
+    minute = Number(parts.minute);
+  } catch {
+    return "";
+  }
+  if (weekday !== "Fri") return "";
+  const left = 18 * 60 - (hour * 60 + minute);
+  if (hour < 13) return "🍻 ¡Es viernes!";
+  if (left <= 0) return "🍻 ¡Buen finde!";
+  if (left < 60) return `🍻 Faltan ${left} minutos para el finde`;
+  const hours = Math.ceil(left / 60);
+  return `🍻 Falta${hours === 1 ? "" : "n"} ${hours} hora${hours === 1 ? "" : "s"} para el finde`;
+}
+
+let crypticGreetPending = false;
+let crypticGreetAfternoon = false;
+
+function crypticLine() {
+  if (!crypticGreetPending) return null;
+  return {
+    text: crypticGreetAfternoon ? "🧩 Ya está el Críptico de la tarde" : "🧩 ¿Ya hiciste el Críptico de hoy?",
+    kind: "cryptic",
+  };
+}
+
+async function buildGreetData(email) {
+  const city = livesInMarDelPlata(email) ? "mdp" : "caba";
   const withChile = canSeePlanillasChile();
-  const [ar, cl, clima] = await Promise.all([
+  const [ar, cl, clima, dolar] = await Promise.all([
     fetchInfo("/api/info/feriado?pais=AR"),
     withChile ? fetchInfo("/api/info/feriado?pais=CL") : Promise.resolve(null),
     fetchInfo(`/api/info/clima?ciudad=${city}`),
+    fetchInfo("/api/info/dolar"),
   ]);
-  const messages = [];
-  if (isBirthdayGreetingForEmail(email)) messages.push(`🎂 ¡Feliz cumpleaños, ${toastFirstName()}!`);
-  messages.push(
+  return { email, withChile, ar, cl, clima, dolar };
+}
+
+/** Frases del momento (las de hora y Críptico cambian solas). */
+function currentGreetMessages() {
+  if (!greetData) return [];
+  const { email, withChile, ar, cl, clima, dolar } = greetData;
+  const list = [
+    isBirthdayGreetingForEmail(email) ? `🎂 ¡Feliz cumpleaños, ${toastFirstName()}!` : "",
     weatherLine(clima),
+    crypticLine(),
     holidayLine(ar, "Argentina"),
+    dollarLine(dolar),
     withChile ? holidayLine(cl, "Chile") : "",
+    withChile ? chileTimeLine() : "",
+    fridayLine(),
     holidaySeasonLine(),
-  );
-  return messages.filter(Boolean);
+  ];
+  return list
+    .filter(Boolean)
+    .map((item) => (typeof item === "string" ? { text: item, kind: "" } : item));
 }
 
 /** Mensajes del usuario actual; se rearman cada 10 min o si cambia la sesión / "ver como". */
@@ -208,13 +307,13 @@ function ensureGreetMessages() {
   const fresh = email === greetFor && Date.now() - greetLoadedAt < INFO_TTL_MS;
   if (fresh || greetLoading) return;
   const gen = greetGen;
-  greetLoading = buildGreetMessages(email)
-    .then((messages) => {
+  greetLoading = buildGreetData(email)
+    .then((data) => {
       if (email !== greetFor) greetIndex = 0;
       greetFor = email;
       // Si mientras tanto llegaron los permisos (p. ej. Chile), se vuelve a armar enseguida.
       greetLoadedAt = gen === greetGen ? Date.now() : 0;
-      greetMessages = messages;
+      greetData = data;
     })
     .finally(() => {
       greetLoading = null;
@@ -223,8 +322,8 @@ function ensureGreetMessages() {
 }
 
 function rotateGreet() {
-  if (document.hidden || greetMessages.length < 2) return;
-  greetIndex = (greetIndex + 1) % greetMessages.length;
+  if (document.hidden || currentGreetMessages().length < 2) return;
+  greetIndex += 1;
   syncSessionGreetBubble({ swap: true });
 }
 
@@ -247,11 +346,15 @@ document.addEventListener("st2:modules-flags-refreshed", resetGreetMessages);
 document.addEventListener("st2:modules-access-changed", resetGreetMessages);
 document.addEventListener("st2:view-as-changed", resetGreetMessages);
 
+let greetCurrentKind = "";
+
 /** Mensaje que toca mostrar ahora (vacío mientras carga o si no hay datos). */
 export function greetLine() {
   ensureGreetMessages();
-  if (toastUserEmail() !== greetFor || !greetMessages.length) return "";
-  return greetMessages[greetIndex % greetMessages.length] || "";
+  greetMessages = toastUserEmail() === greetFor ? currentGreetMessages() : [];
+  const item = greetMessages.length ? greetMessages[greetIndex % greetMessages.length] : null;
+  greetCurrentKind = item?.kind || "";
+  return item?.text || "";
 }
 
 /** El saludo vive en el globo del blobatar; las notifs solo llevan el aviso. */
@@ -348,12 +451,12 @@ function syncCrypticGreet(_pending = false) {
     link.classList.add("hidden");
     link.setAttribute("hidden", "");
   }
-  bubble?.classList.remove("st2-blobatar-greet--cryptic");
+  bubble?.classList.toggle("st2-blobatar-greet--cryptic", greetCurrentKind === "cryptic");
   avatar?.classList.remove("st2-blobatar-cryptic-dot");
   if (!crypticBubbleBound && bubble) {
     crypticBubbleBound = true;
     bubble.addEventListener("click", (event) => {
-      if (!crypticPending) return;
+      if (!crypticPending && greetCurrentKind !== "cryptic") return;
       if (event.target?.closest?.("#st2-session-menu-btn, #st2-session-menu")) return;
       openCrypticFromGreet(event);
     });
@@ -364,7 +467,10 @@ function syncCrypticGreet(_pending = false) {
   }
 }
 
-document.addEventListener("st2:cryptic-pending", () => {
+document.addEventListener("st2:cryptic-pending", (event) => {
+  // El aviso del Críptico es un mensaje más de la rotación (ya no reemplaza al globo).
+  crypticGreetPending = !!event?.detail?.pending;
+  crypticGreetAfternoon = !!event?.detail?.afternoon;
   crypticPending = false;
   crypticAfternoon = false;
   syncCrypticGreet(false);
