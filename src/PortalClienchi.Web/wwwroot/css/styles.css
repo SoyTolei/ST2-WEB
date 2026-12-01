@@ -376,6 +376,15 @@ html, body {
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 
+/* Mensajes que rotan: el texto se apaga y vuelve al cambiar. */
+.st2-blobatar-greet-text {
+  transition: opacity 0.2s ease;
+}
+
+.st2-blobatar-greet-text.is-swapping {
+  opacity: 0;
+}
+
 .st2-blobatar-greet-link {
   display: block;
   position: relative;

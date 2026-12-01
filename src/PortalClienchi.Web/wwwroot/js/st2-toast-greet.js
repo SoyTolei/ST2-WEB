@@ -1,5 +1,5 @@
 import { getPlanUserEmail, getPlanUserDisplayName } from "./plan-user.js";
-import { getViewAsProfile } from "./module-access.js";
+import { getViewAsProfile, canSeePlanillasChile } from "./module-access.js";
 import { isBirthdayGreetingForEmail } from "./planillas-easter-eggs.js";
 
 export const TOAST_FOOD_MARK = "{{toast-food}}";
@@ -78,66 +78,180 @@ export function toastUserEmail() {
   return String(getPlanUserEmail() || "").trim().toLowerCase();
 }
 
-function argentinaMinutesNow() {
+/*
+ * Globo del blobatar: mensajes que van rotando (reemplazan al saludo por hora).
+ * - Clima actual: Buenos Aires, o Mar del Plata para quienes viven allá.
+ * - Próximo feriado en Argentina y, para quien tiene Chile, también el de Chile.
+ * - En diciembre, cuánto falta para Navidad / Año Nuevo.
+ * - El día del cumpleaños, el saludo va primero.
+ * Los datos los da el servidor (/api/info/…, con cache); si algo falla, ese mensaje no aparece.
+ */
+const ROTATE_MS = 12_000;
+const INFO_TTL_MS = 10 * 60_000;
+
+/** Quienes viven en Mar del Plata ven el clima de allá (correos en minúscula). */
+const MAR_DEL_PLATA = new Set([
+]);
+
+let greetMessages = [];
+let greetIndex = 0;
+let greetFor = null;
+let greetLoadedAt = 0;
+let greetLoading = null;
+let greetTimer = 0;
+/** Sube cuando cambian permisos/perfil: un armado que estaba en curso queda viejo. */
+let greetGen = 0;
+
+function argentinaToday() {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "America/Argentina/Buenos_Aires",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).formatToParts(new Date());
-    const hour = Number(parts.find((p) => p.type === "hour")?.value || 0);
-    const minute = Number(parts.find((p) => p.type === "minute")?.value || 0);
-    const h = hour === 24 ? 0 : hour;
-    return h * 60 + minute;
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Argentina/Buenos_Aires",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+      })
+        .formatToParts(new Date())
+        .map((p) => [p.type, Number(p.value)]),
+    );
+    return { year: parts.year, month: parts.month, day: parts.day };
   } catch {
     const d = new Date();
-    return d.getHours() * 60 + d.getMinutes();
+    return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
   }
 }
 
-const TOAST_MERIENDA_EMOJIS = ["🧉", "☕", "🥐", "🍪", "🫖"];
-
-function nextMeriendaEmoji() {
-  return TOAST_MERIENDA_EMOJIS[Math.floor(Math.random() * TOAST_MERIENDA_EMOJIS.length)] || "🧉";
+/** "lun 8/12" */
+function shortDate(iso) {
+  const [y, m, d] = String(iso).split("-").map(Number);
+  const weekday = new Intl.DateTimeFormat("es-AR", { weekday: "short", timeZone: "UTC" })
+    .format(new Date(Date.UTC(y, m - 1, d, 12)))
+    .replace(".", "");
+  return `${weekday} ${d}/${m}`;
 }
 
-function meriendaForGreet() {
-  const key = "st2-greet-merienda";
+/** Sin banderas emoji: en Windows se ven como "AR"/"CL". El país va escrito. */
+function holidayLine(info, country) {
+  if (!info?.fecha || typeof info.dias !== "number") return "";
+  const name = String(info.nombre || "feriado")
+    .replace(/^Puente turístico no laborable$/i, "puente turístico")
+    .trim();
+  if (info.dias <= 0) return `🎉 ¡Hoy es feriado en ${country}! ${name}`;
+  if (info.dias === 1) return `🎉 Mañana es feriado en ${country}: ${name}`;
+  return `📅 Feriado en ${country} en ${info.dias} días: ${name} (${shortDate(info.fecha)})`;
+}
+
+/** Códigos WMO de Open-Meteo → ícono. */
+function weatherIcon(code, isDay) {
+  if (code === 0) return isDay ? "☀️" : "🌙";
+  if (code <= 2) return isDay ? "🌤️" : "🌙";
+  if (code === 3) return "☁️";
+  if (code === 45 || code === 48) return "🌫️";
+  if (code >= 95) return "⛈️";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "❄️";
+  if (code >= 51) return "🌧️";
+  return "🌡️";
+}
+
+function weatherLine(info) {
+  if (typeof info?.tempC !== "number") return "";
+  const icon = weatherIcon(info.codigo, info.dia);
+  let line = `${icon} En ${info.ciudad} hace ${Math.round(info.tempC)}°`;
+  if (typeof info.maxC === "number") line += ` (máx ${Math.round(info.maxC)}°)`;
+  const snow = (info.codigo >= 71 && info.codigo <= 77) || info.codigo === 85 || info.codigo === 86;
+  if (info.codigo >= 51 && !snow) line += " · ¡llevá paraguas! ☔";
+  else if (info.tempC >= 30) line += " · ¡qué calor! 🥵";
+  return line;
+}
+
+function holidaySeasonLine() {
+  const { month, day } = argentinaToday();
+  if (month !== 12) return "";
+  if (day < 24) return `🎄 Faltan ${25 - day} días para Navidad`;
+  if (day === 24) return "🎄 ¡Mañana es Navidad!";
+  if (day === 25) return "🎄 ¡Feliz Navidad!";
+  if (day === 31) return "🥂 ¡Hoy se brinda! Feliz Año Nuevo";
+  return `🥂 Faltan ${32 - day} días para Año Nuevo`;
+}
+
+async function fetchInfo(url) {
   try {
-    const cached = sessionStorage.getItem(key);
-    if (cached) return cached;
-    const emoji = nextMeriendaEmoji();
-    sessionStorage.setItem(key, emoji);
-    return emoji;
+    const res = await fetch(url, { credentials: "same-origin" });
+    return res.ok ? await res.json() : null;
   } catch {
-    return nextMeriendaEmoji();
+    return null;
   }
 }
 
-export function greetLine(_name) {
-  const mins = argentinaMinutesNow();
-  const birthday = isBirthdayGreetingForEmail(toastUserEmail());
-  const bday = birthday ? " Feliz Cumpleaños! 🎂" : "";
+async function buildGreetMessages(email) {
+  const city = MAR_DEL_PLATA.has(email) ? "mdp" : "caba";
+  const withChile = canSeePlanillasChile();
+  const [ar, cl, clima] = await Promise.all([
+    fetchInfo("/api/info/feriado?pais=AR"),
+    withChile ? fetchInfo("/api/info/feriado?pais=CL") : Promise.resolve(null),
+    fetchInfo(`/api/info/clima?ciudad=${city}`),
+  ]);
+  const messages = [];
+  if (isBirthdayGreetingForEmail(email)) messages.push(`🎂 ¡Feliz cumpleaños, ${toastFirstName()}!`);
+  messages.push(
+    weatherLine(clima),
+    holidayLine(ar, "Argentina"),
+    withChile ? holidayLine(cl, "Chile") : "",
+    holidaySeasonLine(),
+  );
+  return messages.filter(Boolean);
+}
 
-  // 19:00–04:59 → Buenas noches (+ mensaje corto)
-  // 05:00–11:59 → Buenos días + ☕
-  // 12:00–14:59 → Buenas tardes + comida
-  // 15:00–18:59 → Buenas tardes + merienda
-  const isNight = mins >= 19 * 60 || mins < 5 * 60;
-  if (isNight) {
-    return `Buenas noches… ¿a esta hora por acá?${bday}`;
+/** Mensajes del usuario actual; se rearman cada 10 min o si cambia la sesión / "ver como". */
+function ensureGreetMessages() {
+  const email = toastUserEmail();
+  const fresh = email === greetFor && Date.now() - greetLoadedAt < INFO_TTL_MS;
+  if (fresh || greetLoading) return;
+  const gen = greetGen;
+  greetLoading = buildGreetMessages(email)
+    .then((messages) => {
+      if (email !== greetFor) greetIndex = 0;
+      greetFor = email;
+      // Si mientras tanto llegaron los permisos (p. ej. Chile), se vuelve a armar enseguida.
+      greetLoadedAt = gen === greetGen ? Date.now() : 0;
+      greetMessages = messages;
+    })
+    .finally(() => {
+      greetLoading = null;
+      syncSessionGreetBubble();
+    });
+}
+
+function rotateGreet() {
+  if (document.hidden || greetMessages.length < 2) return;
+  greetIndex = (greetIndex + 1) % greetMessages.length;
+  syncSessionGreetBubble({ swap: true });
+}
+
+function syncGreetTimer(on) {
+  if (on && !greetTimer) greetTimer = window.setInterval(rotateGreet, ROTATE_MS);
+  if (!on && greetTimer) {
+    window.clearInterval(greetTimer);
+    greetTimer = 0;
   }
+}
 
-  if (mins < 12 * 60) {
-    return `Buenos días! ☕${bday}`;
-  }
+/** Cambian los permisos (Chile) o el perfil: se rearman los mensajes. */
+function resetGreetMessages() {
+  greetGen += 1;
+  greetLoadedAt = 0;
+  if (greetFor !== null) syncSessionGreetBubble();
+}
 
-  if (mins < 15 * 60) {
-    return `Buenas tardes! ${foodForToast("greet-almuerzo")}${bday}`;
-  }
+document.addEventListener("st2:modules-flags-refreshed", resetGreetMessages);
+document.addEventListener("st2:modules-access-changed", resetGreetMessages);
+document.addEventListener("st2:view-as-changed", resetGreetMessages);
 
-  return `Buenas tardes! ${meriendaForGreet()}${bday}`;
+/** Mensaje que toca mostrar ahora (vacío mientras carga o si no hay datos). */
+export function greetLine() {
+  ensureGreetMessages();
+  if (toastUserEmail() !== greetFor || !greetMessages.length) return "";
+  return greetMessages[greetIndex % greetMessages.length] || "";
 }
 
 /** El saludo vive en el globo del blobatar; las notifs solo llevan el aviso. */
@@ -145,7 +259,7 @@ export function formatToastMessage(body, { greet: _greet = false } = {}) {
   return String(body || "").trim();
 }
 
-export function syncSessionGreetBubble() {
+export function syncSessionGreetBubble({ swap = false } = {}) {
   const bubble = document.getElementById("st2-blobatar-greet");
   const textEl = document.getElementById("st2-blobatar-greet-text");
   const card = document.getElementById("st2-session-email");
@@ -157,6 +271,7 @@ export function syncSessionGreetBubble() {
     bubble.setAttribute("hidden", "");
     textEl.textContent = "";
     syncCrypticGreet(false);
+    syncGreetTimer(false);
     return;
   }
 
@@ -169,15 +284,26 @@ export function syncSessionGreetBubble() {
     return;
   }
 
+  const wasHidden = bubble.classList.contains("hidden");
   if (textEl.textContent !== line) {
-    textEl.textContent = line;
-    bubble.classList.remove("st2-blobatar-greet--pop");
-    void bubble.offsetWidth;
-    bubble.classList.add("st2-blobatar-greet--pop");
+    if (swap && !wasHidden) {
+      // Al rotar: el texto se apaga, cambia y vuelve (sin que salte el globo).
+      textEl.classList.add("is-swapping");
+      window.setTimeout(() => {
+        textEl.textContent = line;
+        textEl.classList.remove("is-swapping");
+      }, 220);
+    } else {
+      textEl.textContent = line;
+      bubble.classList.remove("st2-blobatar-greet--pop");
+      void bubble.offsetWidth;
+      bubble.classList.add("st2-blobatar-greet--pop");
+    }
   }
   bubble.classList.remove("hidden");
   bubble.removeAttribute("hidden");
   syncCrypticGreet();
+  syncGreetTimer(true);
 }
 
 const CRYPTIC_POP_MS = 5 * 60 * 1000;
