@@ -547,6 +547,7 @@ app.MapBlanqueoEndpoints();
 app.MapBorradoBasesEndpoints();
 app.MapPortalPdfEndpoints();
 app.MapSt2ToolsEndpoints();
+app.MapSt2WeatherEndpoints();
 
 app.MapWhen(
     ctx => EmbedSiteProxy.ShouldMirrorThomPath(ctx.Request.Path),

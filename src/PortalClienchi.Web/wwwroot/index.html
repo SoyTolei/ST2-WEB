@@ -11,6 +11,10 @@
       var nieve = new URLSearchParams(location.search).get("nieve");
       if (nieve === "1") sessionStorage.setItem("st2-nieve-preview", "1");
       if (nieve === "0") sessionStorage.removeItem("st2-nieve-preview");
+      // Vista previa de la bola con calor (?calor=1 derretida, ?calor=0 normal, ?calor=auto real).
+      var calor = new URLSearchParams(location.search).get("calor");
+      if (calor === "1" || calor === "0") sessionStorage.setItem("st2-calor-preview", calor);
+      if (calor === "auto") sessionStorage.removeItem("st2-calor-preview");
       // Oscuro por defecto; solo queda claro si eligieron "light".
       if (localStorage.getItem("st2-theme") !== "light") {
         document.documentElement.classList.add("st2-theme-dark");

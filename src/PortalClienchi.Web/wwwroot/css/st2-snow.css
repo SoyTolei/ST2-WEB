@@ -108,6 +108,12 @@ body.st2-snow-on .st2-snow {
 }
 
 
+/* Más de 30 °C en Buenos Aires: vidrio naranja, como la bola que se derrite. */
+.st2-snowglobe.is-hot stop:nth-child(1) { stop-color: #fdba74; }
+.st2-snowglobe.is-hot stop:nth-child(2) { stop-color: #f97316; }
+.st2-snowglobe.is-hot stop:nth-child(3) { stop-color: #9a3412; }
+.st2-snowglobe.is-hot .st2-globe-flakes { fill: #d8f2ff; }
+
 /* Copitos dentro del vidrio: caen suave. */
 .st2-globe-flakes circle {
   animation: st2-globe-flake 3.2s linear infinite;

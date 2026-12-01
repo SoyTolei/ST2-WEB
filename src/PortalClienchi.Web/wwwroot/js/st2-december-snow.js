@@ -122,16 +122,58 @@ function moveBodyBackground(on) {
   bodyBgMoved = true;
 }
 
-/** Bola de nieve ASCII (Obelisco): script clásico que deja window.SnowGlobe; solo se baja en temporada. */
-function loadSnowGlobe() {
-  if (window.SnowGlobe) return Promise.resolve(window.SnowGlobe);
+/**
+ * Dos bolas, scripts clásicos que se bajan recién al tocar el ícono:
+ * - la ASCII del Obelisco (window.SnowGlobe), la de siempre;
+ * - la que se derrite (window.SnowGlobeMelt), cuando en Buenos Aires hace más de 30 °C.
+ * Las dos tienen la misma API: mount(el, { bg }) → { shake, destroy }.
+ */
+const GLOBES = {
+  snow: { src: "/js/st2-snowglobe.js", global: "SnowGlobe", ratio: 0.876, label: "Bola de nieve con el Obelisco" },
+  melt: {
+    src: "/js/st2-snowglobe-melt.js",
+    global: "SnowGlobeMelt",
+    ratio: 176 / 200,
+    label: "Bola de nieve derritiéndose por el calor de Buenos Aires",
+  },
+};
+
+function loadGlobe(kind) {
+  const { src, global } = GLOBES[kind];
+  if (window[global]) return Promise.resolve(window[global]);
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "/js/st2-snowglobe.js";
-    script.onload = () => resolve(window.SnowGlobe);
+    script.src = src;
+    script.onload = () => resolve(window[global]);
     script.onerror = reject;
     document.head.appendChild(script);
   });
+}
+
+const HEAT_PREVIEW_KEY = "st2-calor-preview";
+const HEAT_TTL_MS = 10 * 60 * 1000;
+let heat = { hot: false, at: 0 };
+
+/**
+ * ¿Hace más de 30 °C en Buenos Aires? Lo responde el servidor (cachea la temperatura).
+ * Sin dato o con error: bola de siempre. Vista previa: ?calor=1 / ?calor=0 (?calor=auto vuelve al real).
+ */
+async function isHotInBuenosAires() {
+  try {
+    const preview = sessionStorage.getItem(HEAT_PREVIEW_KEY);
+    if (preview === "1" || preview === "0") return preview === "1";
+  } catch {
+    /* sin storage: dato real */
+  }
+  if (Date.now() - heat.at < HEAT_TTL_MS) return heat.hot;
+  try {
+    const res = await fetch("/api/clima/buenos-aires", { credentials: "same-origin" });
+    const data = res.ok ? await res.json() : null;
+    heat = { hot: data?.hot === true, at: Date.now() };
+  } catch {
+    heat = { hot: false, at: Date.now() };
+  }
+  return heat.hot;
 }
 
 /** Ícono de bola de nieve (SVG nítido a cualquier tamaño): vidrio, Obelisco, pinitos y base. */
@@ -201,18 +243,21 @@ async function toggleSnowGlobeZoom(icon) {
     globeZoom.close();
     return;
   }
-  let SnowGlobe;
+  const kind = (await isHotInBuenosAires()) ? "melt" : "snow";
+  icon.classList.toggle("is-hot", kind === "melt");
+  let Globe;
   try {
-    SnowGlobe = await loadSnowGlobe();
+    Globe = await loadGlobe(kind);
   } catch {
     return;
   }
-  if (!SnowGlobe || globeZoom) return;
+  if (!Globe || globeZoom) return;
+  const { ratio, label } = GLOBES[kind];
 
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const width = Math.round(Math.min(480, vw - 32, (vh - 72) * 0.876));
-  const height = Math.round(width / 0.876) + 26;
+  const width = Math.round(Math.min(480, vw - 32, (vh - 72) * ratio));
+  const height = Math.round(width / ratio) + 26;
   const r = icon.getBoundingClientRect();
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
@@ -222,7 +267,7 @@ async function toggleSnowGlobeZoom(icon) {
   const pop = document.createElement("div");
   pop.className = "st2-snowglobe-zoom";
   pop.setAttribute("role", "dialog");
-  pop.setAttribute("aria-label", "Bola de nieve con el Obelisco");
+  pop.setAttribute("aria-label", label);
   pop.style.cssText = `left:${left}px;top:${top}px;width:${width}px;` +
     `transform-origin:${Math.round(cx - left)}px ${Math.round(cy - top)}px;` +
     `--st2-zoom-from:${(r.width / width).toFixed(3)}`;
@@ -230,7 +275,7 @@ async function toggleSnowGlobeZoom(icon) {
     <div class="st2-snowglobe-zoom__globe"></div>
     <p class="st2-snowglobe-zoom__hint">Tocá para agitar</p>`;
   document.body.appendChild(pop);
-  const globe = SnowGlobe.mount(pop.querySelector(".st2-snowglobe-zoom__globe"), { bg: "#02030a" });
+  const globe = Globe.mount(pop.querySelector(".st2-snowglobe-zoom__globe"), { bg: "#02030a" });
   icon.classList.add("is-zoomed");
   icon.setAttribute("aria-expanded", "true");
 
@@ -365,4 +410,10 @@ export async function initDecemberSnow() {
   document.addEventListener("st2:planillas-view-changed", () => requestAnimationFrame(sync));
   window.setInterval(sync, CHECK_MS);
   sync();
+
+  // Con más de 30 °C el vidrio del ícono se pone naranja (adentro está la bola que se derrite).
+  const syncHeat = () =>
+    void isHotInBuenosAires().then((hot) => globeHost.classList.toggle("is-hot", hot));
+  syncHeat();
+  window.setInterval(syncHeat, HEAT_TTL_MS);
 }
