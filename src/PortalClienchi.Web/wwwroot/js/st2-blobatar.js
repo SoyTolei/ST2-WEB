@@ -14,6 +14,64 @@ import {
   love,
 } from "./vendor/blobatar-expression.js";
 import { isBirthdayGreetingForEmail } from "./planillas-easter-eggs.js";
+import { isSnowSeason } from "./st2-december-snow.js";
+
+/**
+ * Gorro de Papá Noel sobre el blobatar (dibujo y medidas de xmas.ts). Para sacarlo después de
+ * las fiestas sin borrar nada: XMAS_MODE = false. Además solo aparece en diciembre.
+ * Va dentro del grupo que respira y se balancea, así acompaña la animación y la mirada.
+ */
+const XMAS_MODE = true;
+const XMAS_HAT = {
+  /** Ancho del gorro respecto al ancho del cuerpo. */
+  hatScale: 0.7,
+  /** Inclinación en grados (negativo = hacia la izquierda). */
+  tilt: -12,
+  /** Corrimiento horizontal, en fracción del ancho del cuerpo. */
+  offsetX: 0.08,
+  /** Cuánto se hunde la base en la cabeza, en fracción del ancho del cuerpo. */
+  sink: 0.14,
+};
+/** Gorro en coordenadas locales: base centrada en (0,0), ~112 de ancho y ~87 de alto. */
+const HAT_SVG =
+  '<path d="M-50 0C-46-30-10-62 24-70C34-50 46-20 50 0Z" fill="#d62828"/>'
+  + '<path d="M24-70C34-50 46-20 50 0L28 0C32-22 30-48 24-70Z" fill="#a61c1c" opacity=".55"/>'
+  + '<rect x="-56" y="-9" width="112" height="19" rx="9.5" fill="#fff"/>'
+  + '<circle cx="25" cy="-73" r="11" fill="#fff"/>';
+const HAT_W = 112;
+const HAT_H = 87;
+
+/** Le pone el gorro a un blobatar ya montado en el DOM (hace falta para medir el cuerpo). */
+export function addXmasHat(svg, tries = 20) {
+  if (!XMAS_MODE || !isSnowSeason() || !svg.isConnected) return;
+  const bob = svg.querySelector(".mo-bob");
+  const body = bob?.firstElementChild;
+  if (!bob || !body || bob.querySelector(":scope > .st2-xmas-hat")) return;
+  let box;
+  try {
+    box = body.getBBox();
+  } catch {
+    return;
+  }
+  if (!box.width) {
+    // Todavía sin pintar (contenedor oculto): se reintenta en los próximos cuadros.
+    if (tries > 0) requestAnimationFrame(() => addXmasHat(svg, tries - 1));
+    return;
+  }
+  const { hatScale, tilt, offsetX, sink } = XMAS_HAT;
+  const baseY = box.y + box.width * sink;
+  const baseX = box.x + box.width / 2 + box.width * offsetX;
+  // Que la punta nunca se salga del viewBox 0..100.
+  const scale = Math.min((box.width * hatScale) / HAT_W, (baseY - 2) / HAT_H);
+  const hat = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  hat.setAttribute("class", "st2-xmas-hat");
+  hat.setAttribute(
+    "transform",
+    `translate(${baseX.toFixed(2)} ${baseY.toFixed(2)}) rotate(${tilt}) scale(${scale.toFixed(4)})`,
+  );
+  hat.innerHTML = HAT_SVG;
+  bob.appendChild(hat);
+}
 
 function requestGreetBubbleSync() {
   document.dispatchEvent(new CustomEvent("st2:greet-bubble-sync"));
@@ -142,6 +200,7 @@ export function mountSessionBlobatar(email, displayName = "") {
 
     host.replaceChildren(svg);
     host.removeAttribute("hidden");
+    addXmasHat(svg);
     lastExprName = exprName;
 
     requestAnimationFrame(() => {

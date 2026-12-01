@@ -1,7 +1,7 @@
 /**
- * Nieve de diciembre (1 al 31, hora Argentina) en Planillas: una capa de fondo a
- * pantalla completa (con acumulación abajo) en el menú y en todos los módulos, y otra
- * dentro del recuadro del título del menú. Las dos van detrás del contenido.
+ * Nieve de diciembre (1 al 31, hora Argentina): una capa de fondo a pantalla completa
+ * (con acumulación abajo) en todas las pestañas, y otra dentro del recuadro del título
+ * del menú de Planillas. Las dos van detrás del contenido.
  *
  * Vista previa fuera de temporada: agregar ?nieve=1 a la URL (queda guardado en esta
  * pestaña). ?nieve=0 la apaga.
@@ -322,15 +322,21 @@ export async function initDecemberSnow() {
     hero.classList.add("has-xmas-deco");
   };
 
+  let lastTab = null;
+
   const sync = () => {
-    const show = isPlanillasTab();
-    document.body.classList.toggle("st2-snow-on", show);
-    if (show !== bodyBgMoved) moveBodyBackground(show);
+    // La nieve de fondo va en todas las pestañas (Planillas, THOM, AI Platform, Portal, ADMIN…).
+    document.body.classList.add("st2-snow-on");
+    // El fondo del body puede cambiar con la pestaña: se vuelve a tomar al cambiar.
+    const tab = document.querySelector(".tab-btn.active")?.dataset.tab || "";
+    if (!bodyBgMoved || tab !== lastTab) moveBodyBackground(true);
+    lastTab = tab;
+    if (!bg) bg = createPixelSnow(bgHost, { ...BACKGROUND, ...currentTheme() });
     const hero = document.querySelector("#planillas-menu .planillas-hero");
     // Fuera del menú (módulos u otra pestaña) el video se cierra.
-    if (!show || !hero || hero.offsetParent === null) xmasZoom?.close();
-    if (!show) return;
-    if (!bg) bg = createPixelSnow(bgHost, { ...BACKGROUND, ...currentTheme() });
+    if (!hero || hero.offsetParent === null) xmasZoom?.close();
+    // Título, decoración y muñecos de los módulos: solo en Planillas.
+    if (!isPlanillasTab()) return;
     if (!title) mountTitle();
     if (!moduleSnowmen) {
       mountModuleSnowmen();
