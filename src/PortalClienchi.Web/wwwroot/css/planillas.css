@@ -635,6 +635,136 @@
   display: none !important;
 }
 
+/*
+ * Banner de cumpleaños del resto del año: se arma con las piezas de img/cumple-saludo en vez del gif.
+ * En diciembre manda la decoración navideña (st2-snow.css).
+ */
+.planillas-hero.has-bday-saludo {
+  height: 192px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.planillas-hero.has-bday-saludo .planillas-hero-easter,
+.planillas-hero.has-bday-saludo .st2-xmas-deco {
+  display: none !important;
+}
+
+.planillas-bday-saludo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.planillas-bday-saludo img {
+  position: absolute;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.planillas-bday-saludo__confetti,
+.planillas-bday-saludo__sparkles {
+  position: absolute;
+  inset: 0;
+  background: url("/img/cumple-saludo/confeti_cayendo.png?v=20261201") repeat-x center top / 1152px 192px;
+  image-rendering: pixelated;
+}
+
+.planillas-bday-saludo__sparkles {
+  background-image: url("/img/cumple-saludo/destellos.png?v=20261201");
+}
+
+.planillas-bday-saludo__cannon {
+  bottom: 0;
+}
+
+.planillas-bday-saludo__cannon.is-left {
+  left: 0;
+}
+
+.planillas-bday-saludo__cannon.is-right {
+  right: 0;
+}
+
+.planillas-bday-saludo__side {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.planillas-bday-saludo__side img {
+  position: static;
+}
+
+.planillas-bday-saludo__side.is-left {
+  left: 40px;
+}
+
+.planillas-bday-saludo__side.is-right {
+  right: 20px;
+}
+
+.planillas-bday-saludo__side.is-right img:nth-child(2) {
+  margin-right: 18px;
+}
+
+.planillas-bday-saludo__title {
+  top: 40px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* El título va a tamaño nativo si entra entre la torta y los globos; si no, a la mitad exacta. */
+@container (max-width: 1080px) {
+  .planillas-bday-saludo__title {
+    width: 380px;
+    height: 54px;
+    top: 66px;
+  }
+}
+
+@media (max-width: 760px) {
+  .planillas-hero.has-bday-saludo {
+    height: 140px;
+  }
+
+  .planillas-bday-saludo__title {
+    top: 40px !important;
+  }
+
+  .planillas-bday-saludo__side img:not(.planillas-bday-saludo__cake):not(.planillas-bday-saludo__balloons),
+  .planillas-bday-saludo__cannon {
+    display: none;
+  }
+
+  .planillas-bday-saludo__side.is-left {
+    left: 4px;
+  }
+
+  .planillas-bday-saludo__side.is-right {
+    right: 4px;
+  }
+
+  .planillas-bday-saludo__cake,
+  .planillas-bday-saludo__balloons {
+    width: 68px;
+    height: 92px;
+  }
+
+  .planillas-bday-saludo__balloons {
+    width: 76px;
+  }
+
+  .planillas-bday-saludo__title {
+    width: 190px;
+    height: 27px;
+    top: 82px;
+  }
+}
+
 .planillas-hero-easter.is-hero-banner {
   position: relative;
   top: auto;

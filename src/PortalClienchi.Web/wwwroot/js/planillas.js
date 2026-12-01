@@ -23,7 +23,8 @@ import {
   startAccessAlertsPolling,
   renderAccessAlertUi,
 } from "./access-alerts.js";
-import { isEggBirthdayWindow, resolvePlanillasEgg } from "./planillas-easter-eggs.js";
+import { isEggBirthdayWindow, resolvePlanillasEgg, birthdayPreviewMode } from "./planillas-easter-eggs.js";
+import { isSnowSeason } from "./st2-december-snow.js";
 import {
   initSt2Tours,
   setTourContext,
@@ -1936,6 +1937,44 @@ function isTitanPeekImage(peekSrc) {
   return /\.(gif|png|jpe?g|webp|avif)(\?|$)/i.test(String(peekSrc || ""));
 }
 
+const BDAY_SALUDO = (cls, file, w, h) =>
+  `<img class="${cls}" src="/img/cumple-saludo/${file}?v=20261201" alt="" width="${w}" height="${h}" draggable="false">`;
+
+/**
+ * Banner de cumpleaños del resto del año (en diciembre lo arma la decoración navideña): torta y
+ * regalos a la izquierda, título al medio, regalos y globos a la derecha, cañones de confeti en las
+ * puntas y confeti con destellos de fondo. Piezas pixel art a tamaño nativo o a la mitad exacta.
+ */
+function syncBirthdaySaludo(hero, on) {
+  hero.classList.toggle("has-bday-saludo", on);
+  let deco = hero.querySelector(".planillas-bday-saludo");
+  if (!on) {
+    deco?.remove();
+    return;
+  }
+  if (deco) return;
+  deco = document.createElement("div");
+  deco.className = "planillas-bday-saludo";
+  deco.setAttribute("aria-hidden", "true");
+  deco.innerHTML = `
+    <div class="planillas-bday-saludo__confetti"></div>
+    <div class="planillas-bday-saludo__sparkles"></div>
+    ${BDAY_SALUDO("planillas-bday-saludo__cannon is-left", "canon_confeti_izquierda.png", 116, 128)}
+    ${BDAY_SALUDO("planillas-bday-saludo__cannon is-right", "canon_confeti_derecha.png", 116, 128)}
+    <div class="planillas-bday-saludo__side is-left">
+      ${BDAY_SALUDO("planillas-bday-saludo__cake", "torta_frutillas.png", 136, 184)}
+      ${BDAY_SALUDO("", "regalo_violeta.png", 48, 52)}
+      ${BDAY_SALUDO("", "regalo_turquesa.png", 36, 28)}
+    </div>
+    ${BDAY_SALUDO("planillas-bday-saludo__title", "titulo_feliz_cumpleanos.png", 760, 108)}
+    <div class="planillas-bday-saludo__side is-right">
+      ${BDAY_SALUDO("", "regalo_rosa.png", 48, 52)}
+      ${BDAY_SALUDO("", "regalo_naranja.png", 32, 28)}
+      ${BDAY_SALUDO("planillas-bday-saludo__balloons", "globos_corazon_estrella.png", 152, 184)}
+    </div>`;
+  hero.appendChild(deco);
+}
+
 function syncPlanillasHeroEaster() {
   const email = effectivePlanillasEmail();
   const egg = resolvePlanillasEgg(email);
@@ -1945,6 +1984,11 @@ function syncPlanillasHeroEaster() {
   const behindTitle = !!(showEgg && egg?.behindTitle && !heroBanner);
   const sideLeft = !!(showEgg && egg?.side === "left");
   document.querySelector(".planillas-hero")?.classList.toggle("is-easter-banner", heroBanner);
+  const heroEl = document.querySelector("#planillas-menu .planillas-hero");
+  if (heroEl) {
+    const decemberBanner = isSnowSeason() && birthdayPreviewMode() !== "anio";
+    syncBirthdaySaludo(heroEl, heroBanner && !decemberBanner);
+  }
   document.querySelector(".planillas-hero")?.classList.toggle("is-easter-behind", behindTitle);
   document.querySelector(".planillas-hero")?.classList.toggle("is-easter-side-left", sideLeft);
   document.querySelectorAll(".planillas-view .plan-module-sticky-head").forEach((head) => {

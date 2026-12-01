@@ -156,7 +156,10 @@ export function setSessionBirthdayMmDd(mmDd) {
   } catch { /* ignore */ }
 }
 
-/** Vista previa de cumpleaños (solo localhost): "1" = festejo propio + aviso de otros, "otros" = solo el aviso. */
+/**
+ * Vista previa de cumpleaños (solo localhost): "1" = festejo propio + aviso de otros, "otros" = solo
+ * el aviso, "anio" = festejo propio con el banner del resto del año (sin lo navideño).
+ */
 export function birthdayPreviewMode() {
   try {
     const host = String(location.hostname || "").toLowerCase();
@@ -168,7 +171,8 @@ export function birthdayPreviewMode() {
 }
 
 export function getSessionBirthdayMmDd() {
-  if (birthdayPreviewMode() === "1") {
+  const preview = birthdayPreviewMode();
+  if (preview === "1" || preview === "anio") {
     const { month, day } = argentinaMonthDay();
     return `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   }

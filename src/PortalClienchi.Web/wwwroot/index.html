@@ -8,9 +8,10 @@
   <script>
     try {
       // Vista previa de cumpleaños, solo en localhost: ?cumple=1 (festejo propio + aviso de otros),
-      // ?cumple=otros (solo el aviso de otros), ?cumple=0 la apaga.
+      // ?cumple=otros (solo el aviso de otros), ?cumple=anio (festejo propio con el banner del resto
+      // del año, aunque sea diciembre), ?cumple=0 la apaga.
       var cumple = new URLSearchParams(location.search).get("cumple");
-      if (cumple === "1" || cumple === "otros") sessionStorage.setItem("st2-cumple-preview", cumple);
+      if (cumple === "1" || cumple === "otros" || cumple === "anio") sessionStorage.setItem("st2-cumple-preview", cumple);
       if (cumple === "0") sessionStorage.removeItem("st2-cumple-preview");
       // Vista previa de la nieve de diciembre (?nieve=1 / ?nieve=0), antes de que el router limpie la URL.
       var nieve = new URLSearchParams(location.search).get("nieve");
