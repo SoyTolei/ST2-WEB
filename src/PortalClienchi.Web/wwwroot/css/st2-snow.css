@@ -140,6 +140,27 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   margin-left: 6px;
 }
 
+/* Cumpleaños en diciembre: el gif va centrado entre el muñeco y el arbolito, sin pisarlos. */
+.planillas-hero.has-xmas-deco.is-easter-banner {
+  padding-bottom: 14px;
+}
+
+.planillas-hero.has-xmas-deco .planillas-hero-easter.is-hero-banner {
+  width: auto;
+  height: 210px;
+  max-width: calc(100% - 420px);
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  box-shadow: 0 6px 18px rgba(2, 3, 10, 0.35);
+}
+
+@media (max-width: 1180px) {
+  .planillas-hero.has-xmas-deco .planillas-hero-easter.is-hero-banner {
+    max-width: calc(100% - 260px);
+    height: auto;
+  }
+}
+
 /* En diciembre el título crece un poco para no quedar chico entre tanta decoración. */
 .planillas-hero.has-xmas-deco .planillas-hero-st2-mark {
   font-size: 2rem;

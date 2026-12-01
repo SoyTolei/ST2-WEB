@@ -627,6 +627,8 @@
   padding: 10px 12px 12px;
 }
 
+/* El banner (cumpleaños) reemplaza al título entero: también la marca ST². */
+.planillas-hero.is-easter-banner .planillas-hero-copy,
 .planillas-hero.is-easter-banner h2,
 .planillas-hero.is-easter-banner p,
 .planillas-hero.is-easter-banner .accent-bar {
