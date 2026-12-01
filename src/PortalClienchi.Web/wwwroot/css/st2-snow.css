@@ -140,24 +140,103 @@ body:not(.st2-snow-on) .st2-xmas-deco {
   margin-left: 6px;
 }
 
-/* Cumpleaños en diciembre: el gif va centrado entre el muñeco y el arbolito, sin pisarlos. */
+/*
+ * Cumpleaños en diciembre (título en modo banner): en lugar del gif, el título se arma con los
+ * assets de cumple. Banderines arriba (en vez de las luces), confeti de fondo, muñeco con gorrito
+ * a la izquierda (en vez del del ventilador), cartel y torta al medio, globos a la derecha (en vez
+ * del arbolito). Los regalos que abren el video quedan donde estaban.
+ */
+.st2-xmas-deco .st2-bday-confetti,
+.st2-xmas-deco .st2-bday-flags,
+.st2-xmas-deco .st2-bday-snowman,
+.st2-xmas-deco .st2-bday-center,
+.st2-xmas-deco .st2-bday-balloons {
+  display: none;
+}
+
 .planillas-hero.has-xmas-deco.is-easter-banner {
-  padding-bottom: 14px;
+  height: 192px;
+  padding: 0;
 }
 
-.planillas-hero.has-xmas-deco .planillas-hero-easter.is-hero-banner {
-  width: auto;
-  height: 210px;
-  max-width: calc(100% - 420px);
-  object-fit: contain;
-  border-radius: var(--radius-md);
-  box-shadow: 0 6px 18px rgba(2, 3, 10, 0.35);
+.planillas-hero.has-xmas-deco.is-easter-banner .planillas-hero-easter,
+.planillas-hero.has-xmas-deco.is-easter-banner .st2-xmas-deco__lights,
+.planillas-hero.has-xmas-deco.is-easter-banner .st2-xmas-deco__snowman,
+.planillas-hero.has-xmas-deco.is-easter-banner .st2-xmas-deco__tree {
+  display: none !important;
 }
 
-@media (max-width: 1180px) {
-  .planillas-hero.has-xmas-deco .planillas-hero-easter.is-hero-banner {
-    max-width: calc(100% - 260px);
-    height: auto;
+.planillas-hero.is-easter-banner .st2-xmas-deco .st2-bday-confetti,
+.planillas-hero.is-easter-banner .st2-xmas-deco .st2-bday-flags,
+.planillas-hero.is-easter-banner .st2-xmas-deco .st2-bday-snowman,
+.planillas-hero.is-easter-banner .st2-xmas-deco .st2-bday-balloons {
+  display: block;
+}
+
+.planillas-hero.is-easter-banner .st2-xmas-deco .st2-bday-center {
+  display: flex;
+}
+
+.st2-bday-confetti {
+  position: absolute;
+  inset: 0;
+  background: url("/img/cumple/confeti_cumple.png?v=20261201") repeat left top / 480px 160px;
+  image-rendering: pixelated;
+  opacity: 0.9;
+}
+
+.st2-bday-flags {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: url("/img/cumple/banderines_cumple.png?v=20261201") repeat-x left top / auto 28px;
+  image-rendering: pixelated;
+}
+
+.st2-bday-snowman {
+  position: absolute;
+  left: 16px;
+  bottom: 4px;
+  width: 144px;
+  height: 116px;
+  filter: drop-shadow(0 3px 5px rgba(2, 3, 10, 0.3));
+}
+
+.st2-bday-center {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  translate: -50% 0;
+}
+
+.st2-bday-table {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.st2-bday-center img,
+.st2-bday-snowman,
+.st2-bday-balloons {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.st2-bday-balloons {
+  width: 100px;
+  height: 140px;
+  margin-left: 8px;
+}
+
+@media (max-width: 760px) {
+  .st2-bday-sign {
+    width: 246px;
+    height: 42px;
   }
 }
 
