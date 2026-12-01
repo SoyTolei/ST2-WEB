@@ -161,37 +161,24 @@ function holidayReason(name) {
 }
 
 /**
- * "El martes que viene es feriado por la Inmaculada Concepción". Sin banderas emoji
- * (en Windows se ven como "AR"/"CL"): para Chile se aclara en el texto.
+ * "El martes que viene es feriado por Inmaculada Concepción." Ordenado y sin agregados.
+ * Sin banderas emoji (en Windows se ven como "AR"/"CL"): para Chile se aclara en el texto.
  */
 function holidayLine(info, country) {
   if (!info?.fecha || typeof info.dias !== "number") return "";
-  const chile = country === "Chile";
-  const where = chile ? " en Chile" : "";
-  const weekday = isoWeekday(info.fecha);
-  const dayName = WEEKDAYS[weekday];
+  const where = country === "Chile" ? " en Chile" : "";
+  const dayName = WEEKDAYS[isoWeekday(info.fecha)];
   const [, m, d] = String(info.fecha).split("-").map(Number);
   const puente = /puente/i.test(String(info.tipo || "")) || /puente tur/i.test(String(info.nombre || ""));
-  const longWeekend = weekday === 1 || weekday === 5 ? " ¡Se viene finde largo! 🏖️" : "";
-  const reason = puente ? "" : ` ${holidayReason(info.nombre)}`;
+  const what = puente ? `hay puente turístico${where}` : `es feriado${where} ${holidayReason(info.nombre)}`;
 
-  if (info.dias <= 0) {
-    return puente
-      ? `🏖️ Hoy es día no laborable${where} (puente turístico). ¡A disfrutarlo!`
-      : `🎉 ¡Hoy es feriado${where}${reason}! A disfrutarlo.`;
-  }
-  if (info.dias === 1) {
-    return puente
-      ? `🏖️ Mañana hay puente turístico${where}.${longWeekend}`
-      : `🎉 Mañana es feriado${where}${reason}.${longWeekend}`;
-  }
+  if (info.dias <= 0) return `📅 Hoy ${what}.`;
+  if (info.dias === 1) return `📅 Mañana ${what}.`;
   let when;
   if (info.dias < 7) when = `El ${dayName}`;
   else if (info.dias < 14) when = `El ${dayName} que viene`;
   else when = `El ${dayName} ${d}/${m}`;
-  const what = puente ? `hay puente turístico${where}` : `es feriado${where}${reason}`;
-  const tail = info.dias >= 14 ? ` (faltan ${info.dias} días)` : "";
-  return `📅 ${when} ${what}${tail}.${longWeekend}`;
+  return `📅 ${when} ${what}.`;
 }
 
 /** Códigos WMO de Open-Meteo → ícono y cómo está el cielo. */
@@ -206,32 +193,26 @@ function weatherSky(code, isDay) {
   return { icon: "🌡️", sky: "" };
 }
 
-/** "Nublado en Buenos Aires: hace 26° y se sienten 28°." */
+/** "En Buenos Aires hace 26°, con una sensación térmica de 28°." */
 function weatherLine(info) {
   if (typeof info?.tempC !== "number") return "";
-  const { icon, sky, wet } = weatherSky(info.codigo, info.dia);
+  const { icon, wet } = weatherSky(info.codigo, info.dia);
   const temp = Math.round(info.tempC);
   const feels = typeof info.stC === "number" ? Math.round(info.stC) : null;
-  const status = sky ? `${sky} en ${info.ciudad}` : `En ${info.ciudad}`;
-  const thermal = feels !== null && feels !== temp ? ` y se sienten ${feels}°` : "";
-  let line = `${icon} ${status}: hace ${temp}°${thermal}.`;
-  const hot = Math.max(temp, feels ?? temp);
-  if (wet) line += " ¡No te olvides el paraguas! ☔";
-  else if (hot >= 30) line += " ¡Hidratate! 🥵";
-  else if (hot <= 8) line += " ¡Abrigate! 🧣";
-  return line;
+  const where = wet ? `Llueve en ${info.ciudad}` : `En ${info.ciudad}`;
+  const thermal = feels !== null && feels !== temp ? `, con una sensación térmica de ${feels}°` : "";
+  return `${icon} ${where}${wet ? ":" : ""} hace ${temp}°${thermal}.`;
 }
 
 function holidaySeasonLine() {
   const { month, day } = argentinaToday();
   if (month !== 12) return "";
   const left = 25 - day;
-  if (left >= 15) return `🎄 Faltan ${left} días para Navidad. ¿Ya armaste el arbolito?`;
-  if (left >= 2) return `🎄 Faltan ${left} días para Navidad, ¡ya casi!`;
-  if (left === 1) return "🎄 ¡Mañana es Navidad! ¿Ya tenés los regalos?";
+  if (left > 1) return `🎄 Faltan ${left} días para Navidad.`;
+  if (left === 1) return "🎄 Mañana es Navidad.";
   if (left === 0) return "🎄 ¡Feliz Navidad!";
-  if (day === 31) return "🥂 ¡Hoy se brinda! Feliz Año Nuevo";
-  return `🥂 Faltan ${32 - day} días para Año Nuevo`;
+  if (day === 31) return "🥂 ¡Feliz Año Nuevo!";
+  return `🥂 Faltan ${32 - day} días para Año Nuevo.`;
 }
 
 async function fetchInfo(url) {
@@ -251,7 +232,7 @@ function chileTimeLine() {
       minute: "2-digit",
       hour12: false,
     }).format(new Date());
-    return `🏔️ Del otro lado de la cordillera, en Santiago, son las ${time}.`;
+    return `🕒 En Santiago de Chile son las ${time}.`;
   } catch {
     return "";
   }
@@ -334,7 +315,7 @@ function currentGreetMessages() {
   // El clima aparece más que el resto: vuelve cada tres mensajes.
   const weather = weatherLine(clima);
   const list = [];
-  if (isBirthdayGreetingForEmail(email)) list.push(item("cumple", `🎂 ¡Feliz cumpleaños, ${toastFirstName()}! Que tengas un día hermoso.`));
+  if (isBirthdayGreetingForEmail(email)) list.push(item("cumple", `🎂 ¡Feliz cumpleaños, ${toastFirstName()}!`));
   others.forEach((entry, i) => {
     if (weather && i % 3 === 0) list.push(item(`clima-${i}`, weather));
     list.push(entry);
