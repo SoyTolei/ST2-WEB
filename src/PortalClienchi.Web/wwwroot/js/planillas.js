@@ -539,16 +539,13 @@ function updateSistemaUi() {
   const showTransfer = canSeeTransferenciaModule();
   const showReferral = canSeeReferralModule() && !isLegal();
   const showLegalProducts = isLegal() && canSeeAnyLegalProduct();
-  // LEIA: SQL, ONVIO, LEGAL y Chile. Bukowski: solo Bejerman SQL / ONVIO.
-  const showLeia = !placeholderBlocked
-    && canSeePlanillasLeia()
-    && (sistemaActual === "BejermanSql"
-      || sistemaActual === "OnvioWeb"
-      || sistemaActual === "Legal"
-      || sistemaActual === "Chile");
-  const showBukowski = !placeholderBlocked
-    && canSeePlanillasBukowski()
-    && (sistemaActual === "BejermanSql" || sistemaActual === "OnvioWeb");
+  // LEIA y Bukowski: SQL, ONVIO, LEGAL y Chile.
+  const conAsistentes = sistemaActual === "BejermanSql"
+    || sistemaActual === "OnvioWeb"
+    || sistemaActual === "Legal"
+    || sistemaActual === "Chile";
+  const showLeia = !placeholderBlocked && canSeePlanillasLeia() && conAsistentes;
+  const showBukowski = !placeholderBlocked && canSeePlanillasBukowski() && conAsistentes;
   const showAsistentes = showLeia || showBukowski;
 
   if (transferBtn) {

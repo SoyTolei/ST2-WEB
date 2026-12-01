@@ -153,6 +153,31 @@ const VIDEO_RATIO = 540 / 960;
 let xmasZoom = null;
 
 /**
+ * Muñeco con ventilador chiquito en el encabezado de cada módulo (todas las plataformas),
+ * a la izquierda del título. 86×56 es su grilla de píxeles real (el PNG está a 4×).
+ */
+function mountModuleSnowmen() {
+  const snowman = IMG("st2-xmas-head-snowman", "muneco_ventilador.png", 86, 56);
+  for (const bar of document.querySelectorAll(".plan-module-sticky-head > .plan-module-header-bar")) {
+    if (bar.querySelector(".st2-xmas-head-snowman")) continue;
+    let row = bar.querySelector(":scope > .plan-module-title-row");
+    if (!row) {
+      // Encabezado sin título (menú de Oportunidad): el muñeco va solo, al centro.
+      row = document.createElement("div");
+      row.className = "plan-module-title-row is-xmas-solo";
+      bar.insertBefore(row, bar.querySelector(":scope > .plan-sistema-badge"));
+    }
+    row.classList.add("has-xmas-snowman");
+    row.insertAdjacentHTML("afterbegin", snowman);
+  }
+  // Generador de PDF (ventana aparte): al lado del botón de cerrar.
+  const pdfClose = document.getElementById("pdf-portal-modal-close");
+  if (pdfClose && !pdfClose.parentElement.querySelector(".st2-xmas-head-snowman")) {
+    pdfClose.insertAdjacentHTML("beforebegin", snowman.replace("st2-xmas-head-snowman", "st2-xmas-head-snowman is-pdf"));
+  }
+}
+
+/**
  * Al tocar un regalo, el video de Crónica crece desde ahí mismo (sin ventana ni fondo oscuro)
  * y arranca con sonido. Tocarlo lo pausa o lo vuelve a pasar; se achica de nuevo al regalo al
  * tocar afuera, con Esc o al scrollear.
@@ -263,6 +288,7 @@ export async function initDecemberSnow() {
   let titleHost = null;
   let bg = null;
   let title = null;
+  let moduleSnowmen = false;
 
   const mountTitle = () => {
     const hero = document.querySelector("#planillas-menu .planillas-hero");
@@ -293,6 +319,10 @@ export async function initDecemberSnow() {
     if (!show) return;
     if (!bg) bg = createPixelSnow(bgHost, { ...BACKGROUND, ...currentTheme() });
     if (!title) mountTitle();
+    if (!moduleSnowmen) {
+      mountModuleSnowmen();
+      moduleSnowmen = true;
+    }
   };
 
   // Tema claro/oscuro: cambiar color sin recrear.

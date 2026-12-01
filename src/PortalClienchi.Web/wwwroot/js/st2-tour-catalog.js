@@ -339,7 +339,7 @@ export function buildPlanillasMenuTour(ctx, sistema) {
     steps.push({
       selector: "#plan-asistentes-block",
       title: "Asistentes",
-      body: "Atajos a AI Platform debajo del sistema: LEIA (WhatsApp) en SQL, ONVIO, LEGAL y Chile; Bukowski (mesa) solo en SQL/ONVIO.",
+      body: "Atajos a AI Platform debajo del sistema: LEIA (WhatsApp) y Bukowski (mesa) en SQL, ONVIO, LEGAL y Chile.",
       placement: "bottom",
       when: () => visible("#plan-modulo-leia") || visible("#plan-modulo-bukowski"),
     });
