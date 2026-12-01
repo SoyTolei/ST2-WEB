@@ -85,7 +85,8 @@ export function toastUserEmail() {
  * - Si falta el Críptico, el recordatorio (tocando el globo se abre).
  * - Los viernes, cuánto falta para el finde.
  * - En diciembre, cuánto falta para Navidad / Año Nuevo.
- * - El día del cumpleaños, el saludo va primero.
+ * - El día del cumpleaños, el saludo va primero; al resto se le avisa de quién es el cumple
+ *   (los viernes, los del finde; los lunes, los del finde que pasó).
  * Los datos los da el servidor (/api/info/…, con cache); si algo falla, ese mensaje no aparece.
  */
 const ROTATE_MS = 12_000;
@@ -319,23 +320,47 @@ function crypticLine() {
 async function buildGreetData(email) {
   const city = livesInMarDelPlata(email) ? "mdp" : "caba";
   const withChile = canSeePlanillasChile();
-  const [ar, cl, clima] = await Promise.all([
+  const [ar, cl, clima, cumples] = await Promise.all([
     fetchInfo("/api/info/feriado?pais=AR"),
     withChile ? fetchInfo("/api/info/feriado?pais=CL") : Promise.resolve(null),
     fetchInfo(`/api/info/clima?ciudad=${city}`),
+    fetchInfo("/api/info/cumples"),
   ]);
-  return { email, withChile, ar, cl, clima };
+  return { email, withChile, ar, cl, clima, cumples: Array.isArray(cumples) ? cumples : [] };
+}
+
+const BIRTHDAY_WHEN = {
+  hoy: (names) => `🎂 Hoy es el cumpleaños de ${names}.`,
+  sabado: (names) => `🎂 El sábado es el cumpleaños de ${names}.`,
+  domingo: (names) => `🎂 El domingo es el cumpleaños de ${names}.`,
+  "fue-sabado": (names) => `🎂 El sábado fue el cumpleaños de ${names}.`,
+  "fue-domingo": (names) => `🎂 El domingo fue el cumpleaños de ${names}.`,
+};
+
+/** "Hoy es el cumpleaños de Belén Foschiatti y Gisela Crosenzi." (sin la persona que mira: ella tiene su saludo). */
+function birthdayLines(list, email) {
+  const me = String(email || "").toLowerCase();
+  const lines = [];
+  for (const [cuando, phrase] of Object.entries(BIRTHDAY_WHEN)) {
+    const names = (list || [])
+      .filter((p) => p?.cuando === cuando && String(p.email || "").toLowerCase() !== me)
+      .map((p) => String(p.nombre || "").trim())
+      .filter(Boolean);
+    if (names.length) lines.push({ key: `cumple-${cuando}`, text: phrase(joinEs(names)) });
+  }
+  return lines;
 }
 
 /** Frases del momento (las de hora y Críptico cambian solas). Cada una con clave estable. */
 function currentGreetMessages() {
   if (!greetData) return [];
-  const { email, withChile, ar, cl, clima } = greetData;
+  const { email, withChile, ar, cl, clima, cumples } = greetData;
   const item = (key, value) => {
     if (!value) return null;
     return typeof value === "string" ? { key, text: value, kind: "" } : { key, ...value };
   };
   const others = [
+    ...birthdayLines(cumples, email).map((line) => item(line.key, line.text)),
     crypticLine(),
     item("feriado-ar", holidayLine(ar, "Argentina")),
     withChile ? item("feriado-cl", holidayLine(cl, "Chile")) : null,

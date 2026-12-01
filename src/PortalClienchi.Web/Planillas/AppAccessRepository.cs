@@ -1480,7 +1480,10 @@ public sealed class AppAccessRepository
             DisplayName = reader.IsDBNull(4) ? null : reader.GetString(4),
             LastLoginAt = reader.FieldCount > 5 && !reader.IsDBNull(5) ? reader.GetString(5) : null,
             Status = status.Trim().ToLowerInvariant(),
-            BirthdayMmDd = reader.FieldCount > 7 && !reader.IsDBNull(7) ? reader.GetString(7) : null,
+            // Lo cargado en ADMIN manda; si no hay, la lista base de cumpleaños del equipo.
+            BirthdayMmDd = reader.FieldCount > 7 && !reader.IsDBNull(7) && !string.IsNullOrWhiteSpace(reader.GetString(7))
+                ? reader.GetString(7)
+                : St2Birthdays.MmDdFor(reader.GetString(0)),
             LastClientIp = reader.FieldCount > 8 && !reader.IsDBNull(8) ? reader.GetString(8) : null,
             LastClientHost = reader.FieldCount > 9 && !reader.IsDBNull(9) ? reader.GetString(9) : null,
             LastClientHint = reader.FieldCount > 10 && !reader.IsDBNull(10) ? reader.GetString(10) : null,

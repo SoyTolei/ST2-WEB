@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
+using PortalClienchi.Web.Planillas;
 
 namespace PortalClienchi.Web;
 
@@ -57,6 +58,53 @@ public static class St2InfoEndpoints
                     .Select(h => new { fecha = h.Fecha, nombre = h.Nombre, puente = IsBridge(h) })
                     .ToList(),
             });
+        });
+
+        // Cumpleaños para el globo: hoy; los viernes, los del finde que viene; los lunes, los del
+        // finde que pasó. Solo se devuelven esos (la lista completa no sale del servidor).
+        app.MapGet("/api/info/cumples", (HttpContext ctx, AppAccessRepository access) =>
+        {
+            St2HttpCache.NoStore(ctx);
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, ArTz).DateTime);
+            var wanted = new List<(DateOnly Day, string Cuando)> { (today, "hoy") };
+            if (today.DayOfWeek == DayOfWeek.Friday)
+            {
+                wanted.Add((today.AddDays(1), "sabado"));
+                wanted.Add((today.AddDays(2), "domingo"));
+            }
+            else if (today.DayOfWeek == DayOfWeek.Monday)
+            {
+                wanted.Add((today.AddDays(-2), "fue-sabado"));
+                wanted.Add((today.AddDays(-1), "fue-domingo"));
+            }
+
+            // Lista base + lo cargado en ADMIN (que ya trae la lista como respaldo).
+            var people = St2Birthdays.All.ToDictionary(
+                e => e.Email, e => (Name: e.Name, MmDd: e.MmDd), StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (var rec in access.ListAll())
+                {
+                    if (string.IsNullOrWhiteSpace(rec.BirthdayMmDd)) continue;
+                    var email = rec.Email.Trim().ToLowerInvariant();
+                    var name = St2Birthdays.NameFor(email)
+                        ?? (string.IsNullOrWhiteSpace(rec.DisplayName) ? NameFromEmail(email) : rec.DisplayName!.Trim());
+                    people[email] = (name, rec.BirthdayMmDd!);
+                }
+            }
+            catch (Exception ex)
+            {
+                app.Logger.LogWarning(ex, "No se pudieron leer los cumpleaños cargados en ADMIN");
+            }
+
+            var result = new List<object>();
+            foreach (var (day, cuando) in wanted)
+            {
+                var mmdd = day.ToString("MM-dd", CultureInfo.InvariantCulture);
+                foreach (var (email, person) in people.Where(p => p.Value.MmDd == mmdd).OrderBy(p => p.Value.Name))
+                    result.Add(new { nombre = person.Name, email, cuando });
+            }
+            return Results.Ok(result);
         });
 
         app.MapGet("/api/info/clima", async (HttpContext ctx, string? ciudad, CancellationToken ct) =>
@@ -173,6 +221,14 @@ public static class St2InfoEndpoints
             maxC = daily.GetProperty("temperature_2m_max")[0].GetDouble(),
             minC = daily.GetProperty("temperature_2m_min")[0].GetDouble(),
         };
+    }
+
+    /// <summary>"leonel.gallo@…" → "Leonel Gallo".</summary>
+    private static string NameFromEmail(string email)
+    {
+        var local = email.Split('@')[0];
+        return string.Join(' ', local.Split(['.', '_', '-'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
     }
 
     private static async Task<JsonDocument> GetJsonAsync(string url, CancellationToken ct)
