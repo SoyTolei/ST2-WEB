@@ -272,19 +272,25 @@ async function buildGreetData(email) {
 function currentGreetMessages() {
   if (!greetData) return [];
   const { email, withChile, ar, cl, clima } = greetData;
-  const list = [
-    isBirthdayGreetingForEmail(email) ? `🎂 ¡Feliz cumpleaños, ${toastFirstName()}!` : "",
-    weatherLine(clima),
+  const toItem = (item) => (typeof item === "string" ? { text: item, kind: "" } : item);
+  const others = [
     crypticLine(),
     holidayLine(ar, "Argentina"),
     withChile ? holidayLine(cl, "Chile") : "",
     withChile ? chileTimeLine() : "",
     fridayLine(),
     holidaySeasonLine(),
-  ];
-  return list
-    .filter(Boolean)
-    .map((item) => (typeof item === "string" ? { text: item, kind: "" } : item));
+  ].filter(Boolean).map(toItem);
+  // El clima vuelve cada dos mensajes: es el que más se quiere ver.
+  const weather = weatherLine(clima);
+  const list = [];
+  if (isBirthdayGreetingForEmail(email)) list.push(toItem(`🎂 ¡Feliz cumpleaños, ${toastFirstName()}!`));
+  others.forEach((item, i) => {
+    if (weather && i % 2 === 0) list.push(toItem(weather));
+    list.push(item);
+  });
+  if (weather && !others.length) list.push(toItem(weather));
+  return list;
 }
 
 /** Mensajes del usuario actual; se rearman cada 10 min o si cambia la sesión / "ver como". */
