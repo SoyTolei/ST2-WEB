@@ -142,15 +142,11 @@ body:not(.st2-snow-on) .st2-xmas-deco {
 
 /* En diciembre el título crece un poco para no quedar chico entre tanta decoración. */
 .planillas-hero.has-xmas-deco .planillas-hero-st2-mark {
-  font-size: 2.2rem;
+  font-size: 2rem;
 }
 
 .planillas-hero.has-xmas-deco .planillas-hero-title-main {
-  font-size: 1.9rem;
-}
-
-.planillas-hero.has-xmas-deco .planillas-hero-tagline {
-  font-size: var(--text-7);
+  font-size: 1.72rem;
 }
 
 /* Los regalos se tocan: abren el video. Saltan seguido para que se note. */

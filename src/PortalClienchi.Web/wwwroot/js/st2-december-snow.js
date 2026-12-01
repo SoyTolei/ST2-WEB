@@ -167,6 +167,8 @@ function mountModuleSnowmen() {
   const snowman = IMG("st2-xmas-head-snowman", "muneco_ventilador.png", 86, 56);
   let turn = 0;
   for (const bar of document.querySelectorAll(".plan-module-sticky-head > .plan-module-header-bar")) {
+    // Blanqueo siempre lleva arbolito; el resto va rotando.
+    const extra = bar.closest("#planillas-blanqueo") ? HEAD_EXTRAS[1] : HEAD_EXTRAS[turn++ % HEAD_EXTRAS.length];
     if (bar.querySelector(".st2-xmas-head-snowman")) continue;
     let row = bar.querySelector(":scope > .plan-module-title-row");
     if (!row) {
@@ -177,7 +179,7 @@ function mountModuleSnowmen() {
     }
     row.classList.add("has-xmas-snowman");
     row.insertAdjacentHTML("afterbegin", snowman);
-    row.insertAdjacentHTML("beforeend", HEAD_EXTRAS[turn++ % HEAD_EXTRAS.length]);
+    row.insertAdjacentHTML("beforeend", extra);
   }
   // Generador de PDF (ventana aparte): al lado del botón de cerrar.
   const pdfClose = document.getElementById("pdf-portal-modal-close");
@@ -200,7 +202,7 @@ function toggleVideoZoom(anchor) {
 
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const width = Math.round(Math.min(380, vw - 32, (vh - 72) * VIDEO_RATIO));
+  const width = Math.round(Math.min(320, vw - 32, (vh - 72) * VIDEO_RATIO));
   const height = Math.round(width / VIDEO_RATIO) + 26;
   const r = anchor.getBoundingClientRect();
   const cx = r.left + r.width / 2;
@@ -220,6 +222,8 @@ function toggleVideoZoom(anchor) {
     <p class="st2-xmas-zoom__hint">Tocá el video para pausarlo</p>`;
   document.body.appendChild(pop);
   const video = pop.querySelector("video");
+  // A volumen completo suena muy fuerte.
+  video.volume = 0.5;
   const hint = pop.querySelector(".st2-xmas-zoom__hint");
   anchor.classList.add("is-zoomed");
   anchor.setAttribute("aria-expanded", "true");
