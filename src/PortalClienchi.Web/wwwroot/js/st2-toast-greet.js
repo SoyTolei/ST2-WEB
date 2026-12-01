@@ -81,7 +81,7 @@ export function toastUserEmail() {
 /*
  * Globo del blobatar: mensajes que van rotando (reemplazan al saludo por hora).
  * - Clima actual: Buenos Aires, o Mar del Plata para quienes viven allá.
- * * - Próximo feriado en Argentina y, para quien tiene Chile, el de Chile y la hora en Santiago.
+ * - Próximo feriado en Argentina y, para quien tiene Chile, el de Chile y la hora en Santiago.
  * - Si falta el Críptico, el recordatorio (tocando el globo se abre).
  * - Los viernes, cuánto falta para el finde.
  * - En diciembre, cuánto falta para Navidad / Año Nuevo.
@@ -146,46 +146,90 @@ function shortDate(iso) {
   return `${weekday} ${d}/${m}`;
 }
 
-/** Sin banderas emoji: en Windows se ven como "AR"/"CL". El país va escrito. */
+const WEEKDAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+function isoWeekday(iso) {
+  const [y, m, d] = String(iso).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay();
+}
+
+/** "por la Inmaculada Concepción", "por Navidad"… El puente turístico se cuenta aparte. */
+function holidayReason(name) {
+  const clean = String(name || "").trim();
+  if (!clean) return "";
+  return `por ${clean}`;
+}
+
+/**
+ * "El martes que viene es feriado por la Inmaculada Concepción". Sin banderas emoji
+ * (en Windows se ven como "AR"/"CL"): para Chile se aclara en el texto.
+ */
 function holidayLine(info, country) {
   if (!info?.fecha || typeof info.dias !== "number") return "";
-  const name = String(info.nombre || "feriado")
-    .replace(/^Puente turístico no laborable$/i, "puente turístico")
-    .trim();
-  if (info.dias <= 0) return `🎉 ¡Hoy es feriado en ${country}! ${name}`;
-  if (info.dias === 1) return `🎉 Mañana es feriado en ${country}: ${name}`;
-  return `📅 Feriado en ${country} en ${info.dias} días: ${name} (${shortDate(info.fecha)})`;
+  const chile = country === "Chile";
+  const where = chile ? " en Chile" : "";
+  const weekday = isoWeekday(info.fecha);
+  const dayName = WEEKDAYS[weekday];
+  const [, m, d] = String(info.fecha).split("-").map(Number);
+  const puente = /puente/i.test(String(info.tipo || "")) || /puente tur/i.test(String(info.nombre || ""));
+  const longWeekend = weekday === 1 || weekday === 5 ? " ¡Se viene finde largo! 🏖️" : "";
+  const reason = puente ? "" : ` ${holidayReason(info.nombre)}`;
+
+  if (info.dias <= 0) {
+    return puente
+      ? `🏖️ Hoy es día no laborable${where} (puente turístico). ¡A disfrutarlo!`
+      : `🎉 ¡Hoy es feriado${where}${reason}! A disfrutarlo.`;
+  }
+  if (info.dias === 1) {
+    return puente
+      ? `🏖️ Mañana hay puente turístico${where}.${longWeekend}`
+      : `🎉 Mañana es feriado${where}${reason}.${longWeekend}`;
+  }
+  let when;
+  if (info.dias < 7) when = `El ${dayName}`;
+  else if (info.dias < 14) when = `El ${dayName} que viene`;
+  else when = `El ${dayName} ${d}/${m}`;
+  const what = puente ? `hay puente turístico${where}` : `es feriado${where}${reason}`;
+  const tail = info.dias >= 14 ? ` (faltan ${info.dias} días)` : "";
+  return `📅 ${when} ${what}${tail}.${longWeekend}`;
 }
 
-/** Códigos WMO de Open-Meteo → ícono. */
-function weatherIcon(code, isDay) {
-  if (code === 0) return isDay ? "☀️" : "🌙";
-  if (code <= 2) return isDay ? "🌤️" : "🌙";
-  if (code === 3) return "☁️";
-  if (code === 45 || code === 48) return "🌫️";
-  if (code >= 95) return "⛈️";
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "❄️";
-  if (code >= 51) return "🌧️";
-  return "🌡️";
+/** Códigos WMO de Open-Meteo → ícono y cómo está el cielo. */
+function weatherSky(code, isDay) {
+  if (code === 0) return { icon: isDay ? "☀️" : "🌙", sky: "Despejado" };
+  if (code <= 2) return { icon: isDay ? "🌤️" : "🌙", sky: "Algo nublado" };
+  if (code === 3) return { icon: "☁️", sky: "Nublado" };
+  if (code === 45 || code === 48) return { icon: "🌫️", sky: "Con niebla" };
+  if (code >= 95) return { icon: "⛈️", sky: "Hay tormenta", wet: true };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { icon: "❄️", sky: "Nieva" };
+  if (code >= 51) return { icon: "🌧️", sky: "Llueve", wet: true };
+  return { icon: "🌡️", sky: "" };
 }
 
+/** "Nublado en Buenos Aires: hace 26° y se sienten 28°." */
 function weatherLine(info) {
   if (typeof info?.tempC !== "number") return "";
-  const icon = weatherIcon(info.codigo, info.dia);
-  let line = `${icon} En ${info.ciudad} hace ${Math.round(info.tempC)}°`;
-  if (typeof info.maxC === "number") line += ` (máx ${Math.round(info.maxC)}°)`;
-  const snow = (info.codigo >= 71 && info.codigo <= 77) || info.codigo === 85 || info.codigo === 86;
-  if (info.codigo >= 51 && !snow) line += " · ¡llevá paraguas! ☔";
-  else if (info.tempC >= 30) line += " · ¡qué calor! 🥵";
+  const { icon, sky, wet } = weatherSky(info.codigo, info.dia);
+  const temp = Math.round(info.tempC);
+  const feels = typeof info.stC === "number" ? Math.round(info.stC) : null;
+  const status = sky ? `${sky} en ${info.ciudad}` : `En ${info.ciudad}`;
+  const thermal = feels !== null && feels !== temp ? ` y se sienten ${feels}°` : "";
+  let line = `${icon} ${status}: hace ${temp}°${thermal}.`;
+  const hot = Math.max(temp, feels ?? temp);
+  if (wet) line += " ¡No te olvides el paraguas! ☔";
+  else if (hot >= 30) line += " ¡Hidratate! 🥵";
+  else if (hot <= 8) line += " ¡Abrigate! 🧣";
   return line;
 }
 
 function holidaySeasonLine() {
   const { month, day } = argentinaToday();
   if (month !== 12) return "";
-  if (day < 24) return `🎄 Faltan ${25 - day} días para Navidad`;
-  if (day === 24) return "🎄 ¡Mañana es Navidad!";
-  if (day === 25) return "🎄 ¡Feliz Navidad!";
+  const left = 25 - day;
+  if (left >= 15) return `🎄 Faltan ${left} días para Navidad. ¿Ya armaste el arbolito?`;
+  if (left >= 2) return `🎄 Faltan ${left} días para Navidad, ¡ya casi!`;
+  if (left === 1) return "🎄 ¡Mañana es Navidad! ¿Ya tenés los regalos?";
+  if (left === 0) return "🎄 ¡Feliz Navidad!";
   if (day === 31) return "🥂 ¡Hoy se brinda! Feliz Año Nuevo";
   return `🥂 Faltan ${32 - day} días para Año Nuevo`;
 }
@@ -207,7 +251,7 @@ function chileTimeLine() {
       minute: "2-digit",
       hour12: false,
     }).format(new Date());
-    return `🕒 En Santiago de Chile son las ${time}`;
+    return `🏔️ Del otro lado de la cordillera, en Santiago, son las ${time}.`;
   } catch {
     return "";
   }
@@ -252,8 +296,11 @@ let crypticGreetAfternoon = false;
 function crypticLine() {
   if (!crypticGreetPending) return null;
   return {
-    text: crypticGreetAfternoon ? "🧩 Ya está el Críptico de la tarde" : "🧩 ¿Ya hiciste el Críptico de hoy?",
+    text: crypticGreetAfternoon
+      ? "🧩 Ya salió el Críptico de la tarde. ¡Tocá acá para jugarlo!"
+      : "🧩 ¿Ya hiciste el Críptico de hoy? Tocá acá para jugarlo.",
     kind: "cryptic",
+    key: "cryptic",
   };
 }
 
@@ -268,28 +315,31 @@ async function buildGreetData(email) {
   return { email, withChile, ar, cl, clima };
 }
 
-/** Frases del momento (las de hora y Críptico cambian solas). */
+/** Frases del momento (las de hora y Críptico cambian solas). Cada una con clave estable. */
 function currentGreetMessages() {
   if (!greetData) return [];
   const { email, withChile, ar, cl, clima } = greetData;
-  const toItem = (item) => (typeof item === "string" ? { text: item, kind: "" } : item);
+  const item = (key, value) => {
+    if (!value) return null;
+    return typeof value === "string" ? { key, text: value, kind: "" } : { key, ...value };
+  };
   const others = [
     crypticLine(),
-    holidayLine(ar, "Argentina"),
-    withChile ? holidayLine(cl, "Chile") : "",
-    withChile ? chileTimeLine() : "",
-    fridayLine(),
-    holidaySeasonLine(),
-  ].filter(Boolean).map(toItem);
-  // El clima vuelve cada dos mensajes: es el que más se quiere ver.
+    item("feriado-ar", holidayLine(ar, "Argentina")),
+    withChile ? item("feriado-cl", holidayLine(cl, "Chile")) : null,
+    withChile ? item("hora-cl", chileTimeLine()) : null,
+    item("viernes", fridayLine()),
+    item("navidad", holidaySeasonLine()),
+  ].filter(Boolean);
+  // El clima aparece más que el resto: vuelve cada tres mensajes.
   const weather = weatherLine(clima);
   const list = [];
-  if (isBirthdayGreetingForEmail(email)) list.push(toItem(`🎂 ¡Feliz cumpleaños, ${toastFirstName()}!`));
-  others.forEach((item, i) => {
-    if (weather && i % 2 === 0) list.push(toItem(weather));
-    list.push(item);
+  if (isBirthdayGreetingForEmail(email)) list.push(item("cumple", `🎂 ¡Feliz cumpleaños, ${toastFirstName()}! Que tengas un día hermoso.`));
+  others.forEach((entry, i) => {
+    if (weather && i % 3 === 0) list.push(item(`clima-${i}`, weather));
+    list.push(entry);
   });
-  if (weather && !others.length) list.push(toItem(weather));
+  if (weather && !others.length) list.push(item("clima-0", weather));
   return list;
 }
 
@@ -315,8 +365,8 @@ function ensureGreetMessages() {
 
 function rotateGreet() {
   if (document.hidden || currentGreetMessages().length < 2) return;
-  greetIndex += 1;
-  syncSessionGreetBubble({ swap: true });
+  greetAdvance = true;
+  syncSessionGreetBubble();
 }
 
 function syncGreetTimer(on) {
@@ -339,14 +389,29 @@ document.addEventListener("st2:modules-access-changed", resetGreetMessages);
 document.addEventListener("st2:view-as-changed", resetGreetMessages);
 
 let greetCurrentKind = "";
+let greetCurrentKey = "";
+/** Solo la rotación pasa al siguiente; cualquier otro refresco mantiene el mensaje a la vista. */
+let greetAdvance = false;
 
 /** Mensaje que toca mostrar ahora (vacío mientras carga o si no hay datos). */
 export function greetLine() {
   ensureGreetMessages();
   greetMessages = toastUserEmail() === greetFor ? currentGreetMessages() : [];
-  const item = greetMessages.length ? greetMessages[greetIndex % greetMessages.length] : null;
-  greetCurrentKind = item?.kind || "";
-  return item?.text || "";
+  if (!greetMessages.length) {
+    greetCurrentKind = "";
+    greetCurrentKey = "";
+    return "";
+  }
+  const at = greetMessages.findIndex((m) => m.key === greetCurrentKey);
+  if (at >= 0) greetIndex = at;
+  if (greetAdvance || at < 0) {
+    greetIndex = at < 0 ? greetIndex % greetMessages.length : (at + 1) % greetMessages.length;
+  }
+  greetAdvance = false;
+  const current = greetMessages[greetIndex];
+  greetCurrentKind = current.kind || "";
+  greetCurrentKey = current.key;
+  return current.text || "";
 }
 
 /** El saludo vive en el globo del blobatar; las notifs solo llevan el aviso. */
@@ -354,42 +419,51 @@ export function formatToastMessage(body, { greet: _greet = false } = {}) {
   return String(body || "").trim();
 }
 
-export function syncSessionGreetBubble({ swap = false } = {}) {
+let shownGreetLine = "";
+let greetSwapTimer = 0;
+
+function applyGreetKind(kind) {
+  document.getElementById("st2-blobatar-greet")
+    ?.classList.toggle("st2-blobatar-greet--cryptic", kind === "cryptic");
+}
+
+export function syncSessionGreetBubble() {
   const bubble = document.getElementById("st2-blobatar-greet");
   const textEl = document.getElementById("st2-blobatar-greet-text");
   const card = document.getElementById("st2-session-email");
   if (!bubble || !textEl) return;
 
   const visible = !!card && !card.classList.contains("hidden") && !!toastUserEmail();
-  if (!visible) {
-    bubble.classList.add("hidden");
-    bubble.setAttribute("hidden", "");
-    textEl.textContent = "";
-    syncCrypticGreet(false);
-    syncGreetTimer(false);
-    return;
-  }
-
-  const line = greetLine();
+  const line = visible ? greetLine() : "";
   if (!line) {
+    window.clearTimeout(greetSwapTimer);
     bubble.classList.add("hidden");
     bubble.setAttribute("hidden", "");
     textEl.textContent = "";
+    textEl.classList.remove("is-swapping");
+    shownGreetLine = "";
+    applyGreetKind("");
     syncCrypticGreet(false);
+    if (!visible) syncGreetTimer(false);
     return;
   }
 
   const wasHidden = bubble.classList.contains("hidden");
-  if (textEl.textContent !== line) {
-    if (swap && !wasHidden) {
-      // Al rotar: el texto se apaga, cambia y vuelve (sin que salte el globo).
+  if (line !== shownGreetLine) {
+    shownGreetLine = line;
+    const kind = greetCurrentKind;
+    window.clearTimeout(greetSwapTimer);
+    if (!wasHidden) {
+      // Cambio con el globo a la vista: el texto se apaga, cambia (con su color) y vuelve.
       textEl.classList.add("is-swapping");
-      window.setTimeout(() => {
+      greetSwapTimer = window.setTimeout(() => {
         textEl.textContent = line;
+        applyGreetKind(kind);
         textEl.classList.remove("is-swapping");
       }, 220);
     } else {
       textEl.textContent = line;
+      applyGreetKind(kind);
       bubble.classList.remove("st2-blobatar-greet--pop");
       void bubble.offsetWidth;
       bubble.classList.add("st2-blobatar-greet--pop");
@@ -443,7 +517,6 @@ function syncCrypticGreet(_pending = false) {
     link.classList.add("hidden");
     link.setAttribute("hidden", "");
   }
-  bubble?.classList.toggle("st2-blobatar-greet--cryptic", greetCurrentKind === "cryptic");
   avatar?.classList.remove("st2-blobatar-cryptic-dot");
   if (!crypticBubbleBound && bubble) {
     crypticBubbleBound = true;

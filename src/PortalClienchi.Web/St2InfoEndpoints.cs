@@ -111,7 +111,7 @@ public static class St2InfoEndpoints
         var (lat, lon, name) = Cities[key];
         var url = "https://api.open-meteo.com/v1/forecast"
             + $"?latitude={lat.ToString(CultureInfo.InvariantCulture)}&longitude={lon.ToString(CultureInfo.InvariantCulture)}"
-            + "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min"
+            + "&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min"
             + "&forecast_days=1&timezone=America%2FArgentina%2FBuenos_Aires";
         using var doc = await GetJsonAsync(url, ct);
         var current = doc.RootElement.GetProperty("current");
@@ -120,6 +120,7 @@ public static class St2InfoEndpoints
         {
             ciudad = name,
             tempC = current.GetProperty("temperature_2m").GetDouble(),
+            stC = current.GetProperty("apparent_temperature").GetDouble(),
             codigo = current.GetProperty("weather_code").GetInt32(),
             dia = current.GetProperty("is_day").GetInt32() == 1,
             maxC = daily.GetProperty("temperature_2m_max")[0].GetDouble(),
