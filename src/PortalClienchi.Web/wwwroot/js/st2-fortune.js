@@ -147,8 +147,9 @@ const FORTUNES = [
 ];
 
 /**
- * Frases de Julio Cortázar (elegidas de una lista más larga: afuera quedaron las de amor, sexo,
- * muerte o política y las que circulan con su nombre pero no son suyas).
+ * Frases de autores (Julio Cortázar, Charles Bukowski, Alejandro Dolina), elegidas de listas más
+ * largas: afuera quedaron las de amor y sexo, muerte, alcohol, política o religión, las que pueden
+ * caer mal en el trabajo y las que circulan con su nombre pero no son suyas (o están repetidas).
  */
 const CORTAZAR = [
   "Hasta lo inesperado acaba en costumbre cuando se ha aprendido a soportar.",
@@ -183,21 +184,96 @@ const CORTAZAR = [
   "Sonreía sin sorpresa, convencida como yo que un encuentro casual era lo menos casual en nuestras vidas.",
 ];
 
+const BUKOWSKI = [
+  "Algunas personas no enloquecen nunca. Qué vida tan horrible deben tener.",
+  "Me gusta pensar en todas esas personas que me enseñaron cosas que nunca había imaginado antes.",
+  "Casi siempre, lo mejor de la vida consiste en no hacer nada en absoluto, en pasar el tiempo reflexionando.",
+  "Cuidado con aquellos que buscan multitudes.",
+  "La diferencia entre un valiente y un cobarde, es que un cobarde se lo piensa dos veces antes de saltar a la jaula con un león. El valiente simplemente no sabe lo que es un león.",
+  "El conocimiento, si no se sabe aplicar, es peor que la ignorancia.",
+  "El individuo bien equilibrado está loco.",
+  "Son las 4:30 de la mañana. Siempre son las 4:30 de la mañana.",
+  "A veces sales de la cama en la mañana y piensas que no lo podrás lograr, pero te ríes por dentro porque recuerdas todas las veces que te has sentido de esa forma.",
+  "Soy un genio pero nadie lo sabe aparte de mí.",
+  "Por lo general, llevo algo para leer así no tengo que ver a las personas.",
+  "La distancia más corta entre dos puntos por lo general es insoportable.",
+  "La poesía es lo que pasa cuando más nada pasa.",
+  "Quería todo el mundo o nada.",
+  "Estarás solo con los dioses y las noches arderán con fuego. Cabalgarás en la vida hacia la risa perfecta. Es la única pelea que vale la pena.",
+  "Eso era todo lo que un hombre necesitaba: esperanza.",
+  "Toquen el violín. Bailen la danza del vientre. Planten tulipanes bajo la lluvia. Pero no escriban poesía.",
+  "Los perros tienen pulgas, las personas tienen problemas.",
+  "Hubo un poco de música; la vida parecía entonces un poco más agradable, mejor.",
+  "Es mejor hacer algo aburrido con estilo que algo peligroso sin él.",
+  "Cuanto menos necesitaba, mejor me sentía.",
+  "Lo que importa es lo bien que camines a través del fuego.",
+  "Sólo hay dos cosas malas con el dinero: tener demasiado o muy poco.",
+  "Un intelectual dice algo simple de una manera difícil. Un artista dice algo difícil de una manera sencilla.",
+  "Hay veces que un hombre tiene que luchar tanto por la vida que no tiene tiempo de vivirla.",
+  "Las personas son extrañas: están constantemente enojadas por cosas triviales, pero en un asunto importante como desperdiciar totalmente sus vidas, apenas parecen darse cuenta.",
+  "El mal gusto crea muchos más millonarios que el buen gusto.",
+  "Creo que la única vez en que la mayoría de las personas piensan en la injusticia, es cuando les sucede a ellas.",
+  "El alma libre es rara, pero la reconoces cuando la ves. Básicamente porque te sientes bien, muy bien, cuando estás cerca de ellas o con ellas.",
+  "La bondad se puede encontrar a veces en medio del infierno.",
+  "Lo que más me asusta es que lleguemos a amar nuestras cadenas.",
+  "No hay nada peor que demasiado tarde.",
+  "La gente es el mayor espectáculo del mundo. Y no se paga entrada.",
+];
+
+const DOLINA = [
+  "El arte es la rebelión del hombre ante la malvada estupidez de los sucesos cotidianos.",
+  "El arte necesita nostalgia. No se puede ser artista si no se ha perdido algo.",
+  "Todo viajero es la mitad de sí mismo. No hay lugar en los aviones para llevar las cosas que lo completan. Esquinas, gestos, personas, vientos, olores, tapiales, saludos, colores y miradas no caben en las valijas.",
+  "Uno no encontrará en sitio alguno nada que no haya llevado consigo. Para comprender que uno es un tonto no es necesario trasladarse a Katmandú.",
+  "El arte y el amor son las pocas posibilidades de encuentro que el universo presenta.",
+  "Si nos espera el olvido, tratemos de no merecerlo.",
+  "Algunas cosas las ignoro, otras no las sé y la mayoría ni las sospecho.",
+  "Nadie llega a ninguna parte, las ciudades huyen y se esconden. Ejércitos de caminantes señalan falsos rumbos. Hemos nacido para no llegar.",
+  "Cualquier cosa es preferible a esa mediocridad eficiente, a esa miserable resignación que algunos llaman madurez.",
+  "Las aventuras verdaderamente grandes son aquellas que mejoran el alma de quien las vive.",
+  "La esperanza prospera aún bajo las condiciones más inadecuadas.",
+  "El carácter inevitable de la derrota sólo desalienta a los cobardes.",
+  "Los hombres nobles eluden un esfuerzo realizando otro mucho mayor. Por no arrancar una rosa, construyen un palacio. Por no escuchar un reproche, ejercen la rectitud toda la vida. Por no bajarse del caballo, conquistan el Asia.",
+  "Aprendan a soñar los que se contentan con sacar la lotería…",
+  "Siempre es recomendable recorrer la vida a contramano.",
+  "Uno entra al baile y no espera comprensión.",
+  "Cuanto menos perspicaz sea uno más fácil le será pensar que todo se repite.",
+  "No hay sueño más grande en la vida que el Sueño del Regreso. El mejor camino es el camino de vuelta, que es también el camino imposible.",
+  "Ignorar las consecuencias de los propios actos, eso es el infierno.",
+  "El oráculo no adivina el futuro: sólo ejerce un arte del enunciado en que ningún hecho sobreviniente puede contradecirlo.",
+  "La obra no puede ser mejor que el artista.",
+  "El aventurero actual ha aprendido a contentarse con sombras de emoción. La televisión y el cine son sus melancólicos proveedores de asombro.",
+  "La sorpresa constante no sorprende.",
+  "Algunos estamos condenados a ser ese segundo microbio que viene a provocar un resfriado que ya estaba.",
+  "Las líneas de las manos no son otra cosa que la consecuencia de que la mano se cierra por la palma.",
+  "La inminencia es más importante que el momento mismo.",
+  "Cualquier signo puede aproximarnos a cualquier significado. Leer es decidir.",
+];
+
 /**
- * Todas juntas, intercaladas (una de Cortázar cada cuatro o cinco propias), así nadie tiene
- * varios días seguidos del mismo tipo.
+ * Todas juntas, intercaladas: los autores van turnándose (Cortázar, Bukowski, Dolina) y entre cita y
+ * cita hay una o dos frases propias, así nadie tiene varios días seguidos del mismo tipo.
  */
 const POOL = (() => {
+  const lists = [
+    CORTAZAR.map((text) => ({ text, author: "Julio Cortázar" })),
+    BUKOWSKI.map((text) => ({ text, author: "Charles Bukowski" })),
+    DOLINA.map((text) => ({ text, author: "Alejandro Dolina" })),
+  ];
+  const quotes = [];
+  for (let i = 0; quotes.length < lists.reduce((n, l) => n + l.length, 0); i++) {
+    for (const list of lists) if (i < list.length) quotes.push(list[i]);
+  }
   const own = FORTUNES.map((text) => ({ text, author: "" }));
-  const quotes = CORTAZAR.map((text) => ({ text, author: "Julio Cortázar" }));
-  const every = Math.max(1, Math.round(own.length / quotes.length));
   const out = [];
-  let q = 0;
-  own.forEach((item, i) => {
-    out.push(item);
-    if ((i + 1) % every === 0 && q < quotes.length) out.push(quotes[q++]);
+  let o = 0;
+  quotes.forEach((quote, i) => {
+    out.push(quote);
+    // Reparte las propias en forma pareja entre las citas.
+    const until = Math.round(((i + 1) * own.length) / quotes.length);
+    while (o < until) out.push(own[o++]);
   });
-  while (q < quotes.length) out.push(quotes[q++]);
+  while (o < own.length) out.push(own[o++]);
   return out;
 })();
 
@@ -283,7 +359,7 @@ export function playFortuneOpening(anchor, text, onClose, onReveal, author = "",
   const el = document.createElement("div");
   el.className = "st2-fortune-pop";
   el.setAttribute("role", "dialog");
-  el.setAttribute("aria-label", "Galletita de la fortuna");
+  el.setAttribute("aria-label", "Frase del día");
   const width = 300;
   const left = Math.round(Math.min(Math.max(12, r.left + r.width / 2 - width / 2), window.innerWidth - 12 - width));
   el.style.cssText = `left:${left}px;top:${Math.round(r.bottom + 10)}px;width:${width}px;`

@@ -86,7 +86,7 @@ export function toastUserEmail() {
  * - Si falta el Críptico, el recordatorio (tocando el globo se abre).
  * - Los viernes, cuánto falta para el finde.
  * - En diciembre, cuánto falta para Navidad / Año Nuevo.
- * - La galletita de la fortuna del día (una por persona): cerrada, se toca para abrirla.
+ * - La frase del día (una por persona, sale de la galletita animada): cerrada, se toca para abrirla.
  * - El día del cumpleaños, el saludo va primero; al resto se le avisa de quién es el cumple
  *   (los viernes, los del finde; los lunes, los del finde que pasó).
  * Los datos los da el servidor (/api/info/…, con cache); si algo falla, ese mensaje no aparece.
@@ -326,7 +326,7 @@ function fortuneLine(email) {
   // El dibujo de la galletita va al lado del texto (en lugar de emoji).
   return fortune.opened
     ? { key: "galletita", text: fortune.author ? `«${fortune.text}» — ${fortune.author}` : fortune.text, kind: "fortune" }
-    : { key: "galletita", text: "Tu galletita de hoy: tocá para abrirla.", kind: "fortune-closed" };
+    : { key: "galletita", text: "Tu frase del día: tocá para abrirla.", kind: "fortune-closed" };
 }
 
 async function buildGreetData(email) {
