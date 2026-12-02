@@ -91,7 +91,14 @@ export function toastUserEmail() {
  *   (los viernes, los del finde; los lunes, los del finde que pasó).
  * Los datos los da el servidor (/api/info/…, con cache); si algo falla, ese mensaje no aparece.
  */
+/** Cuánto queda cada mensaje: el clima 12 s, los feriados 10 s y el resto 8 s. */
 const ROTATE_MS = 8_000;
+function rotateMsFor(key) {
+  const k = String(key || "");
+  if (k.startsWith("clima")) return 12_000;
+  if (k.startsWith("feriado")) return 10_000;
+  return ROTATE_MS;
+}
 const INFO_TTL_MS = 10 * 60_000;
 
 /**
@@ -260,12 +267,15 @@ async function fetchInfo(url) {
 
 function chileTimeLine() {
   try {
-    const time = new Intl.DateTimeFormat("es-AR", {
-      timeZone: "America/Santiago",
+    const timeIn = (timeZone) => new Intl.DateTimeFormat("es-AR", {
+      timeZone,
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
     }).format(new Date());
+    const time = timeIn("America/Santiago");
+    // Si en Chile es la misma hora que acá (en verano pasa), el mensaje no aporta nada.
+    if (time === timeIn("America/Argentina/Buenos_Aires")) return "";
     return `🕒 En Santiago de Chile son las ${time}.`;
   } catch {
     return "";
@@ -426,10 +436,25 @@ function rotateGreet() {
   syncSessionGreetBubble();
 }
 
+/** El próximo cambio se agenda según el mensaje que está a la vista (cada uno con su tiempo). */
+function scheduleNextGreet() {
+  window.clearTimeout(greetTimer);
+  greetTimer = window.setTimeout(() => {
+    greetTimer = 0;
+    rotateGreet();
+    if (greetTimerOn) scheduleNextGreet();
+  }, rotateMsFor(greetCurrentKey));
+}
+
+let greetTimerOn = false;
 function syncGreetTimer(on) {
-  if (on && !greetTimer) greetTimer = window.setInterval(rotateGreet, ROTATE_MS);
-  if (!on && greetTimer) {
-    window.clearInterval(greetTimer);
+  if (on && !greetTimerOn) {
+    greetTimerOn = true;
+    scheduleNextGreet();
+  }
+  if (!on && greetTimerOn) {
+    greetTimerOn = false;
+    window.clearTimeout(greetTimer);
     greetTimer = 0;
   }
 }
