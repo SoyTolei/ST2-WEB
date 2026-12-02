@@ -147,7 +147,7 @@ const FORTUNES = [
 ];
 
 /**
- * Frases de autores (Julio Cortázar, Charles Bukowski, Alejandro Dolina), elegidas de listas más
+ * Frases de autores (Julio Cortázar, Charles Bukowski, Alejandro Dolina, Indio Solari), elegidas de listas más
  * largas: afuera quedaron las de amor y sexo, muerte, alcohol, política o religión, las que pueden
  * caer mal en el trabajo y las que circulan con su nombre pero no son suyas (o están repetidas).
  */
@@ -250,21 +250,40 @@ const DOLINA = [
   "Cualquier signo puede aproximarnos a cualquier significado. Leer es decidir.",
 ];
 
+const INDIO = [
+  "Si no hay amor que no haya nada entonces, alma mía.",
+  "La belleza es siempre temible.",
+  "Lo mejor de nuestra piel es que no nos deja huir.",
+  "No nos dimos nada más, sólo un buen gesto.",
+  "El lujo es vulgaridad, dijo, y me conquistó.",
+  "Violencia es mentir.",
+  "Tu negocio es muy difícil de explicar y fácil de enseñar.",
+  "Siempre fui menos que mi reputación.",
+  "Cuando la noche es más oscura se viene el día en tu corazón.",
+  "Las despedidas son de esos dolores dulces.",
+  "Vivir solo cuesta vida.",
+  "Lo que me arruinaría sería tener que ser un miserable para poder disfrutar del confort.",
+  "Sólo aspiro a que la muerte me encuentre vivo.",
+  "Es difícil ser honesto cuando sos inteligente.",
+];
+
 /**
- * Todas juntas, intercaladas: los autores van turnándose (Cortázar, Bukowski, Dolina) y entre cita y
- * cita hay una o dos frases propias, así nadie tiene varios días seguidos del mismo tipo.
+ * Todas juntas, intercaladas: los autores van turnándose (Cortázar, Bukowski, Dolina, Indio) y
+ * mandan las citas: de las frases propias entra una de cada cuatro (≈ 3 citas por cada propia).
  */
+const OWN_EVERY = 4;
 const POOL = (() => {
   const lists = [
     CORTAZAR.map((text) => ({ text, author: "Julio Cortázar" })),
     BUKOWSKI.map((text) => ({ text, author: "Charles Bukowski" })),
     DOLINA.map((text) => ({ text, author: "Alejandro Dolina" })),
+    INDIO.map((text) => ({ text, author: "Indio Solari" })),
   ];
   const quotes = [];
   for (let i = 0; quotes.length < lists.reduce((n, l) => n + l.length, 0); i++) {
     for (const list of lists) if (i < list.length) quotes.push(list[i]);
   }
-  const own = FORTUNES.map((text) => ({ text, author: "" }));
+  const own = FORTUNES.filter((_, i) => i % OWN_EVERY === 0).map((text) => ({ text, author: "" }));
   const out = [];
   let o = 0;
   quotes.forEach((quote, i) => {
