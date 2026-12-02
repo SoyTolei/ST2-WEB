@@ -275,6 +275,8 @@ function toggleSessionMenu() {
 }
 
 const MENU_ICONS = {
+  news: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L19 8.2l-3.8 3.4 1.1 5L12 14.1 7.7 16.6l1.1-5L5 8.2l5.1-.6z"/></svg>',
+  downloads: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg>',
   about: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 8h.01"/></svg>',
   dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 15.2A8 8 0 1 1 8.8 3.5 6.6 6.6 0 0 0 20.5 15.2z"/></svg>',
   light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -304,19 +306,27 @@ function mountSessionBranchedMenu() {
         ],
       },
       {
+        label: "ST2",
+        children: [
+          { value: "novedades", label: "Novedades", icon: MENU_ICONS.news },
+          { value: "descargas", label: "Descargas", icon: MENU_ICONS.downloads },
+          { value: "about", label: "Acerca de", icon: MENU_ICONS.about },
+        ],
+      },
+      {
         label: "Sesión",
         children: [
-          { value: "about", label: "Acerca de", icon: MENU_ICONS.about },
           { value: "logout", label: "Cerrar sesión", icon: MENU_ICONS.logout, tone: "danger" },
         ],
       },
     ],
-    open: [0, 1],
+    open: [0, 1, 2],
     active: currentThemeValue(),
     onSelect: (value) => {
-      if (value === "about") {
+      if (value === "about" || value === "novedades" || value === "descargas") {
         closeSessionMenu();
-        document.getElementById("aboutBtn")?.click();
+        const view = value === "about" ? "acerca" : value;
+        document.dispatchEvent(new CustomEvent("st2:open-about", { detail: { view } }));
         return false;
       }
       if (value === "logout") {
@@ -330,6 +340,19 @@ function mountSessionBranchedMenu() {
     },
   });
   mountGreetBell(document.getElementById("st2-greet-bell"));
+  syncNewsBadge();
+}
+
+/** Novedades sin ver: etiqueta "Nuevo" en el menú y puntito en el botón. */
+let newsUnseen = false;
+export function setSessionNewsBadge(on) {
+  newsUnseen = !!on;
+  syncNewsBadge();
+}
+
+function syncNewsBadge() {
+  sessionBranchedMenu?.setBadge("novedades", newsUnseen ? "Nuevo" : null);
+  document.getElementById("st2-session-menu-btn")?.classList.toggle("has-news", newsUnseen);
 }
 
 function bindSessionLogout() {

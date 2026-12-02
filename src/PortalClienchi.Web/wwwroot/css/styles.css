@@ -2701,6 +2701,24 @@ body.portal-tab-active .main-shell {
   color: var(--dark);
 }
 
+/* Una sola ventana, tres vistas: Novedades, Descargas y Acerca de. */
+#st2-about-overlay[data-view="acerca"] .st2-about-tools,
+#st2-about-overlay[data-view="acerca"] .st2-about-changelog,
+#st2-about-overlay[data-view="descargas"] .st2-about-notice,
+#st2-about-overlay[data-view="descargas"] .st2-about-changelog,
+#st2-about-overlay[data-view="descargas"] .st2-about-foot,
+#st2-about-overlay[data-view="novedades"] .st2-about-notice,
+#st2-about-overlay[data-view="novedades"] .st2-about-tools,
+#st2-about-overlay:not([data-view="descargas"]) .st2-about-tools-none {
+  display: none !important;
+}
+
+.st2-about-tools-none {
+  margin: 8px 4px 4px;
+  font-size: var(--text-5);
+  opacity: 0.8;
+}
+
 .st2-about-icon {
   flex-shrink: 0;
   border-radius: var(--radius-lg);

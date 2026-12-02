@@ -1,6 +1,7 @@
 /**
  * BranchedMenu (vanilla) — menú en árbol con ramas SVG que se dibujan hasta el ítem activo.
  * items: [{ label, children: [{ value, label, icon?: svgString, tone?: "danger" }] }]
+ * setBadge(value, texto | null) pone o saca una etiqueta chiquita al lado de un ítem (p. ej. "Nuevo").
  * onSelect(value, item) puede devolver false para no marcar el ítem como activo (ej. "Cerrar sesión").
  */
 const PAD = 6;
@@ -140,6 +141,19 @@ export function createBranchedMenu(root, {
     setActive(value) {
       current = value;
       sync();
+    },
+    setBadge(value, text) {
+      const btn = [...root.querySelectorAll(".branched-menu__item")].find((b) => b.dataset.value === value);
+      if (!btn) return;
+      // El texto va también en la etiqueta: el ::after de la etiqueta lo lee con attr().
+      const label = btn.querySelector(".branched-menu__label");
+      if (text) {
+        btn.dataset.badge = String(text);
+        if (label) label.dataset.badge = String(text);
+      } else {
+        delete btn.dataset.badge;
+        if (label) delete label.dataset.badge;
+      }
     },
     /** Al volverse visible (estaba con display:none) hay que recalcular la marca. */
     refresh() {

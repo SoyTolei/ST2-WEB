@@ -32,6 +32,8 @@ public static class St2AppRoutes
             or "/about"
             or "/acercade"
             or "/herramientas"
+            or "/descargas"
+            or "/novedades"
             || p.StartsWith("/oportunidad/", StringComparison.OrdinalIgnoreCase)
             || p.StartsWith("/transferencia/", StringComparison.OrdinalIgnoreCase)
             || p.StartsWith("/referral/", StringComparison.OrdinalIgnoreCase)

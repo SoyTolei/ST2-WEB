@@ -1,9 +1,9 @@
-﻿import { openPdfPortalModal, extractContentFromPortalFrame, bindPortalFrameContentWatcher } from "./pdf-portal.js";
+import { openPdfPortalModal, extractContentFromPortalFrame, bindPortalFrameContentWatcher } from "./pdf-portal.js";
 import { initLightRays } from "./st2-light-rays.js";
 import { initGooeyNav, playGooeyNav, syncGooeyNav } from "./st2-gooey-nav.js";
 import { initSpotlightCards } from "./st2-spotlight-card.js";
 import { scheduleWelcomeTour, scheduleOrpenFeatureTip, setTourContext, syncHeaderTourButton } from "./st2-tour-init.js";
-import { ensureAppAccess, getPlanUserEmail, buildPlanClientHint, getOrCreateDeviceId } from "./plan-user.js";
+import { ensureAppAccess, getPlanUserEmail, buildPlanClientHint, getOrCreateDeviceId, setSessionNewsBadge } from "./plan-user.js";
 import { isSt2SuperAdmin, isPrimarySuperAdmin, startViewAsProfile, clearViewAsProfile, getViewAsProfile, canSeePlanillasSqlOnvio, canSeePlanillasLegal, canSeePlanillasChile, canSeePlanillasTransferencia, canSeePlanillasReferral, canSeePlanillasLeia, canSeePlanillasBukowski, canSeeOportunidadModule, canSeeBlanqueoModule, canSeeBorradoBasesModule, canSeeLegalFirm, canSeeLegalHighq, canSeeLegalWestlaw, canSeeLegalCocounsel, canSeeChileTransferencia, canSeeChileReferral, canSeeChileSaad, canSeeChileHr, canSeeChileWiki, canSeeChileLp, canSeeChilePowerapps, canSeeProfilePortal, listVisibleProfilePortals, hasAnyProfilePortalAccess, refreshModuleFlags, getPortalClientTabLabel } from "./module-access.js";
 import { notifyAccessChanged } from "./access-alerts.js";
 import { syncSonnerTheme, syncSonnerPlacement, syncSonnerHomeVisibility, initSt2Sonner, setSt2AlertToast, clearSt2AlertToast, ST2_TOAST, syncStackedToastGreetings, showSt2FlashToast } from "./st2-sonner.js";
@@ -2449,7 +2449,7 @@ function renderToolsToast(newer, message) {
     actionLabel: "Ver",
     sticky: true,
     onAction: () => {
-      showAbout();
+      showAbout({ view: "descargas" });
     },
   });
 }
@@ -2582,6 +2582,8 @@ function syncAboutToolsVisibility() {
   const show = userCanSeeDesktopToolDownloads();
   aboutToolsSection?.classList.toggle("hidden", !show);
   aboutToolsSection?.toggleAttribute("hidden", !show);
+  // En Descargas, si el perfil no tiene herramientas, que lo diga (en vez de quedar vacío).
+  document.getElementById("st2-about-tools-none")?.toggleAttribute("hidden", show);
   const claveHint = document.getElementById("st2-about-tools-clave-hint");
   if (claveHint) {
     const showClave = (() => {
@@ -3213,7 +3215,48 @@ function bindAboutToolsUi() {
   });
 }
 
-function showAbout({ history = "push" } = {}) {
+/**
+ * La ventana de "Acerca de" tiene tres vistas, cada una con su dirección:
+ * Novedades (/novedades), Descargas (/descargas, también /herramientas) y Acerca de (/about, /acercade).
+ */
+const ABOUT_VIEWS = {
+  novedades: { path: "/novedades", title: "Novedades" },
+  descargas: { path: "/descargas", title: "Descargas" },
+  acerca: { path: "/about", title: "Acerca de" },
+};
+let aboutView = "acerca";
+
+function aboutViewFromPath(pathname) {
+  const p = normalizeShellPath(pathname);
+  if (p === "/descargas" || p === "/herramientas") return "descargas";
+  if (p === "/novedades") return "novedades";
+  return "acerca";
+}
+
+/** Novedades: se marcan vistas al abrirlas; mientras no, el menú muestra "Nuevo". */
+const NEWS_SEEN_KEY = "st2-novedades-vistas";
+function currentNewsId() {
+  return document.querySelector(".st2-about-changelog")?.dataset.changelogId || "";
+}
+function syncNewsBadge() {
+  let seen = "";
+  try {
+    seen = localStorage.getItem(NEWS_SEEN_KEY) || "";
+  } catch { /* ignore */ }
+  const id = currentNewsId();
+  setSessionNewsBadge(!!id && seen !== id);
+}
+function markNewsSeen() {
+  try {
+    localStorage.setItem(NEWS_SEEN_KEY, currentNewsId());
+  } catch { /* ignore */ }
+  syncNewsBadge();
+}
+
+function showAbout({ history = "push", view } = {}) {
+  aboutView = ABOUT_VIEWS[view] ? view : aboutViewFromPath(window.location.pathname);
+  if (aboutOverlay) aboutOverlay.dataset.view = aboutView;
+  if (aboutView === "novedades") markNewsSeen();
   aboutRouteOpen = true;
   applyAboutUpdated();
   syncAboutToolsVisibility();
@@ -3226,7 +3269,7 @@ function showAbout({ history = "push" } = {}) {
   clearSt2AlertToast(ST2_TOAST.tools);
   aboutOverlay?.classList.remove("hidden");
   aboutOverlay?.setAttribute("aria-hidden", "false");
-  document.title = "ST² · Acerca de";
+  document.title = `ST² · ${ABOUT_VIEWS[aboutView].title}`;
   if (history !== "none") {
     const current = normalizeShellPath(window.location.pathname);
     if (!isHerramientasPath(current)) pathBeforeAbout = current || "/";
@@ -3262,7 +3305,7 @@ function hideAbout({ history = "restore" } = {}) {
 
 function isHerramientasPath(pathname) {
   const p = normalizeShellPath(pathname);
-  return p === "/about" || p === "/acercade" || p === "/herramientas";
+  return p === "/about" || p === "/acercade" || p === "/herramientas" || p === "/descargas" || p === "/novedades";
 }
 
 function syncAboutHistory(mode = "push") {
@@ -3274,7 +3317,7 @@ function syncAboutHistory(mode = "push") {
     portalId: activePortalId,
     about: true,
   };
-  const dest = "/about";
+  const dest = ABOUT_VIEWS[aboutView]?.path || "/about";
   if (mode === "replace" || isHerramientasPath(current)) {
     window.history.replaceState(state, "", dest);
   } else {
@@ -3284,7 +3327,7 @@ function syncAboutHistory(mode = "push") {
 
 function applyAboutFromPath() {
   if (isHerramientasPath(window.location.pathname)) {
-    showAbout({ history: "none" });
+    showAbout({ history: "none", view: aboutViewFromPath(window.location.pathname) });
     return true;
   }
   if (aboutRouteOpen) hideAbout({ history: "none" });
@@ -3305,11 +3348,16 @@ async function refreshToolsDiagHint() {
   }
 }
 
-aboutBtn?.addEventListener("click", showAbout);
+aboutBtn?.addEventListener("click", () => showAbout({ view: "acerca" }));
 
-document.addEventListener("st2:open-about-downloads", () => {
-  showAbout();
+document.addEventListener("st2:open-about", (e) => {
+  showAbout({ view: e?.detail?.view || "acerca" });
 });
+// El aviso de descargas (campanita o toast) lleva directo a Descargas.
+document.addEventListener("st2:open-about-downloads", () => {
+  showAbout({ view: "descargas" });
+});
+syncNewsBadge();
 document.addEventListener("st2:reload-for-update", () => {
   try {
     reloadForUpdate();

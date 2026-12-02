@@ -185,14 +185,35 @@
 }
 
 .branched-menu__item[data-badge] .branched-menu__label::after {
-  content: "";
+  content: attr(data-badge);
   display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 6px;
+  margin-left: 7px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--c-orange-500);
+  color: var(--c-white);
+  font-size: var(--text-1);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.45;
+  vertical-align: 1px;
+}
+
+/* Hay novedades sin ver: puntito naranja en el botón del menú. */
+#st2-session-menu-btn.has-news {
+  position: relative;
+}
+
+#st2-session-menu-btn.has-news::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--c-red-500);
-  vertical-align: middle;
+  background: var(--c-orange-500);
+  box-shadow: 0 0 0 2px #120c08, 0 0 8px rgba(249, 115, 22, 0.8);
 }
 
 .branched-menu__item[data-active] {
@@ -211,7 +232,8 @@
 
 /* Menú de sesión con BranchedMenu adentro */
 .st2-session-menu.st2-session-menu--branched {
-  min-width: 228px;
+  /* Ancho para que entre la etiqueta "Nuevo" al lado de Novedades. */
+  min-width: 252px;
   padding: 10px 14px 10px 12px;
 }
 

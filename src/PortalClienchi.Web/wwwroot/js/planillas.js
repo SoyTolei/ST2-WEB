@@ -320,6 +320,9 @@ export function isPlanillasPath(pathname = window.location.pathname) {
 function routeFromPath(pathname) {
   const p = normalizePath(pathname);
   if (isForeignAppPath(p)) return { view: "menu", foreign: true };
+  // Novedades, Descargas y Acerca de son una ventana encima de Planillas (la abre app.js):
+  // Planillas muestra su menú debajo sin tocar la dirección.
+  if (["/about", "/acercade", "/herramientas", "/descargas", "/novedades"].includes(p)) return { view: "menu", foreign: true };
   if (p === "/pdfportal" || p === "/pdf-portal" || p === "/pdf") return { view: "pdfPortal", requires: "pdf" };
   if (p === "/planillas" || p === "/index.html") return { view: "menu" };
 
