@@ -13,10 +13,14 @@
       var cumple = new URLSearchParams(location.search).get("cumple");
       if (cumple === "1" || cumple === "otros" || cumple === "anio") sessionStorage.setItem("st2-cumple-preview", cumple);
       if (cumple === "0") sessionStorage.removeItem("st2-cumple-preview");
-      // Vista previa del horóscopo, solo en localhost: ?horoscopo=12-30 (cumpleaños de prueba), ?horoscopo=0 la apaga.
-      var horo = new URLSearchParams(location.search).get("horoscopo");
-      if (horo === "0") sessionStorage.removeItem("st2-horoscopo-preview");
-      else if (horo) sessionStorage.setItem("st2-horoscopo-preview", horo);
+      // Galletita de la fortuna, solo en localhost: ?galletita=cerrar la vuelve a cerrar para probar abrirla.
+      if (new URLSearchParams(location.search).get("galletita") === "cerrar"
+          && (location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        try {
+          Object.keys(localStorage).filter(function (k) { return k.indexOf("st2-galletita:") === 0; })
+            .forEach(function (k) { localStorage.removeItem(k); });
+        } catch (e) { /* ignore */ }
+      }
       // Vista previa de la decoración de diciembre, solo en localhost: ?navidad=24 (día) y ?hora=15.5
       // (hora del muñeco que se derrite). ?navidad=0 la apaga.
       var navDia = new URLSearchParams(location.search).get("navidad");

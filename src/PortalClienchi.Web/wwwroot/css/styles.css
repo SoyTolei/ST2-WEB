@@ -416,9 +416,28 @@ html, body {
   display: none !important;
 }
 
-/* El horóscopo es más largo: globo más ancho para que entre en tres renglones. */
+/* La frase de la galletita: globo más ancho para que entre en pocos renglones. */
 .st2-blobatar-greet.st2-blobatar-greet--wide {
   max-width: min(440px, 50vw);
+}
+
+/* Al tocar la galletita, el globo se sacude antes de abrirla. */
+.st2-blobatar-greet.is-cracking {
+  animation: st2-fortune-crack 0.5s ease-in-out both;
+}
+
+@keyframes st2-fortune-crack {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-3deg) scale(1.02); }
+  40% { transform: rotate(3deg) scale(1.03); }
+  60% { transform: rotate(-2deg) scale(1.02); }
+  80% { transform: rotate(1deg) scale(1.01); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st2-blobatar-greet.is-cracking {
+    animation: none;
+  }
 }
 
 .st2-blobatar-greet.st2-blobatar-greet--cryptic {

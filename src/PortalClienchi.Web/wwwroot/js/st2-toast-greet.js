@@ -1,6 +1,7 @@
 import { getPlanUserEmail, getPlanUserDisplayName } from "./plan-user.js";
 import { getViewAsProfile, canSeePlanillasChile } from "./module-access.js";
-import { isBirthdayGreetingForEmail, birthdayPreviewMode, getSessionBirthdayMmDd } from "./planillas-easter-eggs.js";
+import { isBirthdayGreetingForEmail, birthdayPreviewMode } from "./planillas-easter-eggs.js";
+import { todaysFortune, openTodaysFortune } from "./st2-fortune.js";
 
 export const TOAST_FOOD_MARK = "{{toast-food}}";
 const TOAST_FOOD_KEY = "st2-toast-food-pizza-used";
@@ -85,8 +86,7 @@ export function toastUserEmail() {
  * - Si falta el Críptico, el recordatorio (tocando el globo se abre).
  * - Los viernes, cuánto falta para el finde.
  * - En diciembre, cuánto falta para Navidad / Año Nuevo.
- * - El horóscopo del día según el signo (sale del cumpleaños cargado): el de horoscope-app-api,
- *   traducido en el servidor; si no llega, uno armado acá con frases propias.
+ * - La galletita de la fortuna del día (una por persona): cerrada, se toca para abrirla.
  * - El día del cumpleaños, el saludo va primero; al resto se le avisa de quién es el cumple
  *   (los viernes, los del finde; los lunes, los del finde que pasó).
  * Los datos los da el servidor (/api/info/…, con cache); si algo falla, ese mensaje no aparece.
@@ -319,107 +319,24 @@ function crypticLine() {
   };
 }
 
-/** Signos con su fecha de inicio (MM-DD); Capricornio cruza el año. */
-const SIGNS = [
-  ["01-20", "Acuario", "♒", "aquarius"],
-  ["02-19", "Piscis", "♓", "pisces"],
-  ["03-21", "Aries", "♈", "aries"],
-  ["04-20", "Tauro", "♉", "taurus"],
-  ["05-21", "Géminis", "♊", "gemini"],
-  ["06-21", "Cáncer", "♋", "cancer"],
-  ["07-23", "Leo", "♌", "leo"],
-  ["08-23", "Virgo", "♍", "virgo"],
-  ["09-23", "Libra", "♎", "libra"],
-  ["10-23", "Escorpio", "♏", "scorpio"],
-  ["11-22", "Sagitario", "♐", "sagittarius"],
-  ["12-22", "Capricornio", "♑", "capricorn"],
-];
-
-/** Cumpleaños para el signo: el de la sesión o, en localhost, el de ?horoscopo=MM-DD. */
-function horoscopeMmDd() {
-  try {
-    const host = String(location.hostname || "").toLowerCase();
-    const preview = sessionStorage.getItem("st2-horoscopo-preview");
-    if (preview && (host === "localhost" || host === "127.0.0.1")) return preview;
-  } catch { /* ignore */ }
-  return getSessionBirthdayMmDd();
-}
-
-function signFor(mmDd) {
-  if (!/^\d{2}-\d{2}$/.test(String(mmDd || ""))) return null;
-  let sign = SIGNS[SIGNS.length - 1];
-  for (const entry of SIGNS) if (mmDd >= entry[0]) sign = entry;
-  return { name: sign[1], symbol: sign[2], api: sign[3] };
-}
-
-/** Horóscopo de respaldo: dos frases que cambian por día y por signo (mismo texto todo el día). */
-const HORO_DAY = [
-  "La mañana arranca tranquila y rinde más de lo que parece",
-  "Hoy la energía está puesta en ordenar lo que quedó pendiente",
-  "Día de buena comunicación: lo que expliques se entiende a la primera",
-  "La paciencia es tu mejor herramienta de hoy",
-  "Se abre una oportunidad en algo que dabas por cerrado",
-  "Hoy te sale todo mejor si vas de a una cosa por vez",
-  "Viene un día movido, pero con buen final",
-  "Tu intuición está afilada: hacele caso",
-  "Hoy conviene escuchar más de lo que hablás",
-  "Un día ideal para terminar lo que empezaste",
-  "La concentración viene de tu lado, aprovechala temprano",
-  "Hoy un detalle chico hace una gran diferencia",
-  "Día de buenas noticias, aunque lleguen tarde",
-  "La creatividad está alta: probá otra forma de resolverlo",
-  "Hoy el trabajo en equipo te rinde el doble",
-  "Un día para bajar un cambio sin perder el ritmo",
-];
-const HORO_TIP = [
-  "Alguien del equipo te va a dar una mano justo cuando la necesites.",
-  "Revisá dos veces antes de enviar.",
-  "Tomate un rato para un mate o un café: lo vas a agradecer.",
-  "Lo que hoy parece un problema mañana va a ser una anécdota.",
-  "Una charla corta te ahorra una tarde de mails.",
-  "Anotá esa idea que te viene dando vueltas.",
-  "No dejes para el viernes lo que podés cerrar hoy.",
-  "Un mensaje que esperabas llega antes de lo pensado.",
-  "Decí que sí a ese pedido: suma más de lo que resta.",
-  "Cuidá la agenda de la tarde, que se llena sola.",
-  "Ese pendiente viejo se resuelve más fácil de lo que creés.",
-  "Hoy conviene pedir ayuda en vez de pelearla por tu cuenta.",
-  "Una buena noticia llega por donde menos la esperás.",
-  "Cortá un rato la pantalla y estirá las piernas.",
-  "Lo simple te va a funcionar mejor que lo complicado.",
-  "Cerrá el día con la lista de mañana armada.",
-];
-
-function horoHash(text) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
-function horoscopeLine(fromApi) {
-  const sign = signFor(horoscopeMmDd());
-  if (!sign) return null;
-  const text = String(fromApi?.sign === sign.api ? fromApi.texto || "" : "").trim();
-  if (text) return { text: `${sign.symbol} Horóscopo de ${sign.name}: ${text}`, kind: "horoscope" };
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
-  const seed = horoHash(`${today}|${sign.name}`);
-  const day = HORO_DAY[seed % HORO_DAY.length];
-  const tip = HORO_TIP[Math.floor(seed / HORO_DAY.length) % HORO_TIP.length];
-  return { text: `${sign.symbol} Horóscopo de ${sign.name}: ${day}. ${tip}`, kind: "horoscope" };
+/** Galletita de la fortuna: cerrada invita a tocarla; abierta muestra la frase del día. */
+function fortuneLine(email) {
+  const fortune = todaysFortune(email);
+  if (!fortune) return null;
+  return fortune.opened
+    ? { key: "galletita", text: `🥠 ${fortune.text}`, kind: "fortune" }
+    : { key: "galletita", text: "🥠 Tu galletita de hoy: tocá para abrirla.", kind: "fortune-closed" };
 }
 
 async function buildGreetData(email) {
   const city = livesInMarDelPlata(email) ? "mdp" : "caba";
   const withChile = canSeePlanillasChile();
-  const sign = signFor(horoscopeMmDd());
-  const [ar, cl, clima, cumples, horo] = await Promise.all([
+  const [ar, cl, clima, cumples] = await Promise.all([
     fetchInfo("/api/info/feriado?pais=AR"),
     withChile ? fetchInfo("/api/info/feriado?pais=CL") : Promise.resolve(null),
     fetchInfo(`/api/info/clima?ciudad=${city}`),
     fetchInfo("/api/info/cumples"),
-    sign ? fetchInfo(`/api/info/horoscopo?signo=${sign.api}`) : Promise.resolve(null),
   ]);
-  const horoscope = horo?.texto ? { sign: sign.api, texto: horo.texto } : null;
   // Vista previa local (?cumple=1 / ?cumple=otros): cumpleaños de ejemplo.
   const sample = birthdayPreviewMode()
     ? [
@@ -427,7 +344,7 @@ async function buildGreetData(email) {
       { nombre: "Franco Zanna", email: "franco.zanna@thomsonreuters.com", cuando: "sabado" },
     ]
     : null;
-  return { email, withChile, ar, cl, clima, horoscope, cumples: sample || (Array.isArray(cumples) ? cumples : []) };
+  return { email, withChile, ar, cl, clima, cumples: sample || (Array.isArray(cumples) ? cumples : []) };
 }
 
 const BIRTHDAY_WHEN = {
@@ -455,7 +372,7 @@ function birthdayLines(list, email) {
 /** Frases del momento (las de hora y Críptico cambian solas). Cada una con clave estable. */
 function currentGreetMessages() {
   if (!greetData) return [];
-  const { email, withChile, ar, cl, clima, cumples, horoscope } = greetData;
+  const { email, withChile, ar, cl, clima, cumples } = greetData;
   const item = (key, value) => {
     if (!value) return null;
     return typeof value === "string" ? { key, text: value, kind: "" } : { key, ...value };
@@ -463,7 +380,7 @@ function currentGreetMessages() {
   const others = [
     ...birthdayLines(cumples, email).map((line) => item(line.key, line.text)),
     crypticLine(),
-    item("horoscopo", horoscopeLine(horoscope)),
+    fortuneLine(email),
     item("feriado-ar", holidayLine(ar, "Argentina")),
     withChile ? item("feriado-cl", holidayLine(cl, "Chile")) : null,
     withChile ? item("hora-cl", chileTimeLine()) : null,
@@ -563,9 +480,9 @@ let greetSwapTimer = 0;
 
 function applyGreetKind(kind) {
   document.getElementById("st2-blobatar-greet")
-    ?.classList.toggle("st2-blobatar-greet--cryptic", kind === "cryptic");
+    ?.classList.toggle("st2-blobatar-greet--cryptic", kind === "cryptic" || kind === "fortune-closed");
   document.getElementById("st2-blobatar-greet")
-    ?.classList.toggle("st2-blobatar-greet--wide", kind === "horoscope");
+    ?.classList.toggle("st2-blobatar-greet--wide", kind === "fortune");
 }
 
 export function syncSessionGreetBubble() {
@@ -650,6 +567,23 @@ function syncCrypticPopTimer(on) {
   crypticPopTimer = window.setInterval(popCrypticBubble, CRYPTIC_POP_MS);
 }
 
+/**
+ * Tocar la galletita: se sacude, se abre y la frase queda a la vista los 8 s completos
+ * (el reloj de la rotación arranca de nuevo).
+ */
+function openFortuneFromGreet() {
+  const bubble = document.getElementById("st2-blobatar-greet");
+  if (!bubble || bubble.classList.contains("is-cracking")) return;
+  bubble.classList.add("is-cracking");
+  window.setTimeout(() => {
+    bubble.classList.remove("is-cracking");
+    openTodaysFortune(toastUserEmail());
+    syncGreetTimer(false);
+    syncGreetTimer(true);
+    syncSessionGreetBubble();
+  }, 520);
+}
+
 function syncCrypticGreet(_pending = false) {
   const link = document.getElementById("st2-blobatar-cryptic");
   const bubble = document.getElementById("st2-blobatar-greet");
@@ -662,6 +596,10 @@ function syncCrypticGreet(_pending = false) {
   if (!crypticBubbleBound && bubble) {
     crypticBubbleBound = true;
     bubble.addEventListener("click", (event) => {
+      if (greetCurrentKind === "fortune-closed") {
+        openFortuneFromGreet();
+        return;
+      }
       if (!crypticPending && greetCurrentKind !== "cryptic") return;
       if (event.target?.closest?.("#st2-session-menu-btn, #st2-session-menu")) return;
       openCrypticFromGreet(event);

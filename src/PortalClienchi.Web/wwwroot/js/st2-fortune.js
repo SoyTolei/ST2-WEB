@@ -1,0 +1,196 @@
+/**
+ * Galletita de la fortuna del globo del blobatar: una por persona por día (hora Argentina).
+ * Arranca cerrada ("tocá para abrirla"); al tocarla se abre y la frase queda en la rotación
+ * hasta el día siguiente. Cada persona recorre todas las frases sin repetir hasta terminarlas,
+ * y dos personas el mismo día no tienen la misma.
+ *
+ * Que ya la abrió se guarda en este navegador (si se pierde, solo hay que volver a abrirla).
+ */
+
+const FORTUNES = [
+  "El pendiente que más postergás es el que más rápido se resuelve.",
+  "Hoy una pregunta bien hecha te ahorra una tarde de idas y vueltas.",
+  "Lo que hoy parece un problema, en una semana es una anécdota.",
+  "La mejor idea del día aparece cuando dejás de buscarla.",
+  "Un mate a tiempo resuelve más que tres reuniones.",
+  "Hoy alguien va a valorar algo que hiciste sin que lo pidieran.",
+  "Lo simple casi siempre funciona mejor que lo complicado.",
+  "El orden de hoy es la tranquilidad de mañana.",
+  "Revisá dos veces, enviá una.",
+  "Una buena noticia viene en camino; dejale lugar en la agenda.",
+  "Pedir ayuda también es saber hacer el trabajo.",
+  "Lo que empezás con calma, lo terminás antes.",
+  "Hoy conviene escuchar un poco más de lo que hablás.",
+  "La paciencia de hoy es el resultado de mañana.",
+  "Ese mail que no querés contestar se contesta en dos líneas.",
+  "Un paso chico todos los días llega más lejos que un salto de vez en cuando.",
+  "Hoy tu intuición viene afinada: hacele caso.",
+  "El que anota, no se olvida.",
+  "La respuesta que buscás está en la pregunta que todavía no hiciste.",
+  "Hoy es buen día para cerrar lo que quedó abierto.",
+  "Un error a tiempo vale más que un acierto tarde.",
+  "Lo urgente grita; lo importante espera. No te olvides de lo importante.",
+  "La mejor planilla es la que alguien más entiende.",
+  "Cortar cinco minutos también es avanzar.",
+  "Lo que compartís hoy, vuelve multiplicado.",
+  "Hoy una charla corta destraba algo que venía trabado.",
+  "No todo lo que llega con urgencia es urgente.",
+  "El día rinde más si arrancás por lo que menos ganas te da.",
+  "Una sonrisa en una reunión cambia el tono de toda la tarde.",
+  "Hoy vas a encontrar algo que dabas por perdido.",
+  "La constancia le gana al talento que no se presenta.",
+  "Si algo se repite tres veces, merece una solución.",
+  "Hoy el equipo suma más que la suma de las partes.",
+  "Lo bien hecho no necesita explicarse dos veces.",
+  "Un buen descanso también es parte del trabajo.",
+  "Hoy un detalle chico hace una gran diferencia.",
+  "La curiosidad abre puertas que la costumbre deja cerradas.",
+  "Antes de responder, respirá. Después, respondé mejor.",
+  "Lo que no se mide, no se mejora; lo que no se disfruta, tampoco.",
+  "Hoy es un buen día para aprender algo que no sabías que necesitabas.",
+  "La lista de mañana, armada hoy, vale doble.",
+  "No hay atajo más rápido que hacerlo bien la primera vez.",
+  "Alguien cerca tuyo necesita una mano; quizás seas vos quien se la dé.",
+  "Un agradecimiento a tiempo vale más que cualquier regalo.",
+  "Hoy lo difícil se vuelve posible y lo posible, sencillo.",
+  "El caos de hoy es el procedimiento de mañana.",
+  "Una idea anotada vale más que diez recordadas.",
+  "Hoy conviene decir que sí a lo nuevo.",
+  "Lo que se hace con ganas se nota.",
+  "La mejor manera de terminar es empezar.",
+  "Hoy tu buena onda contagia más de lo que creés.",
+  "El viernes siempre llega; hacé que el martes también valga la pena.",
+  "Un problema bien explicado está medio resuelto.",
+  "Hoy no hace falta tener todas las respuestas, solo la próxima.",
+  "Lo que se comparte a tiempo no se convierte en urgencia.",
+  "Tomate un segundo para mirar lo que ya lograste.",
+  "Hoy alguien te va a sorprender para bien.",
+  "Las cosas buenas llevan tiempo; las muy buenas, un poco más.",
+  "Un buen café y una buena lista: no se necesita mucho más.",
+  "La duda de hoy es el aprendizaje de mañana.",
+  "Hoy conviene ir de a una cosa por vez.",
+  "Lo que hoy cuesta, mañana sale solo.",
+  "El mejor momento para ordenar era ayer; el segundo mejor es hoy.",
+  "Hoy una puerta que parecía cerrada está entornada.",
+  "La claridad vale más que la velocidad.",
+  "Si no sabés por dónde empezar, empezá por lo más chico.",
+  "Hoy lo que sembraste empieza a dar frutos.",
+  "Un buen equipo no es el que nunca se equivoca, es el que se ayuda.",
+  "La calma también es una forma de avanzar.",
+  "Hoy te va a salir algo a la primera. Disfrutalo.",
+  "Las mejores soluciones suelen caber en una oración.",
+  "Hoy es buen día para preguntar \"¿y si lo hacemos distinto?\".",
+  "Lo que no se dice, no se puede resolver.",
+  "Un reconocimiento sincero mejora el día de dos personas.",
+  "Hoy el reloj está de tu lado.",
+  "El esfuerzo de hoy no se ve todavía, pero se va a ver.",
+  "No es magia: es práctica.",
+  "Hoy conviene dejar para mañana solo lo que mañana se hace mejor.",
+  "La mejor herramienta es la que sabés usar.",
+  "Una buena pausa evita un mal apuro.",
+  "Hoy vas a tener una idea que vale la pena contar.",
+  "Lo que hoy explicás con paciencia, mañana no lo tenés que repetir.",
+  "Lo perfecto puede esperar; lo bueno, hoy está listo.",
+  "Hoy algo que venías esperando se destraba.",
+  "El humor es la forma más rápida de bajar la tensión.",
+  "Cada tarea cerrada es espacio libre para algo mejor.",
+  "Hoy es un buen día para ordenar el escritorio, el de verdad y el de la pantalla.",
+  "Las preguntas simples suelen tener respuestas valiosas.",
+  "Hoy una mano tendida vuelve con otra mano.",
+  "Lo que hacés todos los días es lo que te define.",
+  "Hoy la suerte acompaña a quien se anima a proponer.",
+  "Un buen cierre de día hace un buen comienzo del siguiente.",
+  "Nadie sabe todo; entre todos se sabe bastante.",
+  "Hoy vale la pena estirar las piernas y mirar por la ventana.",
+  "Lo complicado, dividido en partes, deja de serlo.",
+  "Hoy alguien te va a agradecer algo que ya ni recordabas.",
+  "La experiencia es lo que queda después de cada error bien aprovechado.",
+  "Hoy conviene confiar en el proceso.",
+  "Una buena costumbre vale más que mil buenas intenciones.",
+  "Lo que hoy aprendés, mañana se lo enseñás a alguien.",
+  "Hoy vas a terminar algo que empezaste hace rato.",
+  "El orden no es rigidez: es libertad para pensar en otra cosa.",
+  "Hoy las cosas salen mejor si las hacés con tiempo.",
+  "Un mensaje claro ahorra tres aclaraciones.",
+  "Hoy te espera una conversación que vale la pena.",
+  "La mejor manera de predecir el futuro es planificarlo.",
+  "Lo que hoy parece rutina, mañana es oficio.",
+  "Hoy lo que buscás está más cerca de lo que pensás.",
+  "Saber decir \"no sé\" es el primer paso para saber.",
+  "Hoy un pequeño cambio trae un gran alivio.",
+  "Las ideas crecen cuando se comparten.",
+  "Hoy conviene empezar por lo que más energía te da.",
+  "El trabajo bien hecho se defiende solo.",
+  "Hoy no corras: llegá.",
+  "Hay días para sembrar y días para cosechar. Hoy, un poco de los dos.",
+  "Hoy alguien va a necesitar tu experiencia. Compartila.",
+  "Lo que resolvés con amabilidad no vuelve como problema.",
+  "Hoy el café sabe mejor y las tareas pesan menos.",
+  "La mejor versión de hoy no es la perfecta, es la terminada.",
+  "Hoy conviene cuidar la energía para la tarde.",
+  "Una buena pregunta vale más que una respuesta apurada.",
+  "Hoy algo que parecía difícil se vuelve sencillo.",
+  "El que espera con paciencia, encuentra la planilla abierta.",
+  "Hoy es un buen día para empezar algo nuevo.",
+  "Las cosas importantes rara vez hacen ruido.",
+  "Hoy tu esfuerzo va a ser visto.",
+  "Escribilo hoy y mañana te vas a agradecer.",
+  "Hoy la tranquilidad es tu superpoder.",
+  "Lo que se hace en equipo se festeja en equipo.",
+  "Hoy una mirada distinta encuentra la solución.",
+  "No hay día malo que no mejore con algo dulce.",
+  "Hoy las buenas noticias llegan por donde menos las esperás.",
+  "Cada día trae una oportunidad; algunos traen dos.",
+  "Hoy conviene soltar lo que no depende de vos.",
+  "Lo que empieza con una sonrisa suele terminar bien.",
+  "Hoy vas a cerrar el día con la sensación de haber avanzado.",
+];
+
+const STORE_PREFIX = "st2-galletita:";
+/** Si el storage no anda, que al menos quede abierta mientras dure la página. */
+const openedThisSession = new Set();
+
+function argentinaDate() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function hashText(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** Frase del día para esa persona: recorre la lista entera antes de repetir. */
+function fortuneIndex(email, date) {
+  const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
+  return (day + hashText(String(email || "").toLowerCase())) % FORTUNES.length;
+}
+
+/** { opened, text } de la galletita de hoy para ese correo. */
+export function todaysFortune(email) {
+  const key = String(email || "").trim().toLowerCase();
+  if (!key) return null;
+  const date = argentinaDate();
+  let opened = false;
+  try {
+    opened = localStorage.getItem(STORE_PREFIX + key) === date;
+  } catch { /* sin storage: vale lo de esta página */ }
+  opened = opened || openedThisSession.has(key);
+  return { opened, text: FORTUNES[fortuneIndex(key, date)] };
+}
+
+/** Abre la galletita de hoy (queda abierta hasta mañana). */
+export function openTodaysFortune(email) {
+  const key = String(email || "").trim().toLowerCase();
+  if (!key) return;
+  try {
+    localStorage.setItem(STORE_PREFIX + key, argentinaDate());
+  } catch { /* ignore */ }
+  openedThisSession.add(key);
+}
+
+export const FORTUNE_COUNT = FORTUNES.length;
