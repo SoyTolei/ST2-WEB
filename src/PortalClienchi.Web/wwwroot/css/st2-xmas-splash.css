@@ -29,12 +29,13 @@ html.st2-xmas-splash-on #st2-tour-root {
   pointer-events: none;
 }
 
-/* Tren a pantalla completa; marca y "Cargando" encima, arriba (lejos del Obelisco). */
+/* Tren a pantalla completa; marca y "Cargando" abajo, centrados entre el tren y la ciudad
+   (arriba competían con la luna y los fuegos artificiales). */
 .st2-xmas-splash {
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: flex-end;
   gap: clamp(4px, 1.4vh, 14px);
-  padding-top: clamp(16px, 5vh, 56px);
+  padding-bottom: clamp(48px, 13vh, 150px);
   overflow: hidden;
 }
 

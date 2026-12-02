@@ -119,10 +119,11 @@ body:not(.st2-snow-on) .st2-xmas-deco {
 .st2-xmas-deco__baubles {
   position: absolute;
   top: 0;
-  /* Múltiplo del paso entre bolas (64 px): ninguna queda cortada al borde. */
-  width: 320px;
-  height: 68px;
-  background: url("/img/navidad/esferas_colgantes.png?v=20261201") repeat-x left top / 640px 68px;
+  /* A un cuarto (píxel de 1): cuelgan cortas y no tocan al muñeco ni al árbol.
+     Ancho múltiplo del paso entre bolas (32 px): ninguna queda cortada al borde. */
+  width: 288px;
+  height: 34px;
+  background: url("/img/navidad/esferas_colgantes.png?v=20261201") repeat-x left top / 320px 34px;
   image-rendering: pixelated;
 }
 
