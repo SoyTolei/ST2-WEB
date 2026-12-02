@@ -194,3 +194,92 @@ export function openTodaysFortune(email) {
 }
 
 export const FORTUNE_COUNT = FORTUNES.length;
+
+/** Pixel art de la galletita (img/galleta, PNG animados; los del medio se reproducen una sola vez). */
+const COOKIE = (file) => `/img/galleta/${file}?v=20261201`;
+export const COOKIE_IDLE = COOKIE("galleta_1_entera.png");
+export const COOKIE_OPEN = COOKIE("galleta_abierta.png");
+/** Rajadura, se parte, mitades con el papelito: 8 cuadros de 90 ms cada uno. */
+const OPENING = ["galleta_2_rajadura.png", "galleta_3_partiendose.png", "galleta_4_mitades_y_papelito.png"];
+const STEP_MS = 720;
+
+let preloaded = false;
+/** Se descargan antes de tocarla, así la animación no se traba. */
+export function preloadCookie() {
+  if (preloaded) return;
+  preloaded = true;
+  for (const file of OPENING) {
+    const img = new Image();
+    img.src = COOKIE(file);
+  }
+}
+
+let pop = null;
+
+/**
+ * Abre la galletita debajo del globo: se raja, se parte, suelta el papelito y aparece la frase.
+ * Se cierra tocando afuera, con Esc o sola a los 12 s. onReveal avisa cuando sale el papelito
+ * y onClose cuando se fue.
+ */
+export function playFortuneOpening(anchor, text, onClose, onReveal) {
+  pop?.close();
+  const r = anchor.getBoundingClientRect();
+  const el = document.createElement("div");
+  el.className = "st2-fortune-pop";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Galletita de la fortuna");
+  const width = 300;
+  const left = Math.round(Math.min(Math.max(12, r.left + r.width / 2 - width / 2), window.innerWidth - 12 - width));
+  el.style.cssText = `left:${left}px;top:${Math.round(r.bottom + 10)}px;width:${width}px;`
+    + `--st2-fortune-arrow:${Math.round(r.left + Math.min(r.width / 2, 40) - left)}px`;
+  el.innerHTML = `
+    <div class="st2-fortune-pop__cookie"></div>
+    <p class="st2-fortune-pop__paper"><span>${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</span></p>`;
+  document.body.appendChild(el);
+  const stage = el.querySelector(".st2-fortune-pop__cookie");
+  const paper = el.querySelector(".st2-fortune-pop__paper");
+
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const frames = reduced ? [OPENING[OPENING.length - 1]] : OPENING;
+  const timers = [];
+  frames.forEach((file, i) => {
+    timers.push(window.setTimeout(() => {
+      // Una imagen nueva por paso: así cada PNG arranca desde su primer cuadro.
+      const img = new Image(216, 120);
+      img.alt = "";
+      img.draggable = false;
+      img.src = COOKIE(file);
+      stage.replaceChildren(img);
+    }, i * STEP_MS));
+  });
+  timers.push(window.setTimeout(() => {
+    paper.classList.add("is-shown");
+    onReveal?.();
+  }, frames.length * STEP_MS - (reduced ? 720 : 120)));
+  timers.push(window.setTimeout(() => close(), frames.length * STEP_MS + 12_000));
+
+  const onPointer = (e) => {
+    if (!el.contains(e.target) && !anchor.contains(e.target)) close();
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") close();
+  };
+  const close = () => {
+    if (pop?.el !== el) return;
+    pop = null;
+    const revealed = paper.classList.contains("is-shown");
+    timers.forEach((t) => window.clearTimeout(t));
+    if (!revealed) onReveal?.();
+    document.removeEventListener("pointerdown", onPointer, true);
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("resize", close);
+    el.classList.remove("is-open");
+    window.setTimeout(() => el.remove(), reduced ? 0 : 220);
+    onClose?.();
+  };
+  pop = { el, close };
+  document.addEventListener("pointerdown", onPointer, true);
+  document.addEventListener("keydown", onKey);
+  window.addEventListener("resize", close);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("is-open")));
+}

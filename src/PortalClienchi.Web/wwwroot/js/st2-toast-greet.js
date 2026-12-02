@@ -1,7 +1,7 @@
 import { getPlanUserEmail, getPlanUserDisplayName } from "./plan-user.js";
 import { getViewAsProfile, canSeePlanillasChile } from "./module-access.js";
 import { isBirthdayGreetingForEmail, birthdayPreviewMode } from "./planillas-easter-eggs.js";
-import { todaysFortune, openTodaysFortune } from "./st2-fortune.js";
+import { todaysFortune, openTodaysFortune, playFortuneOpening, preloadCookie, COOKIE_IDLE, COOKIE_OPEN } from "./st2-fortune.js";
 
 export const TOAST_FOOD_MARK = "{{toast-food}}";
 const TOAST_FOOD_KEY = "st2-toast-food-pizza-used";
@@ -323,9 +323,10 @@ function crypticLine() {
 function fortuneLine(email) {
   const fortune = todaysFortune(email);
   if (!fortune) return null;
+  // El dibujo de la galletita va al lado del texto (en lugar de emoji).
   return fortune.opened
-    ? { key: "galletita", text: `🥠 ${fortune.text}`, kind: "fortune" }
-    : { key: "galletita", text: "🥠 Tu galletita de hoy: tocá para abrirla.", kind: "fortune-closed" };
+    ? { key: "galletita", text: fortune.text, kind: "fortune" }
+    : { key: "galletita", text: "Tu galletita de hoy: tocá para abrirla.", kind: "fortune-closed" };
 }
 
 async function buildGreetData(email) {
@@ -479,6 +480,20 @@ let shownGreetLine = "";
 let greetSwapTimer = 0;
 
 function applyGreetKind(kind) {
+  const icon = document.getElementById("st2-blobatar-greet-icon");
+  if (icon) {
+    const src = kind === "fortune-closed" ? COOKIE_IDLE : kind === "fortune" ? COOKIE_OPEN : "";
+    if (src) {
+      if (icon.getAttribute("src") !== src) icon.src = src;
+      icon.classList.remove("hidden");
+      icon.removeAttribute("hidden");
+      if (kind === "fortune-closed") preloadCookie();
+    } else {
+      icon.classList.add("hidden");
+      icon.setAttribute("hidden", "");
+      icon.removeAttribute("src");
+    }
+  }
   document.getElementById("st2-blobatar-greet")
     ?.classList.toggle("st2-blobatar-greet--cryptic", kind === "cryptic" || kind === "fortune-closed");
   document.getElementById("st2-blobatar-greet")
@@ -568,20 +583,20 @@ function syncCrypticPopTimer(on) {
 }
 
 /**
- * Tocar la galletita: se sacude, se abre y la frase queda a la vista los 8 s completos
- * (el reloj de la rotación arranca de nuevo).
+ * Tocar la galletita: debajo del globo se raja, se parte y suelta el papelito con la frase.
+ * Mientras está abierta el globo no rota; al cerrarla, el globo muestra la frase 8 s completos.
  */
 function openFortuneFromGreet() {
   const bubble = document.getElementById("st2-blobatar-greet");
-  if (!bubble || bubble.classList.contains("is-cracking")) return;
-  bubble.classList.add("is-cracking");
-  window.setTimeout(() => {
-    bubble.classList.remove("is-cracking");
-    openTodaysFortune(toastUserEmail());
-    syncGreetTimer(false);
-    syncGreetTimer(true);
+  const email = toastUserEmail();
+  const fortune = todaysFortune(email);
+  if (!bubble || !fortune) return;
+  syncGreetTimer(false);
+  // La frase pasa al globo recién cuando sale el papelito (si no, se adelanta la sorpresa).
+  playFortuneOpening(bubble, fortune.text, () => syncGreetTimer(true), () => {
+    openTodaysFortune(email);
     syncSessionGreetBubble();
-  }, 520);
+  });
 }
 
 function syncCrypticGreet(_pending = false) {
