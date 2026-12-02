@@ -184,14 +184,17 @@ function argentinaNow() {
 }
 
 /**
- * Muñeco que se derrite con el ventilador: arranca armado a las 9 y a las 18 ya es un charco.
- * Seis cuadros repartidos en esas nueve horas; antes de las 9 está entero.
+ * Muñeco que se derrite con el ventilador (hora Argentina): entero desde las 00 hasta las 10:48;
+ * de 10:48 a 17 pasa por los cuatro cuadros del medio (tramos iguales de 1 h 33 min) y desde las 17
+ * hasta la medianoche es el charquito con el gorro y la bufanda. Al otro día arranca entero de nuevo.
  */
-const MELT_FROM = 9;
-const MELT_TO = 18;
+const MELT_FROM = 10.8; // 10:48
+const PUDDLE_FROM = 17;
 function snowmanFrame(hour) {
-  const t = Math.min(1, Math.max(0, (hour - MELT_FROM) / (MELT_TO - MELT_FROM)));
-  return 1 + Math.min(5, Math.floor(t * 5 + 1e-9));
+  if (hour < MELT_FROM) return 1;
+  if (hour >= PUDDLE_FROM) return 6;
+  const t = (hour - MELT_FROM) / (PUDDLE_FROM - MELT_FROM);
+  return 2 + Math.min(3, Math.floor(t * 4));
 }
 const snowmanFile = (frame) => `muneco_derritiendo_${frame}.png`;
 
@@ -210,7 +213,6 @@ const TREES = [
 /** Adornos que acompañan a los regalos (a la mitad). */
 const ITEMS = [
   ["baston_caramelo.png", 34, 50],
-  ["campana.png", 54, 52],
   ["chocolate_caliente.png", 46, 54],
   ["galleta_jengibre.png", 46, 54],
   ["media_navidena.png", 46, 56],
@@ -235,7 +237,7 @@ function specialTitle(day) {
 
 /**
  * Cómo se ve el título cada día de diciembre. Todo rota con el día del mes, así cada día es
- * distinto y los cruces no se repiten seguido: arriba (3), árbol (3), adornos (9), regalos (4),
+ * distinto y los cruces no se repiten seguido: arriba (3), árbol (3), adornos (8), regalos (4),
  * bolas colgando a los costados y copos cayendo, algunos días. Del 24 en adelante, título propio;
  * el 31 hay fuegos artificiales y sidra.
  */
@@ -317,7 +319,7 @@ const HEAD_EXTRAS = [
   `<span class="st2-xmas-head-extra">${IMG("", "regalo_rojo.png", 22, 20)}${IMG("", "regalo_verde.png", 18, 14)}</span>`,
   `<span class="st2-xmas-head-extra">${IMG("", "arbolito.png", 40, 52)}</span>`,
   "",
-  `<span class="st2-xmas-head-extra">${IMG("", "campana.png", 27, 26)}${IMG("", "regalo_dorado.png", 16, 17)}</span>`,
+  `<span class="st2-xmas-head-extra">${IMG("", "estrella_dorada.png", 20, 17)}${IMG("", "regalo_dorado.png", 16, 17)}</span>`,
   `<span class="st2-xmas-head-extra">${IMG("", "pino_nevado.png", 45, 56)}</span>`,
   `<span class="st2-xmas-head-extra">${IMG("", "baston_caramelo.png", 17, 25)}${IMG("", "regalo_plata.png", 16, 15)}</span>`,
   `<span class="st2-xmas-head-extra">${IMG("", "corona_navidena.png", 32, 35)}</span>`,
