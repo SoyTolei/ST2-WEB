@@ -36,12 +36,5 @@ export function initSuiteGlitchText() {
     });
   }
 
-  const hero = document.querySelector(".planillas-hero .planillas-hero-title-main");
-  if (hero) {
-    mountGlitchText(hero, {
-      speed: 1,
-      enableShadows: true,
-      enableOnHover: true,
-    });
-  }
+  // El título del menú ("Suite Web") va sin glitch al pasar el mouse.
 }

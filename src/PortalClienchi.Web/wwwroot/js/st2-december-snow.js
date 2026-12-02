@@ -131,13 +131,14 @@ const XMAS_ASSET = (file) => `/img/navidad/${file}?v=20261201`;
 const IMG = (cls, file, w, h) =>
   `<img class="${cls}" src="${XMAS_ASSET(file)}" alt="" width="${w}" height="${h}" draggable="false">`;
 
-const GIFTS = (first, second) => `
+/** Un regalo de cada lado se toca (abre el video) y salta para que se note; el resto solo brilla. */
+const GIFTS = (gift) => `
     <button type="button" class="st2-xmas-gifts" aria-label="Abrir el regalo: video de Crónica" aria-expanded="false" title="Abrí el regalo">
-      ${first}${second}
+      ${gift}
     </button>`;
 
 const RED_GIFT = IMG("st2-xmas-deco__gift", "regalo_rojo.png", 44, 40);
-const GREEN_GIFT = IMG("st2-xmas-deco__gift", "regalo_verde.png", 36, 28);
+const GREEN_GIFT = IMG("st2-xmas-deco__gift st2-xmas-deco__shine", "regalo_verde.png", 36, 28);
 
 /** Assets del festejo de cumpleaños (img/cumple). Mismo criterio: tamaño nativo o la mitad exacta. */
 const BDAY_IMG = (cls, file, w, h) =>
@@ -298,8 +299,8 @@ function buildDeco(look, frame) {
       ${SALUDO_IMG("is-extra", "regalo_naranja.png", 32, 28)}
     </div>
   </div>
-  <div class="st2-xmas-deco__side is-left">${GIFTS(RED_GIFT, GREEN_GIFT)}${ARR("st2-xmas-deco__extra", look.leftGift)}</div>
-  <div class="st2-xmas-deco__side is-right">${ARR("st2-xmas-deco__extra", look.rightItem)}${look.cider ? IMG("st2-xmas-deco__extra", "sidra_brindis.png", 38, 114) : ""}${ARR("st2-xmas-deco__extra", look.rightGift)}${GIFTS(GREEN_GIFT, RED_GIFT)}${ARR("st2-xmas-deco__tree", look.tree)}${SALUDO_IMG("st2-bday-balloons is-second", "globos_corazon_estrella.png", 76, 92)}${BDAY_IMG("st2-bday-balloons", "globos_cumple.png", 100, 140)}</div>`;
+  <div class="st2-xmas-deco__side is-left">${GIFTS(RED_GIFT)}${GREEN_GIFT}${ARR("st2-xmas-deco__extra st2-xmas-deco__shine", look.leftGift)}</div>
+  <div class="st2-xmas-deco__side is-right">${ARR("st2-xmas-deco__extra st2-xmas-deco__shine", look.rightItem)}${look.cider ? IMG("st2-xmas-deco__extra st2-xmas-deco__shine", "sidra_brindis.png", 38, 114) : ""}${ARR("st2-xmas-deco__extra st2-xmas-deco__shine", look.rightGift)}${GREEN_GIFT}${GIFTS(RED_GIFT)}${ARR("st2-xmas-deco__tree", look.tree)}${SALUDO_IMG("st2-bday-balloons is-second", "globos_corazon_estrella.png", 76, 92)}${BDAY_IMG("st2-bday-balloons", "globos_cumple.png", 100, 140)}</div>`;
 }
 
 const VIDEO_SRC = XMAS_ASSET("pone-cronica.mp4");
