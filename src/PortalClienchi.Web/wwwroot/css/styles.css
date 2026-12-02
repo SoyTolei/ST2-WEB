@@ -3628,28 +3628,24 @@ html.st2-theme-dark .st2-about-changelog-list {
  * etiqueta con el tipo de mensaje en su color, después el texto y, si es una cita, el autor.
  * El lugar en la barra es fijo, así la campanita no se mueve cuando cambia el mensaje.
  * ================================================================================ */
+/* El globo entra entero en la barra (etiqueta + hasta dos renglones) y la campana va pegada a él. */
 .st2-blobatar-greet-slot {
-  position: relative;
-  flex: none;
-  align-self: stretch;
-  width: min(300px, 30vw);
-  margin-right: 10px;
+  display: contents;
 }
 
 #st2-blobatar-greet {
   --greet-tone: var(--c-orange-400);
   --greet-bg: #17120e;
   --greet-line: rgba(255, 255, 255, 0.1);
-  position: absolute;
-  top: 7px;
-  left: 2px;
+  position: relative;
   z-index: 60;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  width: max-content;
-  max-width: 100%;
-  padding: 8px 12px 9px 12px;
+  width: fit-content;
+  min-width: 220px;
+  max-width: min(470px, 36vw);
+  padding: 7px 14px 8px 12px;
   border-radius: 14px;
   background: var(--greet-bg);
   border: 1px solid var(--greet-line);
@@ -3707,7 +3703,9 @@ html.st2-theme-dark .st2-about-changelog-list {
 }
 
 #st2-blobatar-greet-text {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   font-family: var(--font-ui);
   font-size: var(--text-4);
   font-weight: 500;
@@ -3715,8 +3713,8 @@ html.st2-theme-dark .st2-about-changelog-list {
   letter-spacing: 0;
   color: #f3e7da;
   text-shadow: none;
-  -webkit-line-clamp: unset;
-  line-clamp: unset;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 #st2-blobatar-greet-author {
@@ -3737,13 +3735,7 @@ html.st2-theme-dark .st2-about-changelog-list {
   max-width: 100%;
 }
 
-#st2-blobatar-greet.st2-blobatar-greet--wide #st2-blobatar-greet-text {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
-  overflow: hidden;
-}
+/* Las citas largas se cortan en dos renglones; tocando el globo se ve el papelito entero. */
 
 /* Los que se tocan (Críptico, galletita) se levantan un poco al pasar el mouse. */
 #st2-blobatar-greet.st2-blobatar-greet--cryptic,

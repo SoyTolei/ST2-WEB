@@ -514,13 +514,15 @@ function paintGreet(line, key, author) {
   const text = m ? line.slice(m[0].length) : line;
   const type = greetType(key);
   if (labelEl) {
-    labelEl.textContent = type.label ? `${emoji ? `${emoji} ` : ""}${type.label}` : emoji;
+    const base = type.label ? `${emoji ? `${emoji} ` : ""}${type.label}` : emoji;
+    // El autor de la cita va en la misma etiqueta: así el globo entra entero en la barra.
+    labelEl.textContent = author && base ? `${base} · ${author}` : base;
     labelEl.hidden = !labelEl.textContent;
   }
   if (textEl) textEl.textContent = type.label ? text : line;
   if (authorEl) {
-    authorEl.textContent = author ? `— ${author}` : "";
-    authorEl.hidden = !author;
+    authorEl.textContent = "";
+    authorEl.hidden = true;
   }
   if (bubble) bubble.dataset.tone = type.tone;
 }

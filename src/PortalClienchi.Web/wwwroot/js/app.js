@@ -5512,6 +5512,11 @@ function syncTabHistory(tabId, mode = "push") {
 
 function navigateTab(tabId, { history = "push" } = {}) {
   if (!tabId) return;
+  // Salir de AI Platform (a cualquier otra pestaña): deja de llamarse como el asistente.
+  if (tabId !== "ai" && aiAssistantName) {
+    aiAssistantName = "";
+    syncAiTabLabel();
+  }
   if (aboutRouteOpen || isHerramientasPath(window.location.pathname)) {
     hideAbout({ history: "restore" });
   }
