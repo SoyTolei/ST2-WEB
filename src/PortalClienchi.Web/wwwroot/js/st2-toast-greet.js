@@ -335,6 +335,16 @@ const SIGNS = [
   ["12-22", "Capricornio", "♑", "capricorn"],
 ];
 
+/** Cumpleaños para el signo: el de la sesión o, en localhost, el de ?horoscopo=MM-DD. */
+function horoscopeMmDd() {
+  try {
+    const host = String(location.hostname || "").toLowerCase();
+    const preview = sessionStorage.getItem("st2-horoscopo-preview");
+    if (preview && (host === "localhost" || host === "127.0.0.1")) return preview;
+  } catch { /* ignore */ }
+  return getSessionBirthdayMmDd();
+}
+
 function signFor(mmDd) {
   if (!/^\d{2}-\d{2}$/.test(String(mmDd || ""))) return null;
   let sign = SIGNS[SIGNS.length - 1];
@@ -387,21 +397,21 @@ function horoHash(text) {
 }
 
 function horoscopeLine(fromApi) {
-  const sign = signFor(getSessionBirthdayMmDd());
+  const sign = signFor(horoscopeMmDd());
   if (!sign) return null;
   const text = String(fromApi?.sign === sign.api ? fromApi.texto || "" : "").trim();
-  if (text) return `${sign.symbol} Horóscopo de ${sign.name}: ${text}`;
+  if (text) return { text: `${sign.symbol} Horóscopo de ${sign.name}: ${text}`, kind: "horoscope" };
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
   const seed = horoHash(`${today}|${sign.name}`);
   const day = HORO_DAY[seed % HORO_DAY.length];
   const tip = HORO_TIP[Math.floor(seed / HORO_DAY.length) % HORO_TIP.length];
-  return `${sign.symbol} Horóscopo de ${sign.name}: ${day}. ${tip}`;
+  return { text: `${sign.symbol} Horóscopo de ${sign.name}: ${day}. ${tip}`, kind: "horoscope" };
 }
 
 async function buildGreetData(email) {
   const city = livesInMarDelPlata(email) ? "mdp" : "caba";
   const withChile = canSeePlanillasChile();
-  const sign = signFor(getSessionBirthdayMmDd());
+  const sign = signFor(horoscopeMmDd());
   const [ar, cl, clima, cumples, horo] = await Promise.all([
     fetchInfo("/api/info/feriado?pais=AR"),
     withChile ? fetchInfo("/api/info/feriado?pais=CL") : Promise.resolve(null),
@@ -554,6 +564,8 @@ let greetSwapTimer = 0;
 function applyGreetKind(kind) {
   document.getElementById("st2-blobatar-greet")
     ?.classList.toggle("st2-blobatar-greet--cryptic", kind === "cryptic");
+  document.getElementById("st2-blobatar-greet")
+    ?.classList.toggle("st2-blobatar-greet--wide", kind === "horoscope");
 }
 
 export function syncSessionGreetBubble() {

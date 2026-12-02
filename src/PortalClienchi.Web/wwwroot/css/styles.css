@@ -414,6 +414,11 @@ html, body {
   display: none !important;
 }
 
+/* El horóscopo es más largo: globo más ancho para que no crezca hacia arriba. */
+.st2-blobatar-greet.st2-blobatar-greet--wide {
+  max-width: min(400px, 60vw);
+}
+
 .st2-blobatar-greet.st2-blobatar-greet--cryptic {
   pointer-events: auto;
   cursor: pointer;
