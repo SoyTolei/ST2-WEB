@@ -308,7 +308,6 @@ function mountSessionBranchedMenu() {
       {
         label: "ST2",
         children: [
-          { value: "novedades", label: "Novedades", icon: MENU_ICONS.news },
           { value: "descargas", label: "Descargas", icon: MENU_ICONS.downloads },
           { value: "about", label: "Acerca de", icon: MENU_ICONS.about },
         ],
@@ -323,7 +322,7 @@ function mountSessionBranchedMenu() {
     open: [0, 1, 2],
     active: currentThemeValue(),
     onSelect: (value) => {
-      if (value === "about" || value === "novedades" || value === "descargas") {
+      if (value === "about" || value === "descargas") {
         closeSessionMenu();
         const view = value === "about" ? "acerca" : value;
         document.dispatchEvent(new CustomEvent("st2:open-about", { detail: { view } }));
@@ -343,7 +342,7 @@ function mountSessionBranchedMenu() {
   syncNewsBadge();
 }
 
-/** Novedades sin ver: etiqueta "Nuevo" en el menú y puntito en el botón. */
+/** Novedades sin ver (están dentro de Acerca de): etiqueta "Nuevo" en Acerca de y puntito en el botón. */
 let newsUnseen = false;
 export function setSessionNewsBadge(on) {
   newsUnseen = !!on;
@@ -351,7 +350,7 @@ export function setSessionNewsBadge(on) {
 }
 
 function syncNewsBadge() {
-  sessionBranchedMenu?.setBadge("novedades", newsUnseen ? "Nuevo" : null);
+  sessionBranchedMenu?.setBadge("about", newsUnseen ? "Nuevo" : null);
   document.getElementById("st2-session-menu-btn")?.classList.toggle("has-news", newsUnseen);
 }
 

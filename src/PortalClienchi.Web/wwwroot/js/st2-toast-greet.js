@@ -312,8 +312,8 @@ function crypticLine() {
   if (!crypticGreetPending) return null;
   return {
     text: crypticGreetAfternoon
-      ? "🧩 Ya salió el Críptico de la tarde. ¡Tocá acá para jugarlo!"
-      : "🧩 ¿Ya hiciste el Críptico de hoy? Tocá acá para jugarlo.",
+      ? "🧩 Ya salió el de la tarde. Tocá para jugarlo."
+      : "🧩 ¿Ya hiciste el de hoy? Tocá para jugarlo.",
     kind: "cryptic",
     key: "cryptic",
   };
@@ -325,8 +325,8 @@ function fortuneLine(email) {
   if (!fortune) return null;
   // El dibujo de la galletita va al lado del texto (en lugar de emoji).
   return fortune.opened
-    ? { key: "galletita", text: fortune.author ? `«${fortune.text}» — ${fortune.author}` : fortune.text, kind: "fortune" }
-    : { key: "galletita", text: "Tu frase del día: tocá para abrirla.", kind: "fortune-closed" };
+    ? { key: "galletita", text: fortune.author ? `«${fortune.text}»` : fortune.text, author: fortune.author || "", kind: "fortune" }
+    : { key: "galletita", text: "Tocá la galletita para abrirla.", kind: "fortune-closed" };
 }
 
 async function buildGreetData(email) {
@@ -468,6 +468,7 @@ export function greetLine() {
   const current = greetMessages[greetIndex];
   greetCurrentKind = current.kind || "";
   greetCurrentKey = current.key;
+  greetCurrentAuthor = current.author || "";
   return current.text || "";
 }
 
@@ -478,6 +479,51 @@ export function formatToastMessage(body, { greet: _greet = false } = {}) {
 
 let shownGreetLine = "";
 let greetSwapTimer = 0;
+let greetCurrentAuthor = "";
+
+/**
+ * Cada mensaje lleva arriba una etiqueta chiquita con su tipo, en su color (Clima, Feriados,
+ * Críptico, Frase del día…); el emoji del principio del texto pasa a la etiqueta.
+ */
+const GREET_TYPES = [
+  [/^clima/, "Clima", "weather"],
+  [/^feriado-cl/, "Feriados de Chile", "chile"],
+  [/^feriado/, "Feriados", "holiday"],
+  [/^hora-cl/, "Chile", "chile"],
+  [/^cumple/, "Cumpleaños", "birthday"],
+  [/^cryptic/, "Críptico", "cryptic"],
+  [/^galletita/, "Frase del día", "fortune"],
+  [/^viernes/, "Viernes", "friday"],
+  [/^navidad/, "Fiestas", "season"],
+];
+
+function greetType(key) {
+  const hit = GREET_TYPES.find(([re]) => re.test(String(key || "")));
+  return hit ? { label: hit[1], tone: hit[2] } : { label: "", tone: "" };
+}
+
+const LEADING_EMOJI = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u;
+
+function paintGreet(line, key, author) {
+  const bubble = document.getElementById("st2-blobatar-greet");
+  const labelEl = document.getElementById("st2-blobatar-greet-label");
+  const textEl = document.getElementById("st2-blobatar-greet-text");
+  const authorEl = document.getElementById("st2-blobatar-greet-author");
+  const m = LEADING_EMOJI.exec(line);
+  const emoji = m ? m[1] : "";
+  const text = m ? line.slice(m[0].length) : line;
+  const type = greetType(key);
+  if (labelEl) {
+    labelEl.textContent = type.label ? `${emoji ? `${emoji} ` : ""}${type.label}` : emoji;
+    labelEl.hidden = !labelEl.textContent;
+  }
+  if (textEl) textEl.textContent = type.label ? text : line;
+  if (authorEl) {
+    authorEl.textContent = author ? `— ${author}` : "";
+    authorEl.hidden = !author;
+  }
+  if (bubble) bubble.dataset.tone = type.tone;
+}
 
 function applyGreetKind(kind) {
   const icon = document.getElementById("st2-blobatar-greet-icon");
@@ -512,7 +558,7 @@ export function syncSessionGreetBubble() {
     window.clearTimeout(greetSwapTimer);
     bubble.classList.add("hidden");
     bubble.setAttribute("hidden", "");
-    textEl.textContent = "";
+    paintGreet("", "", "");
     textEl.classList.remove("is-swapping");
     shownGreetLine = "";
     applyGreetKind("");
@@ -525,17 +571,20 @@ export function syncSessionGreetBubble() {
   if (line !== shownGreetLine) {
     shownGreetLine = line;
     const kind = greetCurrentKind;
+    const key = greetCurrentKey;
+    const author = greetCurrentAuthor;
+    const copy = bubble.querySelector(".st2-blobatar-greet-copy");
     window.clearTimeout(greetSwapTimer);
     if (!wasHidden) {
       // Cambio con el globo a la vista: el texto se apaga, cambia (con su color) y vuelve.
-      textEl.classList.add("is-swapping");
+      copy?.classList.add("is-swapping");
       greetSwapTimer = window.setTimeout(() => {
-        textEl.textContent = line;
+        paintGreet(line, key, author);
         applyGreetKind(kind);
-        textEl.classList.remove("is-swapping");
+        copy?.classList.remove("is-swapping");
       }, 220);
     } else {
-      textEl.textContent = line;
+      paintGreet(line, key, author);
       applyGreetKind(kind);
       bubble.classList.remove("st2-blobatar-greet--pop");
       void bubble.offsetWidth;

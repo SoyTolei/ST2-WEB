@@ -3216,11 +3216,11 @@ function bindAboutToolsUi() {
 }
 
 /**
- * La ventana de "Acerca de" tiene tres vistas, cada una con su dirección:
- * Novedades (/novedades), Descargas (/descargas, también /herramientas) y Acerca de (/about, /acercade).
+ * La ventana de "Acerca de" tiene dos vistas, cada una con su dirección:
+ * Descargas (/descargas, también /herramientas) y Acerca de (/about, /acercade; /novedades
+ * también abre Acerca de, que es donde quedaron las novedades).
  */
 const ABOUT_VIEWS = {
-  novedades: { path: "/novedades", title: "Novedades" },
   descargas: { path: "/descargas", title: "Descargas" },
   acerca: { path: "/about", title: "Acerca de" },
 };
@@ -3229,7 +3229,6 @@ let aboutView = "acerca";
 function aboutViewFromPath(pathname) {
   const p = normalizeShellPath(pathname);
   if (p === "/descargas" || p === "/herramientas") return "descargas";
-  if (p === "/novedades") return "novedades";
   return "acerca";
 }
 
@@ -3256,7 +3255,7 @@ function markNewsSeen() {
 function showAbout({ history = "push", view } = {}) {
   aboutView = ABOUT_VIEWS[view] ? view : aboutViewFromPath(window.location.pathname);
   if (aboutOverlay) aboutOverlay.dataset.view = aboutView;
-  if (aboutView === "novedades") markNewsSeen();
+  if (aboutView === "acerca") markNewsSeen();
   aboutRouteOpen = true;
   applyAboutUpdated();
   syncAboutToolsVisibility();
@@ -4366,16 +4365,39 @@ function normalizeAiPlatformUrl(raw) {
   }
 }
 
-function openAiPlatformUrl(rawUrl) {
+/**
+ * Si se entra desde LEIA o Bukowski, la pestaña dice el nombre del asistente (no "AI Platform")
+ * mientras esté abierto; vuelve a "AI Platform" cuando se carga la home de AI Platform.
+ */
+let aiAssistantName = "";
+const AI_TAB_LABEL = "AI Platform";
+
+function syncAiTabLabel() {
+  const btn = document.querySelector('.tab-btn[data-tab="ai"]');
+  const textNode = btn && [...btn.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim());
+  const label = aiAssistantName || AI_TAB_LABEL;
+  if (textNode && textNode.nodeValue.trim() !== label) {
+    textNode.nodeValue = textNode.nodeValue.replace(textNode.nodeValue.trim(), label);
+    try {
+      syncGooeyNav();
+    } catch { /* ignore */ }
+  }
+  btn?.classList.toggle("is-ai-assistant", !!aiAssistantName);
+  if (document.querySelector(".tab-btn.active")?.dataset?.tab === "ai") document.title = titleForTab("ai");
+}
+
+function openAiPlatformUrl(rawUrl, name = "") {
   const url = normalizeAiPlatformUrl(rawUrl);
   if (!url) return;
   aiFrameOverrideUrl = url;
+  aiAssistantName = String(name || "").trim();
   navigateTab("ai");
   loadEmbedFrame("ai", { force: true });
+  syncAiTabLabel();
 }
 
 document.addEventListener("st2:open-ai-url", (e) => {
-  openAiPlatformUrl(e.detail?.url);
+  openAiPlatformUrl(e.detail?.url, e.detail?.name);
 });
 
 function getEmbedFrameUrl(kind) {
@@ -5370,6 +5392,11 @@ function loadEmbedFrame(kind, { force = false } = {}) {
     showThomLoading();
     if (!isThomWindowMode()) scheduleThomBlankCheck();
   }
+  // AI Platform sin asistente (home): la pestaña vuelve a decir "AI Platform".
+  if (kind === "ai" && !aiFrameOverrideUrl && aiAssistantName) {
+    aiAssistantName = "";
+    syncAiTabLabel();
+  }
   frame.src = url;
 }
 
@@ -5462,7 +5489,7 @@ function pathForTab(tabId) {
 function titleForTab(tabId) {
   if (tabId === ADMIN_TAB_ID) return "ST² · ADMIN";
   if (tabId === "thom") return "ST² · THOM";
-  if (tabId === "ai") return "ST² · AI Platform";
+  if (tabId === "ai") return `ST² · ${aiAssistantName || "AI Platform"}`;
   if (tabId === "orpen") return "ST² · WhatsApp/Orpen";
   if (tabId === "portal") return `ST² · ${getPortalClientTabLabel()}`;
   if (tabId === "planillas") return "ST² · Suite Web";

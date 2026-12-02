@@ -1700,7 +1700,8 @@ function bindEvents() {
       if (btn.disabled || btn.classList.contains("hidden")) return;
       const url = String(btn.getAttribute("data-plan-ai-url") || "").trim();
       if (!url) return;
-      document.dispatchEvent(new CustomEvent("st2:open-ai-url", { detail: { url } }));
+      const name = String(btn.getAttribute("data-plan-ai-name") || "").trim();
+      document.dispatchEvent(new CustomEvent("st2:open-ai-url", { detail: { url, name } }));
     });
   });
 

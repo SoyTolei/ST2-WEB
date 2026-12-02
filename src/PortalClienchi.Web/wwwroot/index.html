@@ -341,12 +341,16 @@
           </div>
         </div>
       </span>
+      <span class="st2-blobatar-greet-slot">
       <span id="st2-blobatar-greet" class="st2-blobatar-greet hidden" role="status" aria-live="polite" hidden>
         <img id="st2-blobatar-greet-icon" class="st2-blobatar-greet-icon hidden" alt="" width="72" height="40" draggable="false" hidden/>
         <span class="st2-blobatar-greet-copy">
+          <span id="st2-blobatar-greet-label" class="st2-blobatar-greet-label"></span>
           <span id="st2-blobatar-greet-text" class="st2-blobatar-greet-text"></span>
+          <span id="st2-blobatar-greet-author" class="st2-blobatar-greet-author" hidden></span>
           <button type="button" id="st2-blobatar-cryptic" class="st2-blobatar-greet-link hidden" hidden>¿Ya hiciste el Críptico de hoy?</button>
         </span>
+      </span>
       </span>
       <span id="st2-greet-bell" class="st2-greet-bell-host hidden" hidden title="Notificaciones" aria-label="Notificaciones"></span>
       </span>
@@ -490,13 +494,13 @@
               <p class="planillas-section-title" id="plan-asistentes-section-title">Asistentes</p>
               <div class="plan-asistentes-well" id="plan-asistentes-well">
                 <div class="plan-asistentes-strip" id="plan-asistentes-strip" aria-label="Asistentes AI">
-                  <button type="button" class="plan-asistente-chip leia hidden" data-plan-ai-url="https://aiplatform.thomsonreuters.com/ai-platform/ai-chains/use/86898a4b-51b0-4a13-899c-a244945694b0?sidebar=instructions_auto" id="plan-modulo-leia" hidden title="LEIA - Resumen de WhatsApp">
+                  <button type="button" class="plan-asistente-chip leia hidden" data-plan-ai-url="https://aiplatform.thomsonreuters.com/ai-platform/ai-chains/use/86898a4b-51b0-4a13-899c-a244945694b0?sidebar=instructions_auto" data-plan-ai-name="LEIA" id="plan-modulo-leia" hidden title="LEIA - Resumen de WhatsApp">
                     <span class="plan-asistente-chip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2.05c-5.46 0-9.9 4.4-9.9 9.83 0 1.73.46 3.42 1.33 4.91L2 22l5.38-1.4a10 10 0 0 0 4.66 1.13h.01c5.46 0 9.9-4.4 9.9-9.83 0-2.62-1.03-5.09-2.91-6.94a9.9 9.9 0 0 0-6.99-2.91Zm0 17.95h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.19.83.85-3.08-.2-.32a8.1 8.1 0 0 1-1.26-4.32c0-4.5 3.7-8.17 8.26-8.17 2.2 0 4.28.85 5.84 2.4a8.1 8.1 0 0 1 2.42 5.79c0 4.5-3.7 8.17-8.23 8.17Zm4.52-6.12c-.25-.12-1.46-.72-1.69-.8-.23-.09-.39-.12-.56.12-.16.25-.64.8-.78.96-.14.16-.29.18-.54.06-.25-.12-1.05-.38-2-1.23-.74-.65-1.24-1.46-1.39-1.71-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.42h-.48c-.16 0-.43.06-.65.3-.23.25-.86.84-.86 2.04s.88 2.36 1 2.53c.12.16 1.73 2.63 4.2 3.69.59.25 1.04.4 1.4.52.59.19 1.12.16 1.54.1.47-.07 1.46-.6 1.67-1.17.21-.58.21-1.07.14-1.17-.06-.11-.23-.17-.48-.29Z"/></svg></span>
                     <span class="plan-asistente-chip-copy">
                       <span class="plan-asistente-chip-label">LEIA · Resumen de WhatsApp <span class="plan-asistente-chip-ai">IA</span></span>
                     </span>
                   </button>
-                  <button type="button" class="plan-asistente-chip bukowski hidden" data-plan-ai-url="https://aiplatform.thomsonreuters.com/ai-platform/ai-chains/use/ed8e080e-b181-4ae9-b6da-3034fbf17a83?chain_builder=true" id="plan-modulo-bukowski" hidden title="Bukowski - Asistente para Mesa de Ayuda">
+                  <button type="button" class="plan-asistente-chip bukowski hidden" data-plan-ai-url="https://aiplatform.thomsonreuters.com/ai-platform/ai-chains/use/ed8e080e-b181-4ae9-b6da-3034fbf17a83?chain_builder=true" data-plan-ai-name="Bukowski" id="plan-modulo-bukowski" hidden title="Bukowski - Asistente para Mesa de Ayuda">
                     <span class="plan-asistente-chip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="9" width="11" height="9.5" rx="2.2"/><path d="M12 9V6.2"/><circle cx="12" cy="4.8" r="1.35"/><circle cx="9.6" cy="13.2" r="1.05"/><circle cx="14.4" cy="13.2" r="1.05"/><path d="M9.2 16.2h5.6"/><path d="M4.8 13h1.7M17.5 13h1.7"/></svg></span>
                     <span class="plan-asistente-chip-copy">
                       <span class="plan-asistente-chip-label">Bukowski · Asistente para Mesa de Ayuda <span class="plan-asistente-chip-ai">IA</span></span>
@@ -2430,16 +2434,13 @@
         </section>
 
         <!-- Al cambiar las novedades, cambiar también data-changelog-id: así el menú vuelve a marcar "Nuevo". -->
-        <section class="st2-about-changelog" aria-label="Novedades" data-changelog-id="2026-12-03">
+        <section class="st2-about-changelog" aria-label="Novedades" data-changelog-id="2026-12-03b">
           <h3 class="st2-about-changelog-title">Novedades</h3>
           <ul class="st2-about-changelog-list">
-            <li><strong>Frase del día:</strong> tocá la galletita en el globo y se abre con una frase de Cortázar, Bukowski, Dolina, el Indio o de la casa.</li>
-            <li><strong>Globo del blobatar:</strong> clima, feriados de Argentina y Chile, cumpleaños del equipo y el Críptico, rotando cada 8 segundos.</li>
-            <li><strong>Diciembre:</strong> nieve, pantalla de carga con el tren, y un título que cambia cada día (el muñeco se derrite a la tarde).</li>
-            <li><strong>Deshacer:</strong> al eliminar una solicitud de Blanqueo o Borrado de bases tenés unos segundos para deshacerlo.</li>
-            <li><strong>Generación:</strong> PDF, planillas y Excel muestran si están trabajando y si salió bien (tilde) o mal (cruz).</li>
-            <li><strong>Asistentes y notificaciones:</strong> LEIA y Bukowski más visibles; los avisos de la campanita entran animados.</li>
-            <li><strong>Logo nuevo</strong> y menú ordenado: Novedades, Descargas (también en <strong>st2.tolei.dev/descargas</strong>) y Acerca de.</li>
+            <li>Frase del día en el globo del blobatar, junto al clima, feriados, cumpleaños y el Críptico.</li>
+            <li>Deshacer al eliminar en Blanqueo y Borrado; aviso de si la generación salió bien.</li>
+            <li>Diciembre: nieve, tren de carga y un título que cambia cada día.</li>
+            <li>Logo nuevo, menú ordenado y Descargas en <strong>st2.tolei.dev/descargas</strong>.</li>
           </ul>
         </section>
 

@@ -204,11 +204,12 @@
   position: relative;
 }
 
+/* Al lado de las tres rayas del menú (a la izquierda de la tarjeta). */
 #st2-session-menu-btn.has-news::after {
   content: "";
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 8px;
+  left: 6px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
