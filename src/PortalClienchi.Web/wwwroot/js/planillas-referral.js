@@ -13,6 +13,7 @@ import {
 } from "./planillas-referral-chile.js";
 import { showPlanTextPreview, clearPlanTextPreview, mountPlanTextPreview } from "./plan-text-preview.js";
 import { wirePlanActionTrio } from "./plan-action-fx.js";
+import { paintStatus } from "./st2-status-mark.js";
 import { mountStarBorder } from "./star-border.js";
 import { enhancePillNavTrack, syncPillNav } from "./plan-pill-nav.js";
 import { setupOnedrivePasteInput } from "./plan-onedrive-paste.js";
@@ -1416,7 +1417,7 @@ async function generarReferral(copiar) {
     if (btnVer) btnVer.disabled = true;
     payload.capturasEnlaces = [];
     if (files.length > 0) {
-      status.textContent = "Subiendo capturas…";
+      paintStatus(status, "Subiendo capturas…");
       payload.capturasEnlaces = await subirCapturasReferral(files);
       if (payload.capturasEnlaces.length === 0) {
         throw new Error("No se obtuvieron links de las capturas subidas.");
@@ -1424,14 +1425,14 @@ async function generarReferral(copiar) {
     }
 
     if (trazas.length > 0) {
-      status.textContent = "Subiendo traza…";
+      paintStatus(status, "Subiendo traza…");
       payload.trazaEnlaces = await subirTrazasReferral(trazas);
       if (payload.trazaEnlaces.length === 0) {
         throw new Error("No se obtuvieron links de la traza subida.");
       }
     }
 
-    status.textContent = "Generando…";
+    paintStatus(status, "Generando…");
     const response = await fetch("/api/planillas/referral/generar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1454,7 +1455,7 @@ async function generarReferral(copiar) {
           );
           ticketAvisoOmitido = true;
         }
-        status.textContent = "";
+        paintStatus(status, "");
         return;
       }
       throw new Error(data.error || data.detail || data.title || "Error al generar Referral I+D");
@@ -1468,17 +1469,17 @@ async function generarReferral(copiar) {
       : "";
     if (copiar) {
       await navigator.clipboard.writeText(data.texto);
-      status.textContent = `Texto copiado al portapapeles.${capturasMsg}${trazasMsg}`;
+      paintStatus(status, `Texto copiado al portapapeles.${capturasMsg}${trazasMsg}`);
     } else {
       const texto = data.texto;
       showPlanTextPreview("ref-text-preview", texto);
-      status.textContent = `Planilla lista.${capturasMsg}${trazasMsg} Podés copiar desde el panel de vista previa.`;
+      paintStatus(status, `Planilla lista.${capturasMsg}${trazasMsg} Podés copiar desde el panel de vista previa.`);
     }
     planillaStepDone = true;
     syncReferralStepCompletion();
   } catch (ex) {
-    status.textContent = ex.message || "Error";
-    void errorSt2(status.textContent);
+    paintStatus(status, ex.message || "Error", { error: true });
+    void errorSt2(ex.message || "Error");
   } finally {
     if (btnCopiar) btnCopiar.disabled = false;
     if (btnVer) btnVer.disabled = false;

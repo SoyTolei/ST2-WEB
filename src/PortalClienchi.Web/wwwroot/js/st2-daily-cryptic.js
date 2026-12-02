@@ -287,7 +287,7 @@ function renderRankingList(items, empty) {
           <span class="st2-cryptic-rank-pos">${item.rank}</span>
           <span class="st2-cryptic-rank-player">${escapeHtml(item.player)}</span>
           <span class="st2-cryptic-rank-meta">${item.wins} victoria${item.wins === 1 ? "" : "s"}</span>
-          <strong>${item.points} pt${item.points === 1 ? "" : "s"}</strong>
+          <strong><span data-count-up="${Number(item.points) || 0}">${item.points}</span> pt${item.points === 1 ? "" : "s"}</strong>
         </li>
       `).join("")}
     </ol>
@@ -518,7 +518,7 @@ function renderSolution(round) {
       <div class="st2-cryptic-answer">
         <span>Respuesta</span>
         <strong>${escapeHtml(round.answer)}</strong>
-        <small>+${round.points} punto${round.points === 1 ? "" : "s"}</small>
+        <small>+<span data-count-up="${Number(round.points) || 0}">${round.points}</span> punto${round.points === 1 ? "" : "s"}</small>
       </div>
       <dl>
         <div><dt>Definición</dt><dd>${escapeHtml(round.definition)}</dd></div>

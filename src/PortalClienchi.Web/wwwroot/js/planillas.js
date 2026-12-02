@@ -3,6 +3,7 @@ import { snapshotFields, restoreFields, bindIaUndoButtons, syncIaUndoBar, notify
 import { updatePlanBuildBadge } from "./plan-build.js";
 import { showPlanTextPreview, clearPlanTextPreview, mountPlanTextPreview } from "./plan-text-preview.js";
 import { wirePlanActionTrio } from "./plan-action-fx.js";
+import { paintStatus } from "./st2-status-mark.js";
 import { initPlanPillNav, syncPillNav } from "./plan-pill-nav.js";
 import { initPdfPortalGenerator, syncPdfPortalModuleVisibility, canSeePdfPortalModule, openPdfPortalModal } from "./pdf-portal.js";
 import { initBorradoBasesModule, syncBorradoBasesModuleVisibility, canSeeBorradoBasesModule, openBorradoBasesModule, stopBorradoLiveRefresh } from "./planillas-borrado-bases.js";
@@ -1215,7 +1216,7 @@ function buildPayload() {
 function setPlanStatus(text, isError = false) {
   const el = els.planStatus();
   if (!el) return;
-  el.textContent = text;
+  paintStatus(el, text, { error: isError });
   el.style.color = isError ? "#b91c1c" : "";
 }
 

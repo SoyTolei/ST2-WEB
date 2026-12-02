@@ -10,6 +10,8 @@ import {
 } from "./module-access.js";
 import { notifyBorradoChanged, markBorradoAlertsSeenOnEnter, markBorradoObservationOpened } from "./borrado-alerts.js";
 import { createPlanillasLiveList } from "./planillas-live-list.js";
+import { paintStatus } from "./st2-status-mark.js";
+import { showFuseToast } from "./st2-fuse-toast.js";
 
 /**
  * Override: localStorage.setItem("st2-borrado-bases-force", "1")
@@ -443,11 +445,9 @@ function toggleDetailField(fieldId, inputId, show) {
 function setStatus(msg, isError = false) {
   const el = document.getElementById("borrado-status");
   if (!el) return;
-  el.replaceChildren();
   el.classList.toggle("hidden", !msg);
   el.classList.toggle("is-error", !!isError && !!msg);
-  if (!msg) return;
-  el.appendChild(document.createTextNode(msg));
+  paintStatus(el, msg || "", { error: isError });
 }
 
 function clearFormFieldErrors(root = document.getElementById("planillas-borrado-bases")) {
@@ -505,31 +505,6 @@ function notifyFormIncomplete(message, focusEl) {
     }
     focusEl.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }
-}
-
-function setStatusWithUndo(msg, undoId) {
-  const el = document.getElementById("borrado-status");
-  if (!el) return;
-  clearUndoDeleteTimer();
-  pendingUndoDeleteId = undoId;
-  el.replaceChildren();
-  el.classList.remove("hidden", "is-error");
-  el.appendChild(document.createTextNode(`${msg} `));
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "borrado-undo-delete";
-  btn.className = "borrado-undo-btn";
-  btn.textContent = "Deshacer";
-  btn.addEventListener("click", () => {
-    void restoreDeletedSolicitud();
-  });
-  el.appendChild(btn);
-  undoDeleteTimer = setTimeout(() => {
-    if (pendingUndoDeleteId === undoId) {
-      pendingUndoDeleteId = null;
-      setStatus("Solicitud eliminada.");
-    }
-  }, 45000);
 }
 
 function clearUndoDeleteTimer() {
@@ -1919,7 +1894,16 @@ async function confirmDeleteModal() {
     if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
     selectedId = null;
     hideDeleteModal();
-    setStatusWithUndo("Solicitud eliminada.", deletedId);
+    // Aviso con mecha: "Deshacer" la restaura (el servidor la guarda como eliminada, no la borra).
+    setStatus("Solicitud eliminada.");
+    showFuseToast({
+      text: "Solicitud eliminada.",
+      seconds: 8,
+      onUndo: () => {
+        pendingUndoDeleteId = deletedId;
+        void restoreDeletedSolicitud();
+      },
+    });
     await reloadList();
     notifyBorradoChanged();
   } catch (err) {

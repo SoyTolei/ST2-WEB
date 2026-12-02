@@ -10,6 +10,8 @@ import {
 } from "./module-access.js";
 import { notifyBlanqueoChanged, markBlanqueoAlertsSeenOnEnter, markBlanqueoObservationOpened, getBlanqueoAlertTargets } from "./blanqueo-alerts.js";
 import { createPlanillasLiveList } from "./planillas-live-list.js";
+import { paintStatus } from "./st2-status-mark.js";
+import { showFuseToast } from "./st2-fuse-toast.js";
 
 /**
  * Override: localStorage.setItem("st2-blanqueo-force", "1")
@@ -480,7 +482,7 @@ function canOwnerMutate(item) {
 function setStatus(msg, isError = false) {
   const el = document.getElementById("blanqueo-status");
   if (!el) return;
-  el.textContent = msg || "";
+  paintStatus(el, msg || "", { error: isError });
   el.classList.toggle("hidden", !msg);
   el.classList.toggle("is-error", !!isError && !!msg);
 }
@@ -948,7 +950,9 @@ async function reloadList({ silent = false } = {}) {
       throw new Error("Demasiadas solicitudes (429). Esperá unos segundos y reabrí Blanqueo.");
     }
     if (!res.ok) throw new Error(data.error || data.detail || `Error ${res.status}`);
-    const nextItems = (Array.isArray(data.items) ? data.items : []).map(normalizeBlanqueoItem);
+    const nextItems = (Array.isArray(data.items) ? data.items : [])
+      .map(normalizeBlanqueoItem)
+      .filter((item) => !pendingDeleteIds.has(item.id));
     const changed = listFingerprint(nextItems) !== listFingerprint(items);
     items = nextItems;
     applyEffectiveAccess(data);
@@ -1942,19 +1946,48 @@ function hideDeleteModal() {
   overlay?.setAttribute("aria-hidden", "true");
 }
 
-async function confirmDeleteModal() {
+/** Ids con la mecha encendida: ya no se ven, pero todavía no se borraron en el servidor. */
+const pendingDeleteIds = new Set();
+
+/**
+ * Eliminar con mecha: la fila desaparece enseguida y aparece "Solicitud eliminada · Deshacer".
+ * El borrado real sale recién cuando se termina la mecha (o si se cierra la página).
+ */
+function confirmDeleteModal() {
   if (!selectedId) return;
+  const id = selectedId;
+  selectedId = null;
+  hideDeleteModal();
+  pendingDeleteIds.add(id);
+  items = items.filter((item) => item.id !== id);
+  applyFilters();
+  setStatus("");
+  showFuseToast({
+    text: "Solicitud eliminada.",
+    seconds: 7,
+    onUndo: () => {
+      pendingDeleteIds.delete(id);
+      setStatus("Solicitud restaurada.");
+      void reloadList();
+    },
+    onCommit: () => {
+      void commitDelete(id);
+    },
+  });
+}
+
+async function commitDelete(id) {
   try {
-    const res = await planUserFetch(`/api/planillas/blanqueo/${selectedId}`, { method: "DELETE" });
+    const res = await planUserFetch(`/api/planillas/blanqueo/${id}`, { method: "DELETE", keepalive: true });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
-    selectedId = null;
-    hideDeleteModal();
-    setStatus("Solicitud eliminada.");
+    pendingDeleteIds.delete(id);
     await reloadList();
     notifyBlanqueoChanged();
   } catch (err) {
+    pendingDeleteIds.delete(id);
     setStatus(err?.message || "No se pudo eliminar.", true);
+    void reloadList();
   }
 }
 

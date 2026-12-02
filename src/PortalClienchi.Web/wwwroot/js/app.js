@@ -10,6 +10,7 @@ import { syncSonnerTheme, syncSonnerPlacement, syncSonnerHomeVisibility, initSt2
 import { notifyWebUpdateDesktop } from "./st2-desktop-notif.js";
 import { initCrypticNudge } from "./st2-cryptic-nudge.js";
 import { initDecemberSnow } from "./st2-december-snow.js";
+import { initCountUps } from "./st2-count-up.js";
 import { setFunEggEnabled, hasProfileEasterEgg } from "./planillas-easter-eggs.js";
 import { mountBellToggle } from "./st2-bell-toggle.js";
 import { getNotifInboxUnreadCount } from "./st2-notif-inbox.js";
@@ -5677,6 +5678,7 @@ async function bootstrapApp() {
   await initPlanillas();
   initCrypticNudge();
   void initDecemberSnow();
+  initCountUps();
   setTourContext({
     getActiveTab: () => document.querySelector(".tab-btn.active")?.dataset?.tab || "planillas",
     getPortalTabLabel: () => getPortalClientTabLabel(),

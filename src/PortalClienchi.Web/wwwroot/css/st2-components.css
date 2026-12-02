@@ -698,3 +698,222 @@ html:not(.st2-theme-dark) .st2-profile-egg-toggle {
   color: var(--c-stone-700);
   border-color: rgba(234, 88, 12, 0.35);
 }
+
+/* ---------- Status Mark: aro que gira mientras genera y termina en tilde o cruz ---------- */
+.st2-status-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+  color: var(--c-orange-500);
+}
+
+.st2-status-mark svg {
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.st2-status-mark__ring {
+  stroke-dasharray: 50.3;
+  stroke-dashoffset: 0;
+  transform-origin: 50% 50%;
+}
+
+.st2-status-mark__tick,
+.st2-status-mark__cross {
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  opacity: 0;
+}
+
+.st2-status-mark.is-busy .st2-status-mark__ring {
+  stroke-dasharray: 14 50;
+  animation: st2-status-spin 0.8s linear infinite;
+}
+
+.st2-status-mark.is-done {
+  color: var(--c-green-600);
+}
+
+.st2-status-mark.is-error {
+  color: var(--c-red-600, #dc2626);
+}
+
+.st2-status-mark.is-done .st2-status-mark__ring,
+.st2-status-mark.is-error .st2-status-mark__ring {
+  animation: st2-status-close 0.35s ease-out both;
+}
+
+.st2-status-mark.is-done .st2-status-mark__tick,
+.st2-status-mark.is-error .st2-status-mark__cross {
+  opacity: 1;
+  animation: st2-status-draw 0.3s 0.25s ease-out both;
+}
+
+@keyframes st2-status-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes st2-status-close {
+  from { stroke-dasharray: 14 50; }
+  to { stroke-dasharray: 50.3 0; }
+}
+
+@keyframes st2-status-draw {
+  from { stroke-dashoffset: 16; }
+  to { stroke-dashoffset: 0; }
+}
+
+html.st2-theme-dark .st2-status-mark.is-done {
+  color: var(--c-green-400);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st2-status-mark.is-busy .st2-status-mark__ring {
+    animation-duration: 2.4s;
+  }
+
+  .st2-status-mark.is-done .st2-status-mark__ring,
+  .st2-status-mark.is-error .st2-status-mark__ring,
+  .st2-status-mark.is-done .st2-status-mark__tick,
+  .st2-status-mark.is-error .st2-status-mark__cross {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- Aviso con mecha: abajo al centro, "Deshacer" y una mecha que se consume ---------- */
+.st2-fuse-toast {
+  --st2-fuse-dx: 0px;
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 260px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 12px 14px 15px 18px;
+  border-radius: var(--radius-xl);
+  background: #17110c;
+  border: 1px solid rgba(251, 146, 60, 0.4);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+  color: var(--c-orange-50);
+  font-family: var(--font-ui);
+  font-size: var(--text-5);
+  font-weight: 600;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  opacity: 0;
+  transform: translate(calc(-50% + var(--st2-fuse-dx)), 16px);
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.st2-fuse-toast.is-open {
+  opacity: 1;
+  transform: translate(calc(-50% + var(--st2-fuse-dx)), 0);
+}
+
+.st2-fuse-toast.is-dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+.st2-fuse-toast.is-leaving {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+}
+
+.st2-fuse-toast.is-swiped {
+  opacity: 0;
+  transform: translate(calc(-50% + var(--st2-fuse-out, 120%)), 0);
+}
+
+.st2-fuse-toast__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.st2-fuse-toast__undo {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid rgba(251, 146, 60, 0.55);
+  border-radius: var(--radius-pill);
+  background: rgba(249, 115, 22, 0.16);
+  color: var(--c-orange-200);
+  font: inherit;
+  font-size: var(--text-4);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.st2-fuse-toast__undo:hover {
+  background: rgba(249, 115, 22, 0.3);
+  color: var(--c-orange-50);
+}
+
+/* La mecha: una línea que se consume de derecha a izquierda con una chispa en la punta. */
+.st2-fuse-toast__fuse {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--c-orange-600), var(--c-orange-300));
+  transform-origin: 0 50%;
+  animation: st2-fuse-burn var(--st2-fuse-ms, 7000ms) linear both;
+}
+
+.st2-fuse-toast__spark {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff3c4;
+  box-shadow: 0 0 8px 2px rgba(253, 186, 116, 0.9);
+  animation: st2-fuse-spark 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes st2-fuse-burn {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+@keyframes st2-fuse-spark {
+  from { transform: scale(0.8); opacity: 0.8; }
+  to { transform: scale(1.15); opacity: 1; }
+}
+
+html:not(.st2-theme-dark) .st2-fuse-toast {
+  background: #fffaf5;
+  color: var(--c-slate-900, #0f172a);
+  border-color: rgba(234, 88, 12, 0.35);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+}
+
+html:not(.st2-theme-dark) .st2-fuse-toast__undo {
+  color: var(--c-orange-700);
+  background: rgba(249, 115, 22, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st2-fuse-toast,
+  .st2-fuse-toast__spark {
+    transition: none;
+    animation: none;
+  }
+}

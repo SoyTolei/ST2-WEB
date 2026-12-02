@@ -7,6 +7,7 @@ import {
 } from "./plan-user.js";
 import { snapshotFields, restoreFields, bindIaUndoButtons, syncIaUndoBar, notifyIaUndoHint } from "./plan-ia-undo.js";
 import { alertSt2, errorSt2 } from "./st2-dialog.js";
+import { paintStatus } from "./st2-status-mark.js";
 
 let ctx = null;
 let metodoContacto = null;
@@ -217,7 +218,7 @@ function buildCargarPayload() {
 
 async function generarPdf() {
   const status = document.getElementById("op-cargar-status");
-  status.textContent = "Generando PDF…";
+  paintStatus(status, "Generando PDF…");
   const response = await fetch("/api/planillas/oportunidad/pdf", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -227,7 +228,7 @@ async function generarPdf() {
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     const msg = data.errors?.join("\n") || data.detail || "Error al generar PDF";
-    status.textContent = msg;
+    paintStatus(status, msg, { error: true });
     void errorSt2(msg);
     return;
   }
@@ -240,7 +241,7 @@ async function generarPdf() {
   a.href = URL.createObjectURL(blob);
   a.download = fileName;
   a.click();
-  status.textContent = "PDF descargado.";
+  paintStatus(status, "PDF descargado.");
 }
 
 async function mejorarOportunidadIa() {

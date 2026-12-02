@@ -1,6 +1,7 @@
 /**
  * Generador de PDFs: extra del tab Portal (todos) y botón del menú SQL / ONVIO (flag pdfPortal).
  */
+import { paintStatus } from "./st2-status-mark.js";
 import { canSeePdfPortalModule as canSeePdfPortalMenuButton } from "./module-access.js";
 
 const DEFAULT_EDITOR_COLOR = "#0f172a";
@@ -715,7 +716,7 @@ export function initPdfPortalGenerator() {
 
   function setStatus(text, isError = false) {
     if (!statusEl) return;
-    statusEl.textContent = text || "";
+    paintStatus(statusEl, text || "", { error: isError });
     statusEl.classList.toggle("is-error", !!isError && !!text);
   }
 }

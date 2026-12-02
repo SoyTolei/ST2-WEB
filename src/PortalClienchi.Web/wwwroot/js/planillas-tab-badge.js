@@ -1,3 +1,4 @@
+import { countUp } from "./st2-count-up.js";
 /** Badge unificado de la pestaña Sistema de Planillas (blanqueo + borrado). */
 
 const state = {
@@ -28,9 +29,12 @@ function syncPlanillasTabBadge() {
     if (part.title) parts.push(part.title);
   }
 
-  const label = total > 99 ? "99+" : String(total);
   const show = total > 0;
-  badge.textContent = label;
+  // El número rueda hasta el nuevo valor (por ejemplo, de 3 a 2 cuando alguien confirma).
+  const prev = Number.parseInt(badge.textContent, 10);
+  if (total > 99) badge.textContent = "99+";
+  else if (show && Number.isFinite(prev) && prev !== total) countUp(badge, total, { from: prev, duration: 500 });
+  else badge.textContent = String(total);
   badge.classList.toggle("hidden", !show);
   badge.title = parts.join(" · ");
   badge.setAttribute("aria-hidden", show ? "false" : "true");
