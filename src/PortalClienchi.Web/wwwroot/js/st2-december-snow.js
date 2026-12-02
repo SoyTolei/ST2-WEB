@@ -246,8 +246,8 @@ function dayLook(day) {
   return {
     top: TOPS[d % TOPS.length],
     tree: TREES[Math.floor(d / 3) % TREES.length],
-    leftItem: ITEMS[d % ITEMS.length],
-    rightItem: ITEMS[(d + 4) % ITEMS.length],
+    // A la izquierda solo regalos (tres): el adorno del día va a la derecha.
+    rightItem: ITEMS[d % ITEMS.length],
     leftGift: EXTRA_GIFTS[(d + 2) % EXTRA_GIFTS.length],
     rightGift: EXTRA_GIFTS[d % EXTRA_GIFTS.length],
     baubles: d % 4 === 1 || day === 24 || day === 25,
@@ -298,7 +298,7 @@ function buildDeco(look, frame) {
       ${SALUDO_IMG("is-extra", "regalo_naranja.png", 32, 28)}
     </div>
   </div>
-  <div class="st2-xmas-deco__side is-left">${GIFTS(RED_GIFT, GREEN_GIFT)}${ARR("st2-xmas-deco__extra", look.leftGift)}${ARR("st2-xmas-deco__extra", look.leftItem)}</div>
+  <div class="st2-xmas-deco__side is-left">${GIFTS(RED_GIFT, GREEN_GIFT)}${ARR("st2-xmas-deco__extra", look.leftGift)}</div>
   <div class="st2-xmas-deco__side is-right">${ARR("st2-xmas-deco__extra", look.rightItem)}${look.cider ? IMG("st2-xmas-deco__extra", "sidra_brindis.png", 38, 114) : ""}${ARR("st2-xmas-deco__extra", look.rightGift)}${GIFTS(GREEN_GIFT, RED_GIFT)}${ARR("st2-xmas-deco__tree", look.tree)}${SALUDO_IMG("st2-bday-balloons is-second", "globos_corazon_estrella.png", 76, 92)}${BDAY_IMG("st2-bday-balloons", "globos_cumple.png", 100, 140)}</div>`;
 }
 
