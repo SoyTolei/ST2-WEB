@@ -1,6 +1,6 @@
 :root {
   /* Alto de la barra superior (logo, blobatar con su globo y campana). */
-  --app-header-h: 76px;
+  --app-header-h: 70px;
   --primary: var(--c-brand-600);
   --primary-glow: rgba(214, 64, 0, 0.45);
   --dark: #1a1f2e;
@@ -119,9 +119,9 @@ html, body {
   justify-content: center;
   flex: 0 0 auto;
   flex-shrink: 0;
-  width: 62px;
-  min-width: 62px;
-  height: 62px;
+  width: 58px;
+  min-width: 58px;
+  height: 58px;
   padding: 0;
   margin: 0;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -176,8 +176,8 @@ html, body {
 .brand-icon {
   position: relative;
   z-index: 1;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   object-fit: contain;
   border-radius: var(--radius-lg);
   image-rendering: -webkit-optimize-contrast;
@@ -663,9 +663,9 @@ body.st2-session-menu-open .st2-blobatar-greet {
 }
 
 .st2-session-avatar-host {
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -733,8 +733,8 @@ body.st2-session-menu-open .st2-blobatar-greet {
 }
 
 .st2-session-blobatar {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   display: block;
   overflow: visible;
 }
@@ -846,8 +846,8 @@ body.st2-session-menu-open .st2-blobatar-greet {
 .st2-greet-bell .st2-greet-bell__button,
 .st2-greet-bell .bell-toggle__button {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   justify-content: center;
   border-radius: var(--radius-pill);
@@ -857,20 +857,20 @@ body.st2-session-menu-open .st2-blobatar-greet {
 
 .st2-greet-bell .bell-toggle__bell {
   overflow: visible;
-  width: 19px;
-  height: 19px;
+  width: 17px;
+  height: 17px;
 }
 
 .st2-greet-bell .bell-toggle__glyph {
-  width: 19px;
-  height: 19px;
+  width: 17px;
+  height: 17px;
 }
 
 .st2-greet-bell .bell-toggle__badge {
   top: auto;
   right: auto;
-  left: 22px;
-  bottom: 20px;
+  left: 20px;
+  bottom: 18px;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;

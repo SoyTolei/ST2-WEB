@@ -10,7 +10,7 @@
 
 /* En la app queda bajo el header */
 body.st2-access-ok .st2-light-rays {
-  top: var(--app-header-h, 76px);
+  top: var(--app-header-h, 70px);
   z-index: 0;
 }
 
