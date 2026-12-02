@@ -186,8 +186,8 @@ export function mountSessionBlobatar(email, displayName = "") {
 
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 100 100");
-    svg.setAttribute("width", "48");
-    svg.setAttribute("height", "48");
+    svg.setAttribute("width", "56");
+    svg.setAttribute("height", "56");
     svg.setAttribute("aria-hidden", "true");
     svg.classList.add("st2-session-blobatar");
     applyPartsToSvg(svg, parts);

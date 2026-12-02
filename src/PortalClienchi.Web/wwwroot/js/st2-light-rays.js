@@ -431,7 +431,7 @@ export function initLightRays(options = {}) {
 
   document.addEventListener("visibilitychange", onVisibility);
 
-  // Al pasar de login → app el alto del wallpaper cambia (top: 64px).
+  // Al pasar de login → app el alto del wallpaper cambia (top: alto de la barra).
   if (typeof MutationObserver !== "undefined") {
     const bodyObs = new MutationObserver(() => {
       requestAnimationFrame(updatePlacement);

@@ -1,4 +1,6 @@
 :root {
+  /* Alto de la barra superior (logo, blobatar con su globo y campana). */
+  --app-header-h: 76px;
   --primary: var(--c-brand-600);
   --primary-glow: rgba(214, 64, 0, 0.45);
   --dark: #1a1f2e;
@@ -42,7 +44,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 64px;
+  height: var(--app-header-h);
   padding: 0 22px;
   overflow: visible;
   background:
@@ -117,9 +119,9 @@ html, body {
   justify-content: center;
   flex: 0 0 auto;
   flex-shrink: 0;
-  width: 54px;
-  min-width: 54px;
-  height: 54px;
+  width: 62px;
+  min-width: 62px;
+  height: 62px;
   padding: 0;
   margin: 0;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -174,8 +176,8 @@ html, body {
 .brand-icon {
   position: relative;
   z-index: 1;
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
   object-fit: contain;
   border-radius: var(--radius-lg);
   image-rendering: -webkit-optimize-contrast;
@@ -249,7 +251,7 @@ html, body {
   position: relative;
   z-index: 2;
   flex: 0 1 auto;
-  max-width: min(100%, 520px);
+  max-width: min(100%, 700px);
   margin-left: 0;
 }
 
@@ -414,9 +416,9 @@ html, body {
   display: none !important;
 }
 
-/* El horóscopo es más largo: globo más ancho para que no crezca hacia arriba. */
+/* El horóscopo es más largo: globo más ancho para que entre en tres renglones. */
 .st2-blobatar-greet.st2-blobatar-greet--wide {
-  max-width: min(400px, 60vw);
+  max-width: min(440px, 50vw);
 }
 
 .st2-blobatar-greet.st2-blobatar-greet--cryptic {
@@ -565,9 +567,9 @@ body.st2-session-menu-open .st2-blobatar-greet {
 }
 
 .st2-session-avatar-host {
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -635,8 +637,8 @@ body.st2-session-menu-open .st2-blobatar-greet {
 }
 
 .st2-session-blobatar {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   display: block;
   overflow: visible;
 }
@@ -748,8 +750,8 @@ body.st2-session-menu-open .st2-blobatar-greet {
 .st2-greet-bell .st2-greet-bell__button,
 .st2-greet-bell .bell-toggle__button {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
   padding: 0;
   justify-content: center;
   border-radius: var(--radius-pill);
@@ -759,13 +761,20 @@ body.st2-session-menu-open .st2-blobatar-greet {
 
 .st2-greet-bell .bell-toggle__bell {
   overflow: visible;
+  width: 19px;
+  height: 19px;
+}
+
+.st2-greet-bell .bell-toggle__glyph {
+  width: 19px;
+  height: 19px;
 }
 
 .st2-greet-bell .bell-toggle__badge {
   top: auto;
   right: auto;
-  left: 18px;
-  bottom: 16px;
+  left: 22px;
+  bottom: 20px;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
@@ -931,7 +940,7 @@ body.st2-session-menu-open .st2-blobatar-greet {
 
 .st2-modules-banner {
   position: fixed;
-  top: 64px;
+  top: var(--app-header-h);
   left: 0;
   right: 0;
   z-index: var(--z-banner-modules);
@@ -1105,21 +1114,21 @@ html.st2-theme-dark .theme-switch-knob {
 }
 
 body.st2-has-modules-update .main-shell {
-  height: calc(100vh - 64px - 36px - 62px);
+  height: calc(100vh - var(--app-header-h) - 36px - 62px);
 }
 
 body.embed-active.st2-has-modules-update .main-shell {
-  height: calc(100vh - 64px - 62px);
+  height: calc(100vh - var(--app-header-h) - 62px);
 }
 
 body.portal-tab-active.st2-has-modules-update .main-shell {
-  height: calc(100vh - 64px - 62px);
+  height: calc(100vh - var(--app-header-h) - 62px);
 }
 
 .main-shell {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 64px - 36px);
+  height: calc(100vh - var(--app-header-h) - 36px);
   padding: 12px 16px 8px;
   min-height: 0;
 }
@@ -1383,7 +1392,7 @@ body.portal-tab-active.portal-context-active .tab-bar {
 
 body.admin-tab-active .main-shell {
   height: auto;
-  min-height: calc(100vh - 64px - 36px);
+  min-height: calc(100vh - var(--app-header-h) - 36px);
   overflow: visible;
 }
 
@@ -2460,12 +2469,12 @@ body.embed-active.thom-tab-active.thom-context-active .tab-bar {
 
 body.embed-active .main-shell {
   padding: 2px 6px 2px;
-  height: calc(100vh - 64px);
+  height: calc(100vh - var(--app-header-h));
 }
 
 body.portal-tab-active .main-shell {
   padding: 4px 10px 4px;
-  height: calc(100vh - 64px);
+  height: calc(100vh - var(--app-header-h));
 }
 
 /* Embeds (AI / THOM / Portal): misma altura de barra que el resto.
@@ -3435,4 +3444,4 @@ html.st2-theme-dark .st2-about-changelog-list {
   min-width: 0;
   flex: 1 1 auto;
 }
-
+
