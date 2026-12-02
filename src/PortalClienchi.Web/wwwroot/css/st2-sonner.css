@@ -424,3 +424,40 @@ html:not(.st2-theme-dark) .st2-notif-inbox {
   font-size: var(--text-1);
   color: rgba(214, 211, 209, 0.55);
 }
+
+/*
+ * Lista animada (idea de Animated List): al abrir, los avisos entran escalonados con un
+ * pequeño resorte; con la bandeja abierta, el que llega nuevo entra igual.
+ */
+.st2-notif-inbox__item.is-entering {
+  animation: st2-notif-item-in 0.38s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+  animation-delay: calc(var(--st2-enter-i, 0) * 45ms);
+}
+
+@keyframes st2-notif-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Lo que no se vio todavía hace un brillo corto al entrar. */
+.st2-notif-inbox__item.is-entering.is-unread .st2-notif-inbox__dot {
+  animation: st2-notif-dot-ping 0.9s ease-out calc(var(--st2-enter-i, 0) * 45ms + 0.2s) 2;
+}
+
+@keyframes st2-notif-dot-ping {
+  0% { box-shadow: 0 0 0 0 rgba(251, 146, 60, 0.6); }
+  100% { box-shadow: 0 0 0 8px rgba(251, 146, 60, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st2-notif-inbox__item.is-entering,
+  .st2-notif-inbox__item.is-entering.is-unread .st2-notif-inbox__dot {
+    animation: none;
+  }
+}

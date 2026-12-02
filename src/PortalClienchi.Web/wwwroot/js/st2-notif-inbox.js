@@ -34,6 +34,9 @@ let listEl = null;
 let emptyEl = null;
 let unreadEl = null;
 let open = false;
+/** Ids ya pintados: los avisos nuevos entran con animación; al abrir, entran todos escalonados. */
+let paintedIds = new Set();
+let animateAll = false;
 
 // Otra pestaña cambió la bandeja (aviso nuevo o "visto"): tomar su versión en vez de
 // pisarla después con la lista vieja de esta pestaña.
@@ -270,12 +273,15 @@ function paintList() {
   }
   if (emptyEl) emptyEl.hidden = true;
   if (!listEl) return;
+  let order = 0;
   listEl.innerHTML = items
     .map((item) => {
       const tone = String(item.tone || "ok");
       const when = exactWhen(item.at);
+      const enter = animateAll || !paintedIds.has(item.id);
+      const enterAttr = enter ? ` style="--st2-enter-i:${Math.min(order++, 8)}"` : "";
       return `
-        <li class="st2-notif-inbox__item${item.seen ? " is-seen" : " is-unread"}" data-id="${escapeHtml(item.id)}" data-tone="${escapeHtml(tone)}" role="button" tabindex="0" title="Abrir">
+        <li class="st2-notif-inbox__item${item.seen ? " is-seen" : " is-unread"}${enter ? " is-entering" : ""}"${enterAttr} data-id="${escapeHtml(item.id)}" data-tone="${escapeHtml(tone)}" role="button" tabindex="0" title="Abrir">
           <span class="st2-notif-inbox__dot" aria-hidden="true"></span>
           <span class="st2-notif-inbox__copy">
             <span class="st2-notif-inbox__meta">
@@ -287,6 +293,8 @@ function paintList() {
         </li>`;
     })
     .join("");
+  paintedIds = new Set(items.map((item) => item.id));
+  animateAll = false;
 }
 
 function placePanel() {
@@ -327,6 +335,7 @@ function closeSessionMenuIfOpen() {
 export function openNotifInbox() {
   closeSessionMenuIfOpen();
   ensurePanel();
+  animateAll = true;
   paintList();
   placePanel();
   panelEl.classList.remove("hidden");

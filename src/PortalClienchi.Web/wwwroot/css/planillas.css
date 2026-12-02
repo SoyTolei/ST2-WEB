@@ -1494,19 +1494,21 @@ body.st2-balloons-sides .st2-x-balloon-body {
 }
 
 .plan-asistente-chip {
+  --asis-glow: var(--c-orange-400);
+  position: relative;
   appearance: none;
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: var(--radius-xl);
   min-height: 34px;
   height: auto;
-  padding: 6px 12px;
+  padding: 9px 14px;
   margin: 0;
   flex: 1 1 calc(50% - 4px);
   min-width: min(100%, 280px);
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: 12px;
   color: var(--dark, #1a1f2e);
   background: rgba(255, 255, 255, 0.78);
   cursor: pointer;
@@ -1522,11 +1524,63 @@ body.st2-balloons-sides .st2-x-balloon-body {
 }
 
 .plan-asistente-chip.leia {
+  --asis-glow: var(--c-green-400);
   border-color: rgba(13, 148, 136, 0.4);
 }
 
 .plan-asistente-chip.bukowski {
+  --asis-glow: var(--c-indigo-300);
   border-color: rgba(99, 102, 241, 0.4);
+}
+
+/*
+ * Cada tanto una luz recorre el borde, del color de cada asistente: se nota que son "inteligentes"
+ * sin sumar iconos. Da una vuelta en ~3 s y descansa el resto; Bukowski va desfasado.
+ */
+@property --asis-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.plan-asistente-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--asis-angle),
+    transparent 0deg,
+    transparent 270deg,
+    var(--asis-glow) 340deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+  animation: plan-asistente-sweep 9s linear infinite;
+}
+
+.plan-asistente-chip.bukowski::after {
+  animation-delay: 4.5s;
+}
+
+@keyframes plan-asistente-sweep {
+  0% { --asis-angle: 0deg; opacity: 0; }
+  4% { opacity: 1; }
+  34% { opacity: 1; }
+  38% { --asis-angle: 360deg; opacity: 0; }
+  100% { --asis-angle: 360deg; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-asistente-chip::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .plan-asistente-chip:hover:not(:disabled) {
@@ -1552,8 +1606,8 @@ body.st2-balloons-sides .st2-x-balloon-body {
 }
 
 .plan-asistente-chip-icon {
-  width: 22px;
-  height: 22px;
+  width: 34px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1573,9 +1627,49 @@ body.st2-balloons-sides .st2-x-balloon-body {
 }
 
 .plan-asistente-chip-icon svg {
-  width: 13px;
-  height: 13px;
+  width: 19px;
+  height: 19px;
   display: block;
+}
+
+.plan-asistente-chip-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Etiqueta "IA" chiquita al lado del nombre. */
+.plan-asistente-chip-ai {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-1);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  vertical-align: 1px;
+  color: var(--c-white);
+  background: var(--asis-glow);
+}
+
+.plan-asistente-chip.leia .plan-asistente-chip-ai {
+  background: var(--c-green-600);
+}
+
+.plan-asistente-chip.bukowski .plan-asistente-chip-ai {
+  background: var(--c-indigo-500);
+}
+
+.plan-asistente-chip-desc {
+  font-size: var(--text-3);
+  font-weight: 500;
+  line-height: 1.25;
+  opacity: 0.72;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .plan-asistente-chip-label {
