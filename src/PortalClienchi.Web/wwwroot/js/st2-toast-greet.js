@@ -325,7 +325,7 @@ function fortuneLine(email) {
   if (!fortune) return null;
   // El dibujo de la galletita va al lado del texto (en lugar de emoji).
   return fortune.opened
-    ? { key: "galletita", text: fortune.text, kind: "fortune" }
+    ? { key: "galletita", text: fortune.author ? `«${fortune.text}» — ${fortune.author}` : fortune.text, kind: "fortune" }
     : { key: "galletita", text: "Tu galletita de hoy: tocá para abrirla.", kind: "fortune-closed" };
 }
 
@@ -592,11 +592,16 @@ function openFortuneFromGreet() {
   const fortune = todaysFortune(email);
   if (!bubble || !fortune) return;
   syncGreetTimer(false);
+  // Ya abierta: tocar el globo vuelve a mostrar el papelito entero (las frases largas se cortan en el globo).
+  if (fortune.opened) {
+    playFortuneOpening(bubble, fortune.text, () => syncGreetTimer(true), null, fortune.author, { instant: true });
+    return;
+  }
   // La frase pasa al globo recién cuando sale el papelito (si no, se adelanta la sorpresa).
   playFortuneOpening(bubble, fortune.text, () => syncGreetTimer(true), () => {
     openTodaysFortune(email);
     syncSessionGreetBubble();
-  });
+  }, fortune.author);
 }
 
 function syncCrypticGreet(_pending = false) {
@@ -611,7 +616,7 @@ function syncCrypticGreet(_pending = false) {
   if (!crypticBubbleBound && bubble) {
     crypticBubbleBound = true;
     bubble.addEventListener("click", (event) => {
-      if (greetCurrentKind === "fortune-closed") {
+      if (greetCurrentKind === "fortune-closed" || greetCurrentKind === "fortune") {
         openFortuneFromGreet();
         return;
       }

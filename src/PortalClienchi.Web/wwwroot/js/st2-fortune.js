@@ -146,6 +146,61 @@ const FORTUNES = [
   "Hoy vas a cerrar el día con la sensación de haber avanzado.",
 ];
 
+/**
+ * Frases de Julio Cortázar (elegidas de una lista más larga: afuera quedaron las de amor, sexo,
+ * muerte o política y las que circulan con su nombre pero no son suyas).
+ */
+const CORTAZAR = [
+  "Hasta lo inesperado acaba en costumbre cuando se ha aprendido a soportar.",
+  "Creo que todos tenemos un poco de esa bella locura que nos mantiene andando cuando todo alrededor es tan insanamente cuerdo.",
+  "La explicación es un error bien vestido.",
+  "No puede ser que estemos aquí para no poder ser.",
+  "Probablemente de todos nuestros sentimientos el único que no es verdaderamente nuestro es la esperanza. La esperanza le pertenece a la vida, es la vida misma defendiéndose.",
+  "Cada vez sospecho más que estar de acuerdo es la peor de las ilusiones.",
+  "Mi interés se tornó bien pronto analítico. Cansado de maravillarme quise saber; he ahí el invariable y funesto fin de toda aventura.",
+  "No sé hablar de la felicidad, pero eso no quiere decir que no la haya tenido.",
+  "Nada está perdido si se tiene el valor de proclamar que todo está perdido y hay que empezar de nuevo.",
+  "Mira, sólo hay un medio para matar los monstruos; aceptarlos.",
+  "Los libros van siendo el único lugar de la casa donde todavía se puede estar tranquilo.",
+  "¿Quién está dispuesto a desplazarse, a desaforarse, a descentrarse, a descubrirse?",
+  "No renuncio a nada, simplemente hago lo que puedo para que las cosas me renuncien a mi.",
+  "Por mi parte ya me había acostumbrado a que me pasaran cosas modestamente excepcionales.",
+  "Las palabras nunca alcanzan cuando lo que hay que decir desborda el alma.",
+  "Cuando llovía me entraba el agua hasta el alma.",
+  "En realidad las cosas verdaderamente difíciles son todo lo que la gente cree poder hacer a cada momento.",
+  "Mi maligna manera de entender el mundo me ayudaba a reírme por lo bajo.",
+  "Pero lo malo del sueño no es el sueño. Lo malo es eso que llaman despertarse.",
+  "¿Por qué no aceptar lo que estaba ocurriendo sin pretender explicarlo, sin sentar las nociones del orden y de desorden?",
+  "En literatura no hay buenos temas y malos temas: solamente hay un buen o un mal tratamiento del tema.",
+  "Vos no elegís la lluvia que te va a calar hasta los huesos cuando salís de un concierto.",
+  "Ya para entonces me había dado cuenta de que buscar era mi signo, emblema de los que salen de noche sin propósito fijo, razón de los matadores de brújulas.",
+  "Le encantaban los líos inverosímiles en que andaba metida siempre por causa del fracaso de las leyes en su vida.",
+  "La vida, como un comentario de otra cosa que no alcanzamos, y que está ahí al alcance del salto que no damos.",
+  "Cómo podía yo sospechar que aquello que parecía tan mentira era verdadero.",
+  "La cultura es el ejercicio profundo de la identidad.",
+  "Hacés demasiado caso de unas pocas metáforas.",
+  "Usaba las haches como penicilina.",
+  "Sonreía sin sorpresa, convencida como yo que un encuentro casual era lo menos casual en nuestras vidas.",
+];
+
+/**
+ * Todas juntas, intercaladas (una de Cortázar cada cuatro o cinco propias), así nadie tiene
+ * varios días seguidos del mismo tipo.
+ */
+const POOL = (() => {
+  const own = FORTUNES.map((text) => ({ text, author: "" }));
+  const quotes = CORTAZAR.map((text) => ({ text, author: "Julio Cortázar" }));
+  const every = Math.max(1, Math.round(own.length / quotes.length));
+  const out = [];
+  let q = 0;
+  own.forEach((item, i) => {
+    out.push(item);
+    if ((i + 1) % every === 0 && q < quotes.length) out.push(quotes[q++]);
+  });
+  while (q < quotes.length) out.push(quotes[q++]);
+  return out;
+})();
+
 const STORE_PREFIX = "st2-galletita:";
 /** Si el storage no anda, que al menos quede abierta mientras dure la página. */
 const openedThisSession = new Set();
@@ -167,7 +222,7 @@ function hashText(text) {
 /** Frase del día para esa persona: recorre la lista entera antes de repetir. */
 function fortuneIndex(email, date) {
   const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
-  return (day + hashText(String(email || "").toLowerCase())) % FORTUNES.length;
+  return (day + hashText(String(email || "").toLowerCase())) % POOL.length;
 }
 
 /** { opened, text } de la galletita de hoy para ese correo. */
@@ -180,7 +235,8 @@ export function todaysFortune(email) {
     opened = localStorage.getItem(STORE_PREFIX + key) === date;
   } catch { /* sin storage: vale lo de esta página */ }
   opened = opened || openedThisSession.has(key);
-  return { opened, text: FORTUNES[fortuneIndex(key, date)] };
+  const { text, author } = POOL[fortuneIndex(key, date)];
+  return { opened, text, author };
 }
 
 /** Abre la galletita de hoy (queda abierta hasta mañana). */
@@ -193,7 +249,7 @@ export function openTodaysFortune(email) {
   openedThisSession.add(key);
 }
 
-export const FORTUNE_COUNT = FORTUNES.length;
+export const FORTUNE_COUNT = POOL.length;
 
 /** Pixel art de la galletita (img/galleta, PNG animados; los del medio se reproducen una sola vez). */
 const COOKIE = (file) => `/img/galleta/${file}?v=20261201`;
@@ -221,7 +277,7 @@ let pop = null;
  * Se cierra tocando afuera, con Esc o sola a los 12 s. onReveal avisa cuando sale el papelito
  * y onClose cuando se fue.
  */
-export function playFortuneOpening(anchor, text, onClose, onReveal) {
+export function playFortuneOpening(anchor, text, onClose, onReveal, author = "", { instant = false } = {}) {
   pop?.close();
   const r = anchor.getBoundingClientRect();
   const el = document.createElement("div");
@@ -234,12 +290,17 @@ export function playFortuneOpening(anchor, text, onClose, onReveal) {
     + `--st2-fortune-arrow:${Math.round(r.left + Math.min(r.width / 2, 40) - left)}px`;
   el.innerHTML = `
     <div class="st2-fortune-pop__cookie"></div>
-    <p class="st2-fortune-pop__paper"><span>${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</span></p>`;
+    <p class="st2-fortune-pop__paper"><span class="st2-fortune-pop__text"></span><span class="st2-fortune-pop__author"></span></p>`;
   document.body.appendChild(el);
   const stage = el.querySelector(".st2-fortune-pop__cookie");
   const paper = el.querySelector(".st2-fortune-pop__paper");
+  el.querySelector(".st2-fortune-pop__text").textContent = author ? `«${text}»` : text;
+  const authorEl = el.querySelector(".st2-fortune-pop__author");
+  if (author) authorEl.textContent = `— ${author}`;
+  else authorEl.remove();
 
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // instant: ya estaba abierta (se vuelve a mirar la frase): galletita partida y papelito, sin animación.
+  const reduced = instant || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frames = reduced ? [OPENING[OPENING.length - 1]] : OPENING;
   const timers = [];
   frames.forEach((file, i) => {

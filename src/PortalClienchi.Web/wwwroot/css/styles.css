@@ -416,7 +416,21 @@ html, body {
   display: none !important;
 }
 
-/* La frase de la galletita: globo más ancho para que entre en pocos renglones. */
+/* La frase de la galletita: globo más ancho, hasta tres renglones (si es más larga, se corta con
+   "…" y tocando el globo se ve el papelito entero). */
+.st2-blobatar-greet.st2-blobatar-greet--wide {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.st2-blobatar-greet.st2-blobatar-greet--wide .st2-blobatar-greet-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
 .st2-blobatar-greet.st2-blobatar-greet--wide {
   max-width: min(440px, 50vw);
 }
@@ -503,6 +517,20 @@ html, body {
   transform: translateY(-10px) scaleY(0.6);
   transform-origin: 50% 0;
   transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.st2-fortune-pop__text,
+.st2-fortune-pop__author {
+  display: block;
+}
+
+/* Firma de la frase (cuando es de un autor). */
+.st2-fortune-pop__author {
+  margin-top: 6px;
+  font-size: var(--text-3);
+  font-weight: 500;
+  font-style: italic;
+  opacity: 0.75;
 }
 
 .st2-fortune-pop__paper.is-shown {
