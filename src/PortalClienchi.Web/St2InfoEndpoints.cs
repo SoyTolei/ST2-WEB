@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using PortalClienchi.Web.Planillas;
 
 namespace PortalClienchi.Web;
@@ -9,8 +10,8 @@ namespace PortalClienchi.Web;
 /// Datos para los mensajes que rotan en el globo del blobatar: próximo feriado (Argentina y Chile)
 /// y clima actual (Buenos Aires o Mar del Plata). Se consultan desde el servidor con cache, así los
 /// navegadores no salen a internet y las fuentes reciben pocas consultas.
-/// Fuentes (gratis, sin clave): ArgentinaDatos (feriados AR con puentes), Nager.Date (feriados CL)
-/// y Open-Meteo (clima).
+/// Fuentes (gratis, sin clave): ArgentinaDatos (feriados AR con puentes), Nager.Date (feriados CL),
+/// Open-Meteo (clima) y, para el horóscopo, horoscope-app-api (inglés) traducido con MyMemory.
 /// </summary>
 public static class St2InfoEndpoints
 {
@@ -19,6 +20,17 @@ public static class St2InfoEndpoints
     private static readonly TimeSpan HolidaysTtl = TimeSpan.FromHours(12);
     private static readonly TimeSpan WeatherTtl = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan FailTtl = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan HoroscopeTtl = TimeSpan.FromHours(6);
+
+    /// <summary>Signos que acepta la fuente (en inglés).</summary>
+    private static readonly HashSet<string> Signs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "aries", "taurus", "gemini", "cancer", "leo", "virgo",
+        "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces",
+    };
+
+    /// <summary>Largo máximo del horóscopo en el globo: se cortan oraciones enteras.</summary>
+    public const int HoroscopeMaxChars = 170;
 
     private static readonly Dictionary<string, (double Lat, double Lon, string Name)> Cities = new()
     {
@@ -105,6 +117,18 @@ public static class St2InfoEndpoints
                     result.Add(new { nombre = person.Name, email, cuando });
             }
             return Results.Ok(result);
+        });
+
+        // Horóscopo del día: se pide uno por signo y por día (Argentina) y se traduce una sola vez.
+        app.MapGet("/api/info/horoscopo", async (HttpContext ctx, string? signo, CancellationToken ct) =>
+        {
+            St2HttpCache.NoStore(ctx);
+            if (signo is null || !Signs.Contains(signo)) return Results.BadRequest();
+            var sign = signo.ToLowerInvariant();
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, ArTz).DateTime);
+            var texto = await GetCachedAsync(
+                $"horoscopo:{today:yyyy-MM-dd}:{sign}", HoroscopeTtl, () => FetchHoroscopeAsync(sign, ct), app.Logger, ct);
+            return Results.Ok(new { texto });
         });
 
         app.MapGet("/api/info/clima", async (HttpContext ctx, string? ciudad, CancellationToken ct) =>
@@ -221,6 +245,45 @@ public static class St2InfoEndpoints
             maxC = daily.GetProperty("temperature_2m_max")[0].GetDouble(),
             minC = daily.GetProperty("temperature_2m_min")[0].GetDouble(),
         };
+    }
+
+    private static async Task<object?> FetchHoroscopeAsync(string sign, CancellationToken ct)
+    {
+        string english;
+        using (var doc = await GetJsonAsync(
+                   $"https://horoscope-app-api.vercel.app/api/v1/get-horoscope/daily?sign={Uri.EscapeDataString(sign)}&day=TODAY", ct))
+        {
+            english = doc.RootElement.GetProperty("data").GetProperty("horoscope").GetString() ?? "";
+        }
+        english = FirstSentences(english, HoroscopeMaxChars);
+        if (english.Length == 0) throw new InvalidOperationException("Horóscopo vacío");
+
+        using var tr = await GetJsonAsync(
+            $"https://api.mymemory.translated.net/get?q={Uri.EscapeDataString(english)}&langpair=en|es-AR", ct);
+        var root = tr.RootElement;
+        if (root.TryGetProperty("responseStatus", out var status) && status.ValueKind == JsonValueKind.Number && status.GetInt32() != 200)
+            throw new InvalidOperationException($"Traductor: {status.GetInt32()}");
+        if (root.TryGetProperty("quotaFinished", out var quota) && quota.ValueKind == JsonValueKind.True)
+            throw new InvalidOperationException("Traductor sin cuota");
+        var spanish = root.GetProperty("responseData").GetProperty("translatedText").GetString()?.Trim() ?? "";
+        // Si el traductor devuelve un aviso en mayúsculas (cuota, error) o nada, no sirve.
+        if (spanish.Length == 0 || spanish.Contains("MYMEMORY", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Traducción inválida");
+        return spanish;
+    }
+
+    /// <summary>Las primeras oraciones enteras que entran en <paramref name="max"/> caracteres (al menos una).</summary>
+    public static string FirstSentences(string text, int max)
+    {
+        var sentences = Regex.Split(text.Trim(), @"(?<=[.!?])\s+").Where(s => s.Length > 0).ToList();
+        if (sentences.Count == 0) return "";
+        var result = sentences[0];
+        foreach (var s in sentences.Skip(1))
+        {
+            if (result.Length + 1 + s.Length > max) break;
+            result += " " + s;
+        }
+        return result;
     }
 
     /// <summary>"leonel.gallo@…" → "Leonel Gallo".</summary>

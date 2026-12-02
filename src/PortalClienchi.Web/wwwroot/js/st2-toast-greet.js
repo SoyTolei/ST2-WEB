@@ -85,7 +85,8 @@ export function toastUserEmail() {
  * - Si falta el Críptico, el recordatorio (tocando el globo se abre).
  * - Los viernes, cuánto falta para el finde.
  * - En diciembre, cuánto falta para Navidad / Año Nuevo.
- * - El horóscopo del día según el signo (sale del cumpleaños cargado).
+ * - El horóscopo del día según el signo (sale del cumpleaños cargado): el de horoscope-app-api,
+ *   traducido en el servidor; si no llega, uno armado acá con frases propias.
  * - El día del cumpleaños, el saludo va primero; al resto se le avisa de quién es el cumple
  *   (los viernes, los del finde; los lunes, los del finde que pasó).
  * Los datos los da el servidor (/api/info/…, con cache); si algo falla, ese mensaje no aparece.
@@ -320,28 +321,28 @@ function crypticLine() {
 
 /** Signos con su fecha de inicio (MM-DD); Capricornio cruza el año. */
 const SIGNS = [
-  ["01-20", "Acuario", "♒"],
-  ["02-19", "Piscis", "♓"],
-  ["03-21", "Aries", "♈"],
-  ["04-20", "Tauro", "♉"],
-  ["05-21", "Géminis", "♊"],
-  ["06-21", "Cáncer", "♋"],
-  ["07-23", "Leo", "♌"],
-  ["08-23", "Virgo", "♍"],
-  ["09-23", "Libra", "♎"],
-  ["10-23", "Escorpio", "♏"],
-  ["11-22", "Sagitario", "♐"],
-  ["12-22", "Capricornio", "♑"],
+  ["01-20", "Acuario", "♒", "aquarius"],
+  ["02-19", "Piscis", "♓", "pisces"],
+  ["03-21", "Aries", "♈", "aries"],
+  ["04-20", "Tauro", "♉", "taurus"],
+  ["05-21", "Géminis", "♊", "gemini"],
+  ["06-21", "Cáncer", "♋", "cancer"],
+  ["07-23", "Leo", "♌", "leo"],
+  ["08-23", "Virgo", "♍", "virgo"],
+  ["09-23", "Libra", "♎", "libra"],
+  ["10-23", "Escorpio", "♏", "scorpio"],
+  ["11-22", "Sagitario", "♐", "sagittarius"],
+  ["12-22", "Capricornio", "♑", "capricorn"],
 ];
 
 function signFor(mmDd) {
   if (!/^\d{2}-\d{2}$/.test(String(mmDd || ""))) return null;
   let sign = SIGNS[SIGNS.length - 1];
   for (const entry of SIGNS) if (mmDd >= entry[0]) sign = entry;
-  return { name: sign[1], symbol: sign[2] };
+  return { name: sign[1], symbol: sign[2], api: sign[3] };
 }
 
-/** Horóscopo de la casa: dos frases que cambian por día y por signo (mismo texto todo el día). */
+/** Horóscopo de respaldo: dos frases que cambian por día y por signo (mismo texto todo el día). */
 const HORO_DAY = [
   "La mañana arranca tranquila y rinde más de lo que parece",
   "Hoy la energía está puesta en ordenar lo que quedó pendiente",
@@ -385,9 +386,11 @@ function horoHash(text) {
   return h >>> 0;
 }
 
-function horoscopeLine() {
+function horoscopeLine(fromApi) {
   const sign = signFor(getSessionBirthdayMmDd());
   if (!sign) return null;
+  const text = String(fromApi?.sign === sign.api ? fromApi.texto || "" : "").trim();
+  if (text) return `${sign.symbol} Horóscopo de ${sign.name}: ${text}`;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
   const seed = horoHash(`${today}|${sign.name}`);
   const day = HORO_DAY[seed % HORO_DAY.length];
@@ -398,12 +401,15 @@ function horoscopeLine() {
 async function buildGreetData(email) {
   const city = livesInMarDelPlata(email) ? "mdp" : "caba";
   const withChile = canSeePlanillasChile();
-  const [ar, cl, clima, cumples] = await Promise.all([
+  const sign = signFor(getSessionBirthdayMmDd());
+  const [ar, cl, clima, cumples, horo] = await Promise.all([
     fetchInfo("/api/info/feriado?pais=AR"),
     withChile ? fetchInfo("/api/info/feriado?pais=CL") : Promise.resolve(null),
     fetchInfo(`/api/info/clima?ciudad=${city}`),
     fetchInfo("/api/info/cumples"),
+    sign ? fetchInfo(`/api/info/horoscopo?signo=${sign.api}`) : Promise.resolve(null),
   ]);
+  const horoscope = horo?.texto ? { sign: sign.api, texto: horo.texto } : null;
   // Vista previa local (?cumple=1 / ?cumple=otros): cumpleaños de ejemplo.
   const sample = birthdayPreviewMode()
     ? [
@@ -411,7 +417,7 @@ async function buildGreetData(email) {
       { nombre: "Franco Zanna", email: "franco.zanna@thomsonreuters.com", cuando: "sabado" },
     ]
     : null;
-  return { email, withChile, ar, cl, clima, cumples: sample || (Array.isArray(cumples) ? cumples : []) };
+  return { email, withChile, ar, cl, clima, horoscope, cumples: sample || (Array.isArray(cumples) ? cumples : []) };
 }
 
 const BIRTHDAY_WHEN = {
@@ -439,7 +445,7 @@ function birthdayLines(list, email) {
 /** Frases del momento (las de hora y Críptico cambian solas). Cada una con clave estable. */
 function currentGreetMessages() {
   if (!greetData) return [];
-  const { email, withChile, ar, cl, clima, cumples } = greetData;
+  const { email, withChile, ar, cl, clima, cumples, horoscope } = greetData;
   const item = (key, value) => {
     if (!value) return null;
     return typeof value === "string" ? { key, text: value, kind: "" } : { key, ...value };
@@ -447,7 +453,7 @@ function currentGreetMessages() {
   const others = [
     ...birthdayLines(cumples, email).map((line) => item(line.key, line.text)),
     crypticLine(),
-    item("horoscopo", horoscopeLine()),
+    item("horoscopo", horoscopeLine(horoscope)),
     item("feriado-ar", holidayLine(ar, "Argentina")),
     withChile ? item("feriado-cl", holidayLine(cl, "Chile")) : null,
     withChile ? item("hora-cl", chileTimeLine()) : null,
