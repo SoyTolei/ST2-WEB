@@ -67,7 +67,7 @@ public static partial class St2IndexHtml
         sb.AppendLine($"<meta name=\"st2-build\" content=\"{WebUtility.HtmlEncode(build)}\"/>");
         sb.AppendLine($"<meta name=\"st2-build-at\" content=\"{WebUtility.HtmlEncode(St2WebBuild.GetBuildStamp())}\"/>");
         var icoV = GetIconVersion(env, v);
-        sb.AppendLine($"<meta name=\"st2-icon\" content=\"/img/st2-brand.png?v={WebUtility.HtmlEncode(icoV)}\"/>");
+        sb.AppendLine($"<meta name=\"st2-icon\" content=\"/img/favicon/icon_192.png?v={WebUtility.HtmlEncode(GetFileVersion(env, v, "img/favicon/icon_192.png"))}\"/>");
         sb.AppendLine($"<meta name=\"st2-version-label\" content=\"{WebUtility.HtmlEncode(St2WebBuild.GetVersionLabel())}\"/>");
         sb.AppendLine($"<meta name=\"st2-updated-label\" content=\"{WebUtility.HtmlEncode(St2WebBuild.GetUpdatedLabel())}\"/>");
         if (!string.IsNullOrWhiteSpace(sqlLabel))
@@ -127,6 +127,23 @@ public static partial class St2IndexHtml
         }
         html = html.Replace("<link rel=\"stylesheet\" href=\"/css/planillas.css", $"<link rel=\"modulepreload\" href=\"/js/planillas.js?v={v}\"/><link rel=\"modulepreload\" href=\"/js/planillas-icons.js?v={v}\"/><link rel=\"stylesheet\" href=\"/css/planillas.css", StringComparison.Ordinal);
         return html;
+    }
+
+    /// <summary>Versión de un archivo de wwwroot por su contenido (para el ?v= del ícono de notificaciones).</summary>
+    private static string GetFileVersion(IWebHostEnvironment env, string fallback, string relPath)
+    {
+        try
+        {
+            var path = Path.Combine(env.WebRootPath, relPath.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(path))
+                return fallback;
+            var hash = SHA256.HashData(File.ReadAllBytes(path));
+            return Convert.ToHexString(hash)[..8].ToLowerInvariant();
+        }
+        catch
+        {
+            return fallback;
+        }
     }
 
     private static string GetIconVersion(IWebHostEnvironment env, string fallback)
