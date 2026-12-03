@@ -1814,8 +1814,17 @@ function renderAccessAdminTable() {
       item.lastClientIp ? `IP: ${item.lastClientIp}` : "",
       showOwnerSignals && historyLines.length ? `Historial:\n- ${historyLines.join("\n- ")}` : "",
     ].filter(Boolean).join("\n") || hostLabel;
-    const historyHint = showOwnerSignals && historyLines.length > 1
-      ? `<span class="st2-access-admin-host-meta">${escapeHtml(historyLines.length)} equipos recientes</span>`
+    // Navegadores distintos de los últimos 30 días (no cada id suelto: un mismo Edge con el
+    // almacenamiento borrado no cuenta como otro equipo).
+    const recentCutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const recentBrowsers = [...new Set((item.clientHistory || [])
+      .filter((h) => {
+        const t = Date.parse(h.lastSeenAt || "");
+        return Number.isFinite(t) && t >= recentCutoff;
+      })
+      .map((h) => String(h.browser || "").trim() || "Otro"))];
+    const historyHint = showOwnerSignals && recentBrowsers.length > 1
+      ? `<span class="st2-access-admin-host-meta" title="Navegadores usados en los últimos 30 días">${escapeHtml(recentBrowsers.join(" + "))}</span>`
       : "";
     const concurrentHint = showOwnerSignals && item.hasConcurrentSessions
       ? `<span class="st2-access-admin-host-meta st2-access-admin-host-concurrent">concurrente ×${escapeHtml(String(item.activeDeviceCount || 2))}</span>`

@@ -27,14 +27,6 @@ export function mountGlitchText(el, opts = {}) {
 }
 
 export function initSuiteGlitchText() {
-  const access = document.querySelector("#st2-access-gate .st2-access-suite");
-  if (access) {
-    mountGlitchText(access, {
-      speed: 0.85,
-      enableShadows: true,
-      enableOnHover: true,
-    });
-  }
-
-  // El título del menú ("Suite Web") va sin glitch al pasar el mouse.
+  // Ni el login ni el título del menú ("Suite Web") llevan glitch al pasar el mouse:
+  // el login usa Shiny Text y el menú queda quieto.
 }

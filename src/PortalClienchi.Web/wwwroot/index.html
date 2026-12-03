@@ -117,40 +117,15 @@
     }
 
     /* Métricas finales del login antes de que cargue styles.css (evita salto del branding). */
-    #st2-access-gate .st2-access-brand-head {
-      display: inline-flex;
-      align-items: center;
-      gap: 18px;
-      flex-wrap: nowrap;
-      min-height: 3.8rem;
-    }
-    #st2-access-gate .st2-access-title.st2-access-title-mark {
-      display: inline-flex;
-      align-items: flex-start;
+    #st2-access-gate { background: #0b0918; }
+    #st2-access-gate .st2-login-logo { display: block; width: 128px; height: 128px; }
+    #st2-access-gate .st2-login-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 12px;
       margin: 0;
-      min-width: 5.2rem;
-      flex: 0 0 auto;
-      font: 800 3.05rem/1 "Segoe UI", system-ui, sans-serif;
-      letter-spacing: 0.04em;
-    }
-    #st2-access-gate .st2-access-title-sup {
-      font-size: 0.56em;
-      font-weight: 800;
-      line-height: 1;
-      margin-left: 1px;
-      transform: translateY(-0.2em);
-    }
-    #st2-access-gate .st2-access-suite-sep {
-      margin: 0;
-      flex: 0 0 auto;
-      font: 500 1.7rem/1 "Segoe UI", system-ui, sans-serif;
-      color: #94a3b8;
-      user-select: none;
-    }
-    #st2-access-gate .st2-access-suite {
-      margin: 0;
-      flex: 0 0 auto;
-      font: 700 2.55rem/1.1 "Segoe UI", system-ui, sans-serif;
+      font: 800 2.1rem/1.1 "Segoe UI", system-ui, sans-serif;
       white-space: nowrap;
     }
     /* Splash crítico: SIEMPRE tapa login/app hasta que JS desbloquee o muestre el gate. */
@@ -259,8 +234,9 @@
   <link rel="stylesheet" href="/css/plan-pill-nav.css"/>
   <link rel="stylesheet" href="/css/st2-snow.css"/>
   <link rel="stylesheet" href="/css/st2-xmas-splash.css"/>
+  <link rel="stylesheet" href="/css/st2-login.css"/>
   <link rel="modulepreload" href="/js/st2-silk.js"/>
-  <link rel="modulepreload" href="/js/st2-gradient-ascii.js"/>
+  <link rel="modulepreload" href="/js/st2-aurora.js"/>
   <link rel="modulepreload" href="/js/st2-border-glow.js"/>
   <link rel="modulepreload" href="/js/st2-glitch-text.js"/>
   <link rel="modulepreload" href="/js/st2-decrypted-text.js"/>
@@ -272,7 +248,11 @@
   try {
     var h = String(location.hostname || "").toLowerCase();
     var localDev = h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h === "::1";
-    if (localDev) {
+    if (localDev && /[?&]login=1(&|$)/.test(location.search)) {
+      // Solo local, vista previa del login (?login=1): muestra el formulario aunque haya sesión.
+      window.__st2LoginPreview = true;
+      document.body.classList.add("show-access-gate");
+    } else if (localDev) {
       // Solo local: saltear splash/login para poder probar UI sin pelear con el gate.
       document.body.classList.add("st2-access-ok", "st2-local-dev");
       document.body.classList.remove("st2-access-pending");
@@ -3136,34 +3116,45 @@
   </div>
 
   <div id="st2-access-gate" class="st2-access-gate" role="dialog" aria-labelledby="st2-access-title" aria-modal="true">
-    <div id="st2-login-silk" class="st2-login-silk" aria-hidden="true"></div>
+    <div id="st2-login-aurora" class="st2-login-aurora" aria-hidden="true"></div>
     <div class="st2-access-card">
       <div class="st2-access-brand">
-        <div class="st2-access-brand-head">
-          <h2 id="st2-access-title" class="st2-access-title st2-access-title-mark" aria-label="ST² - Suite Web">
-            <span class="st2-access-title-st">ST</span><sup class="st2-access-title-sup">2</sup>
-          </h2>
-          <span class="st2-access-suite-sep" aria-hidden="true">–</span>
-          <p class="st2-access-suite">Suite Web</p>
-        </div>
+        <img class="st2-login-logo" src="/img/st2-brand-animado.png?v=20261202" alt="" width="128" height="128"/>
+        <h2 id="st2-access-title" class="st2-login-title" aria-label="ST² Suite Web">
+          <span class="st2-login-title-st" aria-hidden="true">ST<sup>2</sup></span>
+          <span class="st2-login-title-suite" aria-hidden="true">Suite Web</span>
+        </h2>
       </div>
       <div id="st2-access-form">
-        <p class="st2-access-hint">Ingresá tu correo para continuar.</p>
-        <input id="st2-access-email" type="email" class="st2-access-input" autocomplete="email" spellcheck="false" inputmode="email" autocapitalize="none" aria-label="Correo electrónico"/>
+        <p class="st2-access-hint">Ingresá con tu correo de trabajo.</p>
+        <label class="st2-login-field">
+          <svg class="st2-login-field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+          <input id="st2-access-email" type="email" class="st2-access-input" autocomplete="email" spellcheck="false" inputmode="email" autocapitalize="none" placeholder="tu.nombre@thomsonreuters.com" aria-label="Correo electrónico"/>
+        </label>
         <div id="st2-access-pass-wrap" class="st2-access-pass-wrap hidden">
-          <label class="st2-access-label" for="st2-access-pass">Contraseña</label>
-          <input id="st2-access-pass" type="password" class="st2-access-input" autocomplete="current-password" spellcheck="false"/>
+          <label class="st2-login-field">
+            <svg class="st2-login-field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+            <input id="st2-access-pass" type="password" class="st2-access-input" autocomplete="current-password" spellcheck="false" placeholder="Contraseña" aria-label="Contraseña"/>
+          </label>
         </div>
         <p id="st2-access-error" class="st2-access-error" role="alert"></p>
-        <button type="button" id="st2-access-submit" class="st2-access-submit">Entrar</button>
+        <button type="button" id="st2-access-submit" class="st2-access-submit">
+          <span>Entrar</span>
+          <svg class="st2-login-submit-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
       <div id="st2-access-pending" class="st2-access-pending hidden">
-        <p class="st2-access-pending-kicker">Solicitud enviada al administrador</p>
+        <div class="st2-login-pending-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+        </div>
+        <p class="st2-access-pending-kicker">Solicitud enviada</p>
+        <p class="st2-login-pending-title">Esperando que te habiliten</p>
         <p id="st2-access-pending-email" class="st2-access-pending-email"></p>
-        <p id="st2-access-pending-text" class="st2-access-pending-text">Tu acceso quedó pendiente de aprobación. Podés esperar acá hasta que te habiliten, o volver más tarde con el mismo correo.</p>
-        <button type="button" id="st2-access-retry" class="st2-access-submit">Ya me habilitaron</button>
-        <p class="st2-access-pending-note">Si dejás esta pantalla abierta, se actualizará sola cuando te habiliten.</p>
+        <p id="st2-access-pending-text" class="st2-access-pending-text">El administrador ya tiene tu pedido. Cuando te habilite, esta pantalla entra sola; también podés cerrarla y volver más tarde con el mismo correo.</p>
+        <p class="st2-login-pending-live" aria-live="polite"><span class="st2-login-pending-dot" aria-hidden="true"></span>Revisando si ya te habilitaron…</p>
         <p id="st2-access-pending-error" class="st2-access-error hidden" role="alert"></p>
+        <button type="button" id="st2-access-retry" class="st2-access-submit">Ya me habilitaron</button>
+        <button type="button" id="st2-access-change" class="st2-login-link">Usar otro correo</button>
       </div>
     </div>
   </div>

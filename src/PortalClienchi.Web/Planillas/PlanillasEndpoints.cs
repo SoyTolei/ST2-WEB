@@ -502,6 +502,7 @@ public static class PlanillasEndpoints
                 return Results.Ok(new { email = (string?)null, status = "anon" });
             }
 
+            PlanUserIdentity.RefreshCookieIfAging(ctx, email);
             accessRepo.RecordAccess(email);
             blanqueoRepo.AssociatePendingRequester(email);
             accessRepo.UpdateClientPresence(email, ctx);
@@ -540,6 +541,7 @@ public static class PlanillasEndpoints
                 /* cuerpo opcional */
             }
 
+            PlanUserIdentity.RefreshCookieIfAging(ctx, email);
             accessRepo.TouchActivity(email);
             accessRepo.UpdateClientPresence(email, ctx, clientHint, deviceId);
             blanqueoRepo.AssociatePendingRequester(email);

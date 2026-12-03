@@ -131,7 +131,7 @@ function syncPasswordFieldVisibility(emailInput, wrapEl, passInput) {
 }
 
 const EMAIL_HINT = "Correo incorrecto.";
-const PENDING_COPY = "Tu acceso quedó pendiente de aprobación. Podés esperar acá hasta que te habiliten, o volver más tarde con el mismo correo.";
+const PENDING_COPY = "El administrador ya tiene tu pedido. Cuando te habilite, esta pantalla entra sola; también podés cerrarla y volver más tarde con el mismo correo.";
 let lastPendingAccess = null;
 let pendingPollTimer = null;
 let pendingRetryFn = null;
@@ -395,14 +395,24 @@ export function isAppAccessGranted() {
   return appUnlocked && !!cachedEmail;
 }
 
-/** Host local: bypass de splash/login (solo UI de desarrollo; productivo intacto). */
-function isLocalDevHost() {
+function isLocalHostname() {
   try {
     const h = String(location.hostname || "").toLowerCase();
     return h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h === "::1";
   } catch {
     return false;
   }
+}
+
+/** Solo local: ?login=1 muestra el login aunque haya sesión (para ver el diseño). */
+function isLocalLoginPreview() {
+  // Lo marca el script del index antes de que el ruteo limpie la dirección.
+  return isLocalHostname() && window.__st2LoginPreview === true;
+}
+
+/** Host local: bypass de splash/login (solo UI de desarrollo; productivo intacto). */
+function isLocalDevHost() {
+  return isLocalHostname() && !isLocalLoginPreview();
 }
 
 async function tryLocalDevBypass() {
@@ -445,6 +455,8 @@ export async function ensureAppAccess() {
         return local;
       }
     }
+
+    if (isLocalLoginPreview()) return waitForAccessGate();
 
     // Si ya hubo login en este navegador, no mostrar el formulario mientras se revalida.
     const hasHint = !!localStorage.getItem("st2_plan_user_hint");
@@ -509,6 +521,7 @@ function showAccessGate(resolve) {
   const error = document.getElementById("st2-access-error");
   const submit = document.getElementById("st2-access-submit");
   const retry = document.getElementById("st2-access-retry");
+  const change = document.getElementById("st2-access-change");
   if (!gate || !input || !submit) {
     resolve(null);
     return;
@@ -638,6 +651,17 @@ function showAccessGate(resolve) {
     }
   };
   pendingRetryFn = onRetry;
+  const onRetryClick = () => { void onRetry(false); };
+
+  // Volver al formulario para escribir otro correo (deja de revisar el anterior).
+  const onChange = () => {
+    showAccessFormState();
+    setPendingError("");
+    if (error) error.textContent = "";
+    input.value = "";
+    syncPasswordFieldVisibility(input, passWrap, passInput);
+    input.focus();
+  };
 
   const onEmailInput = () => {
     syncPasswordFieldVisibility(input, passWrap, passInput);
@@ -650,7 +674,8 @@ function showAccessGate(resolve) {
     input.removeEventListener("keydown", onKey);
     passInput?.removeEventListener("keydown", onKey);
     input.removeEventListener("input", onEmailInput);
-    retry?.removeEventListener("click", onRetry);
+    retry?.removeEventListener("click", onRetryClick);
+    change?.removeEventListener("click", onChange);
     submit.disabled = false;
   };
 
@@ -662,7 +687,8 @@ function showAccessGate(resolve) {
   input.addEventListener("keydown", onKey);
   passInput?.addEventListener("keydown", onKey);
   input.addEventListener("input", onEmailInput);
-  retry?.addEventListener("click", () => { void onRetry(false); });
+  retry?.addEventListener("click", onRetryClick);
+  change?.addEventListener("click", onChange);
 }
 
 export function getPlanUserEmail() {

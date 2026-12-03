@@ -1,8 +1,8 @@
 /**
- * Boot temprano: Gradient ASCII en login y Silk en splash de carga (no espera a app.js).
+ * Boot temprano: Aurora en el login y Silk en el splash de carga (no espera a app.js).
  */
-import { startLoginSilk, stopLoginSilk, startSplashSilk, stopSplashSilk, initLoginSilk } from "./st2-silk.js";
-import { initLoginGradientAscii, startLoginGradientAscii } from "./st2-gradient-ascii.js";
+import { startSplashSilk, stopSplashSilk } from "./st2-silk.js";
+import { initLoginAurora } from "./st2-aurora.js";
 import { initBorderGlowCards } from "./st2-border-glow.js";
 import { initSuiteGlitchText } from "./st2-glitch-text.js";
 import { initSplashDecryptedText } from "./st2-decrypted-text.js";
@@ -11,32 +11,21 @@ import { initXmasSplash } from "./st2-xmas-splash.js";
 
 initXmasSplash();
 
+const SPLASH_SILK = {
+  speed: 9.2,
+  scale: 1.2,
+  color: "#dc6d20",
+  noiseIntensity: 1.5,
+  rotation: 0.27,
+};
+
 const bootSplash =
   document.body.classList.contains("st2-access-restoring")
   || (document.body.classList.contains("st2-access-pending")
     && !document.body.classList.contains("show-access-gate"));
 
 initBorderGlowCards();
-// Gradient/login silk solo cuando el gate ya está visible; al boot priorizamos splash.
-const gradientAsciiEnabled = !bootSplash && initLoginGradientAscii({
-  colors: ["#3a3391", "#6d63d8", "#f97316", "#d97706"],
-  cellSize: 14,
-  density: 0.7,
-  glyphOpacity: 0.78,
-  glow: 0.08,
-  speed: 0.35,
-  flow: 0.25,
-  grain: 0.03,
-});
-if (!gradientAsciiEnabled) {
-  initLoginSilk({
-    speed: 9.2,
-    scale: 1.2,
-    color: "#dc6d20",
-    noiseIntensity: 1.5,
-    rotation: 0.27,
-  });
-}
+initLoginAurora();
 initSuiteGlitchText();
 initClickSpark({
   sparkColor: "auto",
@@ -48,13 +37,13 @@ initClickSpark({
   extraScale: 1,
 });
 
+// El splash deja de animar en cuanto aparece el login o se entra a la app.
+document.addEventListener("st2:access-gate-shown", stopSplashSilk);
+document.addEventListener("st2:access-gate-hidden", stopSplashSilk);
+
 if (bootSplash) {
-  stopLoginSilk();
-  startSplashSilk();
+  startSplashSilk(SPLASH_SILK);
   initSplashDecryptedText();
 } else {
-  stopSplashSilk();
-  if (gradientAsciiEnabled) startLoginGradientAscii();
-  else startLoginSilk();
   document.dispatchEvent(new CustomEvent("st2:access-gate-shown"));
 }

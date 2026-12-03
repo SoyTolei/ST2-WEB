@@ -375,7 +375,7 @@ public sealed class AppAccessRepository
         var ip = ctx is null ? null : AppAccessClientInfo.GetClientIp(ctx);
         var userAgent = ctx is null ? null : AppAccessClientInfo.GetUserAgent(ctx);
         var hint = AppAccessClientInfo.NormalizeClientHint(clientHint);
-        var device = AppAccessClientInfo.ResolveDeviceId(deviceId, hint);
+        var device = AppAccessClientInfo.ResolveStableDeviceId(ctx, deviceId, hint);
         // Solo DNS reverso real; no rellenar con el hint (antes Host y Cliente salían iguales).
         var host = AppAccessClientInfo.TryResolveHost(ip);
         var browser = AppAccessClientInfo.SummarizeBrowser(userAgent);

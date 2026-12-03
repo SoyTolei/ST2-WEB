@@ -35,6 +35,51 @@ public static class AppAccessClientInfo
         return remote.ToString();
     }
 
+    /// <summary>Cookie propia del servidor con el id del navegador (sobrevive a que se borre el localStorage).</summary>
+    public const string DeviceCookieName = "st2_device";
+    private static readonly TimeSpan DeviceCookieLifetime = TimeSpan.FromDays(730);
+
+    /// <summary>
+    /// Id estable del navegador: manda la cookie del servidor; si no hay, se adopta el id que trae
+    /// el navegador y se guarda en la cookie. Así un mismo Edge o Chrome no aparece
+    /// como equipo nuevo cada vez que se limpia el almacenamiento local.
+    /// </summary>
+    public static string? ResolveStableDeviceId(HttpContext? ctx, string? clientDeviceId, string? hint)
+    {
+        var fromClient = ResolveDeviceId(clientDeviceId, hint);
+        if (ctx is null)
+            return fromClient;
+
+        if (ctx.Request.Cookies.TryGetValue(DeviceCookieName, out var raw))
+        {
+            var fromCookie = NormalizeDeviceId(raw);
+            if (fromCookie is not null)
+                return fromCookie;
+        }
+
+        // Sin cookie ni id del navegador (p. ej. la consulta de sesión al cargar): no inventar uno,
+        // así el primer heartbeat adopta el id que ya tenía y el historial sigue siendo el mismo.
+        if (fromClient is null)
+            return null;
+
+        var id = fromClient;
+        if (!ctx.Response.HasStarted)
+        {
+            var secure = ctx.Request.IsHttps
+                || string.Equals(ctx.Request.Headers["X-Forwarded-Proto"], "https", StringComparison.OrdinalIgnoreCase);
+            ctx.Response.Cookies.Append(DeviceCookieName, id, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = secure,
+                SameSite = SameSiteMode.Lax,
+                Path = "/",
+                MaxAge = DeviceCookieLifetime,
+                IsEssential = true,
+            });
+        }
+        return id;
+    }
+
     public static string? GetUserAgent(HttpContext ctx)
     {
         var ua = ctx.Request.Headers.UserAgent.ToString().Trim();

@@ -81,6 +81,24 @@ public static class PlanUserIdentity
         });
     }
 
+    /// <summary>
+    /// Sesión que se renueva con el uso: si el pase tiene más de un día, se cambia por uno nuevo
+    /// de 90 días. Quien entra seguido no vuelve a ver el login; quien no entra en 90 días, sí.
+    /// </summary>
+    public static void RefreshCookieIfAging(HttpContext ctx, string normalizedEmail)
+    {
+        if (!ctx.Request.Cookies.TryGetValue(CookieName, out var raw) || string.IsNullOrWhiteSpace(raw))
+            return;
+
+        var parts = raw.Split('.');
+        if (parts.Length != 4 || !long.TryParse(parts[2], out var expUnix))
+            return;
+
+        var remaining = DateTimeOffset.FromUnixTimeSeconds(expUnix) - DateTimeOffset.UtcNow;
+        if (remaining < CookieLifetime - TimeSpan.FromDays(1))
+            SetCookie(ctx, normalizedEmail);
+    }
+
     public static void ClearCookie(HttpContext ctx)
     {
         var secure = IsSecureRequest(ctx);

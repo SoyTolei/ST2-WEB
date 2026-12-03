@@ -288,7 +288,7 @@ function enhanceAccessCardGlow({ animated = false } = {}) {
     glowRadius: 40,
     glowIntensity: 1.15,
     animated,
-    colors: ["#fb923c", "#f97316", "#38bdf8"],
+    colors: ["#fb923c", "#f97316", "#8b7cf6"],
   });
   if (animated) playSweep(access);
 }

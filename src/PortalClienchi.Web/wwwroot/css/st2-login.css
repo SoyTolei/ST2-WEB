@@ -1,0 +1,475 @@
+/* ── Login (pantalla de ingreso) ─────────────────────────────────────
+   Fondo Aurora (React Bits) violeta/naranja sobre la tinta de la web, tarjeta de vidrio con
+   Border Glow, logo animado y "Suite Web" con Shiny Text. Siempre oscuro, sin importar el tema.
+   Los selectores llevan #st2-access-gate dos veces para ganarle a las reglas viejas del gate
+   (styles-acceso, theme-dark, st2-refresh, st2-border-glow) sin !important. */
+
+#st2-access-gate#st2-access-gate {
+  --login-ink: #0b0918;
+  --login-text: #f7f1eb;
+  --login-text-2: #c9bfd6;
+  --login-text-3: #8f86a3;
+  --login-line: rgba(191, 184, 255, 0.16);
+  --login-orange: #f97316;
+  --login-violet: #7c6cf0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 108%, rgba(249, 115, 22, 0.16) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 50%, rgba(58, 51, 145, 0.22) 0%, transparent 75%),
+    var(--login-ink) !important;
+  color: var(--login-text);
+}
+
+/* Trama de puntos muy suave (textura, no compite con la tarjeta). */
+#st2-access-gate#st2-access-gate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(191, 184, 255, 0.11) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 20%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 20%, transparent 85%);
+}
+
+.st2-login-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Respaldo sin WebGL: una franja quieta con los mismos colores. */
+  background: linear-gradient(90deg, rgba(91, 79, 214, 0.38), rgba(249, 115, 22, 0.34), rgba(124, 108, 240, 0.38));
+  mask-image: linear-gradient(180deg, #000 0%, transparent 55%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 55%);
+}
+
+.st2-login-aurora.is-ready {
+  background: none;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+.st2-login-aurora-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.st2-login-aurora.is-ready .st2-login-aurora-canvas {
+  opacity: 0.95;
+}
+
+/* ── Tarjeta ── */
+
+#st2-access-gate#st2-access-gate .st2-access-card {
+  position: relative;
+  z-index: 2;
+  width: min(420px, calc(100vw - 32px));
+  border-radius: 24px;
+  --card-bg: rgba(16, 13, 34, 0.72);
+  background: var(--card-bg);
+  border: 1px solid var(--login-line);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  box-shadow:
+    0 1px 0 rgba(255, 245, 235, 0.08) inset,
+    0 40px 90px -40px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(124, 108, 240, 0.12),
+    0 24px 60px -32px rgba(249, 115, 22, 0.45);
+  animation: st2-login-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  color: var(--login-text);
+}
+
+#st2-access-gate#st2-access-gate .st2-access-card:not(.border-glow-card),
+#st2-access-gate#st2-access-gate .st2-access-card.border-glow-card > .border-glow-inner {
+  padding: 30px 32px 24px;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-card::before {
+  /* Sin el halo naranja viejo de styles-acceso (Border Glow usa su propio ::before). */
+  inset: 0;
+}
+
+@keyframes st2-login-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Marca ── */
+
+#st2-access-gate .st2-access-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 18px;
+  text-align: center;
+}
+
+#st2-access-gate .st2-login-logo {
+  /* 128 = la mitad exacta del dibujo (256), así los píxeles quedan nítidos. */
+  width: 128px;
+  height: 128px;
+  margin: -14px 0 -6px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 10px 24px rgba(249, 115, 22, 0.38));
+  animation: st2-login-float 4s ease-in-out infinite;
+}
+
+@keyframes st2-login-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+#st2-access-gate#st2-access-gate .st2-login-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--font-display, "Sora", "Segoe UI", system-ui, sans-serif);
+  font-size: 2.05rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+#st2-access-gate .st2-login-title-st {
+  color: var(--login-text);
+}
+
+#st2-access-gate .st2-login-title-st sup {
+  margin-left: 1px;
+  font-size: 0.55em;
+  color: var(--login-orange);
+}
+
+/* Shiny Text (React Bits): un brillo que cruza el texto cada tanto. */
+#st2-access-gate .st2-login-title-suite {
+  font-weight: 700;
+  color: transparent;
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.95) 50%, transparent 62%) 0 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #fff3ea 0%, #f6c39e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: st2-login-shine 4.5s ease-in-out infinite 1s;
+}
+
+@keyframes st2-login-shine {
+  0% { background-position: 160% 0, 0 0; }
+  45%, 100% { background-position: -60% 0, 0 0; }
+}
+
+/* ── Formulario ── */
+
+#st2-access-gate#st2-access-gate .st2-access-hint {
+  margin: 0 0 14px;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--login-text-2);
+  text-align: center;
+}
+
+#st2-access-gate .st2-login-field {
+  position: relative;
+  display: block;
+}
+
+#st2-access-gate .st2-login-field-icon {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  width: 19px;
+  height: 19px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--login-text-3);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition: stroke 0.18s ease;
+}
+
+#st2-access-gate .st2-login-field:focus-within .st2-login-field-icon {
+  stroke: #fdba74;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px 14px 46px;
+  border: 1px solid rgba(191, 184, 255, 0.2);
+  border-radius: 14px;
+  background: rgba(7, 5, 18, 0.66);
+  color: var(--login-text);
+  font-size: 1.02rem;
+  caret-color: var(--login-orange);
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-input::placeholder {
+  color: #6f6784;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-input:hover {
+  border-color: rgba(191, 184, 255, 0.32);
+}
+
+#st2-access-gate#st2-access-gate .st2-access-input:focus {
+  border-color: rgba(251, 146, 60, 0.8);
+  background: rgba(7, 5, 18, 0.82);
+  box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.16);
+}
+
+#st2-access-gate .st2-access-pass-wrap {
+  margin-top: 10px;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-error {
+  min-height: 1.2em;
+  margin: 8px 2px 0;
+  font-size: 0.88rem;
+  color: #fca5a5;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px 18px;
+  border: 1px solid rgba(255, 190, 140, 0.35);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fb8a3c 0%, #ea580c 100%);
+  color: #fff;
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.3) inset,
+    0 14px 30px -12px rgba(234, 88, 12, 0.85);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.34) inset,
+    0 20px 40px -14px rgba(249, 115, 22, 0.95);
+}
+
+#st2-access-gate#st2-access-gate .st2-access-submit:focus-visible {
+  outline: 2px solid #fdba74;
+  outline-offset: 3px;
+}
+
+#st2-access-gate .st2-login-submit-arrow {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.18s ease;
+}
+
+#st2-access-gate .st2-access-submit:hover:not(:disabled) .st2-login-submit-arrow {
+  transform: translateX(3px);
+}
+
+/* ── Pendiente de aprobación ── */
+
+#st2-access-gate#st2-access-gate .st2-access-pending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-pending.hidden {
+  display: none;
+}
+
+/* Sobre con un anillo que late: "tu pedido está en camino". */
+#st2-access-gate .st2-login-pending-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 0 12px;
+  border-radius: 50%;
+  background: rgba(249, 115, 22, 0.14);
+  border: 1px solid rgba(251, 146, 60, 0.4);
+}
+
+#st2-access-gate .st2-login-pending-icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid rgba(251, 146, 60, 0.55);
+  animation: st2-login-ring 2.2s ease-out infinite;
+}
+
+#st2-access-gate .st2-login-pending-icon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: #fdba74;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes st2-login-ring {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(1.55); opacity: 0; }
+}
+
+#st2-access-gate#st2-access-gate .st2-access-pending-kicker {
+  margin: 0 0 2px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fdba74;
+}
+
+#st2-access-gate .st2-login-pending-title {
+  margin: 0 0 12px;
+  font-family: var(--font-display, "Sora", "Segoe UI", system-ui, sans-serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--login-text);
+}
+
+#st2-access-gate#st2-access-gate .st2-access-pending-email {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 12px;
+  padding: 6px 14px;
+  border: 1px solid rgba(191, 184, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(7, 5, 18, 0.66);
+  color: var(--login-text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-pending-text {
+  margin: 0 0 14px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--login-text-2);
+}
+
+#st2-access-gate .st2-login-pending-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+  color: var(--login-text-3);
+}
+
+#st2-access-gate .st2-login-pending-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+  animation: st2-login-dot 1.8s ease-out infinite;
+}
+
+@keyframes st2-login-dot {
+  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55); }
+  100% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
+}
+
+#st2-access-gate#st2-access-gate .st2-access-pending .st2-access-error {
+  margin: 4px 0 0;
+}
+
+#st2-access-gate#st2-access-gate .st2-access-pending .st2-access-submit {
+  margin-top: 12px;
+}
+
+#st2-access-gate .st2-login-link {
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--login-text-2);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(201, 191, 214, 0.35);
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+#st2-access-gate .st2-login-link:hover {
+  color: #fdba74;
+}
+
+#st2-access-gate .st2-login-link:focus-visible {
+  outline: 2px solid #fdba74;
+  outline-offset: 2px;
+}
+
+/* ── Chico ── */
+
+@media (max-width: 520px) {
+  #st2-access-gate#st2-access-gate .st2-access-card:not(.border-glow-card),
+  #st2-access-gate#st2-access-gate .st2-access-card.border-glow-card > .border-glow-inner {
+    padding: 24px 20px 20px;
+  }
+
+  #st2-access-gate#st2-access-gate .st2-login-title {
+    font-size: 1.7rem;
+  }
+
+  #st2-access-gate#st2-access-gate .st2-access-input {
+    font-size: 0.95rem;
+  }
+
+  #st2-access-gate#st2-access-gate .st2-access-pending-email {
+    font-size: 0.8rem;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #st2-access-gate .st2-login-logo,
+  #st2-access-gate .st2-login-title-suite,
+  #st2-access-gate#st2-access-gate .st2-access-card,
+  #st2-access-gate .st2-login-pending-icon::after,
+  #st2-access-gate .st2-login-pending-dot {
+    animation: none;
+  }
+}
