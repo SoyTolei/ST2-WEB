@@ -81,6 +81,33 @@ html.st2-xmas-splash-on #st2-tour-root {
   opacity: 1;
 }
 
+/* ── Escenas en video (roca, bus, subte, office) ─────────────────────
+   A pantalla completa como el tren LED; abajo una sombra suave para que la marca se lea encima
+   de la calle, los molinetes o la vereda. */
+
+.st2-xmas-splash__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.st2-xmas-splash.is-video::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 48%;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(4, 6, 15, 0) 0%, rgba(4, 6, 15, 0.55) 55%, rgba(4, 6, 15, 0.85) 100%);
+}
+
+.st2-xmas-splash.is-video .st2-xmas-splash__brand,
+.st2-xmas-splash.is-video .st2-xmas-splash__status {
+  position: relative;
+  z-index: 1;
+}
+
 .st2-xmas-splash__skip {
   position: fixed;
   right: 18px;

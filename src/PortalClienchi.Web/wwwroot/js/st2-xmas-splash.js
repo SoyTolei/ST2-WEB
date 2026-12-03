@@ -1,19 +1,34 @@
 /**
- * Pantalla de carga navideña: Papá Noel en el tren Roca (st2-trenroca.js, puntos LED).
- * Va del 26/11 al 18/12/2026 (hora Argentina); el script inicial de index.html decide si
- * corresponde y deja html.st2-xmas-splash-on.
+ * Pantalla de carga navideña, del 26/11 al 31/12/2026 (hora Argentina). Hay varias escenas que
+ * rotan en cada carga: el script inicial de index.html elige cuál (data-xmas-scene en <html>) y
+ * deja html.st2-xmas-splash-on.
  *
- * En cada carga se ve la animación entera (~6 s, a 1,5×) aunque la app ya esté lista.
- * Se puede saltar tocando o con Esc.
+ * - Escenas en video (roca, bus, subte, office): 6 s a pantalla completa, con la marca abajo.
+ * - "led": el tren Roca de puntos LED de antes (st2-trenroca.js); ya no está en la rueda, queda
+ *   para la vista previa y por si falta un video.
  *
- * Vista previa (también en localhost): ?splash=tren. ?splash=0 la apaga.
+ * En cada carga se ve la escena entera aunque la app ya esté lista. Se puede saltar tocando o
+ * con Esc. Si el video no arranca en unos segundos, se comporta como el splash de siempre.
+ *
+ * Vista previa (también en localhost): ?splash=tren (rueda), ?splash=roca|bus|subte|office|led.
+ * ?splash=0 la apaga.
  */
 
 import { initSplashDecryptedText } from "./st2-decrypted-text.js";
 
-const SPEED = 1.5;
-/** Segundo de la animación en que el tren ya salió de cuadro. */
-const END = 9.2;
+const VIDEO_VERSION = "20261203b";
+const VIDEOS = {
+  roca: `/img/navidad/splash/roca.mp4?v=${VIDEO_VERSION}`,
+  bus: `/img/navidad/splash/bus.mp4?v=${VIDEO_VERSION}`,
+  subte: `/img/navidad/splash/subte.mp4?v=${VIDEO_VERSION}`,
+  office: `/img/navidad/splash/office.mp4?v=${VIDEO_VERSION}`,
+};
+
+/** Tren LED: velocidad y segundo en que el tren ya salió de cuadro. */
+const LED_SPEED = 1.5;
+const LED_END = 9.2;
+/** Si el video no empezó en este tiempo, no se lo espera más. */
+const VIDEO_START_TIMEOUT_MS = 3500;
 /** Tope por si la app nunca termina de cargar: abajo queda el splash de siempre. */
 const MAX_MS = 12000;
 
@@ -34,6 +49,21 @@ function appReady() {
   return cls.contains("st2-access-ok") || cls.contains("show-access-gate");
 }
 
+function makeVideo(src, className) {
+  const v = document.createElement("video");
+  v.className = className;
+  v.muted = true;
+  v.defaultMuted = true;
+  v.playsInline = true;
+  v.preload = "auto";
+  v.setAttribute("muted", "");
+  v.setAttribute("playsinline", "");
+  v.setAttribute("aria-hidden", "true");
+  v.disablePictureInPicture = true;
+  v.src = src;
+  return v;
+}
+
 export function initXmasSplash() {
   const root = document.documentElement;
   const el = document.getElementById("st2-xmas-splash");
@@ -43,11 +73,18 @@ export function initXmasSplash() {
     return;
   }
 
+  const scene = root.getAttribute("data-xmas-scene") || "led";
+  const videoSrc = VIDEOS[scene] || null;
+  el.dataset.scene = videoSrc ? scene : "led";
+  el.classList.toggle("is-video", !!videoSrc);
+
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const opened = performance.now();
   let animStart = 0;
   let minMs = 0;
   let player = null;
+  let video = null;
+  let videoDone = false;
   let raf = 0;
   let closed = false;
   let loadFailed = false;
@@ -60,6 +97,11 @@ export function initXmasSplash() {
     window.setTimeout(() => {
       cancelAnimationFrame(raf);
       player?.destroy();
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
       el.remove();
       root.classList.remove("st2-xmas-splash-on");
     }, 450);
@@ -74,10 +116,13 @@ export function initXmasSplash() {
     raf = requestAnimationFrame(tick);
     const now = performance.now();
     if (player && !reduce) {
-      player.renderAt(Math.min(((now - animStart) / 1000) * SPEED, END));
+      player.renderAt(Math.min(((now - animStart) / 1000) * LED_SPEED, LED_END));
     }
-    // Esperar a que baje el tren y termine; si no carga, como el splash de siempre.
-    const shownEnough = reduce || loadFailed || (player && now - animStart >= minMs);
+    // Esperar a que termine la escena; si no carga, como el splash de siempre.
+    const shownEnough = reduce
+      || loadFailed
+      || videoDone
+      || (player && now - animStart >= minMs);
     if ((appReady() && shownEnough) || now - opened >= MAX_MS) finish();
   };
 
@@ -87,22 +132,50 @@ export function initXmasSplash() {
   document.addEventListener("keydown", onKey);
   window.setTimeout(() => el.classList.add("show-skip"), 1500);
 
-  loadTrenRoca()
-    .then((TrenRoca) => {
-      if (closed) return;
-      if (!TrenRoca) {
-        loadFailed = true;
-        return;
-      }
-      // freeze: monta sin su propio reloj; acá se maneja el tiempo (más rápido que el original).
-      player = TrenRoca.mount(el.querySelector(".st2-xmas-splash__scene"), { freeze: reduce ? 3 : 0, timer: false });
-      animStart = performance.now();
-      minMs = reduce ? 0 : (END / SPEED) * 1000;
+  if (videoSrc) {
+    const frameScene = el.querySelector(".st2-xmas-splash__scene");
+    video = makeVideo(videoSrc, "st2-xmas-splash__video");
+    frameScene.appendChild(video);
+
+    const startTimer = window.setTimeout(() => {
+      if (!el.classList.contains("is-playing")) loadFailed = true;
+    }, VIDEO_START_TIMEOUT_MS);
+
+    video.addEventListener("playing", () => {
+      window.clearTimeout(startTimer);
       el.classList.add("is-playing");
-    })
-    .catch(() => {
-      loadFailed = true;
-    });
+    }, { once: true });
+    // Queda en el último cuadro hasta que la app esté lista.
+    video.addEventListener("ended", () => { videoDone = true; });
+    video.addEventListener("error", () => { loadFailed = true; });
+
+    if (reduce) {
+      // Sin movimiento: un cuadro quieto del medio de la escena.
+      video.addEventListener("loadeddata", () => {
+        video.currentTime = 3;
+        el.classList.add("is-playing");
+      }, { once: true });
+    } else {
+      void video.play().catch(() => { loadFailed = true; });
+    }
+  } else {
+    loadTrenRoca()
+      .then((TrenRoca) => {
+        if (closed) return;
+        if (!TrenRoca) {
+          loadFailed = true;
+          return;
+        }
+        // freeze: monta sin su propio reloj; acá se maneja el tiempo (más rápido que el original).
+        player = TrenRoca.mount(el.querySelector(".st2-xmas-splash__scene"), { freeze: reduce ? 3 : 0, timer: false });
+        animStart = performance.now();
+        minMs = reduce ? 0 : (LED_END / LED_SPEED) * 1000;
+        el.classList.add("is-playing");
+      })
+      .catch(() => {
+        loadFailed = true;
+      });
+  }
 
   tick();
 }

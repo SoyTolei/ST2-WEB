@@ -40,17 +40,33 @@
       document.documentElement.classList.add("st2-theme-dark");
     }
     try {
-      // Pantalla de carga navideña (tren Roca): 26/11 al 18/12/2026, hora Argentina.
-      // Vista previa: ?splash=tren (también en localhost); ?splash=0 la apaga.
+      // Pantalla de carga navideña: 26/11 al 31/12/2026 (hora Argentina), con escenas que rotan
+      // en cada carga (ver st2-xmas-splash.js). Se elige acá para que el video empiece a bajar ya.
+      // Vista previa (también en localhost): ?splash=tren (rueda normal), ?splash=roca|bus|subte|office
+      // (una escena fija; también led, el tren de puntos de antes); ?splash=0 la apaga.
+      var ESCENAS = ["roca", "bus", "subte", "office"];
+      var FIJAS = ESCENAS.concat(["led"]);
       var splash = new URLSearchParams(location.search).get("splash");
-      if (splash === "tren") sessionStorage.setItem("st2-splash-preview", "tren");
+      if (splash === "tren" || FIJAS.indexOf(splash) >= 0) sessionStorage.setItem("st2-splash-preview", splash);
       if (splash === "0") sessionStorage.removeItem("st2-splash-preview");
       var hoy = new Intl.DateTimeFormat("en-CA", {
         timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit"
       }).format(new Date());
-      var trenPreview = sessionStorage.getItem("st2-splash-preview") === "tren";
-      if (trenPreview || (hoy >= "2026-11-26" && hoy <= "2026-12-18")) {
+      var preview = sessionStorage.getItem("st2-splash-preview");
+      if (preview || (hoy >= "2026-11-26" && hoy <= "2026-12-31")) {
+        var escena = FIJAS.indexOf(preview) >= 0 ? preview : "";
+        if (!escena) {
+          // Rueda por navegador: cada carga muestra la siguiente, nunca la misma dos veces seguidas.
+          // La primera vez arranca en una al azar, así no todos empiezan por la misma.
+          var KEY = "st2-splash-rueda";
+          var n = NaN;
+          try { n = parseInt(localStorage.getItem(KEY) || "", 10); } catch (e) { /* sin rueda */ }
+          if (!(n >= 0)) n = Math.floor(Math.random() * ESCENAS.length);
+          escena = ESCENAS[n % ESCENAS.length];
+          try { localStorage.setItem(KEY, String((n + 1) % ESCENAS.length)); } catch (e) { /* sin rueda */ }
+        }
         var rootEl = document.documentElement;
+        rootEl.setAttribute("data-xmas-scene", escena);
         rootEl.classList.add("st2-xmas-splash-on");
       }
     } catch (e) { /* sin splash navideño */ }
