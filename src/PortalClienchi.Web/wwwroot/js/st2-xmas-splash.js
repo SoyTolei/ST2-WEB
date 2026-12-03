@@ -29,8 +29,13 @@ const LED_SPEED = 1.5;
 const LED_END = 9.2;
 /** Si el video no empezó en este tiempo, no se lo espera más. */
 const VIDEO_START_TIMEOUT_MS = 3500;
-/** Tope por si la app nunca termina de cargar: abajo queda el splash de siempre. */
-const MAX_MS = 12000;
+/**
+ * Tope por si la app nunca termina de cargar (abajo queda el splash de siempre). Mientras tanto
+ * la escena queda en su último cuadro con "Cargando…": antes era 12 s y, si el servidor tardaba
+ * (p. ej. reiniciando tras publicar), se pasaba al splash naranja viejo. Alcanza para los
+ * reintentos de la sesión (3 × 8 s).
+ */
+const MAX_MS = 30000;
 
 function loadTrenRoca() {
   if (window.TrenRoca) return Promise.resolve(window.TrenRoca);

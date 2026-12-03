@@ -710,9 +710,35 @@ function applySessionIdentity(data) {
   }
 }
 
+/**
+ * fetch de la sesión con tope de tiempo y reintentos: si el servidor está reiniciando (p. ej.
+ * justo después de publicar) la consulta puede quedar colgada; en vez de esperar para siempre
+ * en "Cargando…", corta a los 8 s y vuelve a probar (hasta 3 veces). Solo reintenta si no hubo
+ * respuesta o el servidor devolvió 5xx; un 401/403 es una respuesta real.
+ */
+async function fetchSession(url, options = {}) {
+  const attempts = 3;
+  let lastError = null;
+  for (let i = 0; i < attempts; i++) {
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const response = await fetch(url, { ...options, signal: ctrl.signal });
+      if (response.status < 500 || i === attempts - 1) return response;
+      lastError = new Error(`HTTP ${response.status}`);
+    } catch (err) {
+      lastError = err;
+    } finally {
+      window.clearTimeout(timer);
+    }
+    await new Promise((r) => window.setTimeout(r, 1500));
+  }
+  throw lastError || new Error("Sin respuesta");
+}
+
 export async function refreshPlanUserSession() {
   try {
-    const response = await fetch("/api/planillas/session", SESSION_OPTS);
+    const response = await fetchSession("/api/planillas/session", SESSION_OPTS);
     const data = await response.json().catch(() => ({}));
     applySessionIdentity(data);
   } catch {
@@ -735,7 +761,7 @@ export async function syncPlanUserSession() {
   }
 
   try {
-    const response = await fetch("/api/planillas/session", {
+    const response = await fetchSession("/api/planillas/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(buildSessionPayload(hint)),
