@@ -1074,6 +1074,46 @@ public sealed class AppAccessRepository
                 """;
             backfill.ExecuteNonQuery();
         }
+
+        ResetClientTrackingOnce(conn);
+    }
+
+    /// <summary>
+    /// Borrado de una sola vez de los datos de equipos (navegador, id, IP, host) del panel: los
+    /// registros viejos contaban como equipo nuevo cada navegador con el almacenamiento borrado.
+    /// Desde acá se cuenta con la cookie estable. No toca usuarios, permisos ni días de ingreso.
+    /// Para volver a limpiar en el futuro, cambiar la clave.
+    /// </summary>
+    private static void ResetClientTrackingOnce(SqliteConnection conn)
+    {
+        const string flagKey = "client_tracking_reset_2026_12_03";
+        using (var check = conn.CreateCommand())
+        {
+            check.CommandText = "SELECT 1 FROM app_runtime_flags WHERE key = $k LIMIT 1";
+            check.Parameters.AddWithValue("$k", flagKey);
+            if (check.ExecuteScalar() is not null)
+                return;
+        }
+
+        using var tx = conn.BeginTransaction();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                DELETE FROM app_access_client_history;
+                UPDATE app_access
+                SET last_client_ip = NULL,
+                    last_client_host = NULL,
+                    last_client_hint = NULL,
+                    last_user_agent = NULL,
+                    last_client_device = NULL;
+                INSERT INTO app_runtime_flags (key, value) VALUES ($k, $now);
+                """;
+            cmd.Parameters.AddWithValue("$k", flagKey);
+            cmd.Parameters.AddWithValue("$now", UtcNowIso());
+            cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
     }
 
     /// <summary>Día calendario argentino, para agrupar el uso diario.</summary>
