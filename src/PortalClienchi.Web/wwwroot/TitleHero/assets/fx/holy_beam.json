@@ -1,0 +1,391 @@
+{
+ "frames": [
+  {
+   "filename": "holybeam 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 1.png",
+   "frame": {
+    "x": 42,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 2.png",
+   "frame": {
+    "x": 84,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 3.png",
+   "frame": {
+    "x": 126,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 4.png",
+   "frame": {
+    "x": 0,
+    "y": 73,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 5.png",
+   "frame": {
+    "x": 42,
+    "y": 73,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 6.png",
+   "frame": {
+    "x": 84,
+    "y": 73,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 7.png",
+   "frame": {
+    "x": 126,
+    "y": 73,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 8.png",
+   "frame": {
+    "x": 0,
+    "y": 146,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 9.png",
+   "frame": {
+    "x": 42,
+    "y": 146,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 10.png",
+   "frame": {
+    "x": 84,
+    "y": 146,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 11.png",
+   "frame": {
+    "x": 126,
+    "y": 146,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 12.png",
+   "frame": {
+    "x": 0,
+    "y": 219,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  },
+  {
+   "filename": "holybeam 13.png",
+   "frame": {
+    "x": 42,
+    "y": 219,
+    "w": 42,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8082191780821918
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "holybeam.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 168,
+   "h": 292
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 21,
+   "y": 59
+  },
+  "frameTags": [
+   {
+    "name": "holybeam",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ]
+ }
+}

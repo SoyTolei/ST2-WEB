@@ -1,0 +1,897 @@
+// UI en DOM: barra HUD + panel desplegable. Todo se controla con la barra de abajo.
+import { Campfire } from './select.js';
+import { Intro } from './intro.js';
+import {
+  CLASSES, FREE_CLASSES, SLOTS, RARITIES, UPGRADES, upgradeCost, xpToNext, KILLS_PER_STAGE, MAX_LEVEL,
+  DIFFICULTIES, BOSS_STAGE, PETS, RUNES, RUNE_ARMS, RUNE_UNLOCK_LEVEL, ACTS, STAGES_PER_DIFF, TOTAL_STAGES,
+  ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES,
+} from './data.js';
+
+const fmt = (n) => {
+  n = Math.floor(n);
+  if (n < 1000) return String(n);
+  const u = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx'];
+  let i = 0, v = n;
+  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+  return v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0) + u[i];
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dur = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
+const ARM_COLORS = ['#ffd34a', '#4aa3ff', '#ff6b6b', '#5fd35f', '#c06bff', '#cfd3e8'];
+const stageName = (G) => { const d = Math.floor((G - 1) / STAGES_PER_DIFF), r = (G - 1) % STAGES_PER_DIFF; return `${DIFFICULTIES[d]} ${Math.floor(r / 10) + 1}-${(r % 10) + 1}`; };
+const firstSentence = (s) => s.split('. ')[0].replace(/\.$/, '');
+
+const FACE_ANIM = { knight: 5, ranger: 5, priest: 5, sorcerer: 5, hunter: 5, chef: 5, fisher: 5 };
+const TABS = [
+  ['heroes', 'Héroe'], ['camp', 'Campaña'], ['runes', 'Runas'],
+  ['up', 'Mejoras'], ['pets', 'Mascotas'], ['opt', '⚙'],
+];
+
+const BOSS_LINE = {
+  treant: 'El bosque entero se levanta contra vos.',
+  lich: 'El dueño de la mazmorra sale de su trono.',
+  dragon: 'El nido despierta. No hay dónde esconderse.',
+  titan: 'El vacío tiene un nombre, y viene por el grupo.',
+};
+
+export class UI {
+  constructor(root, game, { onReset, onImport, onExport, iconBase = 'assets/ui/icons/', portraitBase = 'assets/portraits/', assets = 'assets/', sprites = null, thumb = () => null } = {}) {
+    this.root = root;
+    this.iconBase = iconBase; this.portraitBase = portraitBase; this.assets = assets; this.sprites = sprites;
+    this.selHero = 0; this.sub = 'bag'; this.selItem = null;
+    this.thumb = thumb;
+    this.g = game;
+    this.cb = { onReset, onImport, onExport };
+    this.tab = null;
+    this.campD = 0;             // dificultad mostrada en Campaña
+    this.starterPick = [];      // héroes elegidos al empezar
+    this.dirty = true;
+    this.force = true;
+    this.lastRender = 0;
+    this.build();
+    this._faceTimer = setInterval(() => this.stepFaces(), 200);
+    for (const ev of ['dirty', 'drop', 'levelup', 'stage', 'pet', 'secret', 'slotopen']) game.on(ev, () => { this.dirty = true; });
+    game.on('drop', (p) => this.lootPing(p?.it || p));
+    game.on('runeready', () => this.syncPins());
+    game.on('slotopen', () => {
+      const n = this.g.slotsMax();
+      this.toast(`<b>¡Nuevo slot abierto (${n}/3)!</b> Sumá otro héroe: abrí <b>Héroe</b> y tocá <b>Formación y héroes</b>. <button data-act="toastclose">OK</button>`, 15000);
+    });
+    game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras vencer al jefe del acto 3 se abre <b>El Vacío Final</b>. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
+    game.on('boss', (p) => this.showBoss(p?.kind));
+  }
+
+  showBoss(kind) {
+    const k = kind || 'treant';
+    this._boss?.remove();
+    clearInterval(this._bossTimer);
+    const el = document.createElement('div');
+    el.className = 'tbh-bossintro';
+    el.innerHTML = `<div class="tbh-bosscard"><div class="tbh-bossface"><img alt="" src="${this.assets}ui/bosses/${k}/1.png?v=${ASSET_V}"></div><b>${esc(ENEMY_NAMES[k] || k)}</b><span>${esc(BOSS_LINE[k] || 'Un jefe aparece.')}</span></div>`;
+    document.body.appendChild(el);
+    this._boss = el;
+    const img = el.querySelector('img');
+    let f = 1;
+    this._bossTimer = setInterval(() => {
+      f = f % 4 + 1;
+      const next = `${this.assets}ui/bosses/${k}/${f}.png?v=${ASSET_V}`;
+      const probe = new Image();
+      probe.onload = () => { if (img.isConnected) img.src = next; };
+      probe.src = next;
+    }, 160);
+    const close = () => { clearInterval(this._bossTimer); el.classList.add('out'); setTimeout(() => el.remove(), 220); if (this._boss === el) this._boss = null; };
+    setTimeout(close, 3200);
+    el.addEventListener('click', close);
+  }
+
+  build() {
+    this.root.insertAdjacentHTML('beforeend', `
+      <div class="tbh-panel" hidden></div>
+      <div class="tbh-stage"><canvas class="tbh-canvas"></canvas>
+        <div class="tbh-info">
+          <span class="tbh-stat" data-k="stage"></span>
+          <span class="tbh-stat tbh-gold" data-k="gold" title="Oro"></span>
+          <span class="tbh-stat" data-k="stones" title="Piedras del alma (necesarias para el jefe)"></span>
+          <span class="tbh-stat tbh-rune" data-k="runes" title="Puntos de runa"></span>
+        </div>
+        <div class="tbh-toast" hidden></div></div>
+      <div class="tbh-hud">
+        ${TABS.map(([id, label]) => `<button data-tab="${id}" title="${label}">${this.ico('tab_' + id, 18)}${id === 'opt' ? '' : label}${id === 'heroes' ? '<i data-k="invc"></i>' : ''}</button>`).join('')}
+      </div>`);
+    this.panel = this.root.querySelector('.tbh-panel');
+    this.canvas = this.root.querySelector('.tbh-canvas');
+    this.toastEl = this.root.querySelector('.tbh-toast');
+    this.hud = this.root.querySelector('.tbh-hud');
+    this.root.addEventListener('click', (e) => this.onClick(e));
+    this.root.addEventListener('pointerdown', (e) => {
+      const node = e.target.closest('button.tbh-mapnode');
+      if (!node || node.disabled || !this.root.contains(node)) return;
+      e.preventDefault();
+      this.onClick({ type: 'pointerdown', target: node });
+    });
+    this.root.addEventListener('change', (e) => this.onChange(e));
+    this.root.addEventListener('dblclick', (e) => this.onDbl(e));
+    this.tip = document.createElement('div'); this.tip.className = 'tbh-tip'; this.tip.hidden = true; this.root.appendChild(this.tip);
+    this.root.addEventListener('mouseover', (e) => this.onTip(e));
+    this.root.addEventListener('mousemove', (e) => { if (!this.tip.hidden) this.moveTip(e); });
+    this.root.addEventListener('mouseout', (e) => {
+      const to = e.relatedTarget;
+      if (!to || (!to.closest?.('[data-drag]') && !to.closest?.('[data-tip]') && !to.closest?.('.tbh-tip'))) this.tip.hidden = true;
+    });
+    this.campA = 0;
+    this.root.addEventListener('dragstart', (e) => {
+      this.tip.hidden = true;
+      const el = e.target.closest?.('[data-drag]');
+      if (!el) return;
+      this.dragging = true; this._drag = { kind: el.dataset.drag, id: +el.dataset.id, slot: el.dataset.slot, hero: +el.dataset.hero };
+      e.dataTransfer.setData('text/plain', 'tbh'); e.dataTransfer.effectAllowed = 'move';
+      el.classList.add('dragging');
+    });
+    this.root.addEventListener('dragend', () => { this.dragging = false; this._drag = null; this.dirty = true; this.force = true; });
+    this.root.addEventListener('dragover', (e) => { const z = e.target.closest?.('[data-drop]'); if (z && this._drag) { e.preventDefault(); z.classList.add('dropping'); } });
+    this.root.addEventListener('dragleave', (e) => e.target.closest?.('[data-drop]')?.classList.remove('dropping'));
+    this.root.addEventListener('drop', (e) => {
+      const z = e.target.closest?.('[data-drop]'), d = this._drag;
+      if (!z || !d) return;
+      e.preventDefault(); z.classList.remove('dropping');
+      this.dragging = false; this.dirty = true; this.force = true;
+      if (d.kind === 'item' && z.dataset.drop === 'hero') this.tryEquip(d.id, +z.dataset.hero);
+      else if (d.kind === 'eq' && z.dataset.drop === 'bag') this.g.unequip(d.hero, d.slot);
+      this._drag = null;
+    });
+  }
+
+  toast(html, ms = 6000) {
+    this.toastEl.innerHTML = html;
+    this.toastEl.hidden = false;
+    clearTimeout(this._tt);
+    this._tt = setTimeout(() => { this.toastEl.hidden = true; }, ms);
+  }
+
+  lootPing() { this.syncPins(); }
+
+  hasBetterLoot() {
+    const g = this.g;
+    return g.s.inventory.some((it) => g.s.heroes.some((h, i) => {
+      if (!g.canEquip(it, i)) return false;
+      const cur = h.equip[g.equipKeyFor(it, i)];
+      return !cur || g.itemScore(it) > g.itemScore(cur);
+    }));
+  }
+
+  hasRuneReady() {
+    const g = this.g;
+    if (!g.runesUnlocked() || g.runeAvail() < 1) return false;
+    return RUNES.some((n) => n.id && (g.runeState(n.id) === 'buyable' || g.runeState(n.id) === 'owned') && g.runeAvail() >= g.runeCost(n.id));
+  }
+
+  syncPins() {
+    this.hud?.querySelector('[data-tab="heroes"]')?.classList.toggle('tbh-notice', this.hasBetterLoot());
+    this.hud?.querySelector('[data-tab="runes"]')?.classList.toggle('tbh-notice', this.hasRuneReady());
+    if (this.pins) { this.pins.hidden = true; this.pins.innerHTML = ''; this._pins = ''; }
+  }
+
+  tickOrbs() {
+    if (this.tab !== 'heroes' || this.panel.hidden) return;
+    const g = this.g;
+    this.panel.querySelectorAll('.tbh-orb[data-sk]').forEach((el) => {
+      const i = +el.dataset.hero;
+      const sk = g.skillList(i).find((s) => s.id === el.dataset.sk);
+      if (!sk || !g.skillUnlocked(i, sk)) return;
+      let pct = 1, ready = true;
+      const r = g.rt[i];
+      if (!r || r.dead) return;
+      if (sk.kind === 'cd') {
+        const cd = Math.max(0, r.cds?.[sk.id] ?? 0);
+        pct = sk.cd > 0 ? 1 - Math.min(1, cd / sk.cd) : 1;
+        ready = cd <= 0;
+      } else {
+        const n = r.cnt?.[sk.id] || 0;
+        pct = sk.n > 0 ? Math.min(1, n / sk.n) : 1;
+        ready = n >= sk.n;
+      }
+      el.style.setProperty('--p', `${Math.round(pct * 360)}deg`);
+      el.classList.toggle('ready', ready);
+    });
+  }
+
+  // ---------- Eventos ----------
+  onClick(e) {
+    const el = e.target.closest('[data-tab],[data-act]');
+    if (!el || !this.root.contains(el) || el.disabled) return;
+    if (e.type === 'click' && el.classList.contains('tbh-mapnode')) return;
+    const g = this.g, d = el.dataset;
+    this.force = true; this.dirty = true;
+    if (d.tab) { this.tab = this.tab === d.tab ? null : d.tab; return; }
+    switch (d.act) {
+      case 'pin': this.tab = d.go; if (d.go === 'heroes') this.sub = 'bag'; break;
+      case 'selhero': this.selHero = +d.i; break;
+      case 'subtab': this.sub = d.t; break;
+      case 'selitem': this.selItem = this.selItem === +d.id ? null : +d.id; break;
+      case 'slot': g.setClass(+d.slot, d.cls); break;
+      case 'unlock': g.unlockClass(d.cls); break;
+      case 'skill': g.buySkill(+d.hero, d.id); break;
+      case 'unequip': g.unequip(+d.hero, d.slot); break;
+      case 'equip': g.equip(+d.id, +d.hero); break;
+      case 'sell': g.sell(+d.id); this.selItem = null; break;
+      case 'sellunused': g.sellUnused(); this.selItem = null; break;
+      case 'autoequip': {
+        const n = g.autoEquip(this.selHero);
+        if (!n) this.toast('Nada para equipar (o falta nivel)', 1800);
+        break;
+      }
+      case 'sellbelow': g.sellBelow(+d.r); break;
+      case 'buy': g.buyUpgrade(d.id); break;
+      case 'diff': this.campD = +d.d; break;
+      case 'campact': this.campA = +d.a; break;
+      case 'portal': {
+        const ok = g.setFarm({ d: +d.d, a: +d.a, s: +d.s });
+        if (ok) this.toast(d.s === '10' ? `<b>${g.locLabel()}</b> · jefe, una vez por EXP` : `<b>${g.locLabel()}</b> · farmeando`, 2400);
+        else this.toast('Ese jefe ya lo repetiste en esta dificultad.', 2800);
+        break;
+      }
+      case 'leavefarm': g.leaveFarm(); break;
+      case 'boss': g.challengeBoss(); break;
+      case 'retry': g.setAutoRetry(!g.s.autoRetry); break;
+      case 'rune': g.buyRune(+d.id); break;
+      case 'move': g.moveHero(+d.hero, +d.dir); break;
+      case 'close': this.tab = null; break;
+      case 'toastclose': this.toastEl.hidden = true; break;
+      case 'export': this.cb.onExport?.(); break;
+      case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
+      case 'sound': g.s.settings.sound = !g.s.settings.sound; break;
+      case 'reset': if (confirm('¿Borrar todo el progreso?')) this.cb.onReset?.(); break;
+    }
+  }
+
+  // Ficha flotante de un objeto: qué hace, qué pide y cómo se compara con lo equipado
+  itemTipHtml(it, hi, equipped) {
+    const g = this.g, r = RARITIES[it.rarity], hero = g.s.heroes[hi];
+    const cur = equipped ? null : hero?.equip[g.equipKeyFor(it, hi)];
+    const lines = [];
+    const row = (label, v, cv) => {
+      if (!v && !cv) return;
+      const d = (v || 0) - (cv || 0);
+      lines.push(`<div>+${fmt(v || 0)} ${label}${!equipped && cur !== undefined && cur !== null || (!equipped && cur === null && false) ? '' : ''}${!equipped && d ? ` <b class="${d > 0 ? 'up' : 'down'}">(${d > 0 ? '+' : ''}${fmt(d)})</b>` : ''}</div>`);
+    };
+    row('ATK', it.stats.atk, cur?.stats.atk); row('HP', it.stats.hp, cur?.stats.hp); row('CRIT %', it.stats.crit, cur?.stats.crit);
+    for (const m of it.sockets || []) if (m) lines.push(`<div class="tbh-aff">${this.modText(m)}</div>`);
+    const can = equipped || g.canEquip(it, hi);
+    const foot = equipped ? 'Doble click o arrastra al inventario: quitar'
+      : !can ? `<span class="down">${esc(CLASSES[hero.cls].name)} necesita nivel ${it.req} (tiene ${hero.level})</span>`
+      : !cur ? '<span class="up">Casillero libre: equiparlo mejora a tu héroe</span>' : g.itemScore(it) >= g.itemScore(cur) ? `<span class="up">Mejor que ${esc(cur.name)}</span>` : `<span class="down">Peor que ${esc(cur.name)}</span>`;
+    return `<div class="tbh-tipname" style="color:${r.color}">${esc(it.name)}</div><div class="tbh-small">${r.name} · ${SLOTS[it.slot].name} · pide nivel ${it.req}</div>${lines.join('')}<div class="tbh-tipfoot">${foot}${equipped ? '' : '<br>Doble click: equipar'}</div>`;
+  }
+  onTip(e) {
+    if (this.dragging) { this.tip.hidden = true; return; }
+    const tipEl = e.target.closest?.('[data-tip]');
+    if (tipEl) {
+      const g = this.g, t = tipEl.dataset.tip;
+      if (t === 'rune') {
+        const n = RUNES.find((x) => x.id === +tipEl.dataset.id);
+        if (!n) { this.tip.hidden = true; return; }
+        this.tip.innerHTML = this.runeTipHtml(n);
+        this.tip.hidden = false; this.moveTip(e); return;
+      }
+      if (t === 'slot') {
+        const k = +tipEl.dataset.slot;
+        this.tip.innerHTML = `<div class="tbh-tipname">${this.ico('lock', 14)} Slot ${k + 1}</div><div>${this.slotNote(k)}</div>`;
+        this.tip.hidden = false; this.moveTip(e); return;
+      }
+      if (t === 'skill') {
+        const sk = g.skillList(+tipEl.dataset.hero).find((x) => x.id === tipEl.dataset.sk);
+        if (!sk) { this.tip.hidden = true; return; }
+        const unlocked = g.skillUnlocked(+tipEl.dataset.hero, sk);
+        const trig = sk.kind === 'cd' ? `Recarga cada ${sk.cd}s` : `Cada ${sk.n} ataques básicos`;
+        this.tip.innerHTML = `<div class="tbh-tipname">${esc(sk.name)}</div><div class="tbh-small">${unlocked ? trig : `Se abre al nivel ${sk.unlock}`}</div><div>${esc(sk.text)}</div>
+          <div class="tbh-tipfoot">${unlocked ? 'Se lanza sola en combate' : 'Subí de nivel al héroe para destapar la Ulti'}</div>`;
+        this.tip.hidden = false; this.moveTip(e); return;
+      }
+      if (t === 'stage') {
+        const G = +tipEl.dataset.g;
+        const st = ((G - 1) % 10) + 1;
+        const ai = Math.floor(((G - 1) % 40) / 10);
+        const z = stageZone(st);
+        const zName = ACTS[ai]?.zones?.[z] || '';
+        this.tip.innerHTML = `<div class="tbh-tipname">Fase ${stageName(G)}</div>
+          <div class="tbh-small">${zName ? `Zona: <b>${esc(zName)}</b> · ` : ''}${esc(tipEl.title || '')}</div>
+          <div class="tbh-tipfoot">Apretá una fase verde: entra al toque. La 9 da doble EXP. El jefe, una vez por dificultad.</div>`;
+        this.tip.hidden = false; this.moveTip(e); return;
+      }
+    }
+    const el = e.target.closest?.('[data-drag]');
+    if (!el) { if (!e.target.closest?.('.tbh-tip')) this.tip.hidden = true; return; }
+    const g = this.g;
+    let it, equipped = false;
+    if (el.dataset.drag === 'item') it = g.s.inventory.find((x) => x.id === +el.dataset.id);
+    else { it = g.s.heroes[+el.dataset.hero]?.equip[el.dataset.slot]; equipped = true; }
+    if (!it) { this.tip.hidden = true; return; }
+    this.tip.innerHTML = this.itemTipHtml(it, equipped ? +el.dataset.hero : this.selHero, equipped);
+    this.tip.hidden = false;
+    this.moveTip(e);
+  }
+  moveTip(e) {
+    const w = this.tip.offsetWidth, h = this.tip.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    let x = e.clientX + 16, y = e.clientY + 14;
+    if (x + w > vw - 4) x = e.clientX - w - 14;
+    if (y + h > vh - 4) y = vh - h - 4;
+    this.tip.style.left = Math.max(2, x) + 'px'; this.tip.style.top = Math.max(2, y) + 'px';
+  }
+  tryEquip(id, hero) {
+    const g = this.g, it = g.s.inventory.find((x) => x.id === id);
+    if (!it) return false;
+    if (!g.canEquip(it, hero)) { this.toast(`${esc(CLASSES[g.s.heroes[hero].cls].name)} necesita <b>nivel ${it.req}</b> para usar ${esc(it.name)}.`, 3500); return false; }
+    g.equip(id, hero); this.selItem = null; this.dirty = true; this.force = true;
+    return true;
+  }
+  onDbl(e) {
+    const el = e.target.closest('[data-drag]');
+    if (!el) return;
+    if (el.dataset.drag === 'item') this.tryEquip(+el.dataset.id, this.selHero);
+    else if (el.dataset.drag === 'eq') { this.g.unequip(+el.dataset.hero, el.dataset.slot); this.dirty = true; this.force = true; }
+  }
+
+  onChange(e) {
+    const el = e.target.closest('[data-chg]');
+    if (el?.dataset.chg === 'autosell') { this.g.s.settings.autoSellBelow = +el.value; this.dirty = true; this.force = true; }
+  }
+
+  // ---------- Render ----------
+  tick() {
+    const g = this.g, s = g.s;
+    const l = g.cur();
+    const boss = l.s === BOSS_STAGE;
+    const zi = g.stageInfo();
+    this.setText('stage', `${g.locLabel()}${s.farm ? ' ⟲' : ''} · ${zi.zoneName || ''}${boss ? (g.isHolding() ? ' · JEFE (sin piedra)' : ' · JEFE') : ''}`);
+    this.setHtml('gold', this.coin(s.gold));
+    this.setHtml('stones', this.ico('stone', 16) + ' ' + s.stones);
+    const rp = g.runesUnlocked() ? g.runeAvail() : 0;
+    this.setHtml('runes', rp > 0 ? this.ico('runept', 16) + ' ' + rp : '');
+    this.setText('invc', ` ${s.inventory.length}`);
+    this.hud.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === this.tab));
+    if (!s.started) { this.showStarter(); return; }
+    if (this.campfire || this.intro) this.hideStarter();
+    this.syncPins();
+    this.tickOrbs();
+    if (!this.dirty) return;
+    const now = performance.now();
+    if (!this.force && now - this.lastRender < (this.tab === 'heroes' ? 280 : 600)) return;
+    if (this.dragging) return;
+    this.dirty = false; this.force = false; this.lastRender = now;
+
+    const view = !s.started ? 'starter' : this.tab;
+    if (view === 'starter') { this.showStarter(); return; }
+    this.hideStarter();
+    if (!view) { this.panel.hidden = true; return; }
+    this.panel.classList.toggle('tbh-narrow', view === 'heroes');
+    this.panel.hidden = false;
+    const keep = ['.tbh-body', '.tbh-runewrap'].map((q) => [q, this.panel.querySelector(q)?.scrollTop || 0, this.panel.querySelector(q)?.scrollLeft || 0]);
+    const ta = this.panel.querySelector('.tbh-save')?.value;
+    this.panel.innerHTML = this.renderPanel(view);
+    for (const [q, top, left] of keep) { const el = this.panel.querySelector(q); if (el) { el.scrollTop = top; el.scrollLeft = left; } }
+    const ta2 = this.panel.querySelector('.tbh-save');
+    if (ta2 && ta) ta2.value = ta;
+    const rw = this.panel.querySelector('.tbh-runewrap');
+    if (rw && !this._runeCentered) { rw.scrollLeft = (rw.scrollWidth - rw.clientWidth) / 2; rw.scrollTop = (rw.scrollHeight - rw.clientHeight) / 2; this._runeCentered = true; }
+  }
+
+  showStarter() {
+    if (this.campfire || this.intro) return;
+    this.panel.hidden = false;
+    this.panel.classList.add('tbh-starter');
+    this.panel.innerHTML = '<div class="tbh-body tbh-campbody"></div>';
+    if (!this.introDone) {                                   // primero la intro: título + demo del juego
+      this.intro = new Intro(this.panel.querySelector('.tbh-campbody'), this.sprites, {
+        iconBase: this.iconBase,
+        onPlay: () => { this.introDone = true; this.intro.destroy(); this.intro = null; this.panel.innerHTML = ''; },
+      });
+      return;
+    }
+    this.campfire = new Campfire(this.panel.querySelector('.tbh-campbody'), this.sprites, {
+      assets: this.assets,
+      lockText: (cls) => { const u = this.g.unlockInfo(cls); return `Bloqueado: llega a ${stageName(u.stage)} y págalo con ${fmt(u.cost)} de oro.`; },
+      onChoose: (cls) => { this.g.chooseStarter(cls); this.dirty = true; this.force = true; },
+    });
+  }
+  hideStarter() {
+    if (!this.campfire && !this.intro) return;
+    this.campfire?.destroy(); this.campfire = null;
+    this.intro?.destroy(); this.intro = null;
+    this.panel.classList.remove('tbh-starter');
+    this.panel.innerHTML = '';
+    this.dirty = true; this.force = true;
+  }
+
+  // Íconos pixel art (assets/ui/icons/<nombre>.png). Si falta alguno, simplemente no se muestra.
+  ico(name, px = 16) { return `<img class="tbh-ico" src="${this.iconBase}${name}.png" width="${px}" height="${px}" alt="" onerror="this.style.display='none'">`; }
+  coin(n) { return this.ico('gold', 14) + fmt(n); }
+  slotIco(type, px = 18) { return this.ico('eq_' + type, px); }
+  itemIco(it, px = 18) {
+    const slug = it.name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    if (!this._itFall) this._itFall = {};
+    if (!this._itFall[it.name]) this._itFall[it.name] = this.paintItem(it.name);
+    return `<img class="tbh-ico" src="${this.assets}ui/items/${slug}.png?v=${ASSET_V}" width="${px}" height="${px}" alt="" onerror="this.onerror=null;this.src='${this._itFall[it.name]}'">`;
+  }
+  paintItem(name) {
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    const g = c.getContext('2d');
+    const p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const pair = (cloth, cuff) => {
+      p(1, 5, 6, 6, cloth); p(1, 10, 6, 3, cuff); p(2, 6, 1, 2, cloth); p(6, 6, 1, 2, cloth);
+      p(9, 5, 6, 6, cloth); p(9, 10, 6, 3, cuff); p(10, 6, 1, 2, cloth); p(14, 6, 1, 2, cloth);
+    };
+    const draw = {
+      Capucha: () => { p(4, 1, 8, 3, '#1b5a2c'); p(2, 4, 12, 8, '#2f8a40'); p(5, 6, 6, 5, '#f0c8a0'); p(6, 7, 2, 2, '#1a1208'); p(9, 7, 2, 2, '#1a1208'); },
+      Caperuza: () => { p(4, 1, 8, 3, '#2a1848'); p(2, 4, 12, 8, '#5a3a9a'); p(5, 6, 6, 5, '#c4a574'); p(6, 7, 2, 2, '#1a1208'); p(9, 7, 2, 2, '#1a1208'); },
+      Velo: () => { p(3, 1, 10, 3, '#fff6dc'); p(2, 4, 12, 9, '#f7f1e4'); p(4, 4, 8, 1, '#e6c35a'); p(5, 6, 6, 4, '#f0c8a0'); p(6, 7, 2, 2, '#1a1208'); p(9, 7, 2, 2, '#1a1208'); },
+      Yelmo: () => { p(3, 2, 10, 3, '#d5dde8'); p(2, 5, 12, 7, '#8b95a3'); p(4, 6, 8, 4, '#1a1208'); p(5, 7, 2, 2, '#dfe8ff'); p(9, 7, 2, 2, '#dfe8ff'); p(11, 1, 2, 3, '#4a7adf'); },
+      Casco: () => { p(3, 3, 10, 3, '#c5ccd6'); p(2, 6, 12, 6, '#8b95a3'); p(5, 7, 6, 3, '#1a1208'); p(6, 8, 1, 1, '#dfe8ff'); p(9, 8, 1, 1, '#dfe8ff'); },
+      Corona: () => { p(2, 7, 12, 3, '#ffd34a'); p(2, 3, 2, 4, '#ffd34a'); p(7, 2, 2, 5, '#ffd34a'); p(12, 3, 2, 4, '#ffd34a'); p(7, 4, 2, 2, '#ff4a6a'); },
+      Bastón: () => { p(7, 4, 2, 11, '#6a4424'); p(4, 1, 8, 4, '#7fd0ff'); p(6, 2, 4, 2, '#ffffff'); },
+      Báculo: () => { p(7, 5, 2, 10, '#c4a574'); p(4, 1, 8, 5, '#ffe9a0'); p(6, 2, 4, 2, '#fffaf0'); p(7, 1, 2, 1, '#e6c35a'); },
+      Espada: () => { p(7, 1, 2, 9, '#dfe8ff'); p(4, 10, 8, 2, '#ffd34a'); p(7, 12, 2, 3, '#6a4424'); },
+      Hacha: () => { p(7, 3, 2, 12, '#6a4424'); p(3, 2, 6, 5, '#c5ccd6'); p(4, 3, 4, 2, '#e8eef8'); },
+      Daga: () => { p(7, 1, 2, 8, '#dfe8ff'); p(5, 9, 6, 2, '#c4a574'); p(7, 11, 2, 3, '#6a4424'); },
+      Maza: () => { p(7, 6, 2, 8, '#6a4424'); p(4, 2, 8, 5, '#8b95a3'); p(5, 3, 6, 2, '#d5dde8'); },
+      Arco: () => { p(3, 2, 2, 12, '#6a4424'); p(5, 2, 5, 1, '#8a5a32'); p(5, 13, 5, 1, '#8a5a32'); p(10, 3, 1, 10, '#efe6c8'); },
+      Ballesta: () => { p(2, 7, 8, 3, '#6a4424'); p(6, 4, 2, 8, '#8a5a32'); p(10, 6, 4, 1, '#efe6c8'); p(10, 10, 4, 1, '#efe6c8'); p(13, 7, 2, 3, '#c5ccd6'); },
+      Túnica: () => { p(4, 1, 8, 3, '#3a2460'); p(2, 4, 12, 11, '#5a3a9a'); p(6, 6, 4, 2, '#ffd34a'); p(7, 8, 2, 5, '#3a2460'); },
+      Alba: () => { p(4, 1, 8, 3, '#fff6dc'); p(2, 4, 12, 11, '#f7f1e4'); p(2, 4, 12, 2, '#e6c35a'); p(6, 7, 4, 2, '#e6c35a'); p(7, 9, 2, 4, '#e6c35a'); },
+      Peto: () => { p(3, 2, 10, 12, '#8b95a3'); p(5, 4, 6, 4, '#4a7adf'); p(2, 5, 2, 5, '#6a7482'); p(12, 5, 2, 5, '#6a7482'); },
+      Armadura: () => { p(3, 2, 10, 12, '#9aa3b0'); p(5, 5, 6, 3, '#c5ccd6'); p(2, 6, 2, 5, '#6a7482'); p(12, 6, 2, 5, '#6a7482'); },
+      Cota: () => { p(3, 2, 10, 12, '#6a4424'); p(4, 3, 8, 2, '#8a5a32'); p(5, 6, 2, 2, '#c4a574'); p(9, 6, 2, 2, '#c4a574'); p(5, 9, 2, 2, '#c4a574'); p(9, 9, 2, 2, '#c4a574'); },
+      Escudo: () => { p(4, 1, 8, 13, '#4a7adf'); p(7, 3, 2, 9, '#ffd34a'); p(5, 6, 6, 2, '#ffd34a'); },
+      Égida: () => { p(4, 1, 8, 13, '#fff6dc'); p(4, 1, 8, 2, '#e6c35a'); p(7, 3, 2, 9, '#e6c35a'); p(5, 6, 6, 2, '#e6c35a'); },
+      Broquel: () => { p(3, 2, 10, 12, '#6a4424'); p(4, 3, 8, 10, '#8a5a32'); p(6, 6, 4, 4, '#c5ccd6'); },
+      Tarja: () => { p(3, 2, 10, 12, '#6a7482'); p(3, 2, 10, 2, '#c5ccd6'); p(7, 4, 2, 8, '#ffd34a'); },
+      Guanteletes: () => pair('#c5ccd6', '#6a7482'),
+      Manoplas: () => pair('#8a5a32', '#5a3a22'),
+      Guantes: () => pair('#fff6dc', '#e6c35a'),
+      Mitones: () => pair('#5a3a9a', '#2a1848'),
+      Botas: () => { p(3, 6, 4, 8, '#5a3a22'); p(9, 6, 4, 8, '#5a3a22'); p(2, 12, 6, 2, '#3a2414'); p(8, 12, 6, 2, '#3a2414'); p(3, 6, 4, 2, '#8a5a32'); p(9, 6, 4, 2, '#8a5a32'); },
+      Grebas: () => { p(3, 4, 4, 10, '#c5ccd6'); p(9, 4, 4, 10, '#c5ccd6'); p(3, 8, 4, 1, '#6a7482'); p(9, 8, 4, 1, '#6a7482'); p(4, 5, 2, 1, '#fff'); p(10, 5, 2, 1, '#fff'); },
+      Sandalias: () => { p(2, 11, 5, 2, '#c4a574'); p(9, 11, 5, 2, '#c4a574'); p(3, 8, 1, 3, '#e6c35a'); p(6, 8, 1, 3, '#e6c35a'); p(10, 8, 1, 3, '#e6c35a'); p(13, 8, 1, 3, '#e6c35a'); },
+      Amuleto: () => { p(5, 2, 6, 1, '#e6c35a'); p(7, 3, 2, 3, '#e6c35a'); p(5, 6, 6, 6, '#fff6dc'); p(6, 7, 4, 4, '#e6c35a'); },
+      Talismán: () => { p(7, 2, 2, 3, '#c4a574'); p(4, 5, 8, 8, '#5a3a9a'); p(6, 7, 4, 4, '#7fd0ff'); },
+      Colgante: () => { p(4, 2, 8, 1, '#e6c35a'); p(7, 3, 2, 3, '#e6c35a'); p(5, 6, 6, 7, '#4a7adf'); p(6, 7, 4, 4, '#dfe8ff'); },
+      Pendiente: () => { p(7, 2, 2, 2, '#e6c35a'); p(6, 5, 4, 5, '#7fd0ff'); p(7, 10, 2, 3, '#dfe8ff'); },
+      Arete: () => { p(6, 2, 4, 2, '#e6c35a'); p(5, 5, 6, 6, '#fff6dc'); p(7, 11, 2, 2, '#e6c35a'); },
+      Aro: () => { p(5, 3, 6, 2, '#c5ccd6'); p(4, 5, 2, 6, '#c5ccd6'); p(10, 5, 2, 6, '#c5ccd6'); p(5, 11, 6, 2, '#c5ccd6'); },
+      Brazalete: () => { p(3, 4, 10, 8, '#8b95a3'); p(3, 7, 10, 2, '#ffd34a'); p(4, 5, 8, 1, '#fff'); },
+      Muñequera: () => { p(3, 5, 10, 6, '#6a4424'); p(3, 7, 10, 2, '#c4a574'); },
+      Pulsera: () => { p(3, 6, 10, 4, '#e6c35a'); p(4, 7, 2, 2, '#fff6dc'); p(8, 7, 2, 2, '#ff4a6a'); },
+      Anillo: () => { p(4, 5, 8, 6, '#e6c35a'); p(6, 3, 4, 3, '#ff4a6a'); p(5, 7, 6, 2, '#1a1208'); },
+      Sortija: () => { p(4, 5, 8, 6, '#dfe8ff'); p(6, 4, 4, 2, '#7fd0ff'); p(5, 7, 6, 2, '#1a1208'); },
+      Sello: () => { p(4, 6, 8, 5, '#e6c35a'); p(5, 3, 6, 4, '#8b1a1a'); p(6, 4, 4, 2, '#ffd34a'); },
+    };
+    (draw[name] || (() => { p(4, 4, 8, 8, '#c9a15a'); }))();
+    return c.toDataURL();
+  }
+  // Retrato del héroe (primer cuadro de su animación), ampliado x2 sin suavizar
+  port(cls, scale = 2) {
+    const t = this.thumb(cls);
+    const h = 48;
+    if (!t) return `<span class="tbh-port tbh-port-empty" style="width:${h}px;height:${h}px">${esc(CLASSES[cls].name[0])}</span>`;
+    const w = Math.max(16, Math.round(t.w * (h / t.h)));
+    return `<img class="tbh-port" src="${t.url}" width="${w}" height="${h}" alt="${esc(CLASSES[cls].name)}">`;
+  }
+  setHtml(k, html) {
+    const el = this.root.querySelector(`[data-k="${k}"]`);
+    if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  }
+  setText(k, v) {
+    const el = this.root.querySelector(`[data-k="${k}"]`);
+    if (el && el.textContent !== v) el.textContent = v;
+  }
+
+  renderPanel(view) {
+    const titles = Object.fromEntries(TABS.map(([id, label]) => [id, label]));
+    titles.starter = 'ST<span class="tbh-sq">²</span> Title Hero'; titles.opt = 'Ajustes'; titles.camp = 'Campaña'; titles.heroes = 'Héroe';
+    const body = {
+      heroes: () => this.rHeroes(), camp: () => this.rCamp(),
+      runes: () => this.rRunes(), pets: () => this.rPets(), up: () => this.rUp(), opt: () => this.rOpt(),
+    }[view]();
+    return `<div class="tbh-head"><b>${titles[view]}</b>${view === 'starter' ? '' : '<button data-act="close">✕</button>'}</div><div class="tbh-body">${body}</div>`;
+  }
+
+  // ----- objetos -----
+  modText(m) { return `+${m.v}${m.t === 'crit' ? '% CRIT' : ' ' + MODS[m.t].name}`; }
+  statText(it) {
+    const p = [];
+    if (it.stats.atk) p.push(`+${fmt(it.stats.atk)} ATK`);
+    if (it.stats.hp) p.push(`+${fmt(it.stats.hp)} HP`);
+    if (it.stats.crit) p.push(`+${it.stats.crit}% CRIT`);
+    for (const m of it.sockets || []) if (m) p.push(this.modText(m));
+    return p.join(' · ');
+  }
+
+  // ----- paneles -----
+  // ---------- Ventana "Héroe": equipo alrededor del retrato, bolso en casilleros, habilidades y grupo ----------
+  slotNote(i) {
+    if (i === 1) return `Se abre al <b>vencer al jefe del acto 1</b> (fase 1-10): el acto 1 se juega con un solo héroe para aprender.`;
+    return `Se abre al <b>vencer al jefe del acto 2</b> (fase 2-10): ahí sumás el tercer héroe.`;
+  }
+  stepFaces() {
+    this.root.querySelectorAll('.tbh-facebox').forEach((box) => {
+      const imgs = [...box.querySelectorAll('img[data-face]')];
+      if (imgs.length < 2) return;
+      let i = imgs.findIndex((im) => im.classList.contains('on'));
+      if (i < 0) i = 0;
+      const loop = box.dataset.loop !== 'pong';
+      if (loop) i = (i + 1) % imgs.length;
+      else {
+        let dir = +(box.dataset.dir || 1);
+        i += dir;
+        if (i >= imgs.length) { dir = -1; i = imgs.length - 2; }
+        if (i < 0) { dir = 1; i = 1; }
+        box.dataset.dir = String(dir);
+      }
+      imgs.forEach((im, k) => im.classList.toggle('on', k === i));
+    });
+  }
+
+  faceFrames(cls) {
+    const n = FACE_ANIM[cls] || 0;
+    if (!n) return `<img class="tbh-face tbh-face-${cls} on" src="${this.faceSrc(cls)}" alt="" onerror="this.style.display='none'">`;
+    let html = '';
+    for (let f = 1; f <= n; f++) {
+      html += `<img class="tbh-face tbh-face-${cls}${f === 1 ? ' on' : ''}" data-face="${cls}" src="${this.faceSrc(cls, f)}" alt="" onerror="this.style.display='none'">`;
+    }
+    return html;
+  }
+
+  faceSrc(cls, frame = 1) {
+    if (FACE_ANIM[cls]) return `${this.assets}ui/faces/${cls}/${frame}.png?v=${ASSET_V}`;
+    return this.portUrl(cls);
+  }
+
+  rHeroes() {
+    const g = this.g, s = g.s, slots = g.slotsMax();
+    if (this.selHero >= s.heroes.length) this.selHero = 0;
+    const i = this.selHero, h = s.heroes[i], st = g.heroStats(i), cc = CLASSES[h.cls], need = xpToNext(h.level);
+
+    // --- selector de héroe del grupo (arriba)
+    const tabs = [0, 1, 2].map((k) => {
+      if (k < s.heroes.length) {
+        const hk = s.heroes[k];
+        return `<div class="tbh-hsel ${k === i ? 'on' : ''}" data-act="selhero" data-i="${k}" data-drop="hero" data-hero="${k}">${this.port(hk.cls, 1)}<span><b>${CLASSES[hk.cls].name}</b><br>Nv. ${hk.level}</span></div>`;
+      }
+      if (k < slots) return `<div class="tbh-hsel free" data-act="subtab" data-t="party"><span class="tbh-plus">+</span><span><b>Slot libre</b><br>Elige un héroe</span></div>`;
+      return `<div class="tbh-hsel locked" data-tip="slot" data-slot="${k}">${this.ico('lock', 18)}<span><b>Slot ${k + 1}</b><br>${k === 1 ? 'Jefe del acto I' : 'Jefe del acto II'}</span></div>`;
+    }).join('');
+
+    // --- equipo (como la ficha de un RPG): 6 casilleros a la izquierda, retrato al centro, 6 a la derecha
+    const cell = (k) => {
+      const it = h.equip[k], t = keyType(k), sl = SLOTS[t];
+      if (!it) return `<div class="tbh-cell eq empty" title="${sl.name}: vacío">${this.slotIco(t, 26)}</div>`;
+      const main = it.stats.atk ? fmt(it.stats.atk) : it.stats.hp ? fmt(it.stats.hp) : it.stats.crit + '%';
+      return `<div class="tbh-cell eq item" style="--c:${RARITIES[it.rarity].color}" draggable="true" data-drag="eq" data-hero="${i}" data-slot="${k}" title="${esc(it.name + ' (' + RARITIES[it.rarity].name + ') ' + this.statText(it) + ' · doble click o arrastra al inventario para quitar')}">${this.itemIco(it, 26)}<i>${main}</i></div>`;
+    };
+    const L = ['weapon', 'shield', 'helmet', 'armor', 'gloves', 'boots'].map(cell).join('');
+    const Rr = ['amulet', 'earring', 'bracelet', 'ring1', 'ring2'].map(cell).join('') + '<div class="tbh-cell eq none"></div>';
+    const arrows = s.heroes.length > 1 ? `<span class="tbh-form" title="Formación: el héroe de la izquierda recibe más golpes"><button data-act="move" data-hero="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>‹</button><button data-act="move" data-hero="${i}" data-dir="1" ${i === s.heroes.length - 1 ? 'disabled' : ''}>›</button></span>` : '';
+    const equipBox = `<div class="tbh-eqbox" data-drop="hero" data-hero="${i}">
+      <div class="tbh-eqcol">${L}</div>
+        <div class="tbh-eqmid"><div class="tbh-facewrap">${this.skillOrb(i, 0)}<div class="tbh-facecol"><div class="tbh-facebox" data-loop="forward">${this.faceFrames(h.cls)}</div>
+        <div class="tbh-eqname" style="color:${cc.color}">${cc.name} <span class="tbh-rank tbh-rank-${cc.rank}">${cc.rank}</span></div>
+        <div class="tbh-eqlvl">Nv. ${h.level}</div>
+        <div class="tbh-xp"><i style="width:${h.level >= MAX_LEVEL ? 100 : Math.min(100, (h.xp / need) * 100)}%"></i></div></div>${this.skillOrb(i, 1)}</div></div>
+      <div class="tbh-eqcol">${Rr}</div></div>
+      <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · CRIT <b>${st.crit.toFixed(0)}%</b> · VEL <b>${st.spd.toFixed(1)}</b> · ${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span> ${arrows}</div>`;
+
+    // --- pestañas de abajo
+    const sub = this.sub;
+    const subTabs = [['bag', `Inventario ${s.inventory.length}/${g.invCap()}`], ['skills', 'Habilidades'], ['party', 'Formación y héroes']]
+      .map(([t, label]) => `<button class="${sub === t ? 'on' : ''}" data-act="subtab" data-t="${t}">${label}</button>`).join('');
+    const content = sub === 'skills' ? this.rSkillsTab(i) : sub === 'party' ? this.rParty() : this.rBag(i);
+
+    return `<div class="tbh-hsels">${tabs}</div>${equipBox}<div class="tbh-subtabs">${subTabs}</div>${content}`;
+  }
+
+  // Esferas de carga: Poder (1ª skill) y Ulti (2ª, se abre por nivel del héroe).
+  skillOrb(i, idx) {
+    const g = this.g, r = g.rt[i], h = g.s.heroes[i];
+    const sk = g.skillList(i)[idx];
+    if (!r || r.dead || !h || !sk) return '<div class="tbh-orbpad"></div>';
+    const unlocked = g.skillUnlocked(i, sk);
+    const col = idx === 0 ? '#4aa3ff' : '#ff9a2a';
+    const face = `<img class="tbh-ico" src="${this.skillIcon(sk.id)}" width="16" height="16" alt="">`;
+    if (!unlocked) {
+      return `<div class="tbh-orb locked" data-tip="skill" data-hero="${i}" data-sk="${sk.id}" style="--p:0deg;--c:${col}">
+        ${face}<span class="tbh-orb-lock">${this.ico('lock', 10)}</span></div>`;
+    }
+    let pct = 1, ready = true;
+    if (sk.kind === 'cd') {
+      const cd = Math.max(0, r.cds?.[sk.id] ?? 0);
+      pct = sk.cd > 0 ? 1 - Math.min(1, cd / sk.cd) : 1;
+      ready = cd <= 0;
+    } else {
+      const n = r.cnt?.[sk.id] || 0;
+      pct = sk.n > 0 ? Math.min(1, n / sk.n) : 1;
+      ready = n >= sk.n;
+    }
+    return `<div class="tbh-orb${ready ? ' ready' : ''}" data-tip="skill" data-hero="${i}" data-sk="${sk.id}" style="--p:${Math.round(pct * 360)}deg;--c:${col}">
+      ${face}</div>`;
+  }
+
+  skillOrbs(i) {
+    return `<div class="tbh-orbs">${this.skillOrb(i, 0)}${this.skillOrb(i, 1)}</div>`;
+  }
+
+  skillIcon(id) {
+    if (!this._skIco) this._skIco = {};
+    if (this._skIco[id]) return this._skIco[id];
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const ink = '#1a1208';
+    if (id === 'shield_charge') {
+      p(6, 1, 4, 2, '#dfe8ff'); p(4, 3, 8, 2, '#8eb4ff'); p(3, 5, 10, 5, '#4a7adf'); p(4, 10, 8, 2, '#2d4f9a'); p(6, 12, 4, 2, '#1e356e'); p(7, 6, 2, 3, '#fff');
+    } else if (id === 'aegis') {
+      p(2, 8, 12, 2, '#9fd8ff'); p(3, 6, 10, 2, '#d8f4ff'); p(4, 4, 8, 2, '#7ec8ff'); p(6, 2, 4, 2, '#ffffff'); p(1, 10, 14, 2, '#3a78b0');
+    } else if (id === 'rapid_fire') {
+      p(2, 3, 8, 1, '#efe6c8'); p(10, 2, 3, 3, '#bfc4cc'); p(2, 7, 9, 1, '#efe6c8'); p(11, 6, 3, 3, '#bfc4cc'); p(2, 11, 8, 1, '#efe6c8'); p(10, 10, 3, 3, '#bfc4cc');
+    } else if (id === 'arrow_rain') {
+      for (let i = 0; i < 4; i++) { p(2 + i * 3, 1 + (i % 2), 1, 6, '#efe6c8'); p(2 + i * 3, 7 + (i % 2), 1, 2, '#8a93a0'); }
+      p(1, 12, 14, 1, '#6a7380');
+    } else if (id === 'fireball') {
+      p(5, 4, 6, 6, '#ff9a2a'); p(6, 5, 4, 4, '#ffd34a'); p(7, 6, 2, 2, '#fff6c0'); p(4, 3, 2, 2, '#e0552a'); p(10, 3, 2, 2, '#ff6a1a'); p(3, 8, 2, 2, '#c04010');
+    } else if (id === 'ice_orb') {
+      p(6, 2, 4, 2, '#eaf8ff'); p(4, 4, 8, 2, '#9fd8ff'); p(3, 6, 10, 4, '#5aa8e0'); p(5, 10, 6, 2, '#d4f2ff'); p(7, 12, 2, 2, '#ffffff'); p(7, 6, 2, 2, '#ffffff');
+    } else if (id === 'blessing') {
+      p(7, 2, 2, 12, '#ffe27a'); p(3, 6, 10, 2, '#ffe27a'); p(6, 3, 4, 2, '#fff6c8'); p(4, 7, 2, 1, '#fff');
+    } else if (id === 'wrath') {
+      p(8, 1, 3, 2, '#fff7b0'); p(6, 3, 4, 2, '#ffee55'); p(5, 5, 3, 2, '#ffe27a'); p(7, 7, 3, 2, '#fff'); p(6, 9, 3, 2, '#ffee55'); p(5, 11, 2, 3, '#fff7b0');
+    } else if (id === 'frost_bolt') {
+      p(2, 7, 8, 2, '#cfeeff'); p(10, 5, 3, 2, '#ffffff'); p(10, 9, 3, 2, '#7fd0ff'); p(8, 6, 2, 4, '#9fe0ff');
+    } else if (id === 'trap') {
+      p(2, 10, 12, 3, '#6a6a72'); p(3, 8, 10, 2, '#b0b4bc'); p(6, 4, 4, 4, '#e8e8ee'); p(7, 3, 2, 2, '#ff9a2a'); p(4, 11, 2, 2, '#3a3a42'); p(10, 11, 2, 2, '#3a3a42');
+    } else if (id === 'frying_pan') {
+      p(3, 4, 8, 7, '#d8d4cc'); p(4, 5, 6, 5, '#8a8680'); p(5, 6, 4, 3, '#f4f1e8'); p(11, 6, 3, 2, '#6a6460');
+    } else if (id === 'feast') {
+      p(3, 8, 10, 4, '#c45a2a'); p(4, 7, 8, 2, '#ffb36a'); p(5, 4, 2, 3, '#e8d2a0'); p(8, 3, 2, 4, '#5fd35f'); p(6, 9, 4, 1, '#ffd34a');
+    } else if (id === 'hook') {
+      p(7, 2, 2, 8, '#d8d4cc'); p(5, 9, 4, 2, '#c9a15a'); p(4, 7, 2, 3, '#f2c14e'); p(3, 6, 2, 2, '#fff'); p(9, 10, 3, 2, '#8a6a30');
+    } else if (id === 'net') {
+      for (let y = 2; y < 14; y += 3) p(2, y, 12, 1, '#9fd8ff');
+      for (let x = 2; x < 14; x += 3) p(x, 2, 1, 12, '#d8f4ff');
+      p(2, 2, 12, 1, '#ffffff');
+    } else {
+      p(4, 4, 8, 8, '#ffb423'); p(6, 6, 4, 4, ink);
+    }
+    this._skIco[id] = c.toDataURL();
+    return this._skIco[id];
+  }
+
+  rSkillsTab(i) {
+    return `<div class="tbh-step"><b>Poder</b> = habilidad principal (se recarga sola). <b>Ulti</b> = 2ª habilidad: se abre al nivel del héroe. Subilas con <b>oro</b>.</div>${this.skillOrbs(i)}${this.skillRows(i)}`;
+  }
+
+  // Inventario: casilleros de colores por rareza. Doble click o arrastrar sobre el héroe = equipar.
+  rBag(hi) {
+    const g = this.g, s = g.s, hero = s.heroes[hi];
+    const inv = [...s.inventory].sort((a, b) => b.rarity - a.rarity || g.itemScore(b) - g.itemScore(a));
+    const cap = g.invCap(), n = Math.ceil(Math.max(cap, 28) / 7) * 7;
+    const cells = Array.from({ length: n }, (_, k) => {
+      if (k >= cap) return '<div class="tbh-cell lockedcell" title="Casillero bloqueado (mejora el bolso en Mejoras)"></div>';
+      const it = inv[k];
+      if (!it) return '<div class="tbh-cell"></div>';
+      const r = RARITIES[it.rarity], can = g.canEquip(it, hi);
+      const better = can && g.itemScore(it) > g.itemScore(hero.equip[g.equipKeyFor(it, hi)]);
+      return `<div class="tbh-cell item ${this.selItem === it.id ? 'sel' : ''}" style="--c:${r.color}" draggable="true" data-drag="item" data-id="${it.id}" data-act="selitem" title="${esc(it.name + ' · ' + r.name + ' · doble click para equipar')}">${this.itemIco(it, 28)}${can ? '' : '<b class="tbh-x">✕</b>'}${better ? '<b class="tbh-up2">▲</b>' : ''}<i>${it.req > 1 ? it.req : ''}</i></div>`;
+    }).join('');
+
+    const unused = g.unusedItems(), gold = unused.reduce((a, x) => a + g.sellValue(x), 0);
+    const it = s.inventory.find((x) => x.id === this.selItem);
+    const one = it ? `<div class="tbh-selbar"><span style="color:${RARITIES[it.rarity].color}">${esc(it.name)}</span><button data-act="equip" data-id="${it.id}" data-hero="${hi}" ${g.canEquip(it, hi) ? '' : 'disabled'}>Equipar</button><button data-act="sell" data-id="${it.id}">Vender ${this.coin(g.sellValue(it))}</button></div>` : '';
+    return `<div class="tbh-grid7" data-drop="bag">${cells}</div>
+      <div class="tbh-minihelp">Pasa el mouse para ver los datos · doble click o arrastra al héroe para equipar · <span class="up">▲</span> mejora · <span class="down">✕</span> falta nivel</div>${one}
+      <div class="tbh-row"><button data-act="autoequip">Equipar lo mejor</button><button data-act="sellunused" ${unused.length ? '' : 'disabled'} title="Vende los objetos que no mejoran a ningún héroe de tu grupo">Vender lo que no uso (${unused.length}) ${unused.length ? this.coin(gold) : ''}</button></div>`;
+  }
+
+  // Grupo: quién va en cada slot y todos los héroes con sus requisitos
+  rParty() {
+    const g = this.g, s = g.s, slots = g.slotsMax();
+    const roster = Object.entries(CLASSES).map(([id, c]) => {
+      const idx = s.heroes.findIndex((h) => h.cls === id), inParty = idx >= 0;
+      let status = '', btns = '';
+      if (s.unlocked[id]) {
+        status = inParty ? `<span class="tbh-ok">En el grupo (slot ${idx + 1})</span>` : '<span class="tbh-ok">Disponible</span>';
+        const targets = [...Array(slots).keys()].filter((k) => k !== idx && k <= s.heroes.length);
+        btns = targets.map((k) => {
+          const label = k === s.heroes.length ? `Sumar al slot ${k + 1}` : inParty ? `Mover al slot ${k + 1}` : `Cambiar por el slot ${k + 1}`;
+          return `<button data-act="slot" data-slot="${k}" data-cls="${id}">${label}</button>`;
+        }).join('');
+      } else {
+        const u = g.unlockInfo(id);
+        status = `<span class="tbh-lock">${this.ico('lock', 12)} ${u.reached ? 'Listo para desbloquear' : 'Bloqueado'}</span>`;
+        btns = `<div class="tbh-small">Requisito: llegar a la fase <b>${stageName(u.stage)}</b> ${u.reached ? '✔' : ''}</div>
+          <button data-act="unlock" data-cls="${id}" ${u.can ? '' : 'disabled'}>Desbloquear ${this.coin(u.cost)}</button>`;
+      }
+      return `<div class="tbh-card tbh-rcard ${s.unlocked[id] ? '' : 'tbh-dim'}">
+        <div class="tbh-hrow">${this.port(id, 2)}<div><b style="color:${c.color}">${c.name}</b> <span class="tbh-rank tbh-rank-${c.rank}">${c.rank}</span><div class="tbh-small">${esc(firstSentence(c.desc))}</div></div></div>
+        <div>${status}</div><div class="tbh-row">${btns}</div></div>`;
+    }).join('');
+    const free = slots < 3 ? `<div class="tbh-step">Slots: <b>${slots}/3</b>. ${slots < 2 ? this.slotNote(1) : this.slotNote(2)}</div>` : '';
+    return `${free}<div class="tbh-heroes">${roster}</div>`;
+  }
+
+  // Habilidades activas del héroe: nivel, efecto y botón para subirlas con oro
+  skillRows(i) {
+    const g = this.g;
+    const rows = g.skillList(i).map((sk) => {
+      const unlocked = g.skillUnlocked(i, sk), lvl = g.skillLvl(i, sk.id), max = lvl >= SKILL_MAX, cost = skillCost(lvl);
+      const trig = sk.kind === 'cd' ? `cada ${sk.cd}s` : `cada ${sk.n} ataques`;
+      const dmg = sk.dmg ? ` · ${Math.round(sk.dmg * skillMult(lvl))}% ${DMG_TYPES[sk.type].name}` : '';
+      if (!unlocked) return `<div class="tbh-skill dim" title="${esc(sk.text)}">${this.ico('lock', 14)} <b>${sk.name}</b> <span class="tbh-small">(nivel ${sk.unlock} del héroe)</span></div>`;
+      return `<div class="tbh-skill" title="${esc(sk.text)}"><div><b>${sk.name}</b> <small>Nv. ${lvl}/${SKILL_MAX}</small><div class="tbh-small">${esc(sk.text)}</div></div>
+        <button data-act="skill" data-hero="${i}" data-id="${sk.id}" ${max || g.s.gold < cost ? 'disabled' : ''}>${max ? 'MAX' : 'Subir ' + this.coin(cost)}</button></div>`;
+    });
+    return rows.length ? `<div class="tbh-skills">${rows.join('')}</div>` : '';
+  }
+
+  rCamp() {
+    const g = this.g, s = g.s, loc = s.loc;
+    const diffTabs = DIFFICULTIES.map((n, d) => `<button class="${d === this.campD ? 'on' : ''}" data-act="diff" data-d="${d}">${n}</button>`).join('');
+    const acts = ACTS.map((a, ai) => ({ a, ai }));
+    const sel = this.campA ?? loc.a;
+    this.campA = Math.min(Math.max(0, sel), ACTS.length - 1);
+    const ROMAN = ['I', 'II', 'III', 'IV'];
+    const actTabs = acts.map(({ a, ai }) => `<button class="tbh-acttab ${ai === this.campA ? 'on' : ''}" data-act="campact" data-a="${ai}">${ROMAN[ai] || ai + 1}<small>${esc(a.name)}</small></button>`).join('');
+    const cur = acts.find((x) => x.ai === this.campA) || acts[0];
+    const a = cur.a, ai = cur.ai;
+    const ROUTES = [
+      [[8, 70], [16, 52], [24, 64], [34, 46], [43, 60], [52, 40], [62, 54], [72, 38], [82, 48], [92, 32]],
+      [[10, 36], [18, 52], [27, 40], [35, 64], [45, 48], [54, 72], [64, 50], [73, 66], [84, 44], [93, 58]],
+      [[8, 76], [17, 64], [26, 70], [35, 52], [45, 60], [54, 42], [64, 50], [73, 34], [83, 44], [93, 26]],
+      [[12, 48], [20, 32], [28, 56], [38, 40], [47, 66], [56, 38], [65, 54], [75, 30], [85, 46], [94, 22]],
+    ];
+    const route = ROUTES[ai] || ROUTES[0];
+    const lockedAct = !!a.secret && !g.act4Unlocked();
+    const nodes = Array.from({ length: 10 }, (_, k) => {
+      const st = k + 1, G = this.campD * STAGES_PER_DIFF + ai * 10 + st;
+      const cleared = G <= s.cleared;
+      const here = !s.farm && loc.d === this.campD && loc.a === ai && loc.s === st;
+      const farming = s.farm && s.farm.d === this.campD && s.farm.a === ai && s.farm.s === st;
+      const z = stageZone(st);
+      const cls = `tbh-mapnode z${z} ${cleared ? 'done' : 'locked'} ${here ? 'here' : ''} ${farming ? 'farming' : ''} ${st === BOSS_STAGE ? 'boss' : ''} ${st === 9 ? 'star' : ''}`;
+      const tip = farming ? 'Estás farmeando esta fase' : here ? 'Estás aquí' : cleared ? (st === BOSS_STAGE ? 'Jefe · una vez por EXP en esta dificultad' : st === 9 ? 'Doble EXP · se puede repetir' : 'Superada · click para farmear') : 'Aún no llegaste';
+      const label = st === BOSS_STAGE ? this.ico('stone', 14) : st === 9 ? '★' : '';
+      const [left, top] = route[k];
+      const trail = cleared ? ' trail' : '';
+      return `<button class="${cls}${trail}" style="left:${left}%;top:${top}%;--i:${k}" data-act="portal" data-d="${this.campD}" data-a="${ai}" data-s="${st}" ${cleared && !lockedAct ? '' : 'disabled'} data-tip="stage" data-g="${G}" title="${lockedAct ? 'Se abre al vencer al jefe del acto 3' : tip}"><i>${label}</i></button>`;
+    }).join('');
+    const pathD = route.map(([x, y], k) => `${k ? 'L' : 'M'} ${x} ${y}`).join(' ');
+    const hereK = (!s.farm && loc.d === this.campD && loc.a === ai) ? loc.s - 1 : -1;
+    const march = hereK >= 0 ? `<i class="tbh-march" style="left:${route[hereK][0]}%;top:${route[hereK][1]}%"></i>` : '';
+    const hereZone = (!s.farm && loc.d === this.campD && loc.a === ai) ? stageZone(loc.s) : -1;
+    const zones = (a.zones || []).map((zn, zi) => {
+      const label = zn.charAt(0).toUpperCase() + zn.slice(1);
+      return `<span class="tbh-zonechip z${zi}${zi === hereZone ? ' on' : ''}">${esc(label)}</span>`;
+    }).join('');
+    return `<div class="tbh-step">Estás en <b>${g.locLabel()}</b>${s.farm ? ' (farmeando)' : ''} · ${s.cleared}/${TOTAL_STAGES}</div>
+      <div class="tbh-row"><span class="tbh-small">Dificultad:</span>${diffTabs}</div>
+      <div class="tbh-acttabs">${actTabs}</div>
+      <div class="tbh-mapcard">
+        <img class="tbh-mapart" src="${this.assets}maps/act_${ai}.png?v=${ASSET_V}" alt="" onerror="this.classList.add('miss')">
+        <div class="tbh-mapbands" aria-hidden="true"><i class="z0"></i><i class="z1"></i><i class="z2"></i></div>
+        <div class="tbh-mapfade"></div>
+        <div class="tbh-maptitle">${ROMAN[ai] || ''} · ${esc(a.name)}${a.secret ? (lockedAct ? ' · cerrado' : ' · abierto') : ''}</div>
+        <div class="tbh-mapzones">${zones}</div>
+        <svg class="tbh-mappath" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path d="${pathD}" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="3.2"/>
+          <path d="${pathD}" fill="none" stroke="rgba(255,220,140,.7)" stroke-width="1.5" stroke-dasharray="2.2 1.6"/>
+        </svg>
+        <div class="tbh-mapnodes">${nodes}${march}</div>
+      </div>
+      <div class="tbh-legend"><span class="tbh-key"></span> bloqueado <span class="tbh-key done"></span> superado <span class="tbh-key here"></span> estás aquí <span class="tbh-key boss"></span> jefe</div>
+      <div class="tbh-row">
+        ${s.farm ? '<button data-act="leavefarm">Volver a la campaña</button>' : ''}
+        ${s.bossWait ? '<button data-act="boss">Desafiar al jefe ahora</button>' : ''}
+      </div>
+      <ul class="tbh-tips">
+        <li>El recorrido del mapa cambia de zona al avanzar: al llegar al jefe ya no estás en el mismo paisaje del inicio del acto.</li>
+        <li>Jefe (fase 10): 1 piedra del alma (solo si ganás). Fase 9★ = doble EXP.</li>
+      </ul>`;
+  }
+
+  runeIco(n) {
+    if (n.arm < 0) return 'runept';
+    if (n.arm === 0) return 'up_gold';
+    if (n.arm === 1) return 'up_xp';
+    if (n.arm === 2) return 'up_atk';
+    if (n.arm === 3) return 'up_hp';
+    if (n.fx.critAdd) return 'up_critd';
+    if (n.fx.dropP) return 'up_drop';
+    if (n.fx.offlineP) return 'up_offline';
+    if (n.fx.speedP) return 'up_speed';
+    if (n.fx.invAdd) return 'tab_inv';
+    return 'up_drop';
+  }
+
+  runeTipHtml(n) {
+    const g = this.g, st = g.runeState(n.id), lvl = g.runeLvl(n.id);
+    const arm = n.arm < 0 ? 'Raíz' : RUNE_ARMS[n.arm];
+    const col = n.arm < 0 ? '#ffe27a' : ARM_COLORS[n.arm];
+    const cost = st === 'maxed' ? 'MAX' : `${g.runeCost(n.id)} pts`;
+    const state = st === 'locked' ? 'Bloqueada: abrí la anterior del mismo brazo' : st === 'buyable' ? 'Lista para subir' : st === 'maxed' ? 'Nivel máximo' : 'Puede subir más';
+    const labels = { goldP: 'Oro', xpP: 'EXP', atkP: 'ATK', hpP: 'Vida', dropP: 'Botín', speedP: 'Vel. ataque', critAdd: 'Crítico', offlineP: 'Offline', invAdd: 'Bolso' };
+    const fmtFx = (v, mul) => {
+      const tot = typeof v === 'number' ? v * mul : v;
+      if (typeof v === 'number' && Math.abs(v) < 1) return `+${Math.round(tot * 100)}%`;
+      return `+${tot}`;
+    };
+    const fx = Object.entries(n.fx).map(([k, v]) => {
+      const name = labels[k] || k;
+      const per = fmtFx(v, 1);
+      const now = lvl > 0 ? ` · ahora <b class="up">${fmtFx(v, lvl)}</b>` : '';
+      const nxt = st !== 'maxed' ? ` · al subir <b class="up">${fmtFx(v, lvl + 1)}</b>` : '';
+      return `<div>${name}: <b>${per}</b>/nv${now}${nxt}</div>`;
+    }).join('');
+    return `<div class="tbh-tipname" style="color:${col}">${this.ico(this.runeIco(n), 18)} ${esc(n.label)}</div>
+      <div class="tbh-small">Brazo ${arm} · Nv. ${lvl}/${n.max}</div>${fx}
+      <div class="tbh-tipfoot">${esc(state)} · costo: ${cost}<br>Click para invertir puntos · abrí el árbol desde el centro</div>`;
+  }
+
+  rRunes() {
+    const g = this.g;
+    if (!g.runesUnlocked()) return `<div class="tbh-step">Las runas se abren cuando un héroe llega al nivel ${RUNE_UNLOCK_LEVEL}. 1 punto cada 2 niveles y 1 por jefe.</div>`;
+    const arms = RUNE_ARMS.map((name, arm) => {
+      const col = ARM_COLORS[arm];
+      const rows = RUNES.filter((n) => n.arm === arm).sort((a, b) => a.depth - b.depth).map((n) => {
+        const st = g.runeState(n.id), lvl = g.runeLvl(n.id);
+        const can = (st === 'buyable' || st === 'owned') && g.runeAvail() >= g.runeCost(n.id);
+        const cost = st === 'maxed' ? '' : `${g.runeCost(n.id)}`;
+        const mine = lvl > 0 || st === 'maxed';
+        const dim = !mine && !can;
+        return `<button class="tbh-rtile ${st}${can ? ' can' : ''}${dim ? ' locked' : ''}${n.max === 1 ? ' key' : ''}" style="--c:${col}" ${can ? `data-act="rune" data-id="${n.id}"` : 'disabled'}>
+          ${this.ico(this.runeIco(n), 14)}<span>${mine ? '✓ ' : ''}${esc(n.label)}</span><i>${lvl}/${n.max}${cost ? ' · ' + cost : ''}</i></button>`;
+      }).join('');
+      return `<div class="tbh-rarm"><b style="color:${col}">${this.ico(this.runeIco({ arm, fx: {} }), 14)} ${name}</b>${rows}</div>`;
+    }).join('');
+    return `<div class="tbh-step"><b>${this.ico('runept', 16)} ${g.runeAvail()} pts</b> · cada fila se abre de arriba hacia abajo · el que brilla se puede subir</div>
+      <div class="tbh-rarms">${arms}</div>`;
+  }
+
+  rPets() {
+    const s = this.g.s;
+    return `<div class="tbh-step">Cada mascota es un bono permanente. Las primeras piden pocos kills (salen en Normal, para llegar a Pesadilla con alguna). Las últimas piden farmear.</div>` +
+      PETS.map((p) => {
+        const k = s.petKills[p.kind] || 0, ok = !!s.pets[p.kind], need = p.need;
+        return `<div class="tbh-up ${ok ? '' : 'tbh-dim'}">${this.ico('pet_' + p.kind, 28)}<div style="flex:1"><b>${p.name}</b> ${ok ? '<span class="tbh-ok">ACTIVA</span>' : ''} <small>${p.text}</small>
+          <div class="tbh-small">${Math.min(k, need)}/${need}</div>
+          <div class="tbh-xp"><i style="width:${Math.min(100, (k / need) * 100)}%"></i></div></div></div>`;
+      }).join('');
+  }
+
+  rUp() {
+    const g = this.g;
+    return `<div class="tbh-step">Mejoras permanentes que se pagan con oro. Valen para todo tu grupo.</div>` + Object.entries(UPGRADES).map(([id, u]) => {
+      const lvl = g.upLevel(id);
+      const maxed = u.max && lvl >= u.max;
+      const cost = upgradeCost(id, lvl);
+      return `<div class="tbh-up">${this.ico('up_' + id, 24)}<div style="flex:1"><b>${u.name}</b> <small>Nv. ${lvl}${u.max ? '/' + u.max : ''}</small><div class="tbh-small">${u.desc}</div></div>
+        <button data-act="buy" data-id="${id}" ${maxed || g.s.gold < cost ? 'disabled' : ''}>${maxed ? 'MAX' : 'Comprar ' + this.coin(cost)}</button></div>`;
+    }).join('');
+  }
+
+  rOpt() {
+    const s = this.g.s;
+    return `<div class="tbh-step"><b>ST<span class="tbh-sq">²</span> Title Hero</b> · Mejor fase: ${s.bestG}/${TOTAL_STAGES} · Monstruos derrotados: ${fmt(s.totalKills)}</div>
+      <div class="tbh-row">
+        <button data-act="sound" class="${s.settings.sound ? 'on' : ''}">Sonido: ${s.settings.sound ? 'sí' : 'no'}</button>
+      </div>
+      <div class="tbh-small">La partida se guarda sola en este navegador: si cerrás y volvés, seguís donde estabas. La cuenta para otro dispositivo queda para cuando esté la web.</div>
+      <textarea class="tbh-save" rows="2" placeholder="Respaldo manual: exportar y pegar acá para importar"></textarea>
+      <div class="tbh-row"><button data-act="export">Exportar respaldo</button><button data-act="import">Importar</button><button data-act="reset" class="danger">Borrar progreso</button></div>`;
+  }
+
+  showOffline(r) {
+    const best = r.best ? ` · mejor: <b style="color:${RARITIES[r.best.rarity].color}">${esc(r.best.name)}</b>` : '';
+    const lv = r.levels.some((x) => x > 0) ? ` · niveles: ${r.levels.map((x) => '+' + x).join('/')}` : '';
+    this.toast(`<b>Mientras no estabas</b> (${dur(r.seconds)}): ${fmt(r.kills)} monstruos · ${this.coin(r.gold)} · ${r.drops} objetos${best}${lv} <button data-act="toastclose">OK</button>`, 20000);
+  }
+}

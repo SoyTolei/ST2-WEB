@@ -1,0 +1,21 @@
+// Manifiesto de sprites incluidos (assets/*.png + *.json). Ajusta `base` si sirves los archivos desde otra ruta.
+// Cada personaje es un atlas estilo Aseprite con las animaciones: idle, walk, attack, hit, death, dead.
+// Para usar arte nuevo (por ejemplo de PixelLab o Aseprite) basta con exportar PNG + JSON con esos nombres de etiqueta.
+import { ASSET_V } from './data.js';
+export function defaultSprites(base = 'assets/') {
+  const atlas = (name, scale) => ({ src: `${base}${name}.png?v=${ASSET_V}`, json: `${base}${name}.json?v=${ASSET_V}`, ...(scale ? { scale } : {}) });
+  const BOSS_SCALE = { treant: 0.73, lich: 0.73, dragon: 0.72, titan: 0.63 };
+  const ENEMY_SCALE = { wolf: 0.62, hellhound: 0.75, golem: 0.8, slime: 0.6, mushroom: 0.78, ghost: 0.75, bat: 0.75, cultist: 0.95 };
+  const s = {};
+  const HERO_SCALE = { chef: 0.48 };
+  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s[h] = atlas(h, HERO_SCALE[h]);
+  for (const e of ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'skeleton', 'bat', 'ghost', 'spider', 'imp', 'salamander', 'golem', 'hellhound', 'cultist', 'shadow', 'voideye', 'voiddemon']) {
+    s['enemy_' + e] = atlas('enemy_' + e, ENEMY_SCALE[e]);
+  }
+  for (const b of ['treant', 'lich', 'dragon', 'titan']) s['boss_' + b] = atlas('boss_' + b, BOSS_SCALE[b]);
+  for (let i = 0; i < 4; i++) {
+    s['bg_' + i] = { src: `${base}bg_${i}.png?v=${ASSET_V}` };
+    for (let z = 1; z <= 2; z++) s[`bg_${i}_${z}`] = { src: `${base}bg_${i}_${z}.png?v=${ASSET_V}` };
+  }
+  return s;
+}

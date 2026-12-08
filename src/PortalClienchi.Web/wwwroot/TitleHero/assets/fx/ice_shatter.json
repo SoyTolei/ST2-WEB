@@ -1,0 +1,443 @@
+{
+ "frames": [
+  {
+   "filename": "iceshatter 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 1.png",
+   "frame": {
+    "x": 50,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 2.png",
+   "frame": {
+    "x": 100,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 3.png",
+   "frame": {
+    "x": 150,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 4.png",
+   "frame": {
+    "x": 0,
+    "y": 50,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 5.png",
+   "frame": {
+    "x": 50,
+    "y": 50,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 6.png",
+   "frame": {
+    "x": 100,
+    "y": 50,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 7.png",
+   "frame": {
+    "x": 150,
+    "y": 50,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 8.png",
+   "frame": {
+    "x": 0,
+    "y": 100,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 9.png",
+   "frame": {
+    "x": 50,
+    "y": 100,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 10.png",
+   "frame": {
+    "x": 100,
+    "y": 100,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 11.png",
+   "frame": {
+    "x": 150,
+    "y": 100,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 12.png",
+   "frame": {
+    "x": 0,
+    "y": 150,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 13.png",
+   "frame": {
+    "x": 50,
+    "y": 150,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 14.png",
+   "frame": {
+    "x": 100,
+    "y": 150,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  },
+  {
+   "filename": "iceshatter 15.png",
+   "frame": {
+    "x": 150,
+    "y": 150,
+    "w": 50,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "iceshatter.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 200,
+   "h": 200
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 25,
+   "y": 19
+  },
+  "frameTags": [
+   {
+    "name": "iceshatter",
+    "from": 0,
+    "to": 15,
+    "direction": "forward"
+   }
+  ]
+ }
+}

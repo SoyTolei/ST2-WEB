@@ -1,0 +1,824 @@
+{
+ "frames": [
+  {
+   "filename": "mageice 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 1.png",
+   "frame": {
+    "x": 66,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 2.png",
+   "frame": {
+    "x": 132,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 3.png",
+   "frame": {
+    "x": 198,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 4.png",
+   "frame": {
+    "x": 264,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 5.png",
+   "frame": {
+    "x": 330,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 6.png",
+   "frame": {
+    "x": 0,
+    "y": 46,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 7.png",
+   "frame": {
+    "x": 66,
+    "y": 46,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 8.png",
+   "frame": {
+    "x": 132,
+    "y": 46,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 9.png",
+   "frame": {
+    "x": 198,
+    "y": 46,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 10.png",
+   "frame": {
+    "x": 264,
+    "y": 46,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 11.png",
+   "frame": {
+    "x": 330,
+    "y": 46,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 12.png",
+   "frame": {
+    "x": 0,
+    "y": 92,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 13.png",
+   "frame": {
+    "x": 66,
+    "y": 92,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 14.png",
+   "frame": {
+    "x": 132,
+    "y": 92,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 15.png",
+   "frame": {
+    "x": 198,
+    "y": 92,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 16.png",
+   "frame": {
+    "x": 264,
+    "y": 92,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 17.png",
+   "frame": {
+    "x": 330,
+    "y": 92,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 18.png",
+   "frame": {
+    "x": 0,
+    "y": 138,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 19.png",
+   "frame": {
+    "x": 66,
+    "y": 138,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 20.png",
+   "frame": {
+    "x": 132,
+    "y": 138,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 21.png",
+   "frame": {
+    "x": 198,
+    "y": 138,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 22.png",
+   "frame": {
+    "x": 264,
+    "y": 138,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 23.png",
+   "frame": {
+    "x": 330,
+    "y": 138,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 24.png",
+   "frame": {
+    "x": 0,
+    "y": 184,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 25.png",
+   "frame": {
+    "x": 66,
+    "y": 184,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 26.png",
+   "frame": {
+    "x": 132,
+    "y": 184,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 27.png",
+   "frame": {
+    "x": 198,
+    "y": 184,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 28.png",
+   "frame": {
+    "x": 264,
+    "y": 184,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 29.png",
+   "frame": {
+    "x": 330,
+    "y": 184,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  },
+  {
+   "filename": "mageice 30.png",
+   "frame": {
+    "x": 0,
+    "y": 230,
+    "w": 66,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 111
+  }
+ ],
+ "meta": {
+  "size": {
+   "w": 396,
+   "h": 276
+  },
+  "frameTags": [
+   {
+    "name": "mageice",
+    "from": 0,
+    "to": 30,
+    "direction": "forward"
+   }
+  ]
+ }
+}

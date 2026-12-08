@@ -1,0 +1,960 @@
+// Motor del juego. Sin dependencias del DOM (se puede probar en Node).
+import {
+  W, FRONT_X, SPAWN_X, SCROLL_SPEED, HERO_GAP, KILLS_PER_STAGE, MAX_OFFLINE_SEC, MAX_LEVEL,
+  TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, upgradeCost, xpToNext,
+  SOCKET_COUNT, SOCKET_KINDS, MODS,
+  EQUIP_KEYS, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
+  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL,
+  CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
+} from './data.js';
+
+const SAVE_VERSION = 5;
+const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
+const emptyEquip = () => Object.fromEntries(EQUIP_KEYS.map((k) => [k, null]));
+const newHero = (cls, level = 1) => ({ cls, level, xp: 0, equip: emptyEquip(), skills: {} });
+const newRt = () => ({ hp: 0, cd: 0, dead: false, reviveT: 0, hit: 0, atk: 0, healCd: 2, shield: 0, shieldT: 0, cds: {}, cnt: {} });
+export const globalStage = (l) => l.d * STAGES_PER_DIFF + l.a * 10 + l.s;     // 1..160
+
+export function newState() {
+  return {
+    v: SAVE_VERSION,
+    started: false,                       // false = falta elegir héroe inicial
+    loc: { d: 0, a: 0, s: 1 },            // posición en la campaña
+    cleared: 0,                           // mayor stage global superado
+    farm: null,                           // portal: {d,a,s} de un stage ya superado
+    autoRetry: true,
+    bossWait: false,
+    kills: 0,
+    stones: START_STONES,
+    gold: 0,
+    nextId: 1,
+    heroes: [],
+    unlocked: {},
+    bench: {},
+    inventory: [],
+    upgrades: {},
+    settings: { autoSellBelow: 0, fx: 'high', sound: false },
+    runes: {},
+    runePts: 0,
+    petKills: {},
+    pets: {},
+    totalKills: 0,
+    bestG: 1,
+    finished: false,
+    secretSeen: false,
+    lastSeen: Date.now(),
+  };
+}
+
+export class Game {
+  constructor(state = newState(), rng = Math.random) {
+    this.s = state;
+    this.rng = rng;
+    this.listeners = {};
+    this.time = 0;
+    this.log = [];
+    this._acc = null;
+    this.freeze = 0;               // hit stop: congela la simulación unos instantes (lo activa el render)
+    this.hitstopOn = false;
+    this.buff = { atk: 0, t: 0 };  // Bendición del Priest
+    this.marching = true;
+    this.transit = 0;
+    this.resetRuntime();
+  }
+
+  hitstop(sec) { if (this.hitstopOn) this.freeze = Math.max(this.freeze, sec); }
+
+  on(ev, fn) { (this.listeners[ev] ||= []).push(fn); return () => this.off(ev, fn); }
+  off(ev, fn) { this.listeners[ev] = (this.listeners[ev] || []).filter((f) => f !== fn); }
+  emit(ev, data) { (this.listeners[ev] || []).forEach((f) => f(data)); }
+  say(text, color = '#ddd') {
+    const m = { text, color, t: Date.now() };
+    this.log.push(m);
+    if (this.log.length > 60) this.log.shift();
+    this.emit('log', m);
+  }
+
+  resetRuntime() {
+    this.enemies = [];
+    this.fx = [];
+    this.rt = this.s.heroes.map(newRt);
+    this.wipeTimer = 0;
+    this.s.heroes.forEach((_, i) => { this.rt[i].hp = this.heroStats(i).maxHp; });
+  }
+
+  // ---------- Campaña ----------
+  cur() { return this.s.farm || this.s.loc; }
+  curG() { return globalStage(this.cur()); }
+  stageInfo() {
+    const l = this.cur(), a = l.a, act = ACTS[a];
+    const zone = stageZone(l.s);
+    return { act, actIndex: a, zone, zoneName: act.zones?.[zone] || act.name };
+  }
+  // Mientras corren hacia el portal se sigue viendo el stage que dejan. El paisaje nuevo entra al cruzarlo.
+  viewInfo() {
+    const leaving = this.transit > TRANSIT_SEC * 0.18 && this.depart;
+    const l = leaving ? this.depart : this.cur();
+    const act = ACTS[l.a] || ACTS[0];
+    const zone = stageZone(l.s);
+    return { act, actIndex: l.a, zone, zoneName: act.zones?.[zone] || act.name, leaving: !!leaving };
+  }
+  isHolding() { const l = this.cur(); return l.s === BOSS_STAGE && (this.s.stones < 1 || this.s.bossWait); }
+  locLabel(l = this.cur()) { return `${DIFFICULTIES[l.d]} ${l.a + 1}-${l.s}`; }
+
+  setFarm(l) {
+    if (globalStage(l) > this.s.cleared) return false;
+    this.s.bossReplay = this.s.bossReplay || {};
+    if (l.s === BOSS_STAGE && this.s.bossReplay[`${l.d}-${l.a}`]) {
+      this.say('Ese jefe ya lo repetiste en esta dificultad. Al cambiar de dificultad se puede otra vez.', '#ff5555');
+      this.emit('dirty');
+      return false;
+    }
+    this.s.farm = { d: l.d, a: l.a, s: l.s };
+    this.s.kills = 0; this.enemies = [];
+    this.say(l.s === BOSS_STAGE
+      ? `Jefe ${this.locLabel()}: una sola vez por EXP. Después volvés a la campaña.`
+      : `Farmeando ${this.locLabel()}. La EXP baja si esta fase te queda corta.`, '#4aa3ff');
+    this.emit('dirty');
+    return true;
+  }
+  leaveFarm() {
+    if (!this.s.farm) return;
+    this.s.farm = null; this.s.kills = 0; this.enemies = [];
+    this.say(`Vuelves a la campaña (${this.locLabel()}).`, '#4aa3ff');
+    this.emit('dirty');
+  }
+  challengeBoss() { this.s.bossWait = false; this.emit('dirty'); }
+  setAutoRetry(v) { this.s.autoRetry = !!v; this.emit('dirty'); }
+
+  completeStage() {
+    const s = this.s, l = this.cur();
+    const before = s.cleared;
+    s.cleared = Math.max(s.cleared, globalStage(l));
+    if (before < SECOND_SLOT_STAGE && s.cleared >= SECOND_SLOT_STAGE) { this.say('¡Acto 1 superado! Se abrió el slot 2: suma un segundo héroe.', '#ffb02e'); this.emit('slotopen'); }
+    if (before < THIRD_SLOT_STAGE && s.cleared >= THIRD_SLOT_STAGE) { this.say('¡Acto 2 superado! Se abrió el slot 3: suma un tercer héroe.', '#ffb02e'); this.emit('slotopen'); }
+    s.bestG = Math.max(s.bestG, s.cleared);
+    s.kills = 0;
+    if (!s.secretSeen && s.cleared >= SECRET_ACT_G) {
+      s.secretSeen = true;
+      this.say('¡El jefe cae y un portal oscuro se abre en el cielo... El Vacío Final os aguarda!', '#b06bff');
+      this.emit('secret');
+    }
+    if (!s.farm) {
+      this.depart = { d: l.d, a: l.a, s: l.s };
+      l.s++;
+      if (l.s > 10) {
+        l.s = 1; l.a++;
+        if (l.a >= ACTS_PER_DIFF) {
+          l.a = 0; l.d++;
+          if (l.d > 3) { l.d = 3; l.a = ACTS_PER_DIFF - 1; l.s = 10; s.finished = true; }
+          else s.bossReplay = {};
+        }
+      }
+      this.say(`¡Avanzas a ${this.locLabel()}!`, '#5fd35f');
+      this.transit = TRANSIT_SEC;
+      this.emit('portal', { label: this.locLabel() });
+    } else if (l.s === BOSS_STAGE) {
+      s.bossReplay = s.bossReplay || {};
+      s.bossReplay[`${l.d}-${l.a}`] = true;
+      this.say('Jefe repetido. En esta dificultad no da más EXP. Volvés a la campaña.', '#5fd35f');
+      s.farm = null;
+      this.enemies = [];
+    } else {
+      this.say(`Seguís en ${this.locLabel()}.`, '#5fd35f');
+    }
+    this.emit('stage');
+  }
+
+  // ---------- Bonos de cuenta (runas + mascotas) ----------
+  acc() {
+    if (this._acc) return this._acc;
+    const a = { goldP: 0, xpP: 0, atkP: 0, hpP: 0, dropP: 0, speedP: 0, critAdd: 0, invAdd: 0, offlineP: 0 };
+    for (const [id, lvl] of Object.entries(this.s.runes)) { const n = RUNES[+id]; if (n) for (const [k, v] of Object.entries(n.fx)) a[k] += v * lvl; }
+    for (const p of PETS) if (this.s.pets[p.kind]) for (const [k, v] of Object.entries(p.bonus)) a[k] += v;
+    return (this._acc = a);
+  }
+  invalidate() { this._acc = null; }
+  // Empiezas con 1 héroe. Slot 2: fin acto 1. Slot 3: fin acto 2.
+  topLevel() { return Math.max(0, ...this.s.heroes.map((h) => h.level), ...Object.values(this.s.bench).map((h) => h.level)); }
+  slot2Open() { return this.s.cleared >= SECOND_SLOT_STAGE; }
+  slot3Open() { return this.s.cleared >= THIRD_SLOT_STAGE; }
+  slotsMax() { return Math.min(3, 1 + (this.slot2Open() ? 1 : 0) + (this.slot3Open() ? 1 : 0)); }
+  act4Unlocked() { return !!this.s.secretSeen; }
+  invCap() { return 30 + this.acc().invAdd; }
+
+  itemMods() {  // suma de engarces de todos los equipados (cuenta, para oro/xp) y por héroe
+    const per = this.s.heroes.map((h) => {
+      const m = Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]));
+      for (const it of Object.values(h.equip)) if (it) for (const sk of it.sockets || []) if (sk && sk.t in m) m[sk.t] += sk.v;
+      return m;
+    });
+    return per;
+  }
+  partyBonus(k) { return this.s.heroes.reduce((a, h) => a + (CLASSES[h.cls].party?.[k] || 0), 0); }
+  goldMult() { const m = this.itemMods().reduce((a, x) => a + x.goldp, 0); return (1 + this.acc().goldP + this.partyBonus('goldP') + m / 100) * this.upMult('gold'); }
+  xpMult() { const m = this.itemMods().reduce((a, x) => a + x.xpp, 0); return (1 + this.acc().xpP + m / 100) * this.upMult('xp'); }
+  dropMult() { return (1 + this.acc().dropP + this.partyBonus('dropP')) * this.upMult('drop'); }
+
+  // ---------- Estadísticas ----------
+  upLevel(id) { return this.s.upgrades[id] || 0; }
+  upMult(id) { return 1 + this.upLevel(id) * UPGRADES[id].per; }
+
+  heroStats(i) {
+    const h = this.s.heroes[i];
+    const c = CLASSES[h.cls];
+    const A = this.acc();
+    const mods = this.itemMods()[i];
+    const lm = 1 + TUNING.lvlPow * (h.level - 1);
+    let atk = c.atk * lm, hp = c.hp * lm, crit = 5 + (c.crit || 0) + A.critAdd + mods.crit, spd = c.spd;
+    for (const it of Object.values(h.equip)) {
+      if (!it) continue;
+      atk += it.stats.atk || 0;
+      hp += it.stats.hp || 0;
+      crit += it.stats.crit || 0;
+    }
+    atk *= (1 + A.atkP + this.partyBonus('atkP') + mods.atkp / 100) * this.upMult('atk');
+    hp *= (1 + A.hpP + mods.hpp / 100) * this.upMult('hp');
+    spd *= (1 + A.speedP) * this.upMult('speed');
+    const maxHp = Math.round(hp);
+    if (this.s.heroes.some((x, j) => j !== i && x.cls === 'priest' && this.rt[j] && !this.rt[j].dead)) atk *= 1.12;
+    if (this.buff.t > 0) atk *= 1 + this.buff.atk;                       // Bendición de poder
+    if (c.bloodlust && this.rt[i]) {
+      const miss = Math.min(1, Math.max(0, 1 - this.rt[i].hp / maxHp));
+      atk *= 1 + 0.6 * miss;
+      spd *= 1 + 0.5 * miss;
+    }
+    const cd = CLASS_DMG[h.cls] || { type: 'phys', critD: 1.5 };
+    return {
+      atk, maxHp, crit: Math.min(crit, 75), spd, reach: c.reach, aoe: c.aoe || 0, dr: c.dr || 0, lifesteal: c.lifesteal || 0,
+      type: cd.type,
+      critD: cd.critD + mods.critd / 100 + (this.upMult('critd') - 1),
+      castSpd: (1 + mods.cast / 100) * this.upMult('cast'),
+      // multiplicador por tipo de daño (socket de tipo + FÍSICO % de inscripción)
+      typeMult: { phys: 1 + mods.physp / 100, fire: 1 + mods.firep / 100, cold: 1 + mods.coldp / 100, light: 1 + mods.lightp / 100, chaos: 1 },
+    };
+  }
+
+  // ---------- Habilidades ----------
+  skillList(i) { return SKILLS[this.s.heroes[i].cls] || []; }
+  skillLvl(i, id) { return this.s.heroes[i].skills?.[id] || 1; }
+  skillUnlocked(i, sk) { return this.s.heroes[i].level >= sk.unlock; }
+  buySkill(i, id) {
+    const h = this.s.heroes[i], sk = this.skillList(i).find((x) => x.id === id);
+    if (!h || !sk || !this.skillUnlocked(i, sk)) return false;
+    const lvl = this.skillLvl(i, id);
+    if (lvl >= SKILL_MAX) return false;
+    const cost = skillCost(lvl);
+    if (this.s.gold < cost) return false;
+    this.s.gold -= cost;
+    (h.skills ||= {})[id] = lvl + 1;
+    this.emit('dirty');
+    return true;
+  }
+
+  // Lanza una habilidad. Calcula daño por objetivo y aplica efectos; el render lee el evento 'skill'.
+  castSkill(i, sk, primary) {
+    const st = this.heroStats(i), lvl = this.skillLvl(i, sk.id), heroes = this.s.heroes;
+    const crit = this.rng() * 100 < st.crit;
+    const base = sk.dmg ? st.atk * (sk.dmg / 100) * skillMult(lvl) * (st.typeMult[sk.type] || 1) * (crit ? st.critD : 1) : 0;
+    const inReach = this.enemies.filter((e) => e.hp > 0 && e.x - FRONT_X <= st.reach);
+    const onScreen = this.enemies.filter((e) => e.hp > 0 && e.x - FRONT_X <= W - FRONT_X);
+    let targets = [];
+    if (sk.area === 'single') targets = primary ? [primary] : [];
+    else if (sk.area === 'cleave') targets = primary ? this.enemies.filter((e) => e.hp > 0 && Math.abs(e.x - primary.x) < 46) : [];
+    else if (sk.area === 'all') targets = sk.id === 'axe_spin' ? inReach : onScreen;
+    for (const e of targets) {
+      const mult = sk.area === 'cleave' && e !== primary ? 0.6 : 1;
+      if (base) for (let k = 0; k < (sk.hits || 1); k++) this.hitEnemy(e, base * mult * (0.95 + this.rng() * 0.1), crit && e === primary, sk.type);
+      if (sk.stun) {
+        // Resistencia a aturdimiento en cadena: si ya está aturdido, el nuevo golpe apenas lo prolonga
+        const add = e.stun > 0.04 ? sk.stun * 0.18 : sk.stun;
+        e.stun = Math.min(0.32, Math.max(e.stun || 0, add));
+        e.stunKind = sk.stunKind || 'stun';
+      }
+      if (sk.slow) e.slow = Math.max(e.slow, sk.slow);
+    }
+    if (sk.shield) {
+      this.rt.forEach((r, j) => { if (!r.dead) { r.shield = this.heroStats(j).maxHp * sk.shield; r.shieldT = sk.dur; } });
+    }
+    if (sk.heal) this.rt.forEach((r, j) => { if (!r.dead) { const m = this.heroStats(j).maxHp; r.hp = Math.min(m, r.hp + m * sk.heal); this.pushNum({ k: 'num', x: this.heroX(j), y: 46, text: '+' + Math.round(m * sk.heal), heal: true, t: 0, life: 0.8 }); } });
+    if (sk.buff) this.buff = { atk: sk.buff, t: sk.dur };
+    this.rt[i].atk = 0.25;
+    this.emit('skill', {
+      hero: i, cls: heroes[i].cls, id: sk.id, name: sk.name, x: this.heroX(i), crit, type: sk.type || 'phys',
+      targets: targets.map((e) => ({ x: e.x, boss: e.boss })), primary: primary ? { x: primary.x, boss: primary.boss } : null,
+      party: this.rt.map((r, j) => this.heroX(j)),
+    });
+    if (crit || sk.area === 'all') this.hitstop(0.012);
+    return true;
+  }
+
+  // Revisa cooldowns y contadores de las habilidades de un héroe
+  updateSkills(i, dt, target) {
+    const h = this.s.heroes[i], r = this.rt[i], st = this.heroStats(i);
+    const engaged = this.enemies.some((e) => e.hp > 0 && e.x - FRONT_X <= W - FRONT_X);
+    this.skillList(i).forEach((sk) => {
+      if (!this.skillUnlocked(i, sk)) return;
+      if (sk.kind === 'cd') {
+        if (r.cds[sk.id] === undefined) r.cds[sk.id] = sk.cd * (0.3 + this.rng() * 0.4);   // no salen todas a la vez
+        if (!engaged) return;
+        r.cds[sk.id] -= dt * st.castSpd;
+        if (r.cds[sk.id] > 0) return;
+        const needsTarget = sk.area !== 'party';
+        const tgt = target || this.enemies.find((e) => e.hp > 0 && e.x - FRONT_X <= st.reach);
+        if (needsTarget && !tgt && sk.area !== 'all') return;
+        r.cds[sk.id] = sk.cd;
+        this.castSkill(i, sk, tgt);
+      }
+    });
+  }
+  // Habilidades por conteo de ataques básicos (se llama al atacar)
+  onBasicAttack(i, target) {
+    const r = this.rt[i];
+    this.skillList(i).forEach((sk) => {
+      if (sk.kind !== 'count' || !this.skillUnlocked(i, sk)) return;
+      r.cnt[sk.id] = (r.cnt[sk.id] || 0) + 1;
+      if (r.cnt[sk.id] >= sk.n) { r.cnt[sk.id] = 0; this.castSkill(i, sk, target); }
+    });
+  }
+
+  priestAlive() { return this.s.heroes.some((h, j) => h.cls === 'priest' && !this.rt[j].dead); }
+
+  enemyStats(G, boss) {
+    const g = (b) => Math.pow(b, G - 1);
+    // Acto 1 se juega solo: cualquiera de los 4 iniciales tiene que poder llegar al jefe.
+    const soloHp = G <= 10 ? 0.92 : 1;
+    const soloAtk = G <= 10 ? 0.9 : 1;
+    return {
+      hp: 56 * g(TUNING.hpG) * (boss ? (G <= 10 ? 12 : 20) : 1) * soloHp,
+      atk: 4.4 * g(TUNING.atkG) * (boss ? (G <= 10 ? 2.35 : 2.6) : 1) * soloAtk,
+      gold: 2 * g(TUNING.goldG) * (boss ? 6 : 1),
+      xp: 6 * g(TUNING.xpG) * (boss ? 6 : 1),
+    };
+  }
+
+  // ---------- Bucle ----------
+  update(dt) {
+    const s = this.s, heroes = s.heroes;
+    if (!heroes.length) return;
+    if (this.freeze > 0) { this.freeze -= dt; return; }     // hit stop: todo se congela un instante
+    this.time += dt;
+    if (this.buff.t > 0) this.buff.t -= dt;
+
+    for (const f of this.fx) f.t += dt;
+    this.fx = this.fx.filter((f) => f.t < f.life);
+
+    for (let i = 0; i < heroes.length; i++) {
+      const r = this.rt[i];
+      r.hit = Math.max(0, r.hit - dt);
+      r.atk = Math.max(0, r.atk - dt);
+      if (r.shieldT > 0) { r.shieldT -= dt; if (r.shieldT <= 0) r.shield = 0; }
+      if (r.dead) {
+        r.reviveT -= dt * (this.priestAlive() ? 2.5 : 1);
+        if (r.reviveT <= 0) { r.dead = false; r.hp = this.heroStats(i).maxHp; }
+      }
+    }
+
+    if (!this.rt.some((r) => !r.dead)) {
+      this.wipeTimer += dt;
+      if (this.wipeTimer > 3) this.onWipe();
+      return;
+    }
+
+    if (this.transit > 0) this.transit -= dt;
+    else {
+      this.depart = null;
+      if (this.enemies.length === 0) this.spawnWave();
+    }
+
+    const alive = this.rt.map((r, i) => (r.dead ? -1 : i)).filter((i) => i >= 0);
+    this.enemies.sort((a, b) => a.x - b.x);
+    // El grupo marcha (el fondo se desplaza) mientras ningún enemigo esté cerca. Los enemigos suman esa velocidad para que su paso coincida con el suelo.
+    this.marching = this.enemies.every((e) => e.hp <= 0 || e.x > FRONT_X + 90);
+    for (let qi = 0; qi < this.enemies.length; qi++) {
+      const e = this.enemies[qi];
+      const range = ENEMY_RANGE[e.kind] || 0;
+      const slowed = e.slow > 0;
+      e.slow = Math.max(0, e.slow - dt);
+      e.age = (e.age || 0) + dt;
+      e.hit = Math.max(0, (e.hit || 0) - dt);
+      if (e.stun > 0) {
+        e.stun -= dt;
+        e.atkAnim = Math.max(0, e.atkAnim - dt);
+        continue;
+      }
+      const slot = (e.slot ?? qi) % 3;
+      const stopX = (range ? FRONT_X + 26 : FRONT_X + 4) + slot * 6;
+      const dist = e.x - FRONT_X;
+      const hitReach = range ? 42 : 22;
+      if (e.x > stopX + 0.4) {
+        e.x = Math.max(stopX, e.x - (e.walk * (slowed ? 0.4 : 1) + (this.marching ? SCROLL_SPEED : 0)) * (e.x > W + 8 ? 3 : 1) * dt);
+      } else if (alive.length && dist <= hitReach) {
+        e.cd -= dt * (slowed ? 0.5 : 1);
+        e.atkAnim = Math.max(0, e.atkAnim - dt);
+        if (e.cd <= 0) {
+          e.cd = e.boss ? 1.15 : (range ? 1.35 : 1.1);
+          e.atkAnim = 0.25;
+          const weights = alive.map((k) => (CLASSES[heroes[k].cls].aggro || 1) * [1.6, 1, 0.6][this.heroOrder().indexOf(k)]);
+          let roll = this.rng() * weights.reduce((a, b) => a + b, 0), target = alive[0];
+          for (let k = 0; k < alive.length; k++) { roll -= weights[k]; if (roll <= 0) { target = alive[k]; break; } }
+          this.emit('enemyAttack', { kind: e.kind, boss: e.boss, x: e.x, hx: this.heroX(target), hero: target, ranged: !!range });
+          this.damageHero(target, e.atk * (range ? 0.85 : 1));
+        }
+      } else e.atkAnim = Math.max(0, e.atkAnim - dt);
+    }
+    for (let i = 0; i < heroes.length; i++) {
+      const r = this.rt[i];
+      if (r.dead) continue;
+      if (CLASSES[heroes[i].cls].heal) {
+        r.healCd -= dt;
+        if (r.healCd <= 0) {
+          let best = -1, bestRatio = 0.92;
+          this.rt.forEach((o, j) => {
+            if (o.dead) return;
+            const ratio = o.hp / this.heroStats(j).maxHp;
+            if (ratio < bestRatio) { bestRatio = ratio; best = j; }
+          });
+          if (best >= 0) {
+            const bs = this.heroStats(best);
+            const amt = Math.max(bs.maxHp * 0.16, this.heroStats(i).atk * 3);
+            this.rt[best].hp = Math.min(bs.maxHp, this.rt[best].hp + amt);
+            this.pushNum({ k: 'num', x: this.heroX(best), y: 46, text: '+' + Math.round(amt), heal: true, t: 0, life: 0.8 });
+            r.atk = 0.2;
+            r.healCd = 3 / this.heroStats(i).castSpd;
+            this.emit('heal', { from: this.heroX(i), x: this.heroX(best) });
+          } else r.healCd = 0.5;
+        }
+      }
+      this.updateSkills(i, dt);
+      r.cd -= dt;
+      if (r.cd > 0) continue;
+      const st = this.heroStats(i);
+      const target = this.enemies.find((e) => e.x - FRONT_X <= st.reach && e.hp > 0);
+      if (!target) { r.cd = 0; continue; }
+      r.cd = 1 / st.spd;
+      r.atk = 0.2;
+      const crit = this.rng() * 100 < st.crit;
+      const dmg = st.atk * (crit ? st.critD : 1) * (st.typeMult[st.type] || 1) * (0.9 + this.rng() * 0.2);
+      this.hitEnemy(target, dmg, crit, st.type);
+      if (st.aoe) {
+        for (const e of this.enemies) {
+          if (e !== target && Math.abs(e.x - target.x) < 40 && e.hp > 0) this.hitEnemy(e, dmg * st.aoe, false, st.type);
+        }
+      }
+      if (CLASSES[heroes[i].cls].slow) target.slow = 1.5;
+      if (st.lifesteal) r.hp = Math.min(st.maxHp, r.hp + dmg * st.lifesteal);
+      this.emit('attack', { hero: i, cls: heroes[i].cls, x: this.heroX(i), tx: target.x, crit, aoe: st.aoe, boss: target.boss, ranged: st.reach > 60, type: st.type });
+      if (crit) this.hitstop(0.01);
+      this.onBasicAttack(i, target);
+    }
+
+    const dead = this.enemies.filter((e) => e.hp <= 0);
+    if (dead.length) {
+      this.enemies = this.enemies.filter((e) => e.hp > 0);
+      dead.forEach((e) => this.onEnemyDeath(e));
+    }
+  }
+
+  onWipe() {
+    const s = this.s;
+    const wasBoss = this.enemies.some((e) => e.boss);
+    this.wipeTimer = 0;
+    this.transit = 0;
+    this.enemies = [];
+    s.kills = 0;
+    if (wasBoss && !s.farm) {
+      if (!s.autoRetry) { s.bossWait = true; this.say('Jefe perdido. Piedra del alma intacta; desafíalo cuando quieras.', '#ff5555'); }
+      else this.say('Jefe perdido. Reintentando (la piedra no se gasta).', '#ff5555');
+    } else {
+      if (!s.farm && s.loc.s > 1) s.loc.s--;
+      this.say('Tu grupo fue derrotado. Retrocedes a ' + this.locLabel() + '.', '#ff5555');
+    }
+    this.rt.forEach((r, i) => { r.dead = false; r.hp = this.heroStats(i).maxHp; });
+    this.emit('wipe');
+    this.emit('dirty');
+  }
+
+  heroX(i) {
+    const order = this.heroOrder();
+    const idx = order.indexOf(i);
+    let x = FRONT_X;
+    for (let k = 0; k < idx; k++) x -= this.s.heroes[order[k]].cls === 'chef' ? HERO_GAP - 8 : HERO_GAP;
+    return x;
+  }
+  heroOrder() { return this.s.heroes.map((h, i) => i); }   // índice 0 = frente (se reordena con las flechas)
+
+  moveHero(i, dir) {
+    const j = i + dir, s = this.s;
+    if (j < 0 || j >= s.heroes.length) return false;
+    [s.heroes[i], s.heroes[j]] = [s.heroes[j], s.heroes[i]];
+    [this.rt[i], this.rt[j]] = [this.rt[j], this.rt[i]];
+    this.emit('dirty');
+    return true;
+  }
+
+  spawnWave() {
+    const s = this.s, l = this.cur(), G = this.curG();
+    const { act } = this.stageInfo();
+    if (l.s === BOSS_STAGE && !this.isHolding()) {
+      this.enemies.push(this.makeEnemy(act.boss, this.enemyStats(G, true), true, 0, SPAWN_X + 30));
+      this.freeze = 3.2;
+      this.say(`¡Aparece ${ENEMY_NAMES[act.boss]}!`, '#ffb02e');
+      this.emit('boss', { kind: act.boss, name: ENEMY_NAMES[act.boss] });
+      return;
+    }
+    const hold = l.s === BOSS_STAGE;               // sin piedra: farmea stats del stage 9
+    const r = this.rng();
+    let n = G <= 2 ? (r < 0.6 ? 1 : 2) : (r < 0.2 ? 1 : r < 0.6 ? 2 : 3);
+    n = hold ? Math.min(n, 2) : Math.min(n, Math.max(1, KILLS_PER_STAGE - s.kills));
+    const st = this.enemyStats(hold ? G - 1 : G, false);
+    let x = SPAWN_X;
+    for (let i = 0; i < n; i++) {
+      const kind = act.enemies[Math.floor(this.rng() * act.enemies.length)];   // cada uno de un tipo al azar (mezcla)
+      const e = this.makeEnemy(kind, st, false, i, x);
+      e.hold = hold;
+      this.enemies.push(e);
+      x += 30 + Math.floor(this.rng() * 26);                                  // se separan: no vienen pegados
+    }
+  }
+
+  makeEnemy(kind, st, boss, slot, x) {
+    return { kind, boss, slot, x, hp: st.hp, maxHp: st.hp, atk: st.atk, gold: st.gold, xp: st.xp, cd: 0.4, walk: boss ? 28 : 38, hit: 0, atkAnim: 0, swing: 0, swingWho: -1, swingDmg: 0, slow: 0, stun: 0, stunKind: null, hold: false, age: 0 };
+  }
+
+  // Textos flotantes: se limita la cantidad para que no se amontonen (siempre se muestran críticos, curas y oro)
+  pushNum(o) {
+    const n = this.fx.reduce((a, f) => a + (f.k === 'num' ? 1 : 0), 0);
+    if (!o.crit && !o.heal && !o.hero && n >= 2) return;
+    if (n >= 4 && !o.hero) return;
+    o.id = (this._nid = (this._nid || 0) + 1);
+    this.fx.push(o);
+  }
+
+  // Aplica daño con la resistencia del monstruo al tipo (fuego, frío, rayo, caos, físico)
+  hitEnemy(e, dmg, crit, type = 'phys') {
+    const res = ENEMY_RES[e.kind]?.[type] || 0;
+    dmg *= 1 - res;
+    e.hp -= dmg;
+    e.hit = 0.06;
+    this.emit('hitEnemy', { x: e.x, kind: e.kind, boss: e.boss, crit, type, dmg });
+    this.pushNum({ k: 'num', x: e.x + (this.rng() * 10 - 5), y: 52 - this.rng() * 8, text: String(Math.max(1, Math.round(dmg))), crit, type, resisted: res >= 0.4, weak: res <= -0.15, t: 0, life: 0.55 });
+  }
+
+  damageHero(i, dmg) {
+    const r = this.rt[i];
+    dmg *= 1 - (CLASSES[this.s.heroes[i].cls].dr || 0);
+    if (r.shield > 0) { const ab = Math.min(r.shield, dmg); r.shield -= ab; dmg -= ab; if (dmg <= 0) { r.hit = 0.05; return; } }   // Égida
+    r.hp -= dmg;
+    r.hit = 0.15;
+    this.emit('hitHero', { i, x: this.heroX(i), dmg });
+    this.pushNum({ k: 'num', x: this.heroX(i), y: 46, text: String(Math.round(dmg)), hero: true, t: 0, life: 0.6 });
+    if (r.hp <= 0) { r.hp = 0; r.dead = true; r.reviveT = 8; }
+  }
+
+  onEnemyDeath(e) {
+    const s = this.s, l = this.cur();
+    const gold = Math.max(1, Math.round(e.gold * this.goldMult()));
+    s.gold += gold;
+    s.totalKills++;
+    this.pushNum({ k: 'num', x: e.x, y: 40, text: '+' + gold, gold: true, t: 0, life: 0.9 });
+    const behind = this.s.farm ? Math.max(0, this.s.cleared - globalStage(l)) : 0;
+    const farmCut = this.s.farm ? Math.max(0.1, 1 / (1 + behind * 0.15)) : 1;
+    const xp = e.xp * this.xpMult() * (l.s === 9 || e.hold ? XP9_MULT : 1) * farmCut;
+    this.giveXp(xp);
+    this.rt.forEach((r, i) => {
+      const kh = CLASSES[s.heroes[i].cls].killHeal;
+      if (kh && !r.dead) { const m = this.heroStats(i).maxHp; r.hp = Math.min(m, r.hp + m * kh); }
+    });
+    this.say(`Has matado a ${ENEMY_NAMES[e.kind] || e.kind}! +${fmtN(gold)} oro, +${fmtN(xp)} EXP.`, '#ffffff');
+
+    // Mascotas: solo cuentan kills online
+    if (!e.boss && PETS.some((p) => p.kind === e.kind)) {
+      s.petKills[e.kind] = (s.petKills[e.kind] || 0) + 1;
+      const pet = PETS.find((p) => p.kind === e.kind);
+      if (s.petKills[e.kind] >= pet.need && !s.pets[e.kind]) {
+        s.pets[e.kind] = true; this.invalidate();
+        this.say(`¡Mascota desbloqueada: ${pet.name}! (${pet.text})`, '#ff7ae6');
+        this.emit('pet', pet);
+      }
+    }
+    // Piedra del alma
+    if (!e.boss && this.rng() < STONE_DROP) { s.stones++; this.say('Encontraste una Piedra del Alma.', '#c06bff'); }
+
+    // Botín (la rareza no depende del progreso)
+    const dropChance = Math.min(0.9, 0.14 * this.dropMult());
+    const drops = e.boss ? 3 : (this.rng() < dropChance ? 1 : 0);
+    let bestRarity = -1;
+    for (let k = 0; k < drops; k++) { const it = this.rollItem(this.curG()); bestRarity = Math.max(bestRarity, it.rarity); this.addItem(it, e.x); }
+    this.emit('kill', { x: e.x, kind: e.kind, boss: e.boss, gold, bestRarity });
+    this.hitstop(e.boss ? 0.04 : 0.008);
+
+    if (e.boss) {
+      s.stones = Math.max(0, s.stones - 1);        // solo se consume si ganás
+      s.runePts += 1;
+      this.pingRunes();
+      this.say('¡Jefe derrotado! Piedra del alma consumida (+1 punto de runa).', '#ffb02e');
+      this.completeStage();
+    } else if (!e.hold) {
+      s.kills++;
+      if (s.kills >= KILLS_PER_STAGE && l.s < BOSS_STAGE) this.completeStage();
+    }
+    this.emit('dirty');
+  }
+
+  giveXp(amount) {
+    for (const h of this.s.heroes) {
+      if (h.level >= MAX_LEVEL) continue;
+      h.xp += amount;
+      let need = xpToNext(h.level);
+      while (h.xp >= need && h.level < MAX_LEVEL) {
+        h.xp -= need;
+        h.level++;
+        need = xpToNext(h.level);
+        if (h.level >= RUNE_UNLOCK_LEVEL && h.level % 2 === 0) { this.s.runePts++; this.pingRunes(); }
+        const hi = this.s.heroes.indexOf(h), rr = this.rt[hi];
+        if (rr && !rr.dead) {
+          const m = this.heroStats(hi).maxHp;
+          rr.hp = Math.min(m, rr.hp + Math.round(m * 0.25));
+        }
+        this.say(`¡Subida de nivel! ${CLASSES[h.cls].name} es nivel ${h.level}.`, '#4aa3ff');
+        this.emit('levelup', h);
+        this.emit('levelfx', { x: this.heroX(this.s.heroes.indexOf(h)), level: h.level });
+      }
+    }
+  }
+
+  maxHeroLevel() {
+    const all = [...this.s.heroes, ...Object.values(this.s.bench)];
+    return all.reduce((a, h) => Math.max(a, h.level), 0);
+  }
+
+  // ---------- Botín ----------
+  rollRarity() {
+    let t = this.rng() * RARITIES.reduce((a, r) => a + r.weight, 0);
+    for (const r of RARITIES) { t -= r.weight; if (t <= 0) return r; }
+    return RARITIES[0];
+  }
+
+  rollMod(i, rarity) {
+    const types = SOCKET_KINDS[i % SOCKET_KINDS.length].mods;
+    const t = types[Math.floor(this.rng() * types.length)];
+    return { t, v: Math.round(MODS[t].base * (1 + rarity * 0.35) * (0.8 + this.rng() * 0.4) * 10) / 10 };
+  }
+
+  makeItem(slot, G, rarityId, statBoost = 1) {
+    const rar = RARITIES[rarityId];
+    const base = 2.2 * Math.pow(TUNING.itemG, G - 1);
+    const v = (0.85 + this.rng() * 0.3) * rar.mult * statBoost;
+    const stats = {}, prof = SLOTS[slot];
+    if (prof.atk) stats.atk = Math.max(1, Math.round(base * prof.atk * v));
+    if (prof.hp) stats.hp = Math.max(3, Math.round(base * prof.hp * 3 * v));
+    if (prof.crit) stats.crit = Math.round((0.6 + Math.min(rarityId, 6) * 0.9 + this.rng() * 1.2) * 10) / 10;
+    const names = ITEM_NAMES[slot];
+    const flavored = [];
+    for (const h of this.s.heroes) for (const n of CLASS_LOOT[h.cls]?.[slot] || []) flavored.push(n);
+    const pool = flavored.length ? flavored : names;
+    return {
+      id: this.s.nextId++, slot, rarity: rarityId, ilvl: G, req: reqLevel(G), stats,
+      name: pool[Math.floor(this.rng() * pool.length)],
+      sockets: Array.from({ length: SOCKET_COUNT[rarityId] }, (_, i) => this.rollMod(i, rarityId)),   // afijos aleatorios según rareza
+    };
+  }
+
+  rollItem(G) {
+    const slotIds = Object.keys(SLOTS);
+    return this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)], G, this.rollRarity().id);
+  }
+
+  itemScore(it) {
+    if (!it || !it.stats) return 0;
+    const mods = (it.sockets || []).reduce((a, m) => a + (m && m.v ? m.v : 0), 0);
+    return (it.stats.atk || 0) * 4 + (it.stats.hp || 0) * 0.5 + (it.stats.crit || 0) * 3 + mods * 4;
+  }
+  sellValue(it) { return Math.max(1, Math.round(this.itemScore(it) * 0.6 + it.ilvl)); }
+
+  addItem(it, x) {
+    const s = this.s;
+    if (s.inventory.length >= this.invCap()) {
+      const worst = s.inventory.reduce((a, b) => (this.itemScore(a) <= this.itemScore(b) ? a : b));
+      if (this.itemScore(worst) < this.itemScore(it)) {
+        s.gold += this.sellValue(worst);
+        s.inventory.splice(s.inventory.indexOf(worst), 1);
+        s.inventory.push(it);
+        this.emit('drop', { it, x });
+      } else s.gold += this.sellValue(it);
+      return;
+    }
+    s.inventory.push(it);
+    this.say(`Encontraste: ${it.name} (${RARITIES[it.rarity].name}).`, RARITIES[it.rarity].color);
+    this.emit('drop', { it, x });
+  }
+
+  // ---------- Equipo ----------
+  // Posición de equipo donde iría `it` en el héroe: los anillos usan ring1/ring2 (primero el vacío, si no el peor).
+  equipKeyFor(it, heroIdx) {
+    const eq = this.s.heroes[heroIdx].equip;
+    if (it.slot !== 'ring') return it.slot;
+    if (!eq.ring1) return 'ring1';
+    if (!eq.ring2) return 'ring2';
+    return this.itemScore(eq.ring1) <= this.itemScore(eq.ring2) ? 'ring1' : 'ring2';
+  }
+  canEquip(it, heroIdx) { return !!this.s.heroes[heroIdx] && this.s.heroes[heroIdx].level >= (it.req || 1); }
+  equip(itemId, heroIdx) {
+    const s = this.s;
+    const idx = s.inventory.findIndex((x) => x.id === itemId);
+    if (idx < 0 || !s.heroes[heroIdx]) return false;
+    const it = s.inventory[idx];
+    if (!this.canEquip(it, heroIdx)) return false;          // nivel requerido
+    const key = this.equipKeyFor(it, heroIdx);
+    const old = s.heroes[heroIdx].equip[key];
+    s.heroes[heroIdx].equip[key] = it;
+    s.inventory.splice(idx, 1);
+    if (old) s.inventory.push(old);
+    this.clampHp(heroIdx);
+    this.emit('dirty');
+    return true;
+  }
+  unequip(heroIdx, slot) {
+    const s = this.s;
+    const it = s.heroes[heroIdx]?.equip[slot];
+    if (!it || s.inventory.length >= this.invCap()) return false;
+    s.heroes[heroIdx].equip[slot] = null;
+    s.inventory.push(it);
+    this.clampHp(heroIdx);
+    this.emit('dirty');
+    return true;
+  }
+  clampHp(i) { if (this.rt[i]) this.rt[i].hp = Math.min(this.rt[i].hp, this.heroStats(i).maxHp); }
+  sell(itemId) {
+    const s = this.s;
+    const idx = s.inventory.findIndex((x) => x.id === itemId);
+    if (idx < 0) return 0;
+    const g = this.sellValue(s.inventory[idx]);
+    s.gold += g;
+    s.inventory.splice(idx, 1);
+    this.emit('dirty');
+    return g;
+  }
+  // Objetos del bolso que no mejoran a ningún héroe del grupo (aunque todavía no tenga el nivel, si sería mejor se conserva)
+  unusedItems() {
+    const hs = this.s.heroes;
+    return this.s.inventory.filter((it) => !hs.some((h, i) => this.itemScore(it) > this.itemScore(h.equip[this.equipKeyFor(it, i)])));
+  }
+  sellUnused() {
+    let total = 0;
+    for (const it of this.unusedItems()) total += this.sell(it.id);
+    return total;
+  }
+  sellBelow(rarity) {
+    let total = 0;
+    for (const it of [...this.s.inventory]) if (it.rarity <= rarity) total += this.sell(it.id);
+    return total;
+  }
+  autoEquip(prefer = 0) {
+    const order = this.s.heroes.map((_, i) => i).sort((a, b) => (a === prefer ? -1 : b === prefer ? 1 : a - b));
+    const fits = (it, key) => it && it.slot === (String(key).startsWith('ring') ? 'ring' : key);
+    let placed = 0;
+    // 1) Hueco vacío: entra el mejor objeto de ese tipo, aunque no “gane” por puntaje contra otra pieza.
+    for (const i of order) {
+      for (const key of EQUIP_KEYS) {
+        if (this.s.heroes[i].equip[key]) continue;
+        let best = null, sc = -1;
+        for (const it of this.s.inventory) {
+          if (!fits(it, key) || !this.canEquip(it, i)) continue;
+          const s = this.itemScore(it);
+          if (!best || s >= sc) { best = it; sc = s; }
+        }
+        if (best && this.equip(best.id, i)) placed++;
+      }
+    }
+    // 2) Recién ahí se reemplaza lo que ya está puesto, y solo si es mejor.
+    for (let guard = 0; guard < 24; guard++) {
+      let pick = null, gain = 0;
+      for (const it of this.s.inventory) {
+        for (const i of order) {
+          if (!this.canEquip(it, i)) continue;
+          const cur = this.s.heroes[i].equip[this.equipKeyFor(it, i)];
+          if (!cur) continue;
+          const g = this.itemScore(it) - this.itemScore(cur);
+          if (g > gain) { gain = g; pick = { id: it.id, hero: i }; }
+        }
+      }
+      if (!pick || gain <= 0 || !this.equip(pick.id, pick.hero)) break;
+      placed++;
+    }
+    return placed;
+  }
+
+  // ---------- Héroes ----------
+  // Empiezas con un solo héroe (uno de FREE_CLASSES). Los otros héroes gratis quedan disponibles para el 2º slot.
+  chooseStarter(cls) {
+    const s = this.s;
+    if (s.started || !FREE_CLASSES.includes(cls)) return false;
+    s.started = true;
+    s.heroes = [newHero(cls)];
+    FREE_CLASSES.forEach((c) => { s.unlocked[c] = true; });
+    this.resetRuntime();
+    this.say(`Tu aventura comienza con ${CLASSES[cls].name}. Slot 2 al fin del acto 1; slot 3 al fin del acto 2.`, '#ffb02e');
+    this.emit('dirty');
+    return true;
+  }
+  // héroe que entra al grupo desde la lista: si nunca jugó, nace cerca del nivel del grupo
+  joinHero(cls) {
+    const lv = this.topLevel();
+    return newHero(cls, Math.max(1, Math.round(lv * 0.8)));
+  }
+
+  // Requisito: haber llegado a cierta fase y pagar oro (fijo o equivalente a N monstruos de esa fase)
+  unlockInfo(cls) {
+    const c = CLASSES[cls], u = c.unlock || { stage: 1, kills: 10 };
+    const cost = u.gold != null ? u.gold : Math.round((u.kills || 10) * this.enemyStats(u.stage, false).gold);
+    const reached = this.s.cleared + 1 >= u.stage;
+    return { stage: u.stage, cost, reached, can: reached && this.s.gold >= cost && !this.s.unlocked[cls] };
+  }
+  unlockClass(cls) {
+    const s = this.s, c = CLASSES[cls];
+    if (!c || s.unlocked[cls]) return false;
+    const info = this.unlockInfo(cls);
+    if (!info.reached || s.gold < info.cost) return false;
+    s.gold -= info.cost;
+    s.unlocked[cls] = true;
+    const avg = s.heroes.length ? s.heroes.reduce((a, h) => a + h.level, 0) / s.heroes.length : 1;
+    s.bench[cls] = newHero(cls, Math.max(1, Math.round(avg * 0.8)));
+    this.say(`¡Desbloqueaste a ${c.name}!`, '#ffb02e');
+    this.emit('dirty');
+    return true;
+  }
+
+  // Pone al héroe `cls` en el slot. Slot vacío (= heroes.length) agrega al grupo; si ya está en otro slot, intercambian.
+  setClass(slot, cls) {
+    const s = this.s;
+    if (!CLASSES[cls] || !s.unlocked[cls] || slot < 0 || slot >= this.slotsMax() || slot > s.heroes.length) return false;
+    const other = s.heroes.findIndex((h) => h.cls === cls);
+    if (slot === s.heroes.length) {
+      if (other >= 0) return false;
+      s.heroes.push(s.bench[cls] || this.joinHero(cls));
+      delete s.bench[cls];
+      this.rt.push(newRt());
+      this.rt[slot].hp = this.heroStats(slot).maxHp;
+    } else if (s.heroes[slot].cls === cls) {
+      return false;
+    } else if (other >= 0) {
+      [s.heroes[slot], s.heroes[other]] = [s.heroes[other], s.heroes[slot]];
+      [this.rt[slot], this.rt[other]] = [this.rt[other], this.rt[slot]];
+    } else {
+      const incoming = s.bench[cls] || this.joinHero(cls);
+      delete s.bench[cls];
+      const outgoing = s.heroes[slot];
+      s.bench[outgoing.cls] = outgoing;
+      s.heroes[slot] = incoming;
+      this.rt[slot] = newRt();
+      this.rt[slot].hp = this.heroStats(slot).maxHp;
+    }
+    this.emit('dirty');
+    return true;
+  }
+
+  // ---------- Mejoras de oro ----------
+  buyUpgrade(id) {
+    const u = UPGRADES[id];
+    const lvl = this.upLevel(id);
+    if (u.max && lvl >= u.max) return false;
+    const cost = upgradeCost(id, lvl);
+    if (this.s.gold < cost) return false;
+    this.s.gold -= cost;
+    this.s.upgrades[id] = lvl + 1;
+    this.rt.forEach((_, i) => this.clampHp(i));
+    this.emit('dirty');
+    return true;
+  }
+
+  // ---------- Runas ----------
+  runesUnlocked() { return this.maxHeroLevel() >= RUNE_UNLOCK_LEVEL; }
+  runeLvl(id) { return id === 0 ? 1 : (this.s.runes[id] || 0); }
+  runeCost(id) { return RUNES[id].cost * (this.runeLvl(id) + 1); }     // costo del siguiente nivel
+  runeSpent() { return Object.entries(this.s.runes).reduce((a, [id, l]) => a + RUNES[+id].cost * (l * (l + 1)) / 2, 0); }
+  runeAvail() { return this.s.runePts - this.runeSpent(); }
+  pingRunes() {
+    if (!this.runesUnlocked() || this.runeAvail() < 1) return;
+    const ready = RUNES.some((n) => n.id && (this.runeState(n.id) === 'buyable' || this.runeState(n.id) === 'owned') && this.runeAvail() >= this.runeCost(n.id));
+    if (ready) this.emit('runeready');
+  }
+  // 'maxed' | 'owned' (comprada, se puede subir) | 'buyable' (primer nivel disponible) | 'locked'
+  runeState(id) {
+    const n = RUNES[id], l = this.runeLvl(id);
+    if (id === 0 || l >= n.max) return 'maxed';
+    if (l > 0) return 'owned';
+    return n.parent === 0 || this.runeLvl(n.parent) > 0 ? 'buyable' : 'locked';
+  }
+  buyRune(id) {
+    const n = RUNES[id];
+    if (!n || id === 0 || !this.runesUnlocked()) return false;
+    const st = this.runeState(id);
+    if ((st !== 'buyable' && st !== 'owned') || this.runeAvail() < this.runeCost(id)) return false;
+    this.s.runes[id] = this.runeLvl(id) + 1;
+    this.invalidate();
+    this.say(`Runa: ${n.label} (${this.s.runes[id]}/${n.max})`, '#c06bff');
+    this.emit('dirty');
+    return true;
+  }
+
+  // ---------- Offline ----------
+  applyOffline(now = Date.now()) {
+    const s = this.s;
+    if (!s.heroes.length) return null;
+    const elapsed = Math.min(MAX_OFFLINE_SEC, Math.max(0, (now - s.lastSeen) / 1000));
+    if (elapsed < 60) return null;
+    const eff = 0.5 + (this.acc().offlineP || 0);
+    let dps = 0;
+    s.heroes.forEach((_, i) => { const st = this.heroStats(i); dps += st.atk * st.spd * (1 + st.crit / 100); });
+    const G = this.isHolding() ? this.curG() - 1 : this.curG();
+    const es = this.enemyStats(G, false);
+    const killTime = es.hp / Math.max(0.1, dps) + 3;
+    const kills = Math.floor((elapsed * Math.min(0.95, eff)) / killTime);
+    if (kills < 1) { s.lastSeen = now; return null; }
+
+    const gold0 = s.gold;
+    const lvls0 = s.heroes.map((h) => h.level);
+    s.gold += Math.round(kills * es.gold * this.goldMult());
+    this.giveXp(kills * es.xp * this.xpMult());
+    s.totalKills += kills;     // las mascotas NO cuentan kills offline
+
+    const dropChance = Math.min(0.9, 0.14 * this.dropMult());
+    const nDrops = Math.min(60, Math.round(kills * dropChance));
+    const found = [];
+    for (let i = 0; i < nDrops; i++) { const it = this.rollItem(this.curG()); this.addItem(it); found.push(it); }
+    s.stones += Math.floor(kills * STONE_DROP * 0.5);
+    s.lastSeen = now;
+    this.rt.forEach((_, i) => this.clampHp(i));
+    this.emit('dirty');
+
+    return {
+      seconds: elapsed, kills, gold: s.gold - gold0, drops: found.length,
+      best: found.sort((a, b) => b.rarity - a.rarity)[0] || null,
+      levels: s.heroes.map((h, i) => h.level - lvls0[i]),
+    };
+  }
+
+  // ---------- Guardado ----------
+  serialize() { this.s.lastSeen = Date.now(); return JSON.stringify(this.s); }
+
+  static fromJSON(json, rng) {
+    let st;
+    try { st = JSON.parse(json); } catch { return null; }
+    if (!st || typeof st !== 'object' || st.v !== SAVE_VERSION) return null;   // guardados de versiones viejas se descartan
+    const base = newState();
+    const merged = {
+      ...base, ...st,
+      loc: { ...base.loc, ...(st.loc || {}) },
+      settings: { ...base.settings, ...(st.settings || {}) },
+    };
+    const fix = (h) => ({ ...newHero(h.cls), ...h, skills: { ...(h.skills || {}) }, equip: { ...newHero(h.cls).equip, ...(h.equip || {}) } });
+    merged.heroes = (Array.isArray(st.heroes) ? st.heroes : []).filter((h) => h && CLASSES[h.cls]).map(fix);
+    merged.bench = {};
+    for (const h of Object.values(st.bench || {})) if (h && CLASSES[h.cls]) merged.bench[h.cls] = fix(h);
+    merged.unlocked = { ...(st.unlocked || {}) };
+    merged.heroes.forEach((h) => { merged.unlocked[h.cls] = true; });
+    merged.started = merged.heroes.length > 0;
+    return new Game(merged, rng);
+  }
+}

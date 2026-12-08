@@ -78,6 +78,8 @@ internal sealed class EmbedSiteProxy
         "/data/",
         "/c/",
         "/media/",
+        // Juego Title Hero (wwwroot/TitleHero): nunca al espejo de Thom.
+        "/TitleHero/",
     ];
 
     private static readonly string[] St2ApiPrefixes =

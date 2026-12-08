@@ -280,6 +280,7 @@ const MENU_ICONS = {
   about: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 8h.01"/></svg>',
   dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 15.2A8 8 0 1 1 8.8 3.5 6.6 6.6 0 0 0 20.5 15.2z"/></svg>',
   light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  game: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3"/><path d="M15.5 12h.01M18 13.5h.01"/></svg>',
   logout: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>',
 };
 
@@ -310,6 +311,7 @@ function mountSessionBranchedMenu() {
         children: [
           { value: "descargas", label: "Descargas", icon: MENU_ICONS.downloads },
           { value: "about", label: "Acerca de", icon: MENU_ICONS.about },
+          { value: "titlehero", label: "Jugar ST2 Title Hero", icon: MENU_ICONS.game },
         ],
       },
       {
@@ -326,6 +328,12 @@ function mountSessionBranchedMenu() {
         closeSessionMenu();
         const view = value === "about" ? "acerca" : value;
         document.dispatchEvent(new CustomEvent("st2:open-about", { detail: { view } }));
+        return false;
+      }
+      if (value === "titlehero") {
+        // El juego va en otra pestaña, así ST2 queda abierta donde estaba.
+        closeSessionMenu();
+        window.open("/TitleHero/", "_blank", "noopener");
         return false;
       }
       if (value === "logout") {

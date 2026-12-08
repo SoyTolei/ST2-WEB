@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "meleeslash 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  },
+  {
+   "filename": "meleeslash 1.png",
+   "frame": {
+    "x": 41,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  },
+  {
+   "filename": "meleeslash 2.png",
+   "frame": {
+    "x": 82,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  },
+  {
+   "filename": "meleeslash 3.png",
+   "frame": {
+    "x": 123,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  },
+  {
+   "filename": "meleeslash 4.png",
+   "frame": {
+    "x": 0,
+    "y": 40,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  },
+  {
+   "filename": "meleeslash 5.png",
+   "frame": {
+    "x": 41,
+    "y": 40,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  },
+  {
+   "filename": "meleeslash 6.png",
+   "frame": {
+    "x": 82,
+    "y": 40,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  },
+  {
+   "filename": "meleeslash 7.png",
+   "frame": {
+    "x": 123,
+    "y": 40,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  },
+  {
+   "filename": "meleeslash 8.png",
+   "frame": {
+    "x": 0,
+    "y": 80,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  },
+  {
+   "filename": "meleeslash 9.png",
+   "frame": {
+    "x": 41,
+    "y": 80,
+    "w": 41,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.43902439024390244,
+    "y": 0.5
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "meleeslash.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 164,
+   "h": 120
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 18,
+   "y": 20
+  },
+  "frameTags": [
+   {
+    "name": "meleeslash",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -1,0 +1,118 @@
+// Punto de entrada para embeber el juego.
+//   import { mount } from './src/index.js';
+//   const hero = mount(document.getElementById('tbh'), { dock: 'bottom', sprites: {...} });
+import { Game, newState } from './engine.js';
+import { W, stageZone } from './data.js';
+import { Renderer, Sprites } from './render.js';
+import { UI } from './ui.js';
+import { defaultSprites } from './sprites.js';
+
+export function mount(container, opts = {}) {
+  const {
+    saveKey = 'taskbar-hero-save',
+    dock = 'bottom',          // 'bottom' = fijo abajo de la página tipo barra de tareas | 'inline' = dentro del contenedor
+    assets = 'assets/',       // carpeta con sprites, íconos y fuente (con barra final)
+    storage = window.localStorage,
+  } = opts;
+  const sprites = opts.sprites ?? defaultSprites(assets);   // por defecto carga todo el arte incluido
+
+  container.classList.add('tbh-root', dock === 'bottom' ? 'tbh-dock' : 'tbh-inline');
+
+  const load = () => {
+    try { const raw = storage.getItem(saveKey); return raw ? Game.fromJSON(raw) : null; } catch { return null; }
+  };
+  let game = load() || new Game(newState());
+  game.s.settings.fx = 'high';
+  let ui, renderer;
+  const sprs = new Sprites(sprites);
+
+  const setup = () => {
+    ui = new UI(container, game, {
+      iconBase: assets + 'ui/icons/',
+      portraitBase: assets + 'portraits/',
+      assets,
+      sprites: sprs,
+      thumb: (key) => sprs.thumb(key),
+      onReset: () => { storage.removeItem(saveKey); restart(new Game(newState())); },
+      onExport: () => { const ta = container.querySelector('.tbh-save'); if (ta) { ta.value = btoa(unescape(encodeURIComponent(game.serialize()))); ta.select(); } },
+      onImport: (txt) => {
+        try { const g = Game.fromJSON(decodeURIComponent(escape(atob(txt.trim())))); if (g) restart(g); } catch { alert('Guardado inválido'); }
+      },
+    });
+    sprs.onLoad = () => { if (ui) ui.dirty = true; };   // al cargar un sprite se redibujan los retratos
+    renderer = new Renderer(ui.canvas, game, sprs);
+    const off = game.applyOffline();
+    if (off) ui.showOffline(off);
+  };
+
+  const restart = (g) => {
+    game = g;
+    container.innerHTML = '';
+    setup();
+    save();
+  };
+
+  const save = () => { try { storage.setItem(saveKey, game.serialize()); } catch { /* sin espacio */ } };
+
+  setup();
+
+  // Escala entera (x1, x2, x3...): los píxeles quedan todos del mismo tamaño en cualquier pantalla.
+  const fit = () => {
+    const avail = container.parentElement ? container.parentElement.clientWidth || window.innerWidth : window.innerWidth;
+    const scale = Math.max(1, Math.min(opts.maxScale || 5, Math.floor(Math.min(avail, window.innerWidth) / W)));
+    container.style.setProperty('--tbh-w', W * scale + 'px');
+  };
+  fit();
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+  ro?.observe(document.documentElement);
+  window.addEventListener('resize', fit);
+
+  // Bucle con paso fijo; se pausa el render cuando la pestaña está oculta pero la simulación sigue por tiempo real.
+  let last = performance.now(), acc = 0, saveT = 0, raf = 0;
+  const STEP = 1 / 60;
+  let sceneKey = '';
+  const frame = (now) => {
+    raf = requestAnimationFrame(frame);
+    let dt = (now - last) / 1000;
+    last = now;
+    if (dt > 1) { // la pestaña estuvo en segundo plano: lo trata como tiempo offline
+      const off = game.applyOffline(Date.now());
+      if (off) ui.showOffline(off);
+      dt = STEP;
+    }
+    acc += dt;
+    while (acc >= STEP) { game.update(STEP); acc -= STEP; }
+    renderer.draw(dt);
+    ui.tick();
+    const loc = game.cur();
+    const actN = loc.a || 0;
+    const zone = stageZone(loc.s);
+    const key = actN + '-' + zone;
+    if (sceneKey !== key) {
+      sceneKey = key;
+      const root = document.documentElement;
+      const still = new URL(`assets/ui/scene/${actN}-${zone}/1.png?v=43`, document.baseURI).href;
+      const probe = new Image();
+      probe.onload = () => { if (sceneKey === key) root.style.backgroundImage = `url("${still}")`; };
+      probe.onerror = () => {
+        if (sceneKey !== key) return;
+        const href = new URL(`assets/ui/scene/${actN}_1.png?v=43`, document.baseURI).href;
+        root.style.backgroundImage = `url("${href}")`;
+      };
+      probe.src = still;
+    }
+    saveT += dt;
+    if (saveT > 5) { saveT = 0; save(); }
+  };
+  raf = requestAnimationFrame(frame);
+
+  const onHide = () => { save(); };
+  window.addEventListener('beforeunload', onHide);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+  return {
+    get game() { return game; },
+    save,
+    destroy() { cancelAnimationFrame(raf); window.removeEventListener('beforeunload', onHide); window.removeEventListener('resize', fit); ro?.disconnect(); container.innerHTML = ''; },
+  };
+}

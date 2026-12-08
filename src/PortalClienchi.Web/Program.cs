@@ -132,6 +132,31 @@ app.Use(async (ctx, next) =>
     await next(ctx).ConfigureAwait(false);
 });
 
+// Juego Title Hero (wwwroot/TitleHero): /TitleHero, /titlehero, etc. van siempre a
+// /TitleHero/ (con barra final, así sus archivos relativos cargan bien y la carpeta coincide
+// en mayúsculas en Linux).
+app.Use(async (ctx, next) =>
+{
+    var gamePath = ctx.Request.Path.Value ?? "";
+    if ((HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method))
+        && gamePath.TrimEnd('/').Equals("/TitleHero", StringComparison.OrdinalIgnoreCase)
+        && gamePath != "/TitleHero/")
+    {
+        ctx.Response.Redirect("/TitleHero/" + ctx.Request.QueryString.Value);
+        return;
+    }
+
+    // La portada del juego es su index.html. El ruteo ya había elegido el fallback de la app
+    // (la dirección termina en carpeta), así que se limpia para que lo sirvan los estáticos.
+    if (gamePath == "/TitleHero/")
+    {
+        ctx.Request.Path = "/TitleHero/index.html";
+        ctx.SetEndpoint(null);
+    }
+
+    await next(ctx).ConfigureAwait(false);
+});
+
 app.Use(async (ctx, next) =>
 {
     if (HttpMethods.IsGet(ctx.Request.Method)
@@ -153,6 +178,10 @@ app.Use(async (ctx, next) =>
 app.UseDefaultFiles();
 var staticTypes = new FileExtensionContentTypeProvider();
 staticTypes.Mappings[".webm"] = "video/webm";
+// Archivos de juegos web (Godot/Unity) que el servidor no conoce de fábrica.
+staticTypes.Mappings[".pck"] = "application/octet-stream";
+staticTypes.Mappings[".data"] = "application/octet-stream";
+staticTypes.Mappings[".wasm"] = "application/wasm";
 app.UseStaticFiles(new StaticFileOptions
 {
     ContentTypeProvider = staticTypes,

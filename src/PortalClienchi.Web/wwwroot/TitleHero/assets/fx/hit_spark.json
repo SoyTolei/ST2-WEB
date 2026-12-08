@@ -1,0 +1,235 @@
+{
+ "frames": [
+  {
+   "filename": "hitsparkgreen 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5263157894736842,
+    "y": 0.42857142857142855
+   },
+   "duration": 63
+  },
+  {
+   "filename": "hitsparkgreen 1.png",
+   "frame": {
+    "x": 38,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5263157894736842,
+    "y": 0.42857142857142855
+   },
+   "duration": 63
+  },
+  {
+   "filename": "hitsparkgreen 2.png",
+   "frame": {
+    "x": 76,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5263157894736842,
+    "y": 0.42857142857142855
+   },
+   "duration": 63
+  },
+  {
+   "filename": "hitsparkgreen 3.png",
+   "frame": {
+    "x": 0,
+    "y": 42,
+    "w": 38,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5263157894736842,
+    "y": 0.42857142857142855
+   },
+   "duration": 63
+  },
+  {
+   "filename": "hitsparkgreen 4.png",
+   "frame": {
+    "x": 38,
+    "y": 42,
+    "w": 38,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5263157894736842,
+    "y": 0.42857142857142855
+   },
+   "duration": 63
+  },
+  {
+   "filename": "hitsparkgreen 5.png",
+   "frame": {
+    "x": 76,
+    "y": 42,
+    "w": 38,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5263157894736842,
+    "y": 0.42857142857142855
+   },
+   "duration": 63
+  },
+  {
+   "filename": "hitsparkgreen 6.png",
+   "frame": {
+    "x": 0,
+    "y": 84,
+    "w": 38,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5263157894736842,
+    "y": 0.42857142857142855
+   },
+   "duration": 63
+  },
+  {
+   "filename": "hitsparkgreen 7.png",
+   "frame": {
+    "x": 38,
+    "y": 84,
+    "w": 38,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5263157894736842,
+    "y": 0.42857142857142855
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "hitsparkgreen.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 114,
+   "h": 126
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 20,
+   "y": 18
+  },
+  "frameTags": [
+   {
+    "name": "hitsparkgreen",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ }
+}
