@@ -480,3 +480,17 @@ main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; }
 .tbh-root button.tbh-intro-play { font-size: 18px; padding: 4px 28px; min-height: 40px; color: #fff3d0; animation: tbhpulsebtn 1.2s steps(2) infinite; }
 @keyframes tbhpulsebtn { 50% { filter: brightness(1.3); } }
 @media (max-width: 640px) { .tbh-intro-title { font-size: 20px; letter-spacing: 1px; } main .tbh-intro-title { font-size: 32px; letter-spacing: 2px; } }
+
+/* Avisos y confirmaciones del juego (dialog.js), con el marco de los paneles. */
+.tbh-dlg { position: fixed; inset: 0; z-index: 100003; display: grid; place-items: center; padding: 16px; background: rgba(4, 6, 16, .62); animation: tbhbosin .2s steps(4); }
+.tbh-dlg.out { animation: tbhbosout .18s steps(4) forwards; }
+.tbh-dlg-card { width: min(340px, 100%); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 6px 8px 10px; text-align: center; color: #f1e3b8; font-family: 'TBHPixel', 'Courier New', monospace; border: 18px solid transparent; border-image: url('../assets/ui/panel.png') 36 / 18px stretch; background: #0d1430; background-clip: padding-box; animation: tbhboszoom .3s steps(6); }
+.tbh-dlg-title { font-size: 18px; font-weight: normal; color: #ffe27a; text-shadow: 2px 2px 0 #7a1a1a, 4px 4px 0 #000; }
+.tbh-dlg-text { margin: 0; font-size: 14px; line-height: 1.4; text-shadow: 1px 1px 0 #000; }
+.tbh-dlg-actions { display: flex; gap: 10px; justify-content: center; margin-top: 4px; }
+.tbh-dlg-btn { min-width: 96px; padding: 6px 14px; font: inherit; font-size: 14px; color: #ffe27a; background: #2a1a3e; border: 3px solid #e6c35a; box-shadow: 0 0 0 2px #000; cursor: pointer; }
+.tbh-dlg-btn:hover, .tbh-dlg-btn:focus-visible { background: #3d2758; outline: none; }
+.tbh-dlg-btn:focus-visible { box-shadow: 0 0 0 2px #000, 0 0 0 4px #ffe27a; }
+.tbh-dlg-btn--danger { color: #fff1e8; background: #6a1c1c; border-color: #e0604a; }
+.tbh-dlg-btn--danger:hover, .tbh-dlg-btn--danger:focus-visible { background: #8a2424; }
+.tbh-dlg-btn--ghost { color: #d8c89a; background: transparent; border-color: #5a4520; }

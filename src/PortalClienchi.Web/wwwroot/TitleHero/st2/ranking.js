@@ -138,7 +138,7 @@ export function initRanking({ getGame, button }) {
     send();
   })();
 
-  setInterval(() => { if (!document.hidden) send(); }, SEND_EVERY_MS);
+  setInterval(() => send(), SEND_EVERY_MS);   // también con la pestaña en segundo plano (el juego sigue)
   document.addEventListener('visibilitychange', () => { if (document.hidden) send(true); });
   window.addEventListener('pagehide', () => send(true));
 }

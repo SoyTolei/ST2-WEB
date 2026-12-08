@@ -6,6 +6,7 @@ import { W, stageZone } from './data.js';
 import { Renderer, Sprites } from './render.js';
 import { UI } from './ui.js';
 import { defaultSprites } from './sprites.js';
+import { tbhDialog } from './dialog.js';
 
 export function mount(container, opts = {}) {
   const {
@@ -13,7 +14,7 @@ export function mount(container, opts = {}) {
     dock = 'bottom',          // 'bottom' = fijo abajo de la página tipo barra de tareas | 'inline' = dentro del contenedor
     assets = 'assets/',       // carpeta con sprites, íconos y fuente (con barra final)
     storage = window.localStorage,
-    offline = true,           // false = el juego solo avanza con la pestaña abierta (sin progreso offline)
+    offline = true,           // false = el juego avanza mientras esté abierto en alguna pestaña (aunque no se vea) y nada con el juego cerrado
   } = opts;
   const sprites = opts.sprites ?? defaultSprites(assets);   // por defecto carga todo el arte incluido
 
@@ -37,7 +38,7 @@ export function mount(container, opts = {}) {
       onReset: () => { storage.removeItem(saveKey); restart(new Game(newState())); },
       onExport: () => { const ta = container.querySelector('.tbh-save'); if (ta) { ta.value = btoa(unescape(encodeURIComponent(game.serialize()))); ta.select(); } },
       onImport: (txt) => {
-        try { const g = Game.fromJSON(decodeURIComponent(escape(atob(txt.trim())))); if (g) restart(g); } catch { alert('Guardado inválido'); }
+        try { const g = Game.fromJSON(decodeURIComponent(escape(atob(txt.trim())))); if (g) restart(g); } catch { tbhDialog({ text: 'Guardado inválido.' }); }
       },
     });
     sprs.onLoad = () => { if (ui) ui.dirty = true; };   // al cargar un sprite se redibujan los retratos
@@ -74,18 +75,46 @@ export function mount(container, opts = {}) {
   let last = performance.now(), acc = 0, saveT = 0, raf = 0;
   const STEP = 1 / 60;
   let sceneKey = '';
+
+  // Sin progreso offline (offline: false): con la pestaña abierta el juego sigue aunque no se vea.
+  // El navegador deja de dibujar las pestañas ocultas, así que un reloj aparte simula el tiempo real
+  // en segundo plano (a una pestaña oculta le da un turno cada 1 s, o cada 1 min si lleva un rato).
+  // Un hueco más largo que BG_MAX_GAP (compu suspendida, pestaña congelada) no cuenta.
+  const BG_MAX_GAP = 75;
+  let simLast = performance.now();
+  const simulate = (now) => {
+    let gap = (now - simLast) / 1000;
+    simLast = now;
+    if (!(gap > 0)) return;
+    acc += Math.min(gap, BG_MAX_GAP);
+    while (acc >= STEP) { game.update(STEP); acc -= STEP; }
+    game.s.lastSeen = Date.now();
+  };
+  if (!offline) {
+    setInterval(() => {
+      if (!document.hidden) return;   // a la vista lo maneja el bucle de dibujo
+      simulate(performance.now());
+      saveT += 1;
+      if (saveT > 5) { saveT = 0; save(); }
+    }, 1000);
+  }
+
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
     let dt = (now - last) / 1000;
     last = now;
-    if (dt > 1) { // la pestaña estuvo en segundo plano: lo trata como tiempo offline (o lo descarta)
-      const off = offline ? game.applyOffline(Date.now()) : null;
-      if (!offline) game.s.lastSeen = Date.now();
-      if (off) ui.showOffline(off);
-      dt = STEP;
+    if (!offline) {
+      simulate(now);
+      if (dt > 1) dt = STEP;   // volvió a la vista: el tiempo ya se simuló en segundo plano
+    } else {
+      if (dt > 1) { // la pestaña estuvo en segundo plano: lo trata como tiempo offline
+        const off = game.applyOffline(Date.now());
+        if (off) ui.showOffline(off);
+        dt = STEP;
+      }
+      acc += dt;
+      while (acc >= STEP) { game.update(STEP); acc -= STEP; }
     }
-    acc += dt;
-    while (acc >= STEP) { game.update(STEP); acc -= STEP; }
     renderer.draw(dt);
     ui.tick();
     const loc = game.cur();

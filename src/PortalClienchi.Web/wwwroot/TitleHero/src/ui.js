@@ -1,6 +1,7 @@
 // UI en DOM: barra HUD + panel desplegable. Todo se controla con la barra de abajo.
 import { Campfire } from './select.js';
 import { Intro } from './intro.js';
+import { tbhDialog } from './dialog.js';
 import {
   CLASSES, FREE_CLASSES, SLOTS, RARITIES, UPGRADES, upgradeCost, xpToNext, KILLS_PER_STAGE, MAX_LEVEL,
   DIFFICULTIES, BOSS_STAGE, PETS, RUNES, RUNE_ARMS, RUNE_UNLOCK_LEVEL, ACTS, STAGES_PER_DIFF, TOTAL_STAGES,
@@ -240,7 +241,10 @@ export class UI {
       case 'export': this.cb.onExport?.(); break;
       case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
       case 'sound': g.s.settings.sound = !g.s.settings.sound; break;
-      case 'reset': if (confirm('¿Borrar todo el progreso?')) this.cb.onReset?.(); break;
+      case 'reset':
+        tbhDialog({ text: '¿Borrar todo el progreso?', ok: 'Borrar', cancel: 'Cancelar', danger: true })
+          .then((ok) => { if (ok) this.cb.onReset?.(); });
+        break;
     }
   }
 
