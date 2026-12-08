@@ -13,6 +13,7 @@ export function mount(container, opts = {}) {
     dock = 'bottom',          // 'bottom' = fijo abajo de la página tipo barra de tareas | 'inline' = dentro del contenedor
     assets = 'assets/',       // carpeta con sprites, íconos y fuente (con barra final)
     storage = window.localStorage,
+    offline = true,           // false = el juego solo avanza con la pestaña abierta (sin progreso offline)
   } = opts;
   const sprites = opts.sprites ?? defaultSprites(assets);   // por defecto carga todo el arte incluido
 
@@ -41,7 +42,9 @@ export function mount(container, opts = {}) {
     });
     sprs.onLoad = () => { if (ui) ui.dirty = true; };   // al cargar un sprite se redibujan los retratos
     renderer = new Renderer(ui.canvas, game, sprs);
-    const off = game.applyOffline();
+    // Sin progreso offline: el tiempo con el juego cerrado no cuenta.
+    const off = offline ? game.applyOffline() : null;
+    if (!offline) game.s.lastSeen = Date.now();
     if (off) ui.showOffline(off);
   };
 
@@ -75,8 +78,9 @@ export function mount(container, opts = {}) {
     raf = requestAnimationFrame(frame);
     let dt = (now - last) / 1000;
     last = now;
-    if (dt > 1) { // la pestaña estuvo en segundo plano: lo trata como tiempo offline
-      const off = game.applyOffline(Date.now());
+    if (dt > 1) { // la pestaña estuvo en segundo plano: lo trata como tiempo offline (o lo descarta)
+      const off = offline ? game.applyOffline(Date.now()) : null;
+      if (!offline) game.s.lastSeen = Date.now();
       if (off) ui.showOffline(off);
       dt = STEP;
     }

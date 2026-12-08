@@ -25,6 +25,10 @@ import {
   stopEngagementTimer,
   bindEmbedEngagement,
 } from "./daily-tab-reminder.js";
+import { initBarMode } from "./st2-bar-mode.js";
+
+// /?barra=1: ST² embebida solo como barra (p. ej. arriba del juego Title Hero).
+initBarMode();
 
 const PRIMARY_ADMIN_EMAIL = "leonel.gallo@thomsonreuters.com";
 

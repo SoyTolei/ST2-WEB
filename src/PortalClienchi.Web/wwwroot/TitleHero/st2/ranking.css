@@ -1,0 +1,286 @@
+/* Ranking de ST² Title Hero: mismas tipografía y colores pixel que el juego (taskbar-hero.css). */
+
+.st2r-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(4, 6, 16, 0.62);
+  animation: st2r-in 0.2s steps(4);
+}
+
+.st2r-overlay.out {
+  animation: st2r-out 0.18s steps(4) forwards;
+}
+
+@keyframes st2r-in { from { opacity: 0; } }
+@keyframes st2r-out { to { opacity: 0; } }
+
+.st2r-card {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #100818;
+  border: 4px solid #e6c35a;
+  box-shadow: 0 0 0 3px #000, 0 0 0 8px #5a4520;
+  color: #f1e3b8;
+  font-family: 'TBHPixel', 'Courier New', monospace;
+  font-size: 13px;
+  text-align: center;
+}
+
+.st2r-ask {
+  width: min(360px, 100%);
+}
+
+.st2r-card p,
+.st2r-card small {
+  margin: 0;
+}
+
+.st2r-card small {
+  color: #b8a77a;
+  font-size: 11px;
+}
+
+.st2r-title {
+  display: block;
+  font-size: 24px;
+  font-weight: normal;
+  color: #ffe27a;
+  text-shadow: 2px 2px 0 #7a1a1a, 4px 4px 0 #000;
+}
+
+.st2r-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 3px solid #5a4520;
+  background: #05030b;
+  color: #ffe27a;
+  font: inherit;
+  font-size: 15px;
+  text-align: center;
+  outline: none;
+}
+
+.st2r-input:focus {
+  border-color: #e6c35a;
+}
+
+.st2r-err {
+  min-height: 1em;
+  color: #ff8a7a;
+  font-size: 12px;
+}
+
+.st2r-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.st2r-btn {
+  align-self: center;
+  padding: 7px 16px;
+  border: 3px solid #e6c35a;
+  background: #2a1a3e;
+  color: #ffe27a;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px #000;
+}
+
+.st2r-btn:hover,
+.st2r-btn:focus-visible {
+  background: #3d2758;
+  outline: none;
+}
+
+.st2r-btn--ghost {
+  border-color: #5a4520;
+  color: #d8c89a;
+  background: transparent;
+}
+
+.st2r-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffe27a;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.st2r-body {
+  overflow: auto;
+  border: 3px solid #000;
+  background: #0a0612;
+}
+
+.st2r-empty {
+  padding: 18px 10px;
+  color: #d8c89a;
+}
+
+.st2r-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.st2r-table th {
+  position: sticky;
+  top: 0;
+  padding: 6px;
+  background: #2a1a3e;
+  color: #ffe27a;
+  font-weight: normal;
+  text-align: left;
+}
+
+.st2r-table td {
+  padding: 6px;
+  border-top: 1px solid #241632;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.st2r-table td:first-child,
+.st2r-table th:first-child {
+  text-align: center;
+  width: 2.2em;
+}
+
+.st2r-table td:nth-child(2) {
+  white-space: normal;
+}
+
+.st2r-table tr.is-me td {
+  background: rgba(230, 195, 90, 0.16);
+  color: #ffe27a;
+}
+
+.st2r-tag {
+  padding: 0 4px;
+  border: 1px solid #5a4520;
+  color: #b8a77a;
+  font-size: 10px;
+}
+
+.st2r-foot {
+  color: #d8c89a;
+  font-size: 12px;
+}
+
+.st2r-foot b {
+  color: #ffe27a;
+  font-weight: normal;
+}
+
+/* Accesos fijos arriba a la izquierda: volver a ST² y el ranking (por encima de los paneles). */
+.st2r-nav {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 99999;
+  display: flex;
+  gap: 8px;
+}
+
+.st2r-nav-btn {
+  padding: 5px 10px;
+  border: 3px solid #e6c35a;
+  background: #100818;
+  color: #ffe27a;
+  font-family: 'TBHPixel', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.2;
+  text-decoration: none;
+  text-shadow: 1px 1px 0 #000;
+  box-shadow: 0 0 0 2px #000;
+  cursor: pointer;
+}
+
+.st2r-nav-btn:hover,
+.st2r-nav-btn:focus-visible {
+  background: #2a1a3e;
+  outline: none;
+}
+
+@media (max-width: 520px) {
+  .st2r-nav {
+    top: 6px;
+    left: 6px;
+  }
+
+  .st2r-nav-btn {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+
+  .st2r-table th:nth-child(5),
+  .st2r-table td:nth-child(5) {
+    display: none;
+  }
+}
+
+/* ── Barra de ST² (st2/bar.js): solo con sesión de ST² ── */
+
+.st2bar-frame {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 99998;
+  width: 100%;
+  height: var(--st2bar-h, 70px);
+  border: 0;
+  background: transparent;
+  color-scheme: normal;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.st2bar-frame.is-ready {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Con un menú de ST² abierto ocupa la pantalla (transparente) para que no se corte. */
+.st2bar-frame.is-ready.is-open {
+  height: 100vh;
+  z-index: 100002;
+}
+
+html.st2bar-on body {
+  padding-top: var(--st2bar-h, 70px);
+}
+
+/* El logo de la barra ya lleva a ST²: queda solo el ranking, debajo de la barra. */
+html.st2bar-on .st2r-nav {
+  top: calc(var(--st2bar-h, 70px) + 10px);
+}
+
+html.st2bar-on .st2r-nav a.st2r-nav-btn {
+  display: none;
+}
+
+/* Los paneles del juego crecen hacia arriba: que no se metan debajo de la barra. */
+html.st2bar-on .tbh-dock {
+  top: calc(var(--st2bar-h, 70px) + 8px);
+  justify-content: flex-end;
+}
+
+html.st2bar-on .tbh-dock > .tbh-panel {
+  min-height: 0;
+  overflow: auto;
+}

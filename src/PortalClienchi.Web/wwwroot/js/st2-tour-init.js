@@ -113,6 +113,8 @@ export function notifyTourContextChanged() {
 
 /** Bienvenida: solo usuarios nuevos (gate on). Ya no es un tour de un solo paso del tema. */
 export function scheduleWelcomeTour(delay = 1800) {
+  // En la barra embebida (juego Title Hero) no hay tutorial: se vería escondido y quedaría como visto.
+  if (window.__st2BarMode) return;
   if (!shouldAutoStartTours()) return;
   if (isTourSeen("welcome") || isTourSeen("planillas-menu")) return;
   setTimeout(() => {
@@ -127,6 +129,8 @@ export function scheduleWelcomeTour(delay = 1800) {
 
 /** Tip único para la pestaña WhatsApp/Orpen (también para quienes ya vieron el tour viejo). */
 export function scheduleOrpenFeatureTip(delay = 2600) {
+  // En la barra embebida (juego Title Hero) no hay tutorial: se vería escondido y quedaría como visto.
+  if (window.__st2BarMode) return;
   if (isTourSeen("orpen-tab-intro")) return;
   setTimeout(() => {
     if (isTourSeen("orpen-tab-intro") || isTourRunning()) return;

@@ -6,6 +6,7 @@
   <title>ST² Title Hero</title>
   <link rel="icon" href="/img/favicon/favicon_32.png?v=20261202" type="image/png"/>
   <link rel="stylesheet" href="src/taskbar-hero.css">
+  <link rel="stylesheet" href="st2/ranking.css">
   <style>
     body { margin: 0; background: transparent; padding-bottom: 260px; }
     main { max-width: 760px; margin: 40px auto; padding: 0 20px; text-align: center; }
@@ -17,14 +18,26 @@
     <p class="tbh-back"><a href="/">Volver a ST²</a></p>
   </main>
 
+  <!-- Accesos de ST² siempre a mano (los paneles del juego tapan la parte de arriba de la página). -->
+  <nav class="st2r-nav" aria-label="ST²">
+    <a class="st2r-nav-btn" href="/">← ST²</a>
+    <button type="button" class="st2r-nav-btn" id="st2r-open">🏆 Ranking</button>
+  </nav>
+
   <div id="tbh"></div>
 
   <script type="module">
     import { mount } from './src/index.js';
+    import { initRanking } from './st2/ranking.js';
+    import { initSt2Bar } from './st2/bar.js';
+    initSt2Bar();   // barra de ST² arriba de todo, solo si hay sesión de ST² (invitados: nada)
         window.tbh = mount(document.getElementById('tbh'), {   // window.tbh.game = motor (útil para depurar en consola)
       dock: 'bottom',                  // 'inline' para ponerlo dentro de un contenedor
       assets: 'assets/',               // carpeta con sprites, íconos y fuente
+      offline: false,                  // solo avanza con la pestaña del juego abierta
     });
+    // Ranking de ST² (usuarios de ST² por su cuenta; sin cuenta, con un nombre).
+    initRanking({ getGame: () => window.tbh.game, button: document.getElementById('st2r-open') });
   </script>
 </body>
 </html>

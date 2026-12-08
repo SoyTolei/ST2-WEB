@@ -45,6 +45,7 @@ builder.Services.AddSingleton<BorradoBasesRepository>();
 builder.Services.AddSingleton<AppAccessRepository>();
 builder.Services.AddSingleton<ModuleAccessRepository>();
 builder.Services.AddSingleton<DailyCrypticRepository>();
+builder.Services.AddSingleton<TitleHeroRankingRepository>();
 builder.Services.AddSingleton<St2ToolsStore>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -572,6 +573,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapDailyCrypticEndpoints();
+app.MapTitleHeroEndpoints();
 app.MapBlanqueoEndpoints();
 app.MapBorradoBasesEndpoints();
 app.MapPortalPdfEndpoints();

@@ -97,6 +97,7 @@ internal sealed class EmbedSiteProxy
         "/api/portal-pdf/",
         "/api/access/",
         "/api/cryptic/",
+        "/api/titlehero/",
         "/api/capturas/",
         "/api/tools/",
         "/api/info/",

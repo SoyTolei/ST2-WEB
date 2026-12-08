@@ -49,6 +49,11 @@ public static class St2AccessMiddleware
             && HttpMethods.IsPost(method))
             return true;
 
+        // Juego Title Hero: público (los invitados juegan y entran al ranking sin cuenta de ST²).
+        if (cryptic.StartsWith("/api/titlehero/", StringComparison.OrdinalIgnoreCase)
+            && (HttpMethods.IsGet(method) || HttpMethods.IsPost(method)))
+            return true;
+
         // Capturas públicas (links en TXT de planillas); token opaco.
         var value = path.Value ?? "";
         if (!HttpMethods.IsGet(method))

@@ -40,6 +40,14 @@
       document.documentElement.classList.add("st2-theme-dark");
     }
     try {
+      // Modo barra (/?barra=1, dentro de un iframe): solo la barra de arriba de ST², sin splash.
+      // La usa el juego Title Hero para mostrar la barra a los usuarios de ST² (st2-bar-mode.js).
+      if (/[?&]barra=1(&|$)/.test(location.search) && window.parent !== window) {
+        window.__st2BarMode = true;
+        document.documentElement.classList.add("st2-bar-mode");
+      }
+    } catch (e) { /* sin modo barra */ }
+    try {
       // Pantalla de carga navideña: 26/11 al 31/12/2026 (hora Argentina), con escenas que rotan
       // en cada carga (ver st2-xmas-splash.js). Se elige acá para que el video empiece a bajar ya.
       // Vista previa (también en localhost): ?splash=tren (rueda normal), ?splash=roca|bus|subte|office
@@ -53,7 +61,10 @@
         timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit"
       }).format(new Date());
       var preview = sessionStorage.getItem("st2-splash-preview");
-      if (preview || (hoy >= "2026-11-26" && hoy <= "2026-12-31")) {
+      // Volviendo del juego (Title Hero) no se repite la escena: ya se vio al entrar.
+      var desdeJuego = false;
+      try { desdeJuego = new URL(document.referrer).pathname.toLowerCase().indexOf("/titlehero") === 0; } catch (e) { /* sin referrer */ }
+      if (!window.__st2BarMode && (preview || (!desdeJuego && hoy >= "2026-11-26" && hoy <= "2026-12-31"))) {
         var escena = FIJAS.indexOf(preview) >= 0 ? preview : "";
         if (!escena) {
           // Rueda por navegador: cada carga muestra la siguiente, nunca la misma dos veces seguidas.
@@ -194,6 +205,19 @@
     }
     #st2-splash-silk {
       background: #1a0e06;
+    }
+    /* Modo barra (/?barra=1 en un iframe): solo la barra de arriba, con fondo transparente. */
+    html.st2-bar-mode,
+    html.st2-bar-mode body {
+      background: transparent !important;
+      overflow: hidden !important;
+      /* Mismo esquema que la página de afuera: si no, el navegador le pone fondo opaco al iframe. */
+      color-scheme: normal !important;
+    }
+    html.st2-bar-mode body > :not(#st2-app-root):not(.st2-notif-inbox):not(.st2-fortune-pop):not(script):not(style),
+    html.st2-bar-mode #st2-app-root > :not(.app-header),
+    html.st2-bar-mode #st2-tour-header-btn {
+      display: none !important;
     }
     /* Splash navideño: tapa todo desde el primer pintado (el resto en st2-xmas-splash.css). */
     #st2-xmas-splash {

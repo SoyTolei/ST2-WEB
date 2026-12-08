@@ -331,9 +331,10 @@ function mountSessionBranchedMenu() {
         return false;
       }
       if (value === "titlehero") {
-        // El juego va en otra pestaña, así ST2 queda abierta donde estaba.
+        // El juego se abre en la misma pestaña; "Volver a ST²" vuelve acá.
         closeSessionMenu();
-        window.open("/TitleHero/", "_blank", "noopener");
+        // Desde la barra embebida en el juego, recarga la página de afuera (el juego).
+        (window.__st2BarMode ? window.top : window).location.href = "/TitleHero/";
         return false;
       }
       if (value === "logout") {
