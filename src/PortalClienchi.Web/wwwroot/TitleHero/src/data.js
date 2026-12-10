@@ -294,15 +294,15 @@ export const CLASS_LOOT = {
 
 export const ACTS = [
   { name: 'Los Campos de Saint Catalina', sky: ['#16324a', '#2f6b4f'], ground: '#2b4a2e', enemies: ['slime', 'goblin', 'wolf', 'mushroom', 'beetle'], boss: 'treant', terrain: 'grass',
-    zones: ['Pradera Finky', 'Bosque profundo', 'Claro sagrado'] },
+    zones: ['La Pradera de Finky', 'El Bosque de los Susurros', 'El Claro Sagrado'] },
   { name: 'La Mazmora Roiters', sky: ['#1b1b2f', '#3a2f55'], ground: '#34304a', enemies: ['skeleton', 'bat', 'ghost', 'spider'],  boss: 'lich',   terrain: 'dungeon',
-    zones: ['La Cripta', 'Pasillos', 'Cámara del Lich'] },
+    zones: ['La Cripta Olvidada', 'Los Pasillos del Eco', 'La Cámara del Liche'] },
   { name: 'Tierras del Fuego',     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander'], boss: 'dragon', terrain: 'lava',
-    zones: ['cenizas', 'ríos de lava', 'nido del dragón'] },
+    zones: ['Las Llanuras de Ceniza', 'Los Ríos de Lava', 'El Nido del Dragón'] },
   { name: 'Mar del Silver', art: 4, sky: ['#1a2a5a', '#ff8a5a'], ground: '#a89060', enemies: ['stonewolf', 'gull', 'crab', 'drowned', 'jelly'], boss: 'leviathan', terrain: 'sea',
     zones: ['La Rambla de los Lobos', 'El Puerto Oxidado', 'El Filo del Acantilado'] },
   { name: 'El Vacío Final', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye'], boss: 'titan', terrain: 'void', secret: true,
-    zones: ['grieta', 'islas flotantes', 'núcleo del caos'] },
+    zones: ['La Grieta del Abismo', 'Las Islas Flotantes', 'El Núcleo del Caos'] },
 ];
 
 // Zona visual dentro del acto (0 inicio · 1 medio · 2 jefe) según la fase 1–10.
