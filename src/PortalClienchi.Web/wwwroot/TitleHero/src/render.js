@@ -10,6 +10,7 @@ import { Fx, Ambient } from './effects.js';
 import { Backdrop } from './backdrop.js';
 import { sfx } from './sfx.js';
 import { loadImage, fetchJson } from './loader.js';
+import { snap, setPX } from './px.js';
 
 const LOOPING = (name) => !['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory', 'block', 'dodge', 'taunt'].includes(name);
 
@@ -119,11 +120,11 @@ export class Sprites {
     for (const fr of a.frames) { if (m < fr.dur) { f = fr; break; } m -= fr.dur; }
     const w = f.w * e.scale * scale * sx, h = f.h * e.scale * scale * sy;
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(y));
+    ctx.translate(snap(x), snap(y));
     if (rot) ctx.rotate(rot);
     if (flip !== e.flip) ctx.scale(-1, 1);
     if (alpha < 1) ctx.globalAlpha = alpha;
-    ctx.drawImage(white ? this.whiteOf(e) : e.img, f.x, f.y, f.w, f.h, Math.round(-w / 2), Math.round(-h), w, h);
+    ctx.drawImage(white ? this.whiteOf(e) : e.img, f.x, f.y, f.w, f.h, snap(-w / 2), snap(-h), w, h);
     ctx.restore();
     return true;
   }
@@ -149,6 +150,7 @@ const GROUND_PAL = [
   { top: '#38285a', bot: '#140c26', line: '#6a45a8', fog: 'rgba(140,80,200,0.40)', a: '#c06bff', b: '#0a0618' },   // vacío
   { top: '#b89a62', bot: '#5a4628', line: '#e8f4ff', fog: 'rgba(170,210,230,0.38)', a: '#f0e0b0', b: '#7a6440' },   // playa
 ];
+const BOSS_BACK = { treant: 10 };   // jefes más anchos que su lugar en la fila: se dibujan algo más atrás (solo dibujo)
 const HERO_MID = GROUND_Y - 14;
 const enemyMid = (boss) => GROUND_Y - (boss ? 22 : 9);
 const mx = (x) => W - x;          // lógica -> pantalla (el mundo está espejado)
@@ -213,6 +215,7 @@ export class Renderer {
     this.kb = new WeakMap();      // empujón grande a un enemigo (crítico / habilidad)
     this.skid = new WeakMap();    // frenada derrapando de los que corren
     this.taunt = new WeakMap();   // gesto de provocación de cada enemigo (de vez en cuando, mientras espera)
+    this.bossA = new WeakMap();   // fase de ataque previa de cada jefe (para la carga y la onda expansiva del golpe)
     this.atkPick = new WeakMap(); // qué ataque usa en cada golpe (alterna al azar entre los que tiene)
     this.engaged = true;          // ¿hay enemigos cerca? (si no, cada héroe avanza por la pantalla a su manera)
     this.advH = {};               // avance de cada héroe: { off, delay, wob }
@@ -407,15 +410,15 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     ctx.font = '12px TBHPixel, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     const w = Math.round(ctx.measureText(b.text).width) + 12;
-    const x = Math.round(W / 2 - w / 2);
-    const y = Math.round(-16 + slide * 18);
+    const x = snap(W / 2 - w / 2);
+    const y = snap(-16 + slide * 18);
     if (fade < 0.45) { ctx.restore(); return; }
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#05081c'; ctx.fillRect(x - 2, y - 2, w + 4, 16);
     ctx.fillStyle = '#d0b070'; ctx.fillRect(x - 1, y - 1, w + 2, 14);
     ctx.fillStyle = '#0a1230'; ctx.fillRect(x, y, w, 12);
-    ctx.fillStyle = '#000'; ctx.fillText(b.text, Math.round(W / 2) + 1, y + 1);
-    ctx.fillStyle = '#ffe27a'; ctx.fillText(b.text, Math.round(W / 2), y);
+    ctx.fillStyle = '#000'; ctx.fillText(b.text, snap(W / 2) + 1, y + 1);
+    ctx.fillStyle = '#ffe27a'; ctx.fillText(b.text, snap(W / 2), y);
     ctx.restore();
   }
 
@@ -676,7 +679,13 @@ export class Renderer {
   // Cada cuadro empieza con el contexto limpio; si algo falla al dibujar, se registra el error y el juego sigue.
   draw(dt) {
     const ctx = this.ctx;
-    if (ctx.reset) ctx.reset(); else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; }
+    // Se dibuja a la resolución de la pantalla (PX píxeles reales por píxel de juego): movimiento suave, arte igual de pixelado.
+    const cssW = this.c.clientWidth || W;
+    const R = Math.max(1, Math.min(8, Math.round((cssW * (window.devicePixelRatio || 1)) / W)));
+    if (this.c.width !== W * R) { this.c.width = W * R; this.c.height = H * R; }
+    setPX(R);
+    if (ctx.reset) ctx.reset(); else { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; }
+    ctx.setTransform(R, 0, 0, R, 0, 0);
     ctx.imageSmoothingEnabled = false;
     try { this.drawFrame(dt); } catch (e) { if (!this._drawErr) { this._drawErr = e; window.__drawErr = e; console.error('Error al dibujar:', e); } }
   }
@@ -696,7 +705,7 @@ export class Renderer {
 
     const [shx, shy] = fx.shakeOffset();
     ctx.save();
-    ctx.translate(Math.round(shx), Math.round(shy));
+    ctx.translate(snap(shx), snap(shy));
     if (this.zoom) {            // la cámara se acerca un instante al jefe que entra y vuelve
       const p = (g.time - this.zoom.t0) / this.zoom.dur;
       if (p >= 1 || p < 0) this.zoom = null;
@@ -766,7 +775,7 @@ export class Renderer {
     this.drawBanner(dt);
     ctx.restore();
 
-    if (fxOn) ctx.drawImage(this.vignette, 0, 0);
+    if (fxOn) { ctx.imageSmoothingEnabled = true; ctx.drawImage(this.vignette, 0, 0); ctx.imageSmoothingEnabled = false; }   // degradé suave (no en escalones)
     fx.drawFlash(ctx);
 
     if (g.rt.length && !anyAlive) {
@@ -784,7 +793,7 @@ export class Renderer {
     if (bg && bg.ok) {
       const bw = bg.img.width, by = HZ + 8 - 70;
       const off = (this.scroll * 0.3) % bw;
-      for (let x = off - bw; x < W + 4; x += bw) ctx.drawImage(bg.img, Math.round(x), by);
+      for (let x = off - bw; x < W + 4; x += bw) ctx.drawImage(bg.img, snap(x), by);
       this.back.drawSky(ctx, actIndex, { off, bw, by, zone });
     } else {
       // Mientras carga la ilustración no se dibuja el paisaje de triángulos.
@@ -799,10 +808,10 @@ export class Renderer {
     ctx.fillStyle = fog; ctx.fillRect(-4, HZ + 1, W + 8, 9);
     for (let i = 0; i < 22; i++) {
       const x = ((i * 19 + this.scroll * 0.15) % (W + 8)) - 4;
-      const lean = Math.round(Math.sin(this.g.time * 1.8 + i * 0.7) );
+      const lean = snap(Math.sin(this.g.time * 1.8 + i * 0.7) );
       const h = 2 + (i % 3);
       ctx.fillStyle = i % 2 ? P.line : P.top;
-      ctx.fillRect(Math.round(x) + lean, GROUND_Y - h - 1, 1, h);
+      ctx.fillRect(snap(x) + lean, GROUND_Y - h - 1, 1, h);
     }
     // bancos de niebla que se deslizan (más movimiento)
     for (let k = 0; k < 3; k++) {
@@ -833,15 +842,15 @@ export class Renderer {
     if (p < tIn) {                                                    // entrada al portal (según el estilo de esta fase)
       const u = ramp(p, tJump, tIn), x = xJ + (PORTAL_IN + 18 - xJ) * u;
       if (style === 'run') return { x, run: true, clipMax: PORTAL_IN, dive: u };                          // derecho, corriendo
-      if (style === 'leap') return { x, y: -Math.round(Math.sin(u * Math.PI) * 15), rot: qrot(u * Math.PI * 2), clipMax: PORTAL_IN, dive: u };   // salto mortal
-      return { x, y: -Math.round(Math.sin(u * Math.PI * 0.85) * 7), rot: qrot(Math.min(1, u * 1.7) * Math.PI / 2), clipMax: PORTAL_IN, dive: u };   // palomita de cabeza
+      if (style === 'leap') return { x, y: -snap(Math.sin(u * Math.PI) * 15), rot: qrot(u * Math.PI * 2), clipMax: PORTAL_IN, dive: u };   // salto mortal
+      return { x, y: -snap(Math.sin(u * Math.PI * 0.85) * 7), rot: qrot(Math.min(1, u * 1.7) * Math.PI / 2), clipMax: PORTAL_IN, dive: u };   // palomita de cabeza
     }
     if (p < tOut) return { x: out, hide: true };                      // adentro del portal
     if (p < tLand) {                                                  // salida hasta su puesto
       const u = ramp(p, tOut, tLand), x = out - 12 + (x0 - out + 12) * easeOut(u);
       if (style === 'run') return { x, run: true, clipMin: out, roll: u };                                // sale corriendo y frena
-      if (style === 'leap') return { x, y: -Math.round(PORTAL_LIFT * (1 - u) * (1 - u)), clipMin: out, roll: u };   // cae desde el portal en el aire
-      return { x, y: -Math.round(Math.sin(u * Math.PI) * 4), rot: qrot(u * Math.PI * 2), clipMin: out, roll: u };   // vuelta carnero
+      if (style === 'leap') return { x, y: -snap(PORTAL_LIFT * (1 - u) * (1 - u)), clipMin: out, roll: u };   // cae desde el portal en el aire
+      return { x, y: -snap(Math.sin(u * Math.PI) * 4), rot: qrot(u * Math.PI * 2), clipMin: out, roll: u };   // vuelta carnero
     }
     return { x: x0, landed: true };
   }
@@ -867,9 +876,9 @@ export class Renderer {
     }
     if (ox < 0.35) {   // casi cerrado (o recién abriéndose): una raja de luz vertical
       ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffffff';
-      ctx.fillRect(Math.round(cx), Math.round(cy - 17 * oy), 1, Math.max(1, Math.round(34 * oy)));
+      ctx.fillRect(snap(cx), snap(cy - 17 * oy), 1, Math.max(1, snap(34 * oy)));
     }
-    ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 9); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(cx) - 1, Math.round(cy) - 1, 2, 2);
+    ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 9); ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(cx) - 1, snap(cy) - 1, 2, 2);
     ctx.restore();
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(cx, GROUND_Y + 1, Math.max(0.5, 10 * open), 2.5, 0, 0, Math.PI * 2); ctx.fill();
   }
@@ -917,14 +926,14 @@ export class Renderer {
       this.propsAct = act;
       this.props = Array.from({ length: 26 }, () => ({ x: rn() * 1000, y: HZ + 4 + rn() * (H - HZ - 6), k: kinds[Math.floor(rn() * kinds.length)], ph: rn() * 6.28, c: rn() }));
     }
-    const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+    const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(snap(x), snap(y), w, h); };
     for (const p of this.props) {
       const isFront = p.y > GROUND_Y + 4;
       if (isFront !== front) continue;
       const depth = (p.y - HZ) / (GROUND_Y - HZ);
-      const x = ((p.x + this.scroll * (0.5 + 0.5 * depth)) % 1000) - 30, y = Math.round(p.y);
+      const x = ((p.x + this.scroll * (0.5 + 0.5 * depth)) % 1000) - 30, y = snap(p.y);
       if (x < -16 || x > W + 16) continue;
-      const sway = Math.round(Math.sin(t * 1.7 + p.ph));
+      const sway = snap(Math.sin(t * 1.7 + p.ph));
       switch (p.k) {
         case 'bush': R(x - 3 + sway, y - 4, 7, 1, P.a); R(x - 5 + sway, y - 3, 11, 1, P.a); R(x - 6, y - 2, 13, 1, '#2f6a3a'); R(x - 6, y - 1, 13, 2, P.b); R(x - 2 + sway, y - 4, 2, 1, '#9fd47a'); break;
         case 'rock': R(x - 3, y - 3, 6, 1, '#6a6a76'); R(x - 4, y - 2, 8, 1, '#50505c'); R(x - 4, y - 1, 8, 2, '#34343e'); R(x - 2, y - 3, 2, 1, '#8a8a96'); break;
@@ -946,7 +955,7 @@ export class Renderer {
           const pu = 0.5 + 0.5 * Math.sin(t * 3 + p.ph);
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + pu * 0.5;
           R(x - 2, y - 3, 5, 1, '#ff8a2a'); R(x - 1, y - 4 - Math.floor(pu * 2), 3, 1, '#ffd34a'); ctx.restore();
-          const e = (t * 9 + p.ph * 3) % 10; R(x + Math.round(Math.sin(e + p.ph) * 2), y - 5 - e, 1, 1, '#ffb04a'); break;
+          const e = (t * 9 + p.ph * 3) % 10; R(x + snap(Math.sin(e + p.ph) * 2), y - 5 - e, 1, 1, '#ffb04a'); break;
         }
         case 'crystalR': case 'crystal': {
           const col = p.k === 'crystal' ? ['#a06bff', '#d9b8ff'] : ['#ff7a2a', '#ffd34a'], pu = 0.55 + 0.45 * Math.sin(t * 2.4 + p.ph);
@@ -959,7 +968,7 @@ export class Renderer {
         case 'shell': R(x - 2, y - 2, 5, 2, '#f4e0d0'); R(x - 1, y - 3, 3, 1, '#ffd8c0'); R(x - 1, y - 2, 1, 2, '#d8b8a0'); R(x + 1, y - 2, 1, 2, '#d8b8a0'); break;
         case 'starfish': R(x - 2, y - 2, 5, 1, '#ff8a5a'); R(x, y - 4, 1, 5, '#ff8a5a'); R(x - 1, y - 1, 1, 1, '#e0653a'); R(x + 1, y - 1, 1, 1, '#e0653a'); break;
         case 'umbrella': {   // sombrilla clavada en la arena, con la tela que flamea
-          const wv = Math.round(Math.sin(t * 2.4 + p.ph));
+          const wv = snap(Math.sin(t * 2.4 + p.ph));
           R(x, y - 13, 1, 13, '#e8e0d0'); R(x - 6, y - 14 + wv, 13, 2, p.c < 0.5 ? '#e0553a' : '#2a8aff'); R(x - 4, y - 15 + wv, 9, 1, '#ffffff'); R(x - 6, y - 12 + wv, 2, 1, '#ffffff'); R(x + 5, y - 12 + wv, 2, 1, '#ffffff'); break;
         }
       }
@@ -982,9 +991,9 @@ export class Renderer {
       const depth = (f.y - HZ) / (GROUND_Y - HZ);            // 1 = a la altura de los personajes
       const isFront = f.y > GROUND_Y + 3;
       if (isFront !== front) continue;
-      const x = Math.round((f.x + sc * (0.5 + 0.5 * depth)) % 800);
+      const x = snap((f.x + sc * (0.5 + 0.5 * depth)) % 800);
       if (x > W + 6) continue;
-      const y = Math.round(f.y), s = depth < 0.6 ? 1 : depth < 1.2 ? 2 : 3;
+      const y = snap(f.y), s = depth < 0.6 ? 1 : depth < 1.2 ? 2 : 3;
       if (actIndex === 0) {                                    // pasto
         ctx.fillStyle = f.r < 0.5 ? P.b : P.a;
         ctx.fillRect(x, y - s, 1, s + 1); if (f.r2 < 0.5) ctx.fillRect(x + 2, y - s + 1, 1, s);
@@ -997,7 +1006,7 @@ export class Renderer {
         ctx.fillStyle = f.r < 0.5 ? P.b : P.a; ctx.fillRect(x, y, 2 * s, 1);
         if (f.r2 < 0.18 && depth < 0.7) {
           ctx.save(); ctx.globalAlpha = 0.45 + 0.35 * Math.sin(this.g.time * 1.4 + f.x * 0.05); ctx.fillStyle = '#ffffff';
-          ctx.fillRect(x + Math.round(Math.sin(this.g.time * 1.4 + f.x) * 2), y, 5 + 2 * s, 1); ctx.restore();
+          ctx.fillRect(x + snap(Math.sin(this.g.time * 1.4 + f.x) * 2), y, 5 + 2 * s, 1); ctx.restore();
         }
       } else {                                                 // grietas brillantes (lava / vacío)
         ctx.fillStyle = P.b; ctx.fillRect(x, y, 2 * s + 2, 1);
@@ -1139,13 +1148,13 @@ export class Renderer {
       st.sx = mx(st.x); st.sy = y - 6; st.hero = i;   // posición en pantalla (para sus efectos)
       const col = ENEMY_LOOK[kind] || '#ffe27a';
       // sombra tenue y brillito de su color
-      this.ctx.fillStyle = 'rgba(0,0,0,0.25)'; this.ctx.fillRect(Math.round(st.x) - 4, GROUND_Y, 8, 1);
+      this.ctx.fillStyle = 'rgba(0,0,0,0.25)'; this.ctx.fillRect(snap(st.x) - 4, GROUND_Y, 8, 1);
       if (this.fx.on && Math.random() < dt * (this.moving ? 14 : 5)) this.fx.add({ x: mx(st.x) + (Math.random() * 6 - 3), y: y - 4 + Math.random() * 4, vx: this.moving ? 14 : 0, vy: -4 - Math.random() * 6, life: 0.5, color: col, glow: true, size: 1, drag: 1.5 });
       const own = key.startsWith('pet_');
       const anim = own ? (st.cheer > 0 && S.hasAnim(key, 'happy') ? 'happy' : 'idle') : (this.moving || r.dead ? 'walk' : 'idle');
       const t = own && anim === 'happy' ? 0.72 - st.cheer : g.time + j;
       if (!S.draw(this.ctx, key, st.x, y, g.time, { anim, t, rate: own ? (this.moving ? 1.6 : 1) : (this.moving ? 2.2 : 1.4), scale: own ? 1 : 0.42, alpha: r.dead ? 0.5 : 1 })) {
-        this.ctx.fillStyle = col; this.ctx.fillRect(Math.round(st.x) - 2, Math.round(y) - 4, 4, 4);
+        this.ctx.fillStyle = col; this.ctx.fillRect(snap(st.x) - 2, snap(y) - 4, 4, 4);
       }
     });
   }
@@ -1179,7 +1188,7 @@ export class Renderer {
       const wind = d.wind || 0.12, hold = wind + 0.14, back = 0.2;
       const t = g.time - d.t0;
       const k = t < wind ? t / wind : t < hold ? 1 : Math.max(0, 1 - (t - hold) / back);
-      if (t > hold + back) this.dash.delete(h); else { x += Math.round(d.dist * k); dashRun = t < wind; }
+      if (t > hold + back) this.dash.delete(h); else { x += snap(d.dist * k); dashRun = t < wind; }
     }
     const wd = this.wander(i, dt, c.reach < 60);
     x += wd.off + this.stepAdvance(i, h, dt);
@@ -1211,14 +1220,14 @@ export class Renderer {
       if (pose.hide) { this.hpShown.set(h, r.hp); return; }
     }
     const rcT = this.recoil.get(h);            // retroceso al disparar / lanzar
-    if (rcT !== undefined) { const k = (g.time - rcT) / 0.16; if (k < 1) x -= Math.round(3 * (1 - k)); }
+    if (rcT !== undefined) { const k = (g.time - rcT) / 0.16; if (k < 1) x -= snap(3 * (1 - k)); }
     if (pose?.run && this.fx.on) {   // al correr hacia el portal: estelas de velocidad y polvo
       if (Math.random() < dt * 30) this.fx.add({ x: mx(x) + 8, y: GROUND_Y - 2 - Math.random() * 24, vx: 90, life: 0.2, size: 1, color: 'rgba(210,235,255,0.7)', shape: 'streak', glow: true, drag: 0 });
       if (Math.random() < dt * 22) this.fx.add({ x: mx(x) + 6, y: GROUND_Y + 1, vx: 26, vy: -9, life: 0.4, size: 2, color: '#b8a88a', drag: 2.5 });
     }
     // retroceso al recibir un golpe (se aleja del enemigo y vuelve)
     const kn = this.knock.get(h);
-    if (kn !== undefined) { const k = (g.time - kn) / 0.22; if (k < 1) x -= Math.round(3 * Math.sin(k * Math.PI)); }
+    if (kn !== undefined) { const k = (g.time - kn) / 0.22; if (k < 1) x -= snap(3 * Math.sin(k * Math.PI)); }
     let an = this.heroAnim(h, r, h.cls);
     const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory', 'block', 'dodge'].includes(an.name);
     const going = (dashRun || wd.mv || g.transit > 0 || this.moving || Math.abs(this.advH[i]?.v || 0) > 3) && !r.dead;
@@ -1226,7 +1235,7 @@ export class Renderer {
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
     const stepHz = g.transit > 0 ? 7.5 : an.name === 'run' ? 6 : 4.4;
     const stepPh = (g.time + i * 0.37) * stepHz;
-    let bob = hasAtlas ? 0 : Math.round(Math.sin(g.time * 8 + i));
+    let bob = hasAtlas ? 0 : snap(Math.sin(g.time * 8 + i));
     if (going && !acting) {
       bob = Math.floor(stepPh * 2) % 2 ? -1 : 0;
       const n = Math.floor(stepPh * 2);
@@ -1240,11 +1249,11 @@ export class Renderer {
     let hopY = 0;
     if (hp) {
       const k = (g.time - hp.t0) / 0.42;
-      if (k >= 0 && k < 1) hopY = -Math.round(Math.sin(k * Math.PI) * hp.h);
+      if (k >= 0 && k < 1) hopY = -snap(Math.sin(k * Math.PI) * hp.h);
       else if (k >= 1) { this.hop.delete(h); if (this.fx.on) this.fx.burst(mx(x), GROUND_Y + 1, 5, { speed: 22, angle: -Math.PI / 2, spread: 2.6, colors: ['#c8bca0', '#e8dcc0'], life: 0.35, drag: 3, size: 1 }); }
     }
     const lunge = !hasAtlas && r.atk > 0 && c.reach < 60 ? 5 : 0;
-    const breath = !going && !r.dead ? -Math.round(Math.sin(g.time * 2.6 + i * 1.7) * 0.7) : 0;   // respiración sutil
+    const breath = !going && !r.dead ? -snap(Math.sin(g.time * 2.6 + i * 1.7) * 0.7) : 0;   // respiración sutil
     const y = GROUND_Y + bob + breath + hopY + (pose?.y || 0);
     const st = g.heroStats(i);
     // anticipación y estiramiento al atacar: se encoge un instante y se estira al soltar el golpe
@@ -1267,12 +1276,15 @@ export class Renderer {
     // sin silueta blanca: el atlas ya tiene anim "hit"; fallback solo aclara el color del stub
     const looping = an.name === 'idle' || an.name === 'walk' || an.name === 'run';
     const rate = an.name === 'walk' ? (this.moving ? 2.7 : 2.1) : an.name === 'run' ? 2.2 : an.name === 'idle' ? 1.7 : an.name === 'attack' || an.name === 'shoot' || an.name === 'attack2' ? 1.35 : 1;
+    if (dashRun && this.fx.on && !pose) for (let k = 3; k >= 1; k--) {   // embestida: ecos detrás, como cuadros de velocidad
+      this.sprites.draw(ctx, h.cls, x + lunge - k * 5, y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx, sy: sqy, alpha: 0.28 * (1 - k / 4) });
+    }
     ctx.save();
     // portal: solo se ve la parte que todavía no entró (o que ya salió), y gira sobre su centro (palomita / vuelta carnero)
     const inPortal = pose && (pose.clipMin !== undefined || pose.clipMax !== undefined);
     if (inPortal) { const a = pose.clipMin ?? -200, b = pose.clipMax ?? W + 200; ctx.beginPath(); ctx.rect(a, -50, b - a, H + 100); ctx.clip(); }
     let dx = x + lunge, dy = y;
-    if (pose?.rot) { ctx.translate(Math.round(x), Math.round(y - 12)); ctx.rotate(pose.rot); dx = 0; dy = 12; }
+    if (pose?.rot) { ctx.translate(snap(x), snap(y - 12)); ctx.rotate(pose.rot); dx = 0; dy = 12; }
     if (!this.sprites.draw(ctx, h.cls, dx, dy, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx, sy: sqy })) {
       const X = dx, F = (a2, b, w, hh, col) => { ctx.fillStyle = col; ctx.fillRect(X + a2, dy + b, w, hh); };
       F(-5, -16, 10, 12, !hasAtlas && r.hit > 0.06 ? '#ffe8c8' : c.color);
@@ -1313,26 +1325,26 @@ export class Renderer {
     const key = e.boss ? 'boss_' + e.kind : 'enemy_' + e.kind;
     const S = this.sprites, hasAtlas = S.hasAnim(key, 'attack');
     const ex0 = (this.sm.has(e) ? this.sm.set(e, smooth(this.sm.get(e), e.x, dt, 22)) : this.sm.set(e, e.x)).get(e);
-    const knock = e.hit > 0 ? Math.round((e.boss ? 2 : 3) * (e.hit / 0.06)) : 0;     // empujón al recibir un golpe
+    const knock = e.hit > 0 ? snap((e.boss ? 2 : 3) * (e.hit / 0.06)) : 0;     // empujón al recibir un golpe
     // empujón grande (crítico / habilidad): sale despedido unos píxeles y vuelve
     const kb = this.kb.get(e); let kbo = 0;
-    if (kb) { const k = (g.time - kb.t0) / 0.45; if (k >= 1) this.kb.delete(e); else kbo = Math.round(kb.d * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k * 0.5)); }
+    if (kb) { const k = (g.time - kb.t0) / 0.45; if (k >= 1) this.kb.delete(e); else kbo = snap(kb.d * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k * 0.5)); }
     // los que llegan corriendo frenan derrapando (se pasan un poco y levantan polvo)
     let skid = 0;
     if (RUNNERS.has(e.kind)) {
       const sk = this.skid.get(e);
       const movingNow = g.time - (this.mv.get(e) ?? -9) < 0.12;
       if (!sk && !movingNow && (e.age || 0) > 0.6) { this.skid.set(e, { t0: g.time }); if (this.fx.on) this.fx.burst(mx(ex0) + 3, GROUND_Y + 1, 6, { speed: 26, angle: 0, spread: 0.9, colors: ['#b8a88a', '#d8c8a8'], life: 0.4, drag: 3, size: 1 }); }
-      else if (sk) { const k = (g.time - sk.t0) / 0.3; if (k < 1) skid = -Math.round(4 * Math.sin(Math.PI * k)); }
+      else if (sk) { const k = (g.time - sk.t0) / 0.3; if (k < 1) skid = -snap(4 * Math.sin(Math.PI * k)); }
     }
-    const ex = ex0 + knock + kbo + skid + (e.boss ? 0 : ((e.slot ?? 0) % 3) * 5);   // los de atrás se dibujan un poco más lejos: la fila se lee sin amontonarse
+    const ex = ex0 + knock + kbo + skid + (e.boss ? (BOSS_BACK[e.kind] || 0) : ((e.slot ?? 0) % 3) * 5);   // los de atrás (y los jefes anchos) se dibujan un poco más lejos   // los de atrás se dibujan un poco más lejos: la fila se lee sin amontonarse
     const bob = hasAtlas ? 0 : Math.abs(Math.sin(g.time * 6 + e.x * 0.1)) * 2 * (e.boss ? 0.5 : 1);
     const ap = e.atkAnim > 0 ? 1 - e.atkAnim / 0.25 : -1;   // progreso del ataque: primero se echa hacia atrás, luego se abalanza
-    const lunge = ap < 0 ? 0 : ap < 0.3 ? Math.round((ap / 0.3) * 3) : -Math.round(Math.sin(Math.PI * ((ap - 0.3) / 0.7)) * 10);
+    const lunge = ap < 0 ? 0 : ap < 0.3 ? snap((ap / 0.3) * 3) : -snap(Math.sin(Math.PI * ((ap - 0.3) / 0.7)) * 10);
     const FLY = { bat: 11, ghost: 7, dragon: 3, gull: 10, jelly: 6, voideye: 5 };
     // los voladores entran en picada desde arriba y se quedan flotando
     const dive = FLY[e.kind] && !e.boss ? Math.max(0, Math.min(1, (e.x - FRONT_X - 40) / 140)) * 16 : 0;
-    const fly = FLY[e.kind] ? Math.round(FLY[e.kind] + dive + Math.sin(g.time * 3 + (e.slot || 0)) * 2) : 0;
+    const fly = FLY[e.kind] ? snap(FLY[e.kind] + dive + Math.sin(g.time * 3 + (e.slot || 0)) * 2) : 0;
     const stunned = e.stun > 0;
     // ¿camina? (con histéresis: el motor avanza a 30 Hz y el dibujo a 60, así no parpadea entre caminar y quieto)
     const prev = this.ex.get(e);
@@ -1343,8 +1355,8 @@ export class Renderer {
     const speedNow = walking ? (e.walk * (e.slow > 0 ? 0.4 : 1) + (g.marching ? SCROLL_SPEED : 0)) * (e.x > W + 8 ? 3 : 1) : 0;
     const phase = (this.ph.get(e) || 0) + (walking ? dt * Math.min(2.4, Math.max(0.9, speedNow / 18)) : dt * 0.35);
     this.ph.set(e, phase);
-    const hop = (e.kind === 'slime' || e.kind === 'jelly') && walking ? Math.round(Math.abs(Math.sin(phase * Math.PI)) * 2) : 0;
-    const y = GROUND_Y - Math.round(bob) - fly - hop + (e.stun > 0 ? 0 : Math.round(Math.sin(g.time * 2.2 + (e.slot || 0) * 2) * 0.4));
+    const hop = (e.kind === 'slime' || e.kind === 'jelly') && walking ? snap(Math.abs(Math.sin(phase * Math.PI)) * 2) : 0;
+    const y = GROUND_Y - snap(bob) - fly - hop + (e.stun > 0 ? 0 : snap(Math.sin(g.time * 2.2 + (e.slot || 0) * 2) * 0.4));
     // aturdido: sigue respirando (idle con tiempo), no pose congelada; el hit corto no corta el walk
     let an = { name: walking ? 'walk' : 'idle', t: walking ? phase : g.time + (e.slot || 0) * 0.37 };
     if (!stunned) {
@@ -1370,6 +1382,21 @@ export class Renderer {
     if (!this.born.has(e)) { this.born.add(e); if (e.x < W - 8 && this.fx.on) { this.fx.sparkle(mx(e.x), GROUND_Y - 10, ['#7fd0ff', '#ffffff', '#4aa3ff'], 7, 22); this.fx.ring(mx(e.x), GROUND_Y + 1, { r1: 12, color: '#7fd0ff', life: 0.4 }); } }
     if (walking && this.fx.on && Math.random() < dt * 6) this.fx.add({ x: mx(ex) + 4, y: GROUND_Y + 1, vx: 8, vy: -5, life: 0.3, size: 1, color: '#b8a88a', drag: 3 });
     if (e.boss && this.fx.on) {
+      const fx = this.fx, prevA = this.bossA.get(e) ?? 0, bc = ENEMY_LOOK[e.kind] || '#ffb02e';
+      this.bossA.set(e, e.atkAnim);
+      if (e.atkAnim > 0 && prevA <= 0) {        // empieza el golpe: se carga (anillo rojo y temblor)
+        fx.ring(mx(ex), GROUND_Y + 1, { r1: 30, color: '#ff4a2a', life: 0.3, width: 2 });
+        fx.sparkle(mx(ex), GROUND_Y - 18, ['#ff4a2a', bc, '#ffffff'], 6, 20);
+        fx.shake(0.35);
+      }
+      if (!ENEMY_RANGE[e.kind] && prevA > 0.1 && e.atkAnim <= 0.1) {   // cuerpo a cuerpo: el golpe llega con onda expansiva
+        const sx0 = mx(ex);
+        fx.ring(sx0, GROUND_Y + 1, { r1: 46, color: bc, life: 0.45, width: 3 });
+        fx.later(0.05, () => fx.ring(sx0, GROUND_Y + 1, { r1: 30, color: '#ffffff', life: 0.3, width: 1 }));
+        fx.burst(sx0 + 10, GROUND_Y, 14, { speed: 70, angle: 0, spread: 0.5, colors: ['#8a7f72', '#b8ad9a', bc], life: 0.45, drag: 2.5, size: 2 });
+        fx.burst(sx0, GROUND_Y, 8, { speed: 30, angle: -Math.PI / 2, spread: 2.4, colors: ['#8a7f72', '#b8ad9a'], life: 0.5, drag: 3, size: 2 });
+        fx.shake(1.3);
+      }
       const pulse = 0.35 + 0.2 * Math.sin(g.time * 5);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = pulse * 0.55;
       ctx.fillStyle = ENEMY_LOOK[e.kind] || '#ffb02e';
@@ -1383,20 +1410,22 @@ export class Renderer {
     const jigKinds = { mushroom: 0.45, beetle: 0.3, salamander: 0.35 };
     const jigAmt = jigKinds[e.kind] || 0;
     const jig = jigAmt ? Math.abs(Math.sin(g.time * (walking ? 9 : 5) + (e.slot || 0) * 1.7)) : 0;
-    const skitter = e.kind === 'spider' || e.kind === 'crab' ? Math.round(Math.sin(g.time * 18 + (e.slot || 0)) * (walking ? 1 : 0.4)) : 0;
-    const hover = (e.kind === 'voideye' || e.kind === 'gull') ? Math.round(Math.sin(g.time * 6 + (e.slot || 0)) * 2) : 0;
-    const sway = e.kind === 'ghost' || e.kind === 'drowned' ? Math.round(Math.sin(g.time * 2 + (e.slot || 0)) * 2) : 0;
+    const skitter = e.kind === 'spider' || e.kind === 'crab' ? snap(Math.sin(g.time * 18 + (e.slot || 0)) * (walking ? 1 : 0.4)) : 0;
+    const hover = (e.kind === 'voideye' || e.kind === 'gull') ? snap(Math.sin(g.time * 6 + (e.slot || 0)) * 2) : 0;
+    const sway = e.kind === 'ghost' || e.kind === 'drowned' ? snap(Math.sin(g.time * 2 + (e.slot || 0)) * 2) : 0;
     // reacción al golpe: achatado + temblor (sin cortar el ciclo de caminata)
     const hk = e.hit > 0 ? e.hit / 0.06 : 0;
     const shake = hk > 0.35 ? (Math.floor(g.time * 90) % 2 ? 1 : -1) : 0;
     const jAmt = jigAmt * (walking ? 1 : 0.55);
     const sxm = (1 - (jig - 0.5) * 0.28 * jAmt) * (1 + 0.1 * hk);
-    const sym = (1 + (jig - 0.5) * 0.36 * jAmt) * (1 - 0.1 * hk);
+    let sym = (1 + (jig - 0.5) * 0.36 * jAmt) * (1 - 0.1 * hk);
+    let sxb = 1;
+    if (e.boss && !walking && e.atkAnim <= 0) { const b = Math.sin(g.time * 1.7 + (e.slot || 0)) * 0.025; sym *= 1 + b; sxb = 1 - b * 0.5; }   // respira pesado
     const sh0 = S.height(key) || (e.boss ? 27 : 13);
     this.enemyLife(e, ex, y, dt, walking, sh0, phase);
     if (walking && AFTER.has(e.kind)) for (let k = 3; k >= 1; k--) S.draw(ctx, key, ex + lunge + sway + k * 4, y, g.time, { anim: an.name, t: an.t, flip: true, alpha: 0.22 * (1 - k / 4) * emerge });   // ecos de los espectrales
     const erate = an.name === 'walk' ? 2.05 : an.name === 'run' ? 2.15 : an.name === 'idle' ? 1.65 : an.name === 'attack' || an.name === 'attack2' || an.name === 'shoot' ? 1.45 : 1;
-    if (!S.draw(ctx, key, ex + lunge + sway + shake + skitter, y + hover, g.time, { anim: an.name, t: an.t, flip: true, alpha: emerge, sx: sxm, sy: sym, rate: erate })) {
+    if (!S.draw(ctx, key, ex + lunge + sway + shake + skitter, y + hover, g.time, { anim: an.name, t: an.t, flip: true, alpha: emerge, sx: sxm * sxb, sy: sym, rate: erate })) {
       const w = 12 * size, h = 12 * size;
       ctx.fillStyle = !hasAtlas && e.hit > 0.04 ? '#ffe0c0' : col;
       ctx.fillRect(ex - w / 2 + lunge, y + hover - h, w, h);
@@ -1420,9 +1449,9 @@ export class Renderer {
       for (let k = 0; k < 3; k++) {
         const a = g.time * 6 + (k * Math.PI * 2) / 3;
         ctx.fillStyle = ice ? '#cfeeff' : '#ffee55';
-        ctx.fillRect(Math.round(ex + Math.cos(a) * 7), Math.round(y - sh - 4 + Math.sin(a) * 2), 2, 2);
+        ctx.fillRect(snap(ex + Math.cos(a) * 7), snap(y - sh - 4 + Math.sin(a) * 2), 2, 2);
       }
-      if (ice) { ctx.globalAlpha = 0.18; ctx.fillStyle = '#7fd0ff'; ctx.fillRect(Math.round(ex - 9), Math.round(y - sh), 18, sh); }
+      if (ice) { ctx.globalAlpha = 0.18; ctx.fillStyle = '#7fd0ff'; ctx.fillRect(snap(ex - 9), snap(y - sh), 18, sh); }
       ctx.restore();
     }
     if (e.slow > 0 && this.fx.on && Math.random() < 0.3) this.fx.add({ x: mx(ex) + (Math.random() - 0.5) * 10, y: GROUND_Y - Math.random() * 14, vy: -8, life: 0.4, color: '#7fd0ff', glow: true });
@@ -1469,14 +1498,14 @@ export class Renderer {
     }
   }
 
-  shadow(x, w) { const { ctx } = this; ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(Math.round(x), GROUND_Y + 1, w, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+  shadow(x, w) { const { ctx } = this; ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(snap(x), GROUND_Y + 1, w, 3, 0, 0, Math.PI * 2); ctx.fill(); }
 
   bar(x, y, w, h, pct, color) {
     const { ctx } = this;
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, w + 2, h + 2);
+    ctx.fillRect(snap(x) - 1, snap(y) - 1, w + 2, h + 2);
     ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.max(0, Math.round(w * Math.min(1, pct))), h);
+    ctx.fillRect(snap(x), snap(y), Math.max(0, snap(w * Math.min(1, pct))), h);
   }
 
   // Textos flotantes, pensados para leerse de un vistazo:
@@ -1487,9 +1516,9 @@ export class Renderer {
     const { ctx } = this;
     const p = f.t / f.life;
     const lane = ((f.id || 0) % 3 - 1) * 5;
-    const x = Math.round(W - f.x + lane + (f.gold ? 6 : 0));
+    const x = snap(W - f.x + lane + (f.gold ? 6 : 0));
     const baseY = f.hero || f.heal ? GROUND_Y - 28 : f.gold ? GROUND_Y - 16 : GROUND_Y - 22;
-    const y = Math.round(baseY - (1 - (1 - p) * (1 - p)) * 6);
+    const y = snap(baseY - (1 - (1 - p) * (1 - p)) * 6);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     const fade = p > 0.55 ? Math.max(0, 1 - (p - 0.55) / 0.45) : 1;

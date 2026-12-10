@@ -3,6 +3,7 @@
 import { W, H, GROUND_Y } from './data.js';
 import { drawDigits } from './digits.js';
 import { loadImage, fetchJson } from './loader.js';
+import { snap } from './px.js';
 
 const MAX_PARTICLES = 900;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -225,9 +226,9 @@ export class Fx {
       const g = ctx.createLinearGradient(0, GROUND_Y - 60, 0, GROUND_Y + 2);
       g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, b.color);
       ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = g;
-      ctx.fillRect(Math.round(b.x - w / 2), GROUND_Y - 60, w, 62);
+      ctx.fillRect(snap(b.x - w / 2), GROUND_Y - 60, w, 62);
       ctx.fillStyle = '#fff'; ctx.globalAlpha = Math.max(0, a) * 0.8;
-      ctx.fillRect(Math.round(b.x - 0.5), GROUND_Y - 40, 1, 42);
+      ctx.fillRect(snap(b.x - 0.5), GROUND_Y - 40, 1, 42);
       ctx.restore();
     }
     for (const g of this.ghosts) {
@@ -255,9 +256,9 @@ export class Fx {
       const f = s.frames[c.i], w = f.w * c.scale, h = f.h * c.scale;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.translate(Math.round(c.x), Math.round(c.y));
+      ctx.translate(snap(c.x), snap(c.y));
       if (c.flip) ctx.scale(-1, 1);
-      ctx.drawImage(s.img, f.x, f.y, f.w, f.h, Math.round(-w * f.px), Math.round(-h * f.py), Math.round(w), Math.round(h));
+      ctx.drawImage(s.img, f.x, f.y, f.w, f.h, snap(-w * f.px), snap(-h * f.py), snap(w), snap(h));
       ctx.restore();
     }
   }
@@ -269,27 +270,27 @@ export class Fx {
       if (pr.kind === 'hook') {
         ctx.save();
         ctx.strokeStyle = '#6a4424'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(Math.round(pr.x0), Math.round(pr.y0)); ctx.lineTo(Math.round(pr.x), Math.round(pr.y)); ctx.stroke();
-        ctx.fillStyle = '#f2c14e'; ctx.fillRect(Math.round(pr.x) - 2, Math.round(pr.y) - 2, 4, 2);
-        ctx.fillStyle = '#cfd6df'; ctx.fillRect(Math.round(pr.x) - 1, Math.round(pr.y), 2, 4);
+        ctx.beginPath(); ctx.moveTo(snap(pr.x0), snap(pr.y0)); ctx.lineTo(snap(pr.x), snap(pr.y)); ctx.stroke();
+        ctx.fillStyle = '#f2c14e'; ctx.fillRect(snap(pr.x) - 2, snap(pr.y) - 2, 4, 2);
+        ctx.fillStyle = '#cfd6df'; ctx.fillRect(snap(pr.x) - 1, snap(pr.y), 2, 4);
         ctx.restore();
       } else if (pr.kind === 'ray') {
         ctx.save();
         ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(Math.round(pr.x0), Math.round(pr.y0)); ctx.lineTo(Math.round(pr.x), Math.round(pr.y)); ctx.stroke();
-        ctx.fillStyle = '#ffe27a'; ctx.fillRect(Math.round(pr.x) - 2, Math.round(pr.y) - 2, 4, 4);
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(pr.x) - 1, Math.round(pr.y) - 3, 2, 6); ctx.fillRect(Math.round(pr.x) - 3, Math.round(pr.y) - 1, 6, 2);
+        ctx.beginPath(); ctx.moveTo(snap(pr.x0), snap(pr.y0)); ctx.lineTo(snap(pr.x), snap(pr.y)); ctx.stroke();
+        ctx.fillStyle = '#ffe27a'; ctx.fillRect(snap(pr.x) - 2, snap(pr.y) - 2, 4, 4);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(pr.x) - 1, snap(pr.y) - 3, 2, 6); ctx.fillRect(snap(pr.x) - 3, snap(pr.y) - 1, 6, 2);
         ctx.restore();
       } else if (pr.kind === 'quarrel') {
         const ang = Math.atan2(pr.y1 - pr.y0, pr.x1 - pr.x0);
-        ctx.save(); ctx.translate(Math.round(pr.x), Math.round(pr.y)); ctx.rotate(ang);
+        ctx.save(); ctx.translate(snap(pr.x), snap(pr.y)); ctx.rotate(ang);
         ctx.fillStyle = '#2a2418'; ctx.fillRect(-7, -1, 10, 2);
         ctx.fillStyle = '#8a3030'; ctx.fillRect(-7, -2, 3, 4);
         ctx.fillStyle = '#e8eef8'; ctx.fillRect(3, -1, 3, 2);
         ctx.restore();
       } else if (pr.kind === 'arrow' || pr.kind === 'bolt') {
         const ang = Math.atan2(pr.y1 - pr.y0, pr.x1 - pr.x0);
-        ctx.save(); ctx.translate(Math.round(pr.x), Math.round(pr.y)); ctx.rotate(ang);
+        ctx.save(); ctx.translate(snap(pr.x), snap(pr.y)); ctx.rotate(ang);
         ctx.fillStyle = pr.kind === 'arrow' ? '#e8d9a8' : '#cfd6df'; ctx.fillRect(-4, -0.5, 7, 1);
         ctx.fillStyle = '#ffffff'; ctx.fillRect(3, -0.5, 2, 1);
         ctx.restore();
@@ -301,8 +302,8 @@ export class Fx {
         g.addColorStop(0, c[1]); g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g; ctx.globalAlpha = 0.7; ctx.fillRect(pr.x - r * 3, pr.y - r * 3, r * 6, r * 6);
         ctx.restore();
-        ctx.fillStyle = c[0]; ctx.fillRect(Math.round(pr.x - r), Math.round(pr.y - r), r * 2, r * 2);
-        ctx.fillStyle = c[2]; ctx.fillRect(Math.round(pr.x - r + 1), Math.round(pr.y - r + 1), r, r);
+        ctx.fillStyle = c[0]; ctx.fillRect(snap(pr.x - r), snap(pr.y - r), r * 2, r * 2);
+        ctx.fillStyle = c[2]; ctx.fillRect(snap(pr.x - r + 1), snap(pr.y - r + 1), r, r);
       }
     }
     for (const a of this.arcs) {
@@ -323,7 +324,7 @@ export class Fx {
       const a = 1 - b.t / b.life;
       for (const [w, col, al] of [[3, '#ffee55', 0.35], [1, '#ffffff', 1]]) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * al; ctx.strokeStyle = col; ctx.lineWidth = w;
-        ctx.beginPath(); b.pts.forEach(([x, y], i) => (i ? ctx.lineTo(Math.round(x), Math.round(y)) : ctx.moveTo(Math.round(x), Math.round(y)))); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); b.pts.forEach(([x, y], i) => (i ? ctx.lineTo(snap(x), snap(y)) : ctx.moveTo(snap(x), snap(y)))); ctx.stroke(); ctx.restore();
       }
     }
     for (const q of this.p) {
@@ -338,14 +339,14 @@ export class Fx {
       } else if (q.shape === 'star') {
         ctx.fillStyle = q.color;
         const s = Math.max(1, Math.round(q.size * (1 - k * 0.5)));
-        ctx.fillRect(Math.round(q.x) - s, Math.round(q.y), s * 2 + 1, 1); ctx.fillRect(Math.round(q.x), Math.round(q.y) - s, 1, s * 2 + 1);
+        ctx.fillRect(snap(q.x) - s, snap(q.y), s * 2 + 1, 1); ctx.fillRect(snap(q.x), snap(q.y) - s, 1, s * 2 + 1);
       } else if (q.shape === 'streak') {
-        ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x), Math.round(q.y), Math.max(2, Math.round(q.size * 6 * (1 - k * 0.5))), 1);
+        ctx.fillStyle = q.color; ctx.fillRect(snap(q.x), snap(q.y), Math.max(2, snap(q.size * 6 * (1 - k * 0.5))), 1);
       } else if (q.shape === 'coin') {
-        ctx.fillStyle = '#b8860b'; ctx.fillRect(Math.round(q.x), Math.round(q.y), 3, 3);
-        ctx.fillStyle = (Math.floor(q.t * 10) % 2) ? '#ffe14a' : '#ffd34a'; ctx.fillRect(Math.round(q.x), Math.round(q.y), 2, 2);
+        ctx.fillStyle = '#b8860b'; ctx.fillRect(snap(q.x), snap(q.y), 3, 3);
+        ctx.fillStyle = (Math.floor(q.t * 10) % 2) ? '#ffe14a' : '#ffd34a'; ctx.fillRect(snap(q.x), snap(q.y), 2, 2);
       } else {
-        ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x), Math.round(q.y), q.size, q.size);
+        ctx.fillStyle = q.color; ctx.fillRect(snap(q.x), snap(q.y), q.size, q.size);
       }
       ctx.restore();
     }
@@ -355,7 +356,7 @@ export class Fx {
       if (fade < 0.35) continue;
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      const px = Math.round(q.x), py = Math.round(q.y - k * 10);
+      const px = snap(q.x), py = snap(q.y - k * 10);
       // pops cortos (¡NIVEL!, oro): dígitos pixel; si hay letras raras, fallback a fuente
       const plain = /^[0-9+\-!.KM]+$/.test(String(q.text));
       if (plain) drawDigits(ctx, q.text, px, py, q.color, 1, fade);
@@ -375,12 +376,12 @@ export class Fx {
   // Cofre de botín: cae del enemigo y rebota, espera dando saltitos con destellos de su rareza, y cuando llega el
   // grupo se abre (animación de PixelLab), larga un estallido de luz y se desvanece. Cuadros de 64x64, piso en y=58.
   drawChest(ctx, c) {
-    const x = Math.round(mx(c.x)), sc = 0.4, F = 64;
+    const x = snap(mx(c.x)), sc = 0.4, F = 64;
     ctx.imageSmoothingEnabled = false;
     // caída con rebote al aparecer
     let dy = 0;
     if (c.age < 0.55) { const k = c.age / 0.55; dy = -Math.abs(Math.cos(k * Math.PI * 1.5)) * 14 * (1 - k); }
-    else if (c.state === 'wait') { const w = (c.age * 1.3 + c.ph) % 2.2; if (w < 0.25) dy = -Math.round(Math.sin((w / 0.25) * Math.PI) * 2); }   // saltito cada tanto
+    else if (c.state === 'wait') { const w = (c.age * 1.3 + c.ph) % 2.2; if (w < 0.25) dy = -snap(Math.sin((w / 0.25) * Math.PI) * 2); }   // saltito cada tanto
     const sheet = this.chestOpen, ok = sheet && sheet.complete && sheet.naturalWidth >= F * 2;
     const n = ok ? Math.floor(sheet.naturalWidth / F) : 1;
     const fi = c.state === 'open' ? Math.min(n - 1, Math.floor((c.t / 0.55) * n)) : 0;
@@ -388,8 +389,8 @@ export class Fx {
     const w = F * sc, top = GROUND_Y + 1 - 58 * sc + dy;
     ctx.save(); ctx.globalAlpha = fade;
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - 8, GROUND_Y, 16, 1);                 // sombra
-    if (ok) ctx.drawImage(sheet, fi * F, 0, F, F, Math.round(x - w / 2), Math.round(top), Math.round(w), Math.round(w));
-    else if (this.chestClosed?.complete && this.chestClosed.naturalWidth) ctx.drawImage(this.chestClosed, Math.round(x - w / 2), Math.round(top + 10 * sc), Math.round(w), Math.round(48 * sc));
+    if (ok) ctx.drawImage(sheet, fi * F, 0, F, F, snap(x - w / 2), snap(top), snap(w), snap(w));
+    else if (this.chestClosed?.complete && this.chestClosed.naturalWidth) ctx.drawImage(this.chestClosed, snap(x - w / 2), snap(top + 10 * sc), snap(w), snap(48 * sc));
     // brillo de la rareza: suave mientras espera, fuerte al abrirse
     ctx.globalCompositeOperation = 'lighter';
     const glow = c.state === 'open' ? Math.max(0, 1 - c.t / 1.1) : 0.25 + 0.15 * Math.sin(c.age * 4 + c.ph);
@@ -415,7 +416,7 @@ export class Fx {
       const k = s.t / s.life;
       ctx.globalAlpha = 0.7 * (1 - k);
       ctx.fillStyle = s.color;
-      ctx.fillRect(Math.round(k * (W + 30) - 16), 0, 22, H);
+      ctx.fillRect(snap(k * (W + 30) - 16), 0, 22, H);
     }
     ctx.restore();
     for (const c of this.chests) this.drawChest(ctx, c);
@@ -450,15 +451,15 @@ export class Ambient {
       if (a.dark) {
         ctx.globalAlpha = 0.3 + 0.35 * Math.sin(a.ph * 2);
         ctx.fillStyle = d >= 3 ? '#c08aff' : d >= 2 ? '#ff6a2a' : '#ff4a8a';
-        ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1);
-        ctx.globalAlpha *= 0.35; ctx.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 1, 3, 3);
+        ctx.fillRect(snap(a.x), snap(a.y), 1, 1);
+        ctx.globalAlpha *= 0.35; ctx.fillRect(snap(a.x) - 1, snap(a.y) - 1, 3, 3);
         continue;
       }
-      if (act === 3) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(a.ph * 2); ctx.fillStyle = a.sp > 1 ? '#e08aff' : '#8a5aff'; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); ctx.globalAlpha *= 0.3; ctx.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 1, 3, 3); }
-      else if (act === 0) { const b = 0.35 + 0.65 * Math.max(0, Math.sin(a.ph * 2)); ctx.globalAlpha = b; ctx.fillStyle = '#e8ff9a'; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); ctx.globalAlpha = b * 0.25; ctx.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 1, 3, 3); }
-      else if (act === 1) { ctx.globalAlpha = 0.25 + 0.2 * Math.sin(a.ph); ctx.fillStyle = '#cfc8ff'; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); }
-      else if (act === 4) { ctx.globalAlpha = 0.25 + 0.25 * Math.sin(a.ph * 2); ctx.fillStyle = '#e8fbff'; ctx.fillRect(Math.round(a.x), Math.round(a.y), a.sp > 1 ? 2 : 1, 1); }
-      else { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(a.ph * 3); ctx.fillStyle = a.sp > 1 ? '#ffd34a' : '#ff7a2a'; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); }
+      if (act === 3) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(a.ph * 2); ctx.fillStyle = a.sp > 1 ? '#e08aff' : '#8a5aff'; ctx.fillRect(snap(a.x), snap(a.y), 1, 1); ctx.globalAlpha *= 0.3; ctx.fillRect(snap(a.x) - 1, snap(a.y) - 1, 3, 3); }
+      else if (act === 0) { const b = 0.35 + 0.65 * Math.max(0, Math.sin(a.ph * 2)); ctx.globalAlpha = b; ctx.fillStyle = '#e8ff9a'; ctx.fillRect(snap(a.x), snap(a.y), 1, 1); ctx.globalAlpha = b * 0.25; ctx.fillRect(snap(a.x) - 1, snap(a.y) - 1, 3, 3); }
+      else if (act === 1) { ctx.globalAlpha = 0.25 + 0.2 * Math.sin(a.ph); ctx.fillStyle = '#cfc8ff'; ctx.fillRect(snap(a.x), snap(a.y), 1, 1); }
+      else if (act === 4) { ctx.globalAlpha = 0.25 + 0.25 * Math.sin(a.ph * 2); ctx.fillStyle = '#e8fbff'; ctx.fillRect(snap(a.x), snap(a.y), a.sp > 1 ? 2 : 1, 1); }
+      else { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(a.ph * 3); ctx.fillStyle = a.sp > 1 ? '#ffd34a' : '#ff7a2a'; ctx.fillRect(snap(a.x), snap(a.y), 1, 1); }
     }
     ctx.restore();
   }

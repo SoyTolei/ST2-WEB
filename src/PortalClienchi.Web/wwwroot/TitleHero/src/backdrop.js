@@ -1,11 +1,12 @@
 // Vida del mapa: cosas que pasan "de fondo" en cada acto (pájaros, venados, ratas, volcanes, ojos en la oscuridad...).
 // Todo se dibuja por código sobre la ilustración del acto, con movimiento propio y reacciona al mouse (clic = sobresalto).
 import { W, H, GROUND_Y } from './data.js';
+import { snap } from './px.js';
 
 const HZ = 36;                                   // horizonte (igual que en render.js)
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const R = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+const R = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(snap(x), snap(y), w, h); };
 
 export class Backdrop {
   constructor() {
@@ -186,9 +187,9 @@ export class Backdrop {
     for (const b of this.birds) {
       ctx.fillStyle = b.dark ? (act === 3 ? 'rgba(80,20,100,0.95)' : 'rgba(8,4,12,0.95)') : (act === 2 ? 'rgba(20,6,6,0.85)' : 'rgba(4,6,16,0.85)');
       const fl = Math.sin(b.ph) > 0 ? 1 : -1, w = b.big ? 5 : 3;
-      ctx.fillRect(Math.round(b.x), Math.round(b.y), 1, 1);
-      for (let i = 1; i <= w; i++) { ctx.fillRect(Math.round(b.x - i), Math.round(b.y - fl * (i > 1 ? 1 : 0) + (i > 2 ? -fl : 0)), 1, 1); ctx.fillRect(Math.round(b.x + i), Math.round(b.y - fl * (i > 1 ? 1 : 0) + (i > 2 ? -fl : 0)), 1, 1); }
-      if (b.big) ctx.fillRect(Math.round(b.x) + (b.vx > 0 ? 3 : -3), Math.round(b.y) + 1, 2, 1);
+      ctx.fillRect(snap(b.x), snap(b.y), 1, 1);
+      for (let i = 1; i <= w; i++) { ctx.fillRect(snap(b.x - i), snap(b.y - fl * (i > 1 ? 1 : 0) + (i > 2 ? -fl : 0)), 1, 1); ctx.fillRect(snap(b.x + i), snap(b.y - fl * (i > 1 ? 1 : 0) + (i > 2 ? -fl : 0)), 1, 1); }
+      if (b.big) ctx.fillRect(snap(b.x) + (b.vx > 0 ? 3 : -3), snap(b.y) + 1, 2, 1);
       if (b.dark) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; R(ctx, b.x - 1, b.y - 1, 3, 2, act === 3 ? '#c08aff' : '#ff4a6a'); ctx.restore(); }
     }
     // capas de dificultad sobre el cielo
@@ -196,7 +197,7 @@ export class Backdrop {
     // estrellas fugaces
     for (const m of this.meteors) {
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 9; i++) { ctx.globalAlpha = (1 - i / 9) * 0.9; ctx.fillStyle = act === 3 ? '#d9a0ff' : '#cfe8ff'; ctx.fillRect(Math.round(m.x - m.vx * 0.012 * i), Math.round(m.y - m.vy * 0.012 * i), 1, 1); }
+      for (let i = 0; i < 9; i++) { ctx.globalAlpha = (1 - i / 9) * 0.9; ctx.fillStyle = act === 3 ? '#d9a0ff' : '#cfe8ff'; ctx.fillRect(snap(m.x - m.vx * 0.012 * i), snap(m.y - m.vy * 0.012 * i), 1, 1); }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -245,7 +246,7 @@ export class Backdrop {
     for (const s of this.spiders) {
       const x = this.sx(s.sx), len = s.len + Math.sin(s.ph) * 4 - (s.up > 0 ? 14 : 0);
       if (x > W + 2) continue;
-      ctx.fillStyle = 'rgba(220,220,235,0.35)'; ctx.fillRect(Math.round(x), 0, 1, Math.max(0, Math.round(len)));
+      ctx.fillStyle = 'rgba(220,220,235,0.35)'; ctx.fillRect(snap(x), 0, 1, Math.max(0, snap(len)));
       R(ctx, x - 1, len, 3, 2, '#14121a'); R(ctx, x - 2, len + 1, 1, 1, '#14121a'); R(ctx, x + 2, len + 1, 1, 1, '#14121a');
     }
     // gotas
@@ -285,7 +286,7 @@ export class Backdrop {
       R(ctx, a.x, a.y, 1, 1, act === 3 ? '#8a6aaa' : '#6a4a3a');
     }
     for (const s of this.skulls) {
-      const x = Math.round(s.x), y = Math.round(s.y + Math.sin(s.ph) * 1.5);
+      const x = snap(s.x), y = snap(s.y + Math.sin(s.ph) * 1.5);
       ctx.globalAlpha = Math.min(1, s.life * 0.4) * 0.9;
       R(ctx, x - 2, y - 2, 5, 4, '#e8e0d0'); R(ctx, x - 1, y - 1, 1, 1, '#1a1020'); R(ctx, x + 1, y - 1, 1, 1, '#1a1020');
       R(ctx, x, y + 1, 1, 1, '#1a1020');
@@ -316,7 +317,7 @@ export class Backdrop {
     // relámpago
     if (this.lightning > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,200,160,${this.lightning * 1.4})`; ctx.fillRect(0, 0, W, HZ);
-      if (this.bolt) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); let x = this.bolt.x; ctx.moveTo(x, 0); for (let y = 4; y < HZ; y += 4) { x += Math.sin(y * 7 + this.bolt.x) * 4; ctx.lineTo(Math.round(x), y); } ctx.stroke(); }
+      if (this.bolt) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); let x = this.bolt.x; ctx.moveTo(x, 0); for (let y = 4; y < HZ; y += 4) { x += Math.sin(y * 7 + this.bolt.x) * 4; ctx.lineTo(snap(x), y); } ctx.stroke(); }
       ctx.restore();
     }
   }
@@ -345,7 +346,7 @@ export class Backdrop {
     }
     if (zone === 2 && this.lightning > 0) {        // relámpago: el cielo se ilumina y cae un rayo
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(190,215,255,${this.lightning * 1.6})`; ctx.fillRect(0, 0, W, HZ);
-      if (this.bolt) { ctx.strokeStyle = '#f4f8ff'; ctx.lineWidth = 1; ctx.beginPath(); let x = this.bolt.x; ctx.moveTo(x, 0); for (let y = 4; y < HZ; y += 4) { x += Math.sin(y * 7 + this.bolt.x) * 4; ctx.lineTo(Math.round(x), y); } ctx.stroke(); }
+      if (this.bolt) { ctx.strokeStyle = '#f4f8ff'; ctx.lineWidth = 1; ctx.beginPath(); let x = this.bolt.x; ctx.moveTo(x, 0); for (let y = 4; y < HZ; y += 4) { x += Math.sin(y * 7 + this.bolt.x) * 4; ctx.lineTo(snap(x), y); } ctx.stroke(); }
       ctx.restore();
     }
     for (const [sx, y0, ph] of [[90, 10, 0], [240, 6, 2], [420, 13, 4], [610, 8, 1]]) {
@@ -385,7 +386,7 @@ export class Backdrop {
   drawMid(ctx, act) {
     const t = this.t;
     for (const c of this.critters) {
-      const x = Math.round(c.x), y = Math.round(c.y), dir = c.vx > 0 ? 1 : -1, fr = Math.floor(c.ph) % 2;
+      const x = snap(c.x), y = snap(c.y), dir = c.vx > 0 ? 1 : -1, fr = Math.floor(c.ph) % 2;
       ctx.save();
       if (c.kind === 'deer') {
         const col = '#0c1520';
@@ -446,7 +447,7 @@ export class Backdrop {
     const t = this.t, spacing = [170, 150, 190, 160, 200][act] || 170, total = spacing * 6, sc = scroll * 1.5;
     for (let i = 0; i < 6; i++) {
       const wob = ((i * 53 + act * 17) % 40) - 20;
-      const x = Math.round(((i * spacing + wob + sc) % total) - 30);
+      const x = snap(((i * spacing + wob + sc) % total) - 30);
       if (x < -16 || x > W + 16) continue;
       const inHeroZone = x > 105 && x < W - 5;
       ctx.save();
@@ -463,7 +464,7 @@ export class Backdrop {
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.5 + 0.3 * Math.sin(t * 3 + i); R(ctx, x + 2, 8, 1, H - 8, '#ff6a1a');
       } else if (act === 4) {   // postes del muelle con soga
         R(ctx, x - 2, 4, 5, H, '#2a1c12'); R(ctx, x - 2, 4, 5, 2, '#4a3422'); R(ctx, x - 1, 10, 1, H - 14, '#3a2a1a');
-        R(ctx, x + 3, 12 + Math.round(sway), 10, 1, '#c8b080');
+        R(ctx, x + 3, 12 + snap(sway), 10, 1, '#c8b080');
       } else {                  // pilares de cristal que brillan
         R(ctx, x - 3, 0, 6, H, 'rgba(20,8,40,0.95)');
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.4 + 0.3 * Math.sin(t * 2.2 + i); R(ctx, x - 1, 0, 1, H, '#c08aff'); R(ctx, x + 2, 4, 1, H - 8, '#8a5aff');
@@ -478,7 +479,7 @@ export class Backdrop {
     }
     if (act === 4 && this.rain) {
       ctx.save(); ctx.strokeStyle = 'rgba(200,220,255,0.45)'; ctx.lineWidth = 1; ctx.beginPath();
-      for (const r of this.rain) { ctx.moveTo(Math.round(r.x), Math.round(r.y)); ctx.lineTo(Math.round(r.x - r.l * 0.35), Math.round(r.y + r.l)); }
+      for (const r of this.rain) { ctx.moveTo(snap(r.x), snap(r.y)); ctx.lineTo(snap(r.x - r.l * 0.35), snap(r.y + r.l)); }
       ctx.stroke(); ctx.restore();
       if (this.lightning > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(190,215,255,${this.lightning * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     }
