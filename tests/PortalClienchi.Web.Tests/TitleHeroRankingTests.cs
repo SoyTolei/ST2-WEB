@@ -11,9 +11,11 @@ public sealed class TitleHeroRankingTests
     [InlineData(10, "Normal 1-10")]
     [InlineData(11, "Normal 2-1")]
     [InlineData(40, "Normal 4-10")]
-    [InlineData(41, "Pesadilla 1-1")]
-    [InlineData(160, "Tormento 4-10")]
-    [InlineData(999, "Tormento 4-10")]
+    [InlineData(41, "Normal 5-1")]
+    [InlineData(50, "Normal 5-10")]
+    [InlineData(51, "Pesadilla 1-1")]
+    [InlineData(200, "Tormento 5-10")]
+    [InlineData(999, "Tormento 5-10")]
     public void Stage_label_matches_the_game(int cleared, string expected) =>
         Assert.Equal(expected, TitleHeroRankingRepository.StageLabel(cleared));
 

@@ -3,6 +3,8 @@
 // - Sin cuenta: se le pregunta un nombre una vez (queda en este navegador) y juega como invitado.
 // Cada 30 s (y al salir) manda el mejor progreso: stage superado, nivel máximo y enemigos vencidos.
 
+import { tbhDialog } from '../src/dialog.js';
+
 const NAME_KEY = 'tbh-ranking-name';
 const SKIP_KEY = 'tbh-ranking-skip';
 const SEND_EVERY_MS = 30000;
@@ -109,20 +111,86 @@ export function initRanking({ getGame, button }) {
     foot.querySelector('[data-rename]')?.addEventListener('click', async () => { doClose(); await askName({ force: true }); showRanking(); });
 
     const body = el.querySelector('.st2r-body');
-    try {
-      const res = await fetch('/api/titlehero/ranking', { credentials: 'include' });
-      const { rows = [] } = await res.json();
-      if (!rows.length) { body.innerHTML = '<p class="st2r-empty">Todavía no hay nadie. ¡Sé el primero!</p>'; return; }
-      body.innerHTML = `<table class="st2r-table">
-        <thead><tr><th>#</th><th>Jugador</th><th>Progreso</th><th>Nivel</th><th>Enemigos</th></tr></thead>
-        <tbody>${rows.map((r) => `<tr class="${r.isMe ? 'is-me' : ''}">
-          <td>${r.position <= 3 ? ['🥇', '🥈', '🥉'][r.position - 1] : r.position}</td>
-          <td>${esc(r.name)}${r.isSt2 ? '' : ' <span class="st2r-tag">invitado</span>'}</td>
-          <td>${esc(r.stage)}</td><td>${r.maxLevel}</td><td>${fmt(r.kills)}</td></tr>`).join('')}</tbody></table>`;
-    } catch {
-      body.innerHTML = '<p class="st2r-empty">No se pudo cargar el ranking. Probá de nuevo en un rato.</p>';
-    }
+    const admin = !!me.admin;
+    let rows = [];
+    const medal = (r) => (r.blocked ? '⛔' : r.position >= 1 && r.position <= 3 ? ['🥇', '🥈', '🥉'][r.position - 1] : r.position);
+    const adminCell = (r, i) => `<td class="st2r-admin">
+        <button type="button" data-adm="rename" data-i="${i}" title="Cambiar el nombre">✎</button>
+        <button type="button" data-adm="block" data-i="${i}" title="${r.blocked ? 'Desbloquear' : 'Bloquear: no aparece más'}">${r.blocked ? '↺' : '⛔'}</button>
+        <button type="button" data-adm="delete" data-i="${i}" title="Borrar del ranking">🗑</button></td>`;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/titlehero/ranking', { credentials: 'include' });
+        ({ rows = [] } = await res.json());
+        if (!rows.length) { body.innerHTML = '<p class="st2r-empty">Todavía no hay nadie. ¡Sé el primero!</p>'; return; }
+        body.innerHTML = `<table class="st2r-table">
+          <thead><tr><th>#</th><th>Jugador</th><th>Progreso</th><th>Nivel</th><th>Enemigos</th>${admin ? '<th>Admin</th>' : ''}</tr></thead>
+          <tbody>${rows.map((r, i) => `<tr class="${r.isMe ? 'is-me' : ''}${r.blocked ? ' is-blocked' : ''}">
+            <td>${medal(r)}</td>
+            <td>${esc(r.name)}${r.isSt2 ? '' : ' <span class="st2r-tag">invitado</span>'}${admin && r.ownName ? ` <span class="st2r-tag" title="Nombre que puso el jugador">era ${esc(r.ownName)}</span>` : ''}${r.blocked ? ' <span class="st2r-tag">bloqueado</span>' : ''}</td>
+            <td>${esc(r.stage)}</td><td>${r.maxLevel}</td><td>${fmt(r.kills)}</td>${admin ? adminCell(r, i) : ''}</tr>`).join('')}</tbody></table>`;
+      } catch {
+        body.innerHTML = '<p class="st2r-empty">No se pudo cargar el ranking. Probá de nuevo en un rato.</p>';
+      }
+    };
+
+    // Acciones del admin (solo el dueño de ST²; el servidor lo vuelve a chequear).
+    const adminCall = async (action, payload) => {
+      const res = await fetch(`/api/titlehero/admin/${action}`, {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const { error } = await res.json().catch(() => ({}));
+        await tbhDialog({ title: 'Ranking', text: error || 'No se pudo hacer el cambio.' });
+        return false;
+      }
+      return true;
+    };
+    body.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-adm]');
+      if (!btn || !admin) return;
+      const r = rows[Number(btn.dataset.i)];
+      if (!r?.key) return;
+      if (btn.dataset.adm === 'rename') {
+        const name = await askText({ title: 'Cambiar nombre', text: `Nombre de "${r.name}" en el ranking. Vacío vuelve al que puso el jugador.`, value: r.ownName ? r.name : '' });
+        if (name === null) return;
+        if (await adminCall('rename', { key: r.key, name })) load();
+      } else if (btn.dataset.adm === 'block') {
+        const ok = r.blocked || await tbhDialog({ title: 'Bloquear', text: `¿Bloquear a "${r.name}"? No aparece más en el ranking aunque siga jugando.`, ok: 'Bloquear', cancel: 'Cancelar', danger: true });
+        if (ok && await adminCall('block', { key: r.key, blocked: !r.blocked })) load();
+      } else if (btn.dataset.adm === 'delete') {
+        const ok = await tbhDialog({ title: 'Borrar', text: `¿Borrar a "${r.name}" del ranking? Si sigue jugando, vuelve a aparecer.`, ok: 'Borrar', cancel: 'Cancelar', danger: true });
+        if (ok && await adminCall('delete', { key: r.key })) load();
+      }
+    });
+    load();
   };
+
+  /** Pedir un texto con la estética del ranking (resuelve null si se cancela). */
+  const askText = ({ title, text, value = '' }) => new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.className = 'st2r-overlay st2r-overlay--top';
+    el.innerHTML = `
+      <form class="st2r-card st2r-ask" autocomplete="off">
+        <b class="st2r-title"></b>
+        <p></p>
+        <input class="st2r-input" maxlength="24">
+        <div class="st2r-actions">
+          <button type="submit" class="st2r-btn">Guardar</button>
+          <button type="button" class="st2r-btn st2r-btn--ghost" data-cancel>Cancelar</button>
+        </div>
+      </form>`;
+    el.querySelector('.st2r-title').textContent = title;
+    el.querySelector('p').textContent = text;
+    const input = el.querySelector('input');
+    input.value = value;
+    document.body.appendChild(el);
+    setTimeout(() => input.focus(), 50);
+    const done = (v) => { close(el); resolve(v); };
+    el.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); done(input.value.replace(/\s+/g, ' ').trim()); });
+    el.querySelector('[data-cancel]').addEventListener('click', () => done(null));
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } });
+  });
 
   button?.addEventListener('click', (e) => { e.preventDefault(); showRanking(); });
 

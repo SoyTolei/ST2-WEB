@@ -1,19 +1,29 @@
 // Motor del juego. Sin dependencias del DOM (se puede probar en Node).
 import {
   W, FRONT_X, SPAWN_X, SCROLL_SPEED, HERO_GAP, KILLS_PER_STAGE, MAX_OFFLINE_SEC, MAX_LEVEL,
-  TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, upgradeCost, xpToNext,
+  TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
   DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
 
-const SAVE_VERSION = 5;
+// Curva de los enemigos desde la fase 31 (balanceada con simulaciones del juego completo: 70-100 h para terminarlo).
+// Hasta el acto 3 de Normal crecen con TUNING; después, al ritmo de los héroes (si no, cada acto es una pared).
+// [vida, ataque] por fase: Normal 4-5 · Pesadilla · Infierno · Tormento.
+const LATE_GROWTH = (x) => (x <= 50 ? [1.20, 1.17] : x <= 100 ? [1.19, 1.16] : x <= 150 ? [1.16, 1.148] : [1.165, 1.158]);
+const LATE = [{ h: 1, a: 1 }];
+for (let x = 1, h = 1, a = 1; x <= 260; x++) {
+  if (x > 30) { const [rh, ra] = LATE_GROWTH(x); h *= rh / TUNING.hpG; a *= ra / TUNING.atkG; }
+  LATE[x] = { h, a };
+}
+const SAVE_VERSION = 7;   // 6: 5 actos por dificultad (antes 4). 7: runas en 4 ramas (se devuelven los puntos) y sin Canalización
+export const BAG_PAGE = 28;
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
 const emptyEquip = () => Object.fromEntries(EQUIP_KEYS.map((k) => [k, null]));
 const newHero = (cls, level = 1) => ({ cls, level, xp: 0, equip: emptyEquip(), skills: {} });
 const newRt = () => ({ hp: 0, cd: 0, dead: false, reviveT: 0, hit: 0, atk: 0, healCd: 2, shield: 0, shieldT: 0, cds: {}, cnt: {} });
-export const globalStage = (l) => l.d * STAGES_PER_DIFF + l.a * 10 + l.s;     // 1..160
+export const globalStage = (l) => l.d * STAGES_PER_DIFF + l.a * 10 + l.s;     // 1..200
 
 export function newState() {
   return {
@@ -22,8 +32,8 @@ export function newState() {
     loc: { d: 0, a: 0, s: 1 },            // posición en la campaña
     cleared: 0,                           // mayor stage global superado
     farm: null,                           // portal: {d,a,s} de un stage ya superado
-    autoRetry: true,
-    bossWait: false,
+    bossWait: false,                      // true = perdió con el jefe y entrena en la fase 9 antes de la revancha
+    bossTrain: null,                      // { lvl, t }: nivel con que perdió y segundos entrenando
     kills: 0,
     stones: START_STONES,
     gold: 0,
@@ -38,6 +48,7 @@ export function newState() {
     runePts: 0,
     petKills: {},
     pets: {},
+    petActive: [],                        // mascotas que acompañan al grupo (una por héroe): solo estas dan su bono
     totalKills: 0,
     bestG: 1,
     finished: false,
@@ -88,7 +99,7 @@ export class Game {
   stageInfo() {
     const l = this.cur(), a = l.a, act = ACTS[a];
     const zone = stageZone(l.s);
-    return { act, actIndex: a, zone, zoneName: act.zones?.[zone] || act.name };
+    return { act, actIndex: act.art ?? a, actPos: a, zone, zoneName: act.zones?.[zone] || act.name };
   }
   // Mientras corren hacia el portal se sigue viendo el stage que dejan. El paisaje nuevo entra al cruzarlo.
   viewInfo() {
@@ -96,7 +107,7 @@ export class Game {
     const l = leaving ? this.depart : this.cur();
     const act = ACTS[l.a] || ACTS[0];
     const zone = stageZone(l.s);
-    return { act, actIndex: l.a, zone, zoneName: act.zones?.[zone] || act.name, leaving: !!leaving };
+    return { act, actIndex: act.art ?? l.a, actPos: l.a, zone, zoneName: act.zones?.[zone] || act.name, leaving: !!leaving };
   }
   isHolding() { const l = this.cur(); return l.s === BOSS_STAGE && (this.s.stones < 1 || this.s.bossWait); }
   locLabel(l = this.cur()) { return `${DIFFICULTIES[l.d]} ${l.a + 1}-${l.s}`; }
@@ -123,20 +134,23 @@ export class Game {
     this.say(`Vuelves a la campaña (${this.locLabel()}).`, '#4aa3ff');
     this.emit('dirty');
   }
-  challengeBoss() { this.s.bossWait = false; this.emit('dirty'); }
-  setAutoRetry(v) { this.s.autoRetry = !!v; this.emit('dirty'); }
+  challengeBoss() { this.s.bossWait = false; this.s.bossTrain = null; this.emit('dirty'); }
 
   completeStage() {
     const s = this.s, l = this.cur();
     const before = s.cleared;
     s.cleared = Math.max(s.cleared, globalStage(l));
-    if (before < SECOND_SLOT_STAGE && s.cleared >= SECOND_SLOT_STAGE) { this.say('¡Acto 1 superado! Se abrió el slot 2: suma un segundo héroe.', '#ffb02e'); this.emit('slotopen'); }
-    if (before < THIRD_SLOT_STAGE && s.cleared >= THIRD_SLOT_STAGE) { this.say('¡Acto 2 superado! Se abrió el slot 3: suma un tercer héroe.', '#ffb02e'); this.emit('slotopen'); }
+    if (before < SECOND_SLOT_STAGE && s.cleared >= SECOND_SLOT_STAGE) { this.say('¡Acto 2 superado! Se abrió el slot 2: suma un segundo héroe.', '#ffb02e'); this.emit('slotopen'); }
+    if (before < THIRD_SLOT_STAGE && s.cleared >= THIRD_SLOT_STAGE) { this.say('¡Normal superado! Se abrió el slot 3: suma un tercer héroe para Pesadilla.', '#ffb02e'); this.emit('slotopen'); }
     s.bestG = Math.max(s.bestG, s.cleared);
     s.kills = 0;
+    if (before < 30 && s.cleared >= 30) {
+      this.say('¡El dragón cae y huele a mar... Mar del Silver os espera!', '#5ad0ff');
+      this.emit('hint', { text: '<b>¡Se abrió el Acto IV: Mar del Silver!</b> La Rambla de los Lobos, el Puerto Oxidado y el Filo del Acantilado. Cuidado con el Leviatán.' });
+    }
     if (!s.secretSeen && s.cleared >= SECRET_ACT_G) {
       s.secretSeen = true;
-      this.say('¡El jefe cae y un portal oscuro se abre en el cielo... El Vacío Final os aguarda!', '#b06bff');
+      this.say('¡El Leviatán se hunde y un portal oscuro se abre sobre el mar... El Vacío Final os aguarda!', '#b06bff');
       this.emit('secret');
     }
     if (!s.farm) {
@@ -168,19 +182,32 @@ export class Game {
   // ---------- Bonos de cuenta (runas + mascotas) ----------
   acc() {
     if (this._acc) return this._acc;
-    const a = { goldP: 0, xpP: 0, atkP: 0, hpP: 0, dropP: 0, speedP: 0, critAdd: 0, invAdd: 0, offlineP: 0 };
+    const a = { goldP: 0, xpP: 0, atkP: 0, hpP: 0, dropP: 0, speedP: 0, critAdd: 0, offlineP: 0 };
     for (const [id, lvl] of Object.entries(this.s.runes)) { const n = RUNES[+id]; if (n) for (const [k, v] of Object.entries(n.fx)) a[k] += v * lvl; }
-    for (const p of PETS) if (this.s.pets[p.kind]) for (const [k, v] of Object.entries(p.bonus)) a[k] += v;
+    for (const p of PETS) if (this.activePets().includes(p.kind)) for (const [k, v] of Object.entries(p.bonus)) a[k] += v;
     return (this._acc = a);
   }
   invalidate() { this._acc = null; }
-  // Empiezas con 1 héroe. Slot 2: fin acto 1. Slot 3: fin acto 2.
+  // Empiezas con 1 héroe. Slot 2: fin del acto 2. Slot 3: fin de Normal.
   topLevel() { return Math.max(0, ...this.s.heroes.map((h) => h.level), ...Object.values(this.s.bench).map((h) => h.level)); }
   slot2Open() { return this.s.cleared >= SECOND_SLOT_STAGE; }
   slot3Open() { return this.s.cleared >= THIRD_SLOT_STAGE; }
   slotsMax() { return Math.min(3, 1 + (this.slot2Open() ? 1 : 0) + (this.slot3Open() ? 1 : 0)); }
+  // ---------- Mascotas activas ----------
+  petSlots() { return Math.max(1, this.s.heroes.length); }
+  activePets() { return (this.s.petActive || []).filter((k) => this.s.pets[k]).slice(0, this.petSlots()); }
+  togglePet(kind) {
+    const s = this.s; if (!s.pets[kind]) return false;
+    const act = this.activePets();
+    if (act.includes(kind)) s.petActive = act.filter((k) => k !== kind);
+    else if (act.length < this.petSlots()) s.petActive = [...act, kind];
+    else s.petActive = [...act.slice(1), kind];          // lleno: sale la que entró primero
+    this.invalidate(); this.emit('dirty');
+    return true;
+  }
   act4Unlocked() { return !!this.s.secretSeen; }
-  invCap() { return 30 + this.acc().invAdd; }
+  // Bolso: 28 casilleros por página; las páginas 2 y 3 se compran en Mejoras.
+  invCap() { return BAG_PAGE * (1 + this.upLevel('bag')); }
 
   itemMods() {  // suma de engarces de todos los equipados (cuenta, para oro/xp) y por héroe
     const per = this.s.heroes.map((h) => {
@@ -228,7 +255,7 @@ export class Game {
       atk, maxHp, crit: Math.min(crit, 75), spd, reach: c.reach, aoe: c.aoe || 0, dr: c.dr || 0, lifesteal: c.lifesteal || 0,
       type: cd.type,
       critD: cd.critD + mods.critd / 100 + (this.upMult('critd') - 1),
-      castSpd: (1 + mods.cast / 100) * this.upMult('cast'),
+      castSpd: 1 + mods.cast / 100,
       // multiplicador por tipo de daño (socket de tipo + FÍSICO % de inscripción)
       typeMult: { phys: 1 + mods.physp / 100, fire: 1 + mods.firep / 100, cold: 1 + mods.coldp / 100, light: 1 + mods.lightp / 100, chaos: 1 },
     };
@@ -321,11 +348,14 @@ export class Game {
 
   enemyStats(G, boss) {
     const g = (b) => Math.pow(b, G - 1);
-    // Acto 1 se juega solo: cualquiera de los 4 iniciales tiene que poder llegar al jefe.
-    const soloHp = G <= 10 ? 0.92 : 1;
-    const soloAtk = G <= 10 ? 0.9 : 1;
+    // Ajuste según cuántos héroes hay: actos 1-2 solo (90% → 78%, 62% → 50%), actos 3-5 de a dos (64% → 78%),
+    // entrada a Pesadilla con 3 héroes (80% → 100% en sus primeras 10 fases); desde la fase 31, además, la curva LATE.
+    const solo = G <= 10 ? 0.9 - 0.12 * (G - 1) / 9 : G <= 20 ? 0.62 - 0.12 * (G - 11) / 9
+      : G <= 50 ? 0.64 + 0.14 * (G - 21) / 29 : G <= 60 ? 0.8 + 0.2 * (G - 51) / 9 : 1;
+    const late = LATE[Math.min(G, LATE.length - 1)];
+    const soloHp = solo * late.h, soloAtk = solo * late.a;
     return {
-      hp: 56 * g(TUNING.hpG) * (boss ? (G <= 10 ? 12 : 20) : 1) * soloHp,
+      hp: 56 * g(TUNING.hpG) * (boss ? (G <= 10 ? 12 : G <= 20 ? 11.25 : G > 40 && G <= 50 ? 12 : 20) : 1) * soloHp,
       atk: 4.4 * g(TUNING.atkG) * (boss ? (G <= 10 ? 2.35 : 2.6) : 1) * soloAtk,
       gold: 2 * g(TUNING.goldG) * (boss ? 6 : 1),
       xp: 6 * g(TUNING.xpG) * (boss ? 6 : 1),
@@ -339,6 +369,17 @@ export class Game {
     if (this.freeze > 0) { this.freeze -= dt; return; }     // hit stop: todo se congela un instante
     this.time += dt;
     if (this.buff.t > 0) this.buff.t -= dt;
+    // Perdió con el jefe: entrena en la fase 9 (doble EXP) hasta subir un nivel, o como mucho 4 min, y vuelve a desafiarlo solo.
+    if (s.bossWait) {
+      s.bossTrain ||= { lvl: this.topLevel(), t: 0 };
+      s.bossTrain.t += dt;
+      if (this.topLevel() > s.bossTrain.lvl || s.bossTrain.t > 240) {
+        s.bossWait = false; s.bossTrain = null;
+        const l = this.cur();
+        if (l.s === BOSS_STAGE) this.say(`¡Revancha contra ${ENEMY_NAMES[ACTS[l.a].boss]}!`, '#ffb02e');
+        this.emit('dirty');
+      }
+    }
 
     for (const f of this.fx) f.t += dt;
     this.fx = this.fx.filter((f) => f.t < f.life);
@@ -405,6 +446,22 @@ export class Game {
     for (let i = 0; i < heroes.length; i++) {
       const r = this.rt[i];
       if (r.dead) continue;
+      // Filet de merluza (Pescador): cada tanto cura un poco al compañero más herido (a sí mismo no: jugando solo no cura). Mucho menos que la Sacerdotisa.
+      const mend = CLASSES[heroes[i].cls].mend;
+      if (mend) {
+        r.mendCd = (r.mendCd ?? mend.every) - dt;
+        if (r.mendCd <= 0) {
+          let best = -1, bestRatio = 0.85;
+          this.rt.forEach((o, j) => { if (!o.dead && j !== i) { const ratio = o.hp / this.heroStats(j).maxHp; if (ratio < bestRatio) { bestRatio = ratio; best = j; } } });   // solo a los compañeros
+          if (best >= 0) {
+            const m = this.heroStats(best).maxHp, amt = m * mend.pct;
+            this.rt[best].hp = Math.min(m, this.rt[best].hp + amt);
+            this.pushNum({ k: 'num', x: this.heroX(best), y: 46, text: '+' + Math.round(amt), heal: true, t: 0, life: 0.8 });
+            this.emit('heal', { from: this.heroX(i), x: this.heroX(best) });
+            r.mendCd = mend.every / this.heroStats(i).castSpd;
+          } else r.mendCd = 0.5;
+        }
+      }
       if (CLASSES[heroes[i].cls].heal) {
         r.healCd -= dt;
         if (r.healCd <= 0) {
@@ -416,11 +473,11 @@ export class Game {
           });
           if (best >= 0) {
             const bs = this.heroStats(best);
-            const amt = Math.max(bs.maxHp * 0.16, this.heroStats(i).atk * 3);
+            const amt = Math.max(bs.maxHp * 0.11, this.heroStats(i).atk * 2);   // antes 16% cada 3 s: te salvaba de todo
             this.rt[best].hp = Math.min(bs.maxHp, this.rt[best].hp + amt);
             this.pushNum({ k: 'num', x: this.heroX(best), y: 46, text: '+' + Math.round(amt), heal: true, t: 0, life: 0.8 });
             r.atk = 0.2;
-            r.healCd = 3 / this.heroStats(i).castSpd;
+            r.healCd = 5 / this.heroStats(i).castSpd;
             this.emit('heal', { from: this.heroX(i), x: this.heroX(best) });
           } else r.healCd = 0.5;
         }
@@ -462,16 +519,35 @@ export class Game {
     this.transit = 0;
     this.enemies = [];
     s.kills = 0;
+    const key = this.locLabel();
+    this.wipes = this.wipes?.key === key ? { key, n: this.wipes.n + 1 } : { key, n: 1 };
     if (wasBoss && !s.farm) {
-      if (!s.autoRetry) { s.bossWait = true; this.say('Jefe perdido. Piedra del alma intacta; desafíalo cuando quieras.', '#ff5555'); }
-      else this.say('Jefe perdido. Reintentando (la piedra no se gasta).', '#ff5555');
+      const name = ENEMY_NAMES[ACTS[this.cur().a].boss];
+      s.bossWait = true; s.bossTrain = { lvl: this.topLevel(), t: 0 };
+      this.say(`${name} te ganó. Entrenás en la fase 9 (doble EXP) hasta subir de nivel y después, revancha. La piedra no se gasta.`, '#ff5555');
+      this.emit('hint', { text: `<b>${name} te ganó.</b> Entrenás en la fase 9 hasta subir de nivel y vas a la revancha solo.` + (this.wipeTip() ? '<br>' + this.wipeTip() : '') });
     } else {
       if (!s.farm && s.loc.s > 1) s.loc.s--;
       this.say('Tu grupo fue derrotado. Retrocedes a ' + this.locLabel() + '.', '#ff5555');
+      if (this.wipes.n >= 2 && this.wipeTip()) this.emit('hint', { text: `<b>Otra vez derrotado en ${key}.</b> ` + this.wipeTip() });
     }
     this.rt.forEach((r, i) => { r.dead = false; r.hp = this.heroStats(i).maxHp; });
     this.emit('wipe');
     this.emit('dirty');
+  }
+
+  // Qué conviene hacer cuando el grupo muere seguido: equiparse, comprar mejoras o subir nivel.
+  wipeTip() {
+    const s = this.s;
+    const better = s.inventory.some((it) => s.heroes.some((h, i) => {
+      if (!this.canEquip(it, i)) return false;
+      const cur = h.equip[this.equipKeyFor(it, i)];
+      return !cur || this.itemScore(it) > this.itemScore(cur);
+    }));
+    if (better) return 'Tenés objetos mejores en el bolso: abrí <b>Héroe</b> y equipalos.';
+    const cheap = ['atk', 'hp'].map((id) => upgradeCost(id, this.upLevel(id))).some((c) => s.gold >= c);
+    if (cheap) return 'Te alcanza el oro para <b>Fuerza</b> o <b>Vitalidad</b> en <b>Mejoras</b>.';
+    return '';
   }
 
   heroX(i) {
@@ -572,7 +648,9 @@ export class Game {
       s.petKills[e.kind] = (s.petKills[e.kind] || 0) + 1;
       const pet = PETS.find((p) => p.kind === e.kind);
       if (s.petKills[e.kind] >= pet.need && !s.pets[e.kind]) {
-        s.pets[e.kind] = true; this.invalidate();
+        s.pets[e.kind] = true;
+        if (this.activePets().length < this.petSlots()) s.petActive = [...this.activePets(), e.kind];   // si hay lugar, se suma sola
+        this.invalidate();
         this.say(`¡Mascota desbloqueada: ${pet.name}! (${pet.text})`, '#ff7ae6');
         this.emit('pet', pet);
       }
@@ -581,8 +659,8 @@ export class Game {
     if (!e.boss && this.rng() < STONE_DROP) { s.stones++; this.say('Encontraste una Piedra del Alma.', '#c06bff'); }
 
     // Botín (la rareza no depende del progreso)
-    const dropChance = Math.min(0.9, 0.14 * this.dropMult());
-    const drops = e.boss ? 3 : (this.rng() < dropChance ? 1 : 0);
+    const dropChance = Math.min(0.9, DROP_BASE * this.dropMult());
+    const drops = e.boss ? 2 : (this.rng() < dropChance ? 1 : 0);
     let bestRarity = -1;
     for (let k = 0; k < drops; k++) { const it = this.rollItem(this.curG()); bestRarity = Math.max(bestRarity, it.rarity); this.addItem(it, e.x); }
     this.emit('kill', { x: e.x, kind: e.kind, boss: e.boss, gold, bestRarity });
@@ -649,12 +727,14 @@ export class Game {
     if (prof.atk) stats.atk = Math.max(1, Math.round(base * prof.atk * v));
     if (prof.hp) stats.hp = Math.max(3, Math.round(base * prof.hp * 3 * v));
     if (prof.crit) stats.crit = Math.round((0.6 + Math.min(rarityId, 6) * 0.9 + this.rng() * 1.2) * 10) / 10;
-    const names = ITEM_NAMES[slot];
-    const flavored = [];
-    for (const h of this.s.heroes) for (const n of CLASS_LOOT[h.cls]?.[slot] || []) flavored.push(n);
-    const pool = flavored.length ? flavored : names;
+    // Equipo de clase: cae para uno de los héroes del grupo, con un nombre que le corresponde (el Pescador encuentra cañas).
+    let cls = null, pool = ITEM_NAMES[slot];
+    if (CLASS_SLOTS.includes(slot) && this.s.heroes.length) {
+      cls = this.s.heroes[Math.floor(this.rng() * this.s.heroes.length)].cls;
+      pool = CLASS_LOOT[cls]?.[slot] || pool;
+    }
     return {
-      id: this.s.nextId++, slot, rarity: rarityId, ilvl: G, req: reqLevel(G), stats,
+      id: this.s.nextId++, slot, rarity: rarityId, ilvl: G, req: reqLevel(G), stats, cls,
       name: pool[Math.floor(this.rng() * pool.length)],
       sockets: Array.from({ length: SOCKET_COUNT[rarityId] }, (_, i) => this.rollMod(i, rarityId)),   // afijos aleatorios según rareza
     };
@@ -670,11 +750,23 @@ export class Game {
     const mods = (it.sockets || []).reduce((a, m) => a + (m && m.v ? m.v : 0), 0);
     return (it.stats.atk || 0) * 4 + (it.stats.hp || 0) * 0.5 + (it.stats.crit || 0) * 3 + mods * 4;
   }
-  sellValue(it) { return Math.max(1, Math.round(this.itemScore(it) * 0.6 + it.ilvl)); }
+  sellValue(it) { return Math.max(1, Math.round(this.itemScore(it) * SELL_K + it.ilvl * 0.5)); }
 
+  // ¿Mejora a algún héroe del grupo? (aunque todavía no tenga el nivel)
+  // (también cuenta a los héroes en el banco: su equipo no se vende si los sacaste un rato del grupo)
+  improvesSomeone(it) {
+    const s = this.s;
+    if (s.heroes.some((h, i) => this.fitsClass(it, h.cls) && this.itemScore(it) > this.itemScore(h.equip[this.equipKeyFor(it, i)]))) return true;
+    // Del banco solo se guarda su propio equipo de clase (las joyas ya las evalúa el grupo).
+    return !!it.cls && Object.values(s.bench).some((h) => h.cls === it.cls && this.itemScore(it) > this.itemScore(h.equip[it.slot]));
+  }
   addItem(it, x) {
     const s = this.s;
+    // Venta automática (Ajustes): lo que cae de esa rareza o menor y no mejora a nadie se vende al instante.
+    const below = s.settings.autoSellBelow || 0;
+    if (below > 0 && it.rarity < below && !this.improvesSomeone(it)) { s.gold += this.sellValue(it); return; }
     if (s.inventory.length >= this.invCap()) {
+      if (!this.bagFullTold) { this.bagFullTold = true; this.emit('bagfull'); }
       const worst = s.inventory.reduce((a, b) => (this.itemScore(a) <= this.itemScore(b) ? a : b));
       if (this.itemScore(worst) < this.itemScore(it)) {
         s.gold += this.sellValue(worst);
@@ -698,7 +790,8 @@ export class Game {
     if (!eq.ring2) return 'ring2';
     return this.itemScore(eq.ring1) <= this.itemScore(eq.ring2) ? 'ring1' : 'ring2';
   }
-  canEquip(it, heroIdx) { return !!this.s.heroes[heroIdx] && this.s.heroes[heroIdx].level >= (it.req || 1); }
+  fitsClass(it, cls) { return !it.cls || it.cls === cls; }
+  canEquip(it, heroIdx) { const h = this.s.heroes[heroIdx]; return !!h && this.fitsClass(it, h.cls) && h.level >= (it.req || 1); }
   equip(itemId, heroIdx) {
     const s = this.s;
     const idx = s.inventory.findIndex((x) => x.id === itemId);
@@ -736,10 +829,7 @@ export class Game {
     return g;
   }
   // Objetos del bolso que no mejoran a ningún héroe del grupo (aunque todavía no tenga el nivel, si sería mejor se conserva)
-  unusedItems() {
-    const hs = this.s.heroes;
-    return this.s.inventory.filter((it) => !hs.some((h, i) => this.itemScore(it) > this.itemScore(h.equip[this.equipKeyFor(it, i)])));
-  }
+  unusedItems() { return this.s.inventory.filter((it) => !this.improvesSomeone(it)); }
   sellUnused() {
     let total = 0;
     for (const it of this.unusedItems()) total += this.sell(it.id);
@@ -794,7 +884,7 @@ export class Game {
     s.heroes = [newHero(cls)];
     FREE_CLASSES.forEach((c) => { s.unlocked[c] = true; });
     this.resetRuntime();
-    this.say(`Tu aventura comienza con ${CLASSES[cls].name}. Slot 2 al fin del acto 1; slot 3 al fin del acto 2.`, '#ffb02e');
+    this.say(`Tu aventura comienza con ${CLASSES[cls].name}. Slot 2 al terminar el acto 2; slot 3 al terminar Normal.`, '#ffb02e');
     this.emit('dirty');
     return true;
   }
@@ -844,11 +934,15 @@ export class Game {
     } else {
       const incoming = s.bench[cls] || this.joinHero(cls);
       delete s.bench[cls];
-      const outgoing = s.heroes[slot];
+      const outgoing = s.heroes[slot], old = this.rt[slot];
+      const ratio = old.dead ? 0 : old.hp / this.heroStats(slot).maxHp;
       s.bench[outgoing.cls] = outgoing;
       s.heroes[slot] = incoming;
+      // Entra con el mismo % de vida (y si el que sale estaba caído, entra caído con el mismo tiempo para revivir):
+      // cambiar de héroe no cura.
       this.rt[slot] = newRt();
-      this.rt[slot].hp = this.heroStats(slot).maxHp;
+      this.rt[slot].dead = old.dead; this.rt[slot].reviveT = old.reviveT;
+      this.rt[slot].hp = old.dead ? 0 : Math.max(1, Math.round(this.heroStats(slot).maxHp * ratio));
     }
     this.emit('dirty');
     return true;
@@ -919,7 +1013,7 @@ export class Game {
     this.giveXp(kills * es.xp * this.xpMult());
     s.totalKills += kills;     // las mascotas NO cuentan kills offline
 
-    const dropChance = Math.min(0.9, 0.14 * this.dropMult());
+    const dropChance = Math.min(0.9, DROP_BASE * this.dropMult());
     const nDrops = Math.min(60, Math.round(kills * dropChance));
     const found = [];
     for (let i = 0; i < nDrops; i++) { const it = this.rollItem(this.curG()); this.addItem(it); found.push(it); }
@@ -941,7 +1035,22 @@ export class Game {
   static fromJSON(json, rng) {
     let st;
     try { st = JSON.parse(json); } catch { return null; }
-    if (!st || typeof st !== 'object' || st.v !== SAVE_VERSION) return null;   // guardados de versiones viejas se descartan
+    if (!st || typeof st !== 'object') return null;
+    if (st.v === 5) {                     // 4 actos → 5 actos: renumera las fases globales (Pesadilla 1-1 era la 41, ahora es la 51)
+      // El Vacío (acto 4) pasa a ser el 5; el acto 4 nuevo es Mar del Silver.
+      const g = (n) => { if (!(n > 0)) return n || 0; const r = (n - 1) % 40; return Math.floor((n - 1) / 40) * 50 + (r < 30 ? r : r + 10) + 1; };
+      st.cleared = g(st.cleared); st.bestG = g(st.bestG);
+      for (const l of [st.loc, st.farm]) if (l && l.a === 3) l.a = 4;
+      if (st.bossReplay) st.bossReplay = Object.fromEntries(Object.entries(st.bossReplay).map(([k, v]) => [k.endsWith('-3') ? k.slice(0, -1) + '4' : k, v]));
+      st.v = 5.5;
+    }
+    if (st.v === 5.5) st.v = 6;
+    if (st.v === 6 || st.v === 7 && !st.petActive) st.petActive = Object.keys(st.pets || {}).filter((k) => st.pets[k]).slice(0, Math.max(1, (st.heroes || []).length));
+    if (st.v === 6) {                     // runas nuevas: se reinician y vuelven todos los puntos; Canalización ya no existe
+      st.runes = {}; if (st.upgrades) delete st.upgrades.cast; st.runesReset = true;
+      st.v = SAVE_VERSION;
+    }
+    if (st.v !== SAVE_VERSION) return null;   // guardados de versiones viejas se descartan
     const base = newState();
     const merged = {
       ...base, ...st,
@@ -954,6 +1063,7 @@ export class Game {
     for (const h of Object.values(st.bench || {})) if (h && CLASSES[h.cls]) merged.bench[h.cls] = fix(h);
     merged.unlocked = { ...(st.unlocked || {}) };
     merged.heroes.forEach((h) => { merged.unlocked[h.cls] = true; });
+    if (merged.heroes.length) FREE_CLASSES.forEach((c) => { merged.unlocked[c] = true; });   // partidas viejas: el Pescador pasó a ser inicial
     merged.started = merged.heroes.length > 0;
     return new Game(merged, rng);
   }

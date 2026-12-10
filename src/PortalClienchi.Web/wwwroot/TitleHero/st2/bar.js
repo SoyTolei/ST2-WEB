@@ -31,6 +31,7 @@ function mountBar() {
     if (d.state === 'ready') {
       frame.classList.add('is-ready');
       root.classList.add('st2bar-on');
+      window.dispatchEvent(new Event('resize'));   // el juego recalcula su tamaño con la barra
     }
     // Sin sesión (o cerró sesión desde el menú): se saca la barra y queda el juego solo.
     if (d.state === 'gone') remove();

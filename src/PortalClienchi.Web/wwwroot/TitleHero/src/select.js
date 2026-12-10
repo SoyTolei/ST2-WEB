@@ -8,13 +8,13 @@ const FIRE = { x: 200, y: 172 };
 const SC = 1.15;
 // Alrededor de la fogata, con aire entre uno y otro para ver cómo se acercan.
 const LAYOUT = [
-  ['priest', 200, 112],
+  ['fisher', 200, 112],
   ['ranger', 86, 138],
   ['knight', 314, 138],
   ['sorcerer', 44, 176],
   ['chef', 356, 176],
   ['hunter', 124, 210],
-  ['fisher', 276, 210],
+  ['priest', 276, 210],
 ];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

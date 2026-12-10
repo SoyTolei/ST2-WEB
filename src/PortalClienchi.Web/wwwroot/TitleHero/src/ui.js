@@ -2,6 +2,7 @@
 import { Campfire } from './select.js';
 import { Intro } from './intro.js';
 import { tbhDialog } from './dialog.js';
+import { BAG_PAGE } from './engine.js';
 import {
   CLASSES, FREE_CLASSES, SLOTS, RARITIES, UPGRADES, upgradeCost, xpToNext, KILLS_PER_STAGE, MAX_LEVEL,
   DIFFICULTIES, BOSS_STAGE, PETS, RUNES, RUNE_ARMS, RUNE_UNLOCK_LEVEL, ACTS, STAGES_PER_DIFF, TOTAL_STAGES,
@@ -33,6 +34,7 @@ const BOSS_LINE = {
   lich: 'El dueño de la mazmorra sale de su trono.',
   dragon: 'El nido despierta. No hay dónde esconderse.',
   titan: 'El vacío tiene un nombre, y viene por el grupo.',
+  leviathan: 'El mar se abre y algo enorme sube desde la fosa.',
 };
 
 export class UI {
@@ -58,8 +60,11 @@ export class UI {
       const n = this.g.slotsMax();
       this.toast(`<b>¡Nuevo slot abierto (${n}/3)!</b> Sumá otro héroe: abrí <b>Héroe</b> y tocá <b>Formación y héroes</b>. <button data-act="toastclose">OK</button>`, 15000);
     });
-    game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras vencer al jefe del acto 3 se abre <b>El Vacío Final</b>. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
+    game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras vencer al Leviatán se abre <b>El Vacío Final</b>, el último acto. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
     game.on('boss', (p) => this.showBoss(p?.kind));
+    if (game.s.runesReset) { delete game.s.runesReset; setTimeout(() => this.toast('<b>Runas nuevas:</b> el árbol ahora tiene 4 ramas más fuertes. Te devolvimos todos los puntos para que los repartas de nuevo. <button data-act="toastclose">OK</button>', 15000), 1500); }
+    game.on('hint', (p) => this.toast(`${p.text} <button data-act="toastclose">OK</button>`, 12000));
+    game.on('bagfull', () => this.toast('<b>Bolso lleno.</b> Lo que cae y no sirve se vende solo. Hacé lugar con <b>Vender lo que no uso</b>, activá la venta automática en <b>Ajustes</b> o comprá otra página en <b>Mejoras → Bolso</b>. <button data-act="toastclose">OK</button>', 15000));
   }
 
   showBoss(kind) {
@@ -222,6 +227,8 @@ export class UI {
         break;
       }
       case 'sellbelow': g.sellBelow(+d.r); break;
+      case 'bagpage': this.bagPage = +d.p; break;
+      case 'pet': g.togglePet(d.k); break;
       case 'buy': g.buyUpgrade(d.id); break;
       case 'diff': this.campD = +d.d; break;
       case 'campact': this.campA = +d.a; break;
@@ -233,7 +240,6 @@ export class UI {
       }
       case 'leavefarm': g.leaveFarm(); break;
       case 'boss': g.challengeBoss(); break;
-      case 'retry': g.setAutoRetry(!g.s.autoRetry); break;
       case 'rune': g.buyRune(+d.id); break;
       case 'move': g.moveHero(+d.hero, +d.dir); break;
       case 'close': this.tab = null; break;
@@ -261,10 +267,12 @@ export class UI {
     row('ATK', it.stats.atk, cur?.stats.atk); row('HP', it.stats.hp, cur?.stats.hp); row('CRIT %', it.stats.crit, cur?.stats.crit);
     for (const m of it.sockets || []) if (m) lines.push(`<div class="tbh-aff">${this.modText(m)}</div>`);
     const can = equipped || g.canEquip(it, hi);
+    const forCls = it.cls && CLASSES[it.cls] ? ` · <b>de ${esc(CLASSES[it.cls].name)}</b>` : '';
     const foot = equipped ? 'Doble click o arrastra al inventario: quitar'
+      : !g.fitsClass(it, hero.cls) ? `<span class="down">Es equipo de ${esc(CLASSES[it.cls].name)}</span>`
       : !can ? `<span class="down">${esc(CLASSES[hero.cls].name)} necesita nivel ${it.req} (tiene ${hero.level})</span>`
       : !cur ? '<span class="up">Casillero libre: equiparlo mejora a tu héroe</span>' : g.itemScore(it) >= g.itemScore(cur) ? `<span class="up">Mejor que ${esc(cur.name)}</span>` : `<span class="down">Peor que ${esc(cur.name)}</span>`;
-    return `<div class="tbh-tipname" style="color:${r.color}">${esc(it.name)}</div><div class="tbh-small">${r.name} · ${SLOTS[it.slot].name} · pide nivel ${it.req}</div>${lines.join('')}<div class="tbh-tipfoot">${foot}${equipped ? '' : '<br>Doble click: equipar'}</div>`;
+    return `<div class="tbh-tipname" style="color:${r.color}">${esc(it.name)}</div><div class="tbh-small">${r.name} · ${SLOTS[it.slot].name}${forCls} · pide nivel ${it.req}</div>${lines.join('')}<div class="tbh-tipfoot">${foot}${equipped ? '' : '<br>Doble click: equipar'}</div>`;
   }
   onTip(e) {
     if (this.dragging) { this.tip.hidden = true; return; }
@@ -346,7 +354,7 @@ export class UI {
     const l = g.cur();
     const boss = l.s === BOSS_STAGE;
     const zi = g.stageInfo();
-    this.setText('stage', `${g.locLabel()}${s.farm ? ' ⟲' : ''} · ${zi.zoneName || ''}${boss ? (g.isHolding() ? ' · JEFE (sin piedra)' : ' · JEFE') : ''}`);
+    this.setText('stage', `${g.locLabel()}${s.farm ? ' ⟲' : ''} · ${zi.zoneName || ''}${boss ? (g.isHolding() ? (s.bossWait ? ' · JEFE (entrenando para la revancha)' : ' · JEFE (sin piedra)') : ' · JEFE') : ''}`);
     this.setHtml('gold', this.coin(s.gold));
     this.setHtml('stones', this.ico('stone', 16) + ' ' + s.stones);
     const rp = g.runesUnlocked() ? g.runeAvail() : 0;
@@ -513,8 +521,8 @@ export class UI {
   // ----- paneles -----
   // ---------- Ventana "Héroe": equipo alrededor del retrato, bolso en casilleros, habilidades y grupo ----------
   slotNote(i) {
-    if (i === 1) return `Se abre al <b>vencer al jefe del acto 1</b> (fase 1-10): el acto 1 se juega con un solo héroe para aprender.`;
-    return `Se abre al <b>vencer al jefe del acto 2</b> (fase 2-10): ahí sumás el tercer héroe.`;
+    if (i === 1) return `Se abre al <b>vencer al jefe del acto 2</b> (fase 2-10): los dos primeros actos se juegan con un solo héroe.`;
+    return `Se abre al <b>terminar Normal</b> (vencer al jefe del acto 5): Pesadilla se juega con tres héroes.`;
   }
   stepFaces() {
     this.root.querySelectorAll('.tbh-facebox').forEach((box) => {
@@ -678,10 +686,15 @@ export class UI {
   rBag(hi) {
     const g = this.g, s = g.s, hero = s.heroes[hi];
     const inv = [...s.inventory].sort((a, b) => b.rarity - a.rarity || g.itemScore(b) - g.itemScore(a));
-    const cap = g.invCap(), n = Math.ceil(Math.max(cap, 28) / 7) * 7;
-    const cells = Array.from({ length: n }, (_, k) => {
-      if (k >= cap) return '<div class="tbh-cell lockedcell" title="Casillero bloqueado (mejora el bolso en Mejoras)"></div>';
-      const it = inv[k];
+    // Bolso en páginas de 28: la 2 y la 3 se compran en Mejoras (Bolso)
+    const cap = g.invCap(), pages = Math.max(1, Math.ceil(cap / BAG_PAGE));
+    this.bagPage = Math.min(this.bagPage || 0, pages - 1);
+    const p0 = this.bagPage * BAG_PAGE;
+    const pageTabs = `<div class="tbh-bagpages">${[0, 1, 2].map((p) => p < pages
+      ? `<button class="${p === this.bagPage ? 'on' : ''}" data-act="bagpage" data-p="${p}">Página ${p + 1} <small>${Math.max(0, Math.min(BAG_PAGE, inv.length - p * BAG_PAGE))}/${BAG_PAGE}</small></button>`
+      : `<button disabled title="Se compra en Mejoras → Bolso">🔒 Página ${p + 1}</button>`).join('')}</div>`;
+    const cells = Array.from({ length: BAG_PAGE }, (_, j) => {
+      const it = inv[p0 + j];
       if (!it) return '<div class="tbh-cell"></div>';
       const r = RARITIES[it.rarity], can = g.canEquip(it, hi);
       const better = can && g.itemScore(it) > g.itemScore(hero.equip[g.equipKeyFor(it, hi)]);
@@ -691,7 +704,7 @@ export class UI {
     const unused = g.unusedItems(), gold = unused.reduce((a, x) => a + g.sellValue(x), 0);
     const it = s.inventory.find((x) => x.id === this.selItem);
     const one = it ? `<div class="tbh-selbar"><span style="color:${RARITIES[it.rarity].color}">${esc(it.name)}</span><button data-act="equip" data-id="${it.id}" data-hero="${hi}" ${g.canEquip(it, hi) ? '' : 'disabled'}>Equipar</button><button data-act="sell" data-id="${it.id}">Vender ${this.coin(g.sellValue(it))}</button></div>` : '';
-    return `<div class="tbh-grid7" data-drop="bag">${cells}</div>
+    return `${pageTabs}<div class="tbh-grid7" data-drop="bag">${cells}</div>
       <div class="tbh-minihelp">Pasa el mouse para ver los datos · doble click o arrastra al héroe para equipar · <span class="up">▲</span> mejora · <span class="down">✕</span> falta nivel</div>${one}
       <div class="tbh-row"><button data-act="autoequip">Equipar lo mejor</button><button data-act="sellunused" ${unused.length ? '' : 'disabled'} title="Vende los objetos que no mejoran a ningún héroe de tu grupo">Vender lo que no uso (${unused.length}) ${unused.length ? this.coin(gold) : ''}</button></div>`;
   }
@@ -743,7 +756,7 @@ export class UI {
     const acts = ACTS.map((a, ai) => ({ a, ai }));
     const sel = this.campA ?? loc.a;
     this.campA = Math.min(Math.max(0, sel), ACTS.length - 1);
-    const ROMAN = ['I', 'II', 'III', 'IV'];
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
     const actTabs = acts.map(({ a, ai }) => `<button class="tbh-acttab ${ai === this.campA ? 'on' : ''}" data-act="campact" data-a="${ai}">${ROMAN[ai] || ai + 1}<small>${esc(a.name)}</small></button>`).join('');
     const cur = acts.find((x) => x.ai === this.campA) || acts[0];
     const a = cur.a, ai = cur.ai;
@@ -752,8 +765,9 @@ export class UI {
       [[10, 36], [18, 52], [27, 40], [35, 64], [45, 48], [54, 72], [64, 50], [73, 66], [84, 44], [93, 58]],
       [[8, 76], [17, 64], [26, 70], [35, 52], [45, 60], [54, 42], [64, 50], [73, 34], [83, 44], [93, 26]],
       [[12, 48], [20, 32], [28, 56], [38, 40], [47, 66], [56, 38], [65, 54], [75, 30], [85, 46], [94, 22]],
+      [[8, 82], [17, 74], [26, 80], [35, 70], [45, 76], [54, 64], [64, 72], [73, 60], [83, 66], [92, 52]],
     ];
-    const route = ROUTES[ai] || ROUTES[0];
+    const route = ROUTES[a.art ?? ai] || ROUTES[0];
     const lockedAct = !!a.secret && !g.act4Unlocked();
     const nodes = Array.from({ length: 10 }, (_, k) => {
       const st = k + 1, G = this.campD * STAGES_PER_DIFF + ai * 10 + st;
@@ -780,7 +794,7 @@ export class UI {
       <div class="tbh-row"><span class="tbh-small">Dificultad:</span>${diffTabs}</div>
       <div class="tbh-acttabs">${actTabs}</div>
       <div class="tbh-mapcard">
-        <img class="tbh-mapart" src="${this.assets}maps/act_${ai}.png?v=${ASSET_V}" alt="" onerror="this.classList.add('miss')">
+        <img class="tbh-mapart" src="${this.assets}maps/act_${a.art ?? ai}.png?v=${ASSET_V}" alt="" onerror="this.classList.add('miss')">
         <div class="tbh-mapbands" aria-hidden="true"><i class="z0"></i><i class="z1"></i><i class="z2"></i></div>
         <div class="tbh-mapfade"></div>
         <div class="tbh-maptitle">${ROMAN[ai] || ''} · ${esc(a.name)}${a.secret ? (lockedAct ? ' · cerrado' : ' · abierto') : ''}</div>
@@ -796,6 +810,7 @@ export class UI {
         ${s.farm ? '<button data-act="leavefarm">Volver a la campaña</button>' : ''}
         ${s.bossWait ? '<button data-act="boss">Desafiar al jefe ahora</button>' : ''}
       </div>
+      ${s.bossWait ? '<div class="tbh-small">Entrenando en la fase 9 para la revancha: al subir de nivel (o en 4 min) vuelve a desafiar al jefe solo.</div>' : ''}
       <ul class="tbh-tips">
         <li>El recorrido del mapa cambia de zona al avanzar: al llegar al jefe ya no estás en el mismo paisaje del inicio del acto.</li>
         <li>Jefe (fase 10): 1 piedra del alma (solo si ganás). Fase 9★ = doble EXP.</li>
@@ -804,6 +819,10 @@ export class UI {
 
   runeIco(n) {
     if (n.arm < 0) return 'runept';
+    if (n.max === 1 || !n.fx) { /* piedra angular: ícono de la rama */ }
+    else if (n.fx.critAdd) return 'up_critd';
+    else if (n.fx.dropP) return 'up_drop';
+    else if (n.fx.speedP) return 'up_speed';
     if (n.arm === 0) return 'up_gold';
     if (n.arm === 1) return 'up_xp';
     if (n.arm === 2) return 'up_atk';
@@ -822,7 +841,7 @@ export class UI {
     const col = n.arm < 0 ? '#ffe27a' : ARM_COLORS[n.arm];
     const cost = st === 'maxed' ? 'MAX' : `${g.runeCost(n.id)} pts`;
     const state = st === 'locked' ? 'Bloqueada: abrí la anterior del mismo brazo' : st === 'buyable' ? 'Lista para subir' : st === 'maxed' ? 'Nivel máximo' : 'Puede subir más';
-    const labels = { goldP: 'Oro', xpP: 'EXP', atkP: 'ATK', hpP: 'Vida', dropP: 'Botín', speedP: 'Vel. ataque', critAdd: 'Crítico', offlineP: 'Offline', invAdd: 'Bolso' };
+    const labels = { goldP: 'Oro', xpP: 'EXP', atkP: 'ATK', hpP: 'Vida', dropP: 'Botín', speedP: 'Vel. ataque', critAdd: 'Crítico', offlineP: 'Offline' };
     const fmtFx = (v, mul) => {
       const tot = typeof v === 'number' ? v * mul : v;
       if (typeof v === 'number' && Math.abs(v) < 1) return `+${Math.round(tot * 100)}%`;
@@ -852,7 +871,7 @@ export class UI {
         const mine = lvl > 0 || st === 'maxed';
         const dim = !mine && !can;
         return `<button class="tbh-rtile ${st}${can ? ' can' : ''}${dim ? ' locked' : ''}${n.max === 1 ? ' key' : ''}" style="--c:${col}" ${can ? `data-act="rune" data-id="${n.id}"` : 'disabled'}>
-          ${this.ico(this.runeIco(n), 14)}<span>${mine ? '✓ ' : ''}${esc(n.label)}</span><i>${lvl}/${n.max}${cost ? ' · ' + cost : ''}</i></button>`;
+          ${this.ico(this.runeIco(n), 16)}<span>${mine ? '✓ ' : ''}${esc(n.label)}</span><i>${lvl}/${n.max}${cost ? ' · ' + cost : ''}</i></button>`;
       }).join('');
       return `<div class="tbh-rarm"><b style="color:${col}">${this.ico(this.runeIco({ arm, fx: {} }), 14)} ${name}</b>${rows}</div>`;
     }).join('');
@@ -862,12 +881,13 @@ export class UI {
 
   rPets() {
     const s = this.g.s;
-    return `<div class="tbh-step">Cada mascota es un bono permanente. Las primeras piden pocos kills (salen en Normal, para llegar a Pesadilla con alguna). Las últimas piden farmear.</div>` +
+    const g = this.g, act = g.activePets(), slots = g.petSlots();
+    return `<div class="tbh-step">Mascotas que acompañan al grupo: <b>${act.length}/${slots}</b> (una por héroe). Solo las que llevás dan su bono y aparecen volando detrás de tus héroes. Se consiguen derrotando muchos monstruos de su tipo.</div>` +
       PETS.map((p) => {
-        const k = s.petKills[p.kind] || 0, ok = !!s.pets[p.kind], need = p.need;
-        return `<div class="tbh-up ${ok ? '' : 'tbh-dim'}">${this.ico('pet_' + p.kind, 28)}<div style="flex:1"><b>${p.name}</b> ${ok ? '<span class="tbh-ok">ACTIVA</span>' : ''} <small>${p.text}</small>
-          <div class="tbh-small">${Math.min(k, need)}/${need}</div>
-          <div class="tbh-xp"><i style="width:${Math.min(100, (k / need) * 100)}%"></i></div></div></div>`;
+        const k = s.petKills[p.kind] || 0, ok = !!s.pets[p.kind], need = p.need, on = act.includes(p.kind);
+        const btn = ok ? `<button data-act="pet" data-k="${p.kind}" class="${on ? 'on' : ''}">${on ? 'Llevando ✓' : act.length < slots ? 'Llevar' : 'Cambiar'}</button>` : '';
+        return `<div class="tbh-up ${ok ? '' : 'tbh-dim'}">${this.ico('pet_' + p.kind, 28)}<div style="flex:1"><b>${p.name}</b> ${on ? '<span class="tbh-ok">ACTIVA</span>' : ''} <small>${p.text}</small>
+          ${ok ? '' : `<div class="tbh-small">${Math.min(k, need)}/${need}</div><div class="tbh-xp"><i style="width:${Math.min(100, (k / need) * 100)}%"></i></div>`}</div>${btn}</div>`;
       }).join('');
   }
 
@@ -877,7 +897,7 @@ export class UI {
       const lvl = g.upLevel(id);
       const maxed = u.max && lvl >= u.max;
       const cost = upgradeCost(id, lvl);
-      return `<div class="tbh-up">${this.ico('up_' + id, 24)}<div style="flex:1"><b>${u.name}</b> <small>Nv. ${lvl}${u.max ? '/' + u.max : ''}</small><div class="tbh-small">${u.desc}</div></div>
+      return `<div class="tbh-up">${this.ico(id === 'bag' ? 'tab_inv' : 'up_' + id, 24)}<div style="flex:1"><b>${u.name}</b> <small>Nv. ${lvl}${u.max ? '/' + u.max : ''}</small><div class="tbh-small">${u.desc}</div></div>
         <button data-act="buy" data-id="${id}" ${maxed || g.s.gold < cost ? 'disabled' : ''}>${maxed ? 'MAX' : 'Comprar ' + this.coin(cost)}</button></div>`;
     }).join('');
   }
@@ -887,6 +907,9 @@ export class UI {
     return `<div class="tbh-step"><b>ST<span class="tbh-sq">²</span> Title Hero</b> · Mejor fase: ${s.bestG}/${TOTAL_STAGES} · Monstruos derrotados: ${fmt(s.totalKills)}</div>
       <div class="tbh-row">
         <button data-act="sound" class="${s.settings.sound ? 'on' : ''}">Sonido: ${s.settings.sound ? 'sí' : 'no'}</button>
+      </div>
+      <div class="tbh-row"><span class="tbh-small">Venta automática de lo que cae y no mejora a nadie:</span>
+        <select data-chg="autosell">${['Nada', 'Común', 'Común y Poco común', 'Hasta Raro'].map((t, v) => `<option value="${v}" ${(s.settings.autoSellBelow || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
       </div>
       <div class="tbh-small">La partida se guarda sola en este navegador: si cerrás y volvés, seguís donde estabas. La cuenta para otro dispositivo queda para cuando esté la web.</div>
       <textarea class="tbh-save" rows="2" placeholder="Respaldo manual: exportar y pegar acá para importar"></textarea>

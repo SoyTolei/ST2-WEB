@@ -3,7 +3,7 @@ export const GAME_TITLE = 'ST2 Title Hero';
 
 export const W = 292;          // ancho lógico del canvas (un poco más de recorrido del mapa)
 export const H = 60;           // alto lógico del canvas (franja baja, como una barra de tareas)
-export const ASSET_V = 44;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const ASSET_V = 45;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -11,7 +11,7 @@ export const HERO_GAP = 36;       // separación entre héroes del grupo
 export const GROUND_Y = 52;    // y del suelo
 export const KILLS_PER_STAGE = 28;
 // Parámetros de dificultad (crecimiento por stage de la estadística de los enemigos y del equipo). Se pueden tocar para balancear.
-export const TUNING = { hpG: 1.31, atkG: 1.19, goldG: 1.13, xpG: 1.09, itemG: 1.15, xpLvlG: 1.55, lvlPow: 0.12 };
+export const TUNING = { hpG: 1.31, atkG: 1.19, goldG: 1.13, xpG: 1.09, itemG: 1.15, xpLvlG: 1.2, lvlPow: 0.12 };   // xpLvlG era 1.55: los héroes quedaban muy por debajo del nivel de los objetos
 export const MAX_OFFLINE_SEC = 8 * 3600;
 export const INV_CAP = 40;
 export const HERO_SLOTS = 3;
@@ -20,32 +20,36 @@ export const MAX_LEVEL = 100;
 // spd = ataques por segundo, reach = alcance más allá de la línea de frente
 // cost = oro para desbloquear (0 = inicial). aoe = fracción de daño a los enemigos vecinos.
 export const CLASSES = {
-  knight:   { name: 'Caballero', rank: 'S', unlock: { stage: 1, kills: 12 }, hp: 150, atk: 7,  spd: 0.9, reach: 44,  color: '#6aa9ff',
-              dr: 0.25, aggro: 3, killHeal: 0.015,
-              desc: 'Tanque cuerpo a cuerpo. Escudo: -25% de daño recibido, atrae a los enemigos y se cura al matar.' },
+  knight:   { name: 'Caballero', rank: 'S', unlock: { stage: 1, kills: 12 }, hp: 150, atk: 9,  spd: 1.0, reach: 44,  color: '#6aa9ff',
+              dr: 0.25, aggro: 3, killHeal: 0.04,
+              desc: 'Tanque cuerpo a cuerpo. Escudo: -25% de daño recibido, atrae a los enemigos y se cura 4% al matar.' },
   ranger:   { name: 'Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 80,  atk: 10, spd: 1.5, reach: 120, color: '#6fd36f',
               desc: 'Arquero ágil: ataque muy rápido a distancia.' },
   sorcerer: { name: 'Hechicera', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 70,  atk: 13, spd: 0.7, reach: 100, color: '#b07bff', aoe: 0.6,
               desc: 'Magia en área: 60% de daño a los enemigos vecinos.' },
-  priest:   { name: 'Sacerdotisa', rank: 'S', hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
+  priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 40, kills: 150 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
               desc: 'Cura al aliado más herido, da +12% de ATK al grupo y revive caídos más rápido.' },
   hunter:   { name: 'Cazador', rank: 'S', unlock: { stage: 81, gold: 45000 }, hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#e07a5f', crit: 6, slow: true,
               desc: 'Ballesta y trampas: ralentiza a los enemigos y golpea fuerte con más crítico. Disponible desde Infierno.' },
   chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 12, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
               dr: 0.15, aggro: 2, party: { goldP: 0.12, atkP: 0.05 },
               desc: 'Cocina para el grupo: sartenazos que aturden y un banquete que cura. Su grupo gana +12% de oro y +5% de ATK.' },
-  fisher:   { name: 'Pescador', rank: 'A', hp: 115, atk: 15, spd: 1.05, reach: 110, color: '#f2c14e', unlock: { stage: 40, kills: 150 },
-              party: { dropP: 0.15, atkP: 0.05 },
-              desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +15% de botín y +5% de ATK.' },
+  fisher:   { name: 'Pescador', rank: 'A', hp: 115, atk: 15, spd: 1.05, reach: 110, color: '#f2c14e', unlock: { stage: 1, kills: 12 },
+              party: { dropP: 0.15, atkP: 0.05 }, mend: { every: 6, pct: 0.08 },
+              desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +15% de botín y +5% de ATK. Filet de merluza: cada 6 s cura 8% al compañero más herido.' },
 };
-export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'priest'];   // héroes iniciales: eliges 1 al empezar; los otros 3 están disponibles gratis para el 2º slot
-export const SECOND_SLOT_STAGE = 10;  // fin del acto 1 → slot 2
-export const THIRD_SLOT_STAGE = 20;   // fin del acto 2 → slot 3 (ya no viene de runas)
+export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher'];   // héroes iniciales: eliges 1 al empezar; los otros 3 están disponibles gratis para el 2º slot
+export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
+export const THIRD_SLOT_STAGE = 50;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
+// Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.
+export const DROP_BASE = 0.11;   // antes 0.14 y los objetos se vendían a 0.6: sobraba oro
+export const SELL_K = 0.3;
 export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al terminar un stage
 // Enemigos que pegan a distancia (alcance desde su posición hacia el frente)
 export const ENEMY_RANGE = {
   skeleton: 78, bat: 86, ghost: 82, cultist: 90, shadow: 84, imp: 72, voideye: 88,
   lich: 100, dragon: 110, voiddemon: 95,
+  drowned: 82, leviathan: 110, gull: 70,
 };
 
 // ---------- Tipos de daño y resistencias ----------
@@ -85,6 +89,13 @@ export const ENEMY_RES = {
   voideye:   { chaos: 0.45, phys: 0.2, light: -0.2 },
   voiddemon: { chaos: 0.7, fire: 0.2, light: -0.3, cold: -0.1 },
   titan:     { chaos: 0.6, phys: 0.2, cold: 0.2, light: -0.2 },
+  // Acto 4 (Mar del Silver): algo de resistencia física y al frío; el rayo los castiga
+  crab:      { phys: 0.25, cold: 0.2, light: -0.25 },
+  stonewolf: { phys: 0.25, cold: 0.15, fire: -0.1, light: -0.15 },
+  gull:      { cold: 0.15, phys: -0.1, light: -0.2 },
+  jelly:     { phys: 0.2, cold: 0.2, light: -0.3, fire: -0.1 },
+  drowned:   { phys: 0.35, cold: 0.3, light: -0.2, fire: -0.15 },
+  leviathan: { cold: 0.4, phys: 0.15, fire: 0.2, light: -0.3, chaos: 0.1 },
 };
 
 // ---------- Habilidades activas ----------
@@ -141,7 +152,7 @@ export const SKILLS = {
 // atk/hp: multiplicador sobre la base del nivel del objeto. crit: true = puede traer crítico.
 export const SLOTS = {
   weapon:   { name: 'Arma',      icon: '⚔',  atk: 1.2,  hp: 0,   crit: false },
-  shield:   { name: 'Escudo',    icon: '🛡',  atk: 0,    hp: 3,   crit: false },
+  shield:   { name: 'Secundaria', icon: '🛡',  atk: 0,    hp: 3,   crit: false },
   helmet:   { name: 'Cabeza',    icon: '⛑',  atk: 0.2,  hp: 2,   crit: false },
   armor:    { name: 'Pecho',     icon: '🥋',  atk: 0,    hp: 5,   crit: false },
   gloves:   { name: 'Manos',     icon: '🧤',  atk: 0.4,  hp: 0,   crit: true },
@@ -154,7 +165,7 @@ export const SLOTS = {
 // Posiciones de equipo (ring1 y ring2 aceptan anillos)
 export const EQUIP_KEYS = ['weapon', 'shield', 'helmet', 'armor', 'gloves', 'boots', 'amulet', 'earring', 'bracelet', 'ring1', 'ring2'];
 export const keyType = (k) => (k.startsWith('ring') ? 'ring' : k);
-export const reqLevel = (G) => Math.max(1, Math.floor(G * 0.7));   // nivel de héroe requerido
+export const reqLevel = (G) => Math.min(MAX_LEVEL, Math.max(1, Math.floor(G * 0.5)));   // nivel de héroe requerido: sigue al nivel real del grupo (~0,55 por fase) y nunca pasa del máximo
 
 
 // 10 rarezas. La probabilidad NO depende del progreso (hasta el primer jefe puede caer una Inmortal).
@@ -192,13 +203,14 @@ export const MODS = {
   lightp: { name: 'RAYO %',         base: 5 },
 };
 
-// Campaña: 4 actos (el 4º secreto) × 10 stages × 4 dificultades = 160 stages. El stage 10 es el jefe.
+// Campaña: 5 actos (el 4º Mar del Silver, el 5º El Vacío Final, secreto) × 10 stages × 4 dificultades = 200 stages. El stage 10 es el jefe.
+// `art` = índice de los dibujos del acto (bg_N, maps/act_N, ui/scene/N-*): el Vacío conserva los suyos (3) aunque ahora es el acto 5.
 export const DIFFICULTIES = ['Normal', 'Pesadilla', 'Infierno', 'Tormento'];
 export const STAGES_PER_ACT = 10;
-export const ACTS_PER_DIFF = 4;                       // el acto 4 es secreto: aparece al vencer al jefe del acto 3
-export const STAGES_PER_DIFF = 40;
-export const TOTAL_STAGES = 160;
-export const SECRET_ACT_G = 30;                      // stage global (3-10 de Normal) cuyo jefe revela el acto 4
+export const ACTS_PER_DIFF = 5;                       // el acto 5 (El Vacío Final) es secreto: aparece al vencer al jefe del acto 4
+export const STAGES_PER_DIFF = 50;
+export const TOTAL_STAGES = 200;
+export const SECRET_ACT_G = 40;                      // stage global (4-10 de Normal) cuyo jefe revela el acto 5
 export const BOSS_STAGE = 10;
 export const XP9_MULT = 2;        // los stages terminados en 9 dan más XP
 export const START_STONES = 3;
@@ -216,14 +228,15 @@ export const PETS = [
   { kind: 'hellhound', name: 'Cerbi',     need: 2800, bonus: { atkP: 0.08 },   text: '+8% ATK' },
 ];
 
-// Árbol de runas: raíz + 5 brazos × 12 nodos + 5 keystones. Sin brazo Utilidad (el 3er slot se abre al fin del acto 2).
+// Árbol de runas: 4 ramas × 12 nodos + 1 piedra angular por rama. Cada 3er nodo trae un extra de la rama y cada 4º es grande.
+//  Oro: oro + botín · Experiencia: EXP + velocidad de ataque · Ataque: ATK + crítico · Vida: solo vida (más grande).
 export const RUNE_UNLOCK_LEVEL = 3;
-export const RUNE_ARMS = ['Oro', 'Experiencia', 'Ataque', 'Vida', 'Mixto'];
+export const RUNE_ARMS = ['Oro', 'Experiencia', 'Ataque', 'Vida'];
 export const RUNE_DEPTH = 12;
 export function genRunes() {
   const nodes = [{ id: 0, arm: -1, depth: 0, x: 0, y: 0, parent: null, cost: 0, max: 1, label: 'Inicio', fx: {} }];
   const mk = (arm, depth, fx, label, cost = 1, max = 3) => {
-    const ang = -Math.PI / 2 + (arm * Math.PI * 2) / 5, r = 34 + depth * 21, side = depth % 2 ? 6 : -6;
+    const ang = -Math.PI / 2 + (arm * Math.PI * 2) / RUNE_ARMS.length, r = 34 + depth * 21, side = depth % 2 ? 6 : -6;
     const id = nodes.length;
     nodes.push({
       id, arm, depth, cost, max, label, fx,
@@ -232,27 +245,19 @@ export function genRunes() {
       parent: depth === 1 ? 0 : id - 1,
     });
   };
-  const pct = (v) => Math.round(v * 100);
-  for (let arm = 0; arm < 5; arm++) {
+  const pct = (v) => String(Math.round(v * 1000) / 10).replace('.', ',');
+  for (let arm = 0; arm < RUNE_ARMS.length; arm++) {
     for (let d = 1; d <= RUNE_DEPTH; d++) {
-      const big = d % 4 === 0;
+      const big = d % 4 === 0, extra = d % 4 === 3;
       switch (arm) {
-        case 0: { const v = big ? 0.12 : 0.05; mk(arm, d, { goldP: v }, '+' + pct(v) + '% oro'); break; }
-        case 1: { const v = big ? 0.12 : 0.05; mk(arm, d, { xpP: v }, '+' + pct(v) + '% EXP'); break; }
-        case 2: { const v = big ? 0.08 : 0.03; mk(arm, d, { atkP: v }, '+' + pct(v) + '% ATK'); break; }
-        case 3: { const v = big ? 0.08 : 0.03; mk(arm, d, { hpP: v }, '+' + pct(v) + '% vida'); break; }
-        default: {
-          const t2 = d % 5;
-          if (t2 === 0) mk(arm, d, { invAdd: 3 }, '+3 bolso');
-          else if (t2 === 1) mk(arm, d, { critAdd: 1.5 }, '+1,5% crítico');
-          else if (t2 === 2) mk(arm, d, { dropP: 0.04 }, '+4% botín');
-          else if (t2 === 3) mk(arm, d, { critAdd: 1 }, '+1% crítico');
-          else mk(arm, d, { speedP: 0.02 }, '+2% vel. ataque');
-        }
+        case 0: if (extra) mk(arm, d, { dropP: 0.05 }, '+5% botín'); else { const v = big ? 0.15 : 0.06; mk(arm, d, { goldP: v }, '+' + pct(v) + '% oro'); } break;
+        case 1: if (extra) mk(arm, d, { speedP: 0.03 }, '+3% vel. ataque'); else { const v = big ? 0.15 : 0.06; mk(arm, d, { xpP: v }, '+' + pct(v) + '% EXP'); } break;
+        case 2: if (extra) mk(arm, d, { critAdd: 2 }, '+2% crítico'); else { const v = big ? 0.1 : 0.04; mk(arm, d, { atkP: v }, '+' + pct(v) + '% ATK'); } break;
+        default: { const v = big ? 0.12 : extra ? 0.07 : 0.04; mk(arm, d, { hpP: v }, '+' + pct(v) + '% vida'); }
       }
     }
   }
-  [[0, { goldP: 0.3 }, '+30% oro'], [1, { xpP: 0.3 }, '+30% EXP'], [2, { atkP: 0.25 }, '+25% ATK'], [3, { hpP: 0.25 }, '+25% vida'], [4, { dropP: 0.15, speedP: 0.06 }, '+15% botín / +6% vel.']]
+  [[0, { goldP: 0.35, dropP: 0.1 }, '+35% oro / +10% botín'], [1, { xpP: 0.35, speedP: 0.06 }, '+35% EXP / +6% vel.'], [2, { atkP: 0.3, critAdd: 5 }, '+30% ATK / +5% crítico'], [3, { hpP: 0.4 }, '+40% vida']]
     .forEach(([arm, fx, label]) => mk(arm, RUNE_DEPTH + 1, fx, '★ ' + label, 5, 1));
   return nodes;
 }
@@ -271,36 +276,17 @@ export const ITEM_NAMES = {
   ring:     ['Anillo', 'Sortija', 'Sello'],
 };
 
-// Cada héroe suelta piezas que se le parecen. Si el grupo es solo la sacerdotisa, no caen yelmos ni guanteletes.
+// Equipo de cada héroe: arma, secundaria, cabeza, pecho, manos y pies son de UNA clase (solo ese héroe se las pone)
+// y caen para los héroes que tenés en el grupo. Las joyas (amuleto, pendiente, brazalete, anillos) sirven para todos.
+export const CLASS_SLOTS = ['weapon', 'shield', 'helmet', 'armor', 'gloves', 'boots'];
 export const CLASS_LOOT = {
-  knight: {
-    weapon: ['Espada', 'Hacha'], helmet: ['Yelmo', 'Casco'], armor: ['Peto', 'Armadura'], shield: ['Escudo'],
-    gloves: ['Guanteletes'], boots: ['Grebas'], amulet: ['Colgante'], earring: ['Aro'], bracelet: ['Brazalete'], ring: ['Sello'],
-  },
-  ranger: {
-    weapon: ['Arco'], helmet: ['Capucha'], armor: ['Cota'], shield: ['Broquel'],
-    gloves: ['Manoplas'], boots: ['Botas'], amulet: ['Colgante'], earring: ['Pendiente'], bracelet: ['Muñequera'], ring: ['Anillo'],
-  },
-  sorcerer: {
-    weapon: ['Bastón'], helmet: ['Caperuza'], armor: ['Túnica'], shield: ['Broquel'],
-    gloves: ['Mitones'], boots: ['Sandalias'], amulet: ['Talismán'], earring: ['Arete'], bracelet: ['Pulsera'], ring: ['Sortija'],
-  },
-  priest: {
-    weapon: ['Báculo'], helmet: ['Velo'], armor: ['Alba'], shield: ['Égida'],
-    gloves: ['Guantes'], boots: ['Sandalias'], amulet: ['Amuleto'], earring: ['Arete'], bracelet: ['Pulsera'], ring: ['Anillo'],
-  },
-  hunter: {
-    weapon: ['Ballesta'], helmet: ['Capucha'], armor: ['Cota'], shield: ['Broquel'],
-    gloves: ['Manoplas'], boots: ['Botas'], amulet: ['Colgante'], earring: ['Pendiente'], bracelet: ['Muñequera'], ring: ['Anillo'],
-  },
-  chef: {
-    weapon: ['Maza'], helmet: ['Casco'], armor: ['Peto'], shield: ['Tarja'],
-    gloves: ['Manoplas'], boots: ['Botas'], amulet: ['Colgante'], earring: ['Aro'], bracelet: ['Muñequera'], ring: ['Sello'],
-  },
-  fisher: {
-    weapon: ['Daga'], helmet: ['Capucha'], armor: ['Cota'], shield: ['Broquel'],
-    gloves: ['Guantes'], boots: ['Botas'], amulet: ['Colgante'], earring: ['Aro'], bracelet: ['Muñequera'], ring: ['Anillo'],
-  },
+  knight:   { weapon: ['Espada', 'Hacha'], shield: ['Escudo', 'Tarja'], helmet: ['Yelmo', 'Casco'], armor: ['Armadura', 'Peto'], gloves: ['Guanteletes'], boots: ['Grebas'] },
+  ranger:   { weapon: ['Arco'], shield: ['Carcaj'], helmet: ['Capucha'], armor: ['Cota'], gloves: ['Manoplas'], boots: ['Botas'] },
+  sorcerer: { weapon: ['Bastón'], shield: ['Grimorio'], helmet: ['Caperuza'], armor: ['Túnica'], gloves: ['Mitones'], boots: ['Sandalias'] },
+  priest:   { weapon: ['Báculo'], shield: ['Égida'], helmet: ['Velo', 'Corona'], armor: ['Alba'], gloves: ['Guantes'], boots: ['Sandalias'] },
+  hunter:   { weapon: ['Ballesta'], shield: ['Virotes'], helmet: ['Capucha'], armor: ['Cota'], gloves: ['Manoplas'], boots: ['Botas'] },
+  chef:     { weapon: ['Sartén', 'Cucharón'], shield: ['Tapa de olla'], helmet: ['Gorro de chef'], armor: ['Delantal'], gloves: ['Manoplas'], boots: ['Botas'] },
+  fisher:   { weapon: ['Caña', 'Caña de mar'], shield: ['Reel', 'Red'], helmet: ['Gorro de pesca'], armor: ['Chaleco de pesca'], gloves: ['Manoplas'], boots: ['Botas de goma'] },
 };
 
 export const ACTS = [
@@ -310,7 +296,9 @@ export const ACTS = [
     zones: ['La Cripta', 'Pasillos', 'Cámara del Lich'] },
   { name: 'Tierras del Fuego',     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander'], boss: 'dragon', terrain: 'lava',
     zones: ['cenizas', 'ríos de lava', 'nido del dragón'] },
-  { name: 'El Vacío Final', sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye'], boss: 'titan', terrain: 'void', secret: true,
+  { name: 'Mar del Silver', art: 4, sky: ['#1a2a5a', '#ff8a5a'], ground: '#a89060', enemies: ['stonewolf', 'gull', 'crab', 'drowned', 'jelly'], boss: 'leviathan', terrain: 'sea',
+    zones: ['La Rambla de los Lobos', 'El Puerto Oxidado', 'El Filo del Acantilado'] },
+  { name: 'El Vacío Final', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye'], boss: 'titan', terrain: 'void', secret: true,
     zones: ['grieta', 'islas flotantes', 'núcleo del caos'] },
 ];
 
@@ -322,6 +310,7 @@ export const ENEMY_NAMES = {
   skeleton: 'Esqueleto', bat: 'Murciélago', ghost: 'Fantasma', spider: 'Araña de cripta', lich: 'Liche',
   imp: 'Diablillo', salamander: 'Salamandra', golem: 'Gólem', hellhound: 'Perro Infernal', dragon: 'Dragón Rojo',
   cultist: 'Cultista del caos', shadow: 'Caballero de las sombras', voideye: 'Ojo del vacío', voiddemon: 'Demonio del vacío', titan: 'Titán del caos',
+  stonewolf: 'Lobo de piedra', gull: 'Gaviota gigante', crab: 'Cangrejo del puerto', jelly: 'Aguaviva', drowned: 'Ahogado', leviathan: 'Leviatán',
 };
 
 export const ENEMY_LOOK = {
@@ -329,17 +318,18 @@ export const ENEMY_LOOK = {
   skeleton: '#e6e6d6', bat: '#6a4a8a', ghost: '#b8d8ff', spider: '#7a3a9a', lich: '#5a3a9a',
   imp: '#e05a3a', salamander: '#ff6a2a', golem: '#8a7a6a', hellhound: '#c03a2a', dragon: '#d03030',
   cultist: '#6a3aa0', shadow: '#2a2438', voideye: '#c06bff', voiddemon: '#7a2a8a', titan: '#4a2a6a',
+  crab: '#e0553a', stonewolf: '#9a948a', gull: '#f0f0f0', jelly: '#ff7ae6', drowned: '#5affd0', leviathan: '#2a8aff',
 };
 
 export const UPGRADES = {
   atk:   { name: 'Fuerza',        desc: '+10% de daño por nivel',       base: 40,  growth: 1.55, per: 0.10 },
   hp:    { name: 'Vitalidad',     desc: '+10% de vida por nivel',       base: 40,  growth: 1.55, per: 0.10 },
-  speed: { name: 'Celeridad',     desc: '+4% vel. de ataque por nivel', base: 80,  growth: 1.65, per: 0.04, max: 25 },
+  speed: { name: 'Celeridad',     desc: '+4% vel. de ataque por nivel', base: 80,  growth: 1.6,  per: 0.04, max: 40 },
   gold:  { name: 'Avaricia',      desc: '+10% de oro por nivel',        base: 60,  growth: 1.55, per: 0.10 },
-  drop:  { name: 'Suerte',        desc: '+5% prob. de botín por nivel', base: 100, growth: 1.7,  per: 0.05, max: 30 },
+  drop:  { name: 'Suerte',        desc: '+5% prob. de botín por nivel', base: 100, growth: 1.65, per: 0.05, max: 40 },
   xp:    { name: 'Sabiduría',     desc: '+10% de EXP por nivel',        base: 60,  growth: 1.55, per: 0.10 },
-  cast:  { name: 'Canalización',  desc: '+4% vel. de habilidades por nivel', base: 90, growth: 1.6, per: 0.04, max: 25 },
-  critd: { name: 'Brutalidad',    desc: '+5% de daño crítico por nivel',  base: 90, growth: 1.6, per: 0.05, max: 30 },
+  critd: { name: 'Brutalidad',    desc: '+5% de daño crítico por nivel',  base: 90, growth: 1.55, per: 0.05, max: 60 },
+  bag:   { name: 'Bolso',         desc: '+1 página de inventario (28 casilleros)', base: 1500, growth: 8, per: 1, max: 2 },
 };
 
 export function upgradeCost(id, level) {

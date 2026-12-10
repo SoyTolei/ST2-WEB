@@ -327,9 +327,9 @@ main { position: relative; z-index: 1; }
 .tbh-face-ranger   { width: 172px; margin-left: -32px; margin-top: -7px; }
 .tbh-face-knight   { width: 151px; margin-left: -23px; margin-top: -3px; }
 .tbh-face-sorcerer { width: 120px; margin-left: -9px; margin-top: 0; }
-.tbh-face-hunter   { width: 130px; margin-left: -13px; margin-top: -1px; }
-.tbh-face-chef     { width: 125px; margin-left: -10px; margin-top: 0; }
-.tbh-face-fisher   { width: 130px; margin-left: -14px; margin-top: 0; }
+.tbh-face-hunter   { width: 165px; margin-left: -38px; margin-top: -6px; }
+.tbh-face-chef     { width: 178px; margin-left: -44px; margin-top: -4px; }
+.tbh-face-fisher   { width: 186px; margin-left: -59px; margin-top: 1px; }   /* busto como caballero, arquero y sacerdotisa */
 .tbh-orbs { display: flex; gap: 14px; justify-content: center; margin: 6px 0 2px; align-items: flex-start; }
 .tbh-facewrap .tbh-orb { flex: none; }
 .tbh-orb-tag { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); font-size: 8px; color: #e9d9a8; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
@@ -428,12 +428,15 @@ main { position: relative; z-index: 1; }
 .tbh-root button.tbh-runenode i { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 9px; background: #000; color: #ffe27a; padding: 0 3px; border: 1px solid #5a4520; line-height: 1.2; }
 .tbh-root button.tbh-runenode.tbh-pulse { animation: tbhorbpulse 1s steps(2) infinite; }
 @keyframes tbhorbpulse { 50% { box-shadow: 0 0 0 2px var(--c), 0 0 8px var(--c); } }
-.tbh-rarms { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; align-items: start; }
-.tbh-rarm { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.tbh-rarm > b { text-align: center; font-size: 11px; margin-bottom: 2px; }
+.tbh-bagpages { display: flex; gap: 4px; margin-bottom: 4px; }
+.tbh-bagpages button { flex: 1; font-size: 11px; padding: 3px 4px; }
+.tbh-bagpages button.on { background: #2a3350; box-shadow: inset 0 -3px 0 #ffd34a; }
+.tbh-rarms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.tbh-rarm { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px; border: 2px solid #2a2f44; background: #0b0e18; }
+.tbh-rarm > b { text-align: center; font-size: 13px; margin-bottom: 3px; }
 .tbh-root button.tbh-rtile {
-  display: flex; align-items: center; gap: 3px; width: 100%; min-height: 0; padding: 2px 4px;
-  font-size: 10px; line-height: 1.15; text-align: left; background: #12151f;
+  display: flex; align-items: center; gap: 5px; width: 100%; min-height: 0; padding: 4px 6px;
+  font-size: 11px; line-height: 1.2; text-align: left; background: #12151f;
   border: 2px solid var(--c, #3a3f58); color: #e7e4d4;
 }
 .tbh-root button.tbh-rtile span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -494,3 +497,22 @@ main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; }
 .tbh-dlg-btn--danger { color: #fff1e8; background: #6a1c1c; border-color: #e0604a; }
 .tbh-dlg-btn--danger:hover, .tbh-dlg-btn--danger:focus-visible { background: #8a2424; }
 .tbh-dlg-btn--ghost { color: #d8c89a; background: transparent; border-color: #5a4520; }
+
+/* Ajuste al alto de la ventana (index.js calcula --tbh-panel-max): los paneles nunca pasan el borde
+   de arriba; si no entran, se desplazan por dentro. La hoguera y la portada se achican enteras. */
+.tbh-dock > .tbh-panel { max-height: min(72vh, 540px, var(--tbh-panel-max, 100vh)); overflow: auto; }
+.tbh-dock > .tbh-panel.tbh-starter { max-height: var(--tbh-panel-max, none); }
+/* Hoguera: el panel toma el ancho de la escena achicada (sin franjas vacías a los costados). */
+.tbh-dock > .tbh-panel.tbh-starter:has(.tbh-camp) { width: min(var(--tbh-w, 100%), calc((var(--tbh-panel-max, 9999px) - 36px) * 400 / 224 + 36px)); }
+/* Portada: la escena de muestra se achica para que entren las tarjetas y "¡Jugar!" sin desplazar. */
+.tbh-panel.tbh-starter .tbh-intro-demo { width: min(100%, calc((var(--tbh-panel-max, 9999px) - 330px) * 292 / 60)); align-self: center; }
+/* Ficha del héroe en la hoguera: la imagen se mide con la hoguera (no con la ventana) y, si el texto
+   no entra, la ficha se desplaza por dentro en vez de cortarse. */
+.tbh-panel.tbh-starter .tbh-campcard { overflow: auto; align-items: safe center; }
+.tbh-panel.tbh-starter .tbh-cc-img { height: min(60vh, 400px, calc(var(--tbh-panel-max, 9999px) - 90px)); }
+.tbh-panel.tbh-starter .tbh-cc-info { margin-block: auto; }
+/* Pantallas bajas (notebooks): tarjetas de la portada solo con su título. */
+@media (max-height: 760px) {
+  .tbh-intro-card span { display: none; }
+  .tbh-panel.tbh-starter .tbh-intro-demo { width: min(100%, calc((var(--tbh-panel-max, 9999px) - 255px) * 292 / 60)); }
+}

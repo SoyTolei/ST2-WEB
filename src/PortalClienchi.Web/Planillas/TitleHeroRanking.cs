@@ -15,7 +15,8 @@ public sealed class TitleHeroRankingRepository
 {
     public const string GuestCookieName = "st2_titlehero_guest";
     /// <summary>Stage global máximo del juego (4 dificultades × 40).</summary>
-    public const int MaxStage = 160;
+    public const int StagesPerDifficulty = 50;   // 5 actos x 10 fases (hasta dic/2026 eran 4 actos = 40)
+    public const int MaxStage = StagesPerDifficulty * 4;
     public const int MaxHeroLevel = 100;
     public const int MaxNameLength = 24;
 
@@ -43,8 +44,8 @@ public sealed class TitleHeroRankingRepository
         if (cleared <= 0)
             return "Sin stages";
         var g = Math.Min(cleared, MaxStage) - 1;
-        var d = g / 40;
-        var rest = g % 40;
+        var d = g / StagesPerDifficulty;
+        var rest = g % StagesPerDifficulty;
         return $"{Difficulties[d]} {rest / 10 + 1}-{rest % 10 + 1}";
     }
 
@@ -102,6 +103,7 @@ public sealed class TitleHeroRankingRepository
                 max_level = MAX(title_hero_scores.max_level, excluded.max_level),
                 kills = MAX(title_hero_scores.kills, excluded.kills),
                 updated_at = excluded.updated_at
+            WHERE title_hero_scores.blocked = 0
             """;
         cmd.Parameters.AddWithValue("$key", playerKey);
         cmd.Parameters.AddWithValue("$st2", isSt2 ? 1 : 0);
@@ -113,13 +115,18 @@ public sealed class TitleHeroRankingRepository
         cmd.ExecuteNonQuery();
     }
 
-    public IReadOnlyList<TitleHeroRankRow> Ranking(int limit, string? meKey)
+    /// <summary>
+    /// Ranking ordenado. Los bloqueados no aparecen (ni ocupan puesto); el admin los ve al final, aparte,
+    /// junto con la clave de cada jugador para poder editarlo.
+    /// </summary>
+    public IReadOnlyList<TitleHeroRankRow> Ranking(int limit, string? meKey, bool admin = false)
     {
         var rows = new List<TitleHeroRankRow>();
+        var blockedRows = new List<TitleHeroRankRow>();
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT player_key, is_st2, display_name, cleared, max_level, kills, updated_at
+            SELECT player_key, is_st2, display_name, admin_name, cleared, max_level, kills, blocked
             FROM title_hero_scores
             ORDER BY cleared DESC, max_level DESC, kills DESC, first_at ASC
             """;
@@ -127,22 +134,57 @@ public sealed class TitleHeroRankingRepository
         var pos = 0;
         while (r.Read())
         {
-            pos++;
             var key = r.GetString(0);
-            var isMe = meKey is not null && key == meKey;
-            if (pos > limit && !isMe)
+            var ownName = r.GetString(2);
+            var adminName = r.IsDBNull(3) ? null : r.GetString(3);
+            var blocked = r.GetInt32(7) == 1;
+            if (blocked && !admin)
                 continue;
-            rows.Add(new TitleHeroRankRow(
-                pos,
-                r.GetString(2),
+            var isMe = meKey is not null && key == meKey;
+            var row = new TitleHeroRankRow(
+                blocked ? 0 : ++pos,
+                adminName ?? ownName,
                 r.GetInt32(1) == 1,
-                r.GetInt32(3),
-                StageLabel(r.GetInt32(3)),
                 r.GetInt32(4),
-                r.GetInt64(5),
-                isMe));
+                StageLabel(r.GetInt32(4)),
+                r.GetInt32(5),
+                r.GetInt64(6),
+                isMe,
+                admin ? key : null,
+                admin && adminName is not null ? ownName : null,
+                blocked);
+            if (blocked)
+                blockedRows.Add(row);
+            else if (row.Position <= limit || isMe || admin)
+                rows.Add(row);
         }
+        rows.AddRange(blockedRows);
         return rows;
+    }
+
+    // ---------- Admin (solo el dueño de ST²) ----------
+
+    /// <summary>Nombre fijado por el admin (gana sobre el que manda el jugador); null lo vuelve al original.</summary>
+    public bool Rename(string key, string? name) =>
+        Exec("UPDATE title_hero_scores SET admin_name = $v WHERE player_key = $k", key, (object?)name ?? DBNull.Value) > 0;
+
+    /// <summary>Saca el registro. Si el jugador sigue jugando, vuelve a aparecer.</summary>
+    public bool Delete(string key) =>
+        Exec("DELETE FROM title_hero_scores WHERE player_key = $k", key, null) > 0;
+
+    /// <summary>Bloqueado: no aparece en el ranking y su progreso deja de actualizarse.</summary>
+    public bool SetBlocked(string key, bool blocked) =>
+        Exec("UPDATE title_hero_scores SET blocked = $v WHERE player_key = $k", key, blocked ? 1 : 0) > 0;
+
+    private int Exec(string sql, string key, object? value)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.Parameters.AddWithValue("$k", key);
+        if (value is not null)
+            cmd.Parameters.AddWithValue("$v", value);
+        return cmd.ExecuteNonQuery();
     }
 
     private SqliteConnection Open()
@@ -171,6 +213,49 @@ public sealed class TitleHeroRankingRepository
             ON title_hero_scores (cleared DESC, max_level DESC, kills DESC);
             """;
         cmd.ExecuteNonQuery();
+
+        EnsureColumn(conn, "admin_name", "TEXT NULL");
+        EnsureColumn(conn, "blocked", "INTEGER NOT NULL DEFAULT 0");
+        MigrateToFiveActs(conn);
+    }
+
+    // El juego pasó de 4 a 5 actos por dificultad (Mar del Silver es el 4 y El Vacío, antes 4, ahora es el 5): Pesadilla 1-1 pasó de 41 a 51. Se convierte una sola vez.
+    private static void MigrateToFiveActs(SqliteConnection conn)
+    {
+        using var tx = conn.BeginTransaction();
+        using (var meta = conn.CreateCommand())
+        {
+            meta.Transaction = tx;
+            meta.CommandText = "CREATE TABLE IF NOT EXISTS title_hero_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)";
+            meta.ExecuteNonQuery();
+            meta.CommandText = "SELECT value FROM title_hero_meta WHERE key = 'stages_per_difficulty'";
+            if (meta.ExecuteScalar() is string v && v == "50")
+                return;
+        }
+        using (var up = conn.CreateCommand())
+        {
+            up.Transaction = tx;
+            up.CommandText = """
+                UPDATE title_hero_scores SET cleared = ((cleared - 1) / 40) * 50 + CASE WHEN (cleared - 1) % 40 < 30 THEN (cleared - 1) % 40 ELSE (cleared - 1) % 40 + 10 END + 1 WHERE cleared > 0;
+                INSERT OR REPLACE INTO title_hero_meta (key, value) VALUES ('stages_per_difficulty', '50');
+                """;
+            up.ExecuteNonQuery();
+        }
+        tx.Commit();
+    }
+
+    private static void EnsureColumn(SqliteConnection conn, string column, string typeSql)
+    {
+        using (var check = conn.CreateCommand())
+        {
+            check.CommandText = "SELECT 1 FROM pragma_table_info('title_hero_scores') WHERE name = $c";
+            check.Parameters.AddWithValue("$c", column);
+            if (check.ExecuteScalar() is not null)
+                return;
+        }
+        using var alter = conn.CreateCommand();
+        alter.CommandText = $"ALTER TABLE title_hero_scores ADD COLUMN {column} {typeSql}";
+        alter.ExecuteNonQuery();
     }
 }
 
@@ -182,7 +267,10 @@ public sealed record TitleHeroRankRow(
     string Stage,
     int MaxLevel,
     long Kills,
-    bool IsMe);
+    bool IsMe,
+    string? Key = null,
+    string? OwnName = null,
+    bool Blocked = false);
 
 public sealed class TitleHeroScoreRequest
 {
@@ -192,8 +280,27 @@ public sealed class TitleHeroScoreRequest
     public long Kills { get; set; }
 }
 
+public sealed class TitleHeroAdminRequest
+{
+    public string? Key { get; set; }
+    public string? Name { get; set; }
+    public bool Blocked { get; set; }
+}
+
 public static class TitleHeroEndpoints
 {
+    /// <summary>Admin del ranking: el dueño de ST² (en Development, también el usuario local de prueba).</summary>
+    private static bool IsAdmin(HttpContext ctx)
+    {
+        var email = PlanUserIdentity.GetFromRequest(ctx);
+        if (St2SuperAdmin.Is(email))
+            return true;
+        var env = ctx.RequestServices.GetService<IWebHostEnvironment>();
+        return env?.IsDevelopment() == true
+            && St2LocalDevAccess.IsLocalHost(ctx)
+            && string.Equals(email, St2LocalDevAccess.DevEmail, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Usuario de ST² con sesión válida y habilitado, o null (entonces juega como invitado).</summary>
     private static (string Email, string Name)? St2Player(HttpContext ctx, AppAccessRepository accessRepo)
     {
@@ -222,8 +329,8 @@ public static class TitleHeroEndpoints
             St2HttpCache.NoStore(ctx);
             var st2 = St2Player(ctx, accessRepo);
             if (st2 is not null)
-                return Results.Ok(new { st2 = true, name = st2.Value.Name });
-            return Results.Ok(new { st2 = false, name = (string?)null });
+                return Results.Ok(new { st2 = true, name = st2.Value.Name, admin = IsAdmin(ctx) });
+            return Results.Ok(new { st2 = false, name = (string?)null, admin = false });
         });
 
         app.MapGet("/api/titlehero/ranking", (
@@ -236,7 +343,47 @@ public static class TitleHeroEndpoints
             var meKey = st2 is not null
                 ? "st2:" + st2.Value.Email
                 : TitleHeroRankingRepository.ReadGuestId(ctx) is { } gid ? "guest:" + gid : null;
-            return Results.Ok(new { rows = repo.Ranking(50, meKey) });
+            return Results.Ok(new { rows = repo.Ranking(50, meKey, IsAdmin(ctx)) });
+        });
+
+        // ---------- Admin del ranking ----------
+        app.MapPost("/api/titlehero/admin/{action}", (
+            HttpContext ctx,
+            string action,
+            TitleHeroAdminRequest body,
+            TitleHeroRankingRepository repo) =>
+        {
+            St2HttpCache.NoStore(ctx);
+            if (!IsAdmin(ctx))
+                return Results.Json(new { error = "Solo el administrador puede editar el ranking." }, statusCode: StatusCodes.Status403Forbidden);
+            var key = (body.Key ?? "").Trim();
+            if (key.Length == 0)
+                return Results.BadRequest(new { error = "Falta el jugador." });
+
+            bool ok;
+            switch (action)
+            {
+                case "rename":
+                    var raw = (body.Name ?? "").Trim();
+                    string? name = null;
+                    if (raw.Length > 0)
+                    {
+                        name = TitleHeroRankingRepository.CleanName(raw);
+                        if (name is null)
+                            return Results.BadRequest(new { error = "El nombre tiene que tener de 2 a 24 letras." });
+                    }
+                    ok = repo.Rename(key, name);
+                    break;
+                case "delete":
+                    ok = repo.Delete(key);
+                    break;
+                case "block":
+                    ok = repo.SetBlocked(key, body.Blocked);
+                    break;
+                default:
+                    return Results.NotFound(new { error = "Acción desconocida." });
+            }
+            return ok ? Results.Ok(new { ok = true }) : Results.NotFound(new { error = "No encontré a ese jugador." });
         });
 
         app.MapPost("/api/titlehero/score", (

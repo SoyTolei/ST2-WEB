@@ -284,3 +284,38 @@ html.st2bar-on .tbh-dock > .tbh-panel {
   min-height: 0;
   overflow: auto;
 }
+
+/* ── Admin del ranking (solo el dueño de ST²) ── */
+
+.st2r-overlay--top {
+  z-index: 100004;
+}
+
+.st2r-admin {
+  white-space: nowrap;
+}
+
+.st2r-admin button {
+  padding: 1px 5px;
+  margin-right: 2px;
+  border: 2px solid #5a4520;
+  background: #1a1028;
+  color: #ffe27a;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.st2r-admin button:hover,
+.st2r-admin button:focus-visible {
+  border-color: #e6c35a;
+  outline: none;
+}
+
+.st2r-table tr.is-blocked td {
+  opacity: 0.55;
+}
+
+.st2r-board {
+  width: min(680px, 100%);
+}

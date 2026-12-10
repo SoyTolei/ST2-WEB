@@ -35,6 +35,7 @@
       dock: 'bottom',                  // 'inline' para ponerlo dentro de un contenedor
       assets: 'assets/',               // carpeta con sprites, íconos y fuente
       offline: false,                  // solo avanza con la pestaña del juego abierta
+      maxScale: 8,                     // en monitores grandes crece más (el alto de la ventana también lo limita)
     });
     // Ranking de ST² (usuarios de ST² por su cuenta; sin cuenta, con un nombre).
     initRanking({ getGame: () => window.tbh.game, button: document.getElementById('st2r-open') });

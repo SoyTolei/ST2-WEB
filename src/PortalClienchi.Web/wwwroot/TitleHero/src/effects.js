@@ -397,6 +397,7 @@ export class Ambient {
       if (act === 3) { a.y -= dt * (4 + a.sp * 3 + diff); a.x += Math.sin(a.ph) * dt * (6 + diff); if (a.y < -4) { a.y = 62; a.x = rnd(0, W); } }
       else if (act === 2) { a.y -= dt * (8 + a.sp * 6 + diff * 2); a.x += Math.sin(a.ph) * dt * 10; if (a.y < -4) { a.y = 60; a.x = rnd(0, W); } }
       else if (act === 1) { a.y += Math.sin(a.ph) * dt * 3; a.x += dt * (4 + diff); }
+      else if (act === 4) { a.x -= dt * (10 + a.sp * 8); a.y += Math.sin(a.ph * 1.3) * dt * 6; }   // brisa de mar
       else { a.x += Math.sin(a.ph * 0.7) * dt * 8; a.y += Math.cos(a.ph) * dt * 5; }
       if (mouse) { const dx = a.x - mouse.x, dy = a.y - mouse.y, d = Math.hypot(dx, dy); if (d < 26 && d > 0.1) { a.x += (dx / d) * 70 * dt; a.y += (dy / d) * 70 * dt; } }
       a.x = (a.x + W) % W;
@@ -416,6 +417,7 @@ export class Ambient {
       if (act === 3) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(a.ph * 2); ctx.fillStyle = a.sp > 1 ? '#e08aff' : '#8a5aff'; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); ctx.globalAlpha *= 0.3; ctx.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 1, 3, 3); }
       else if (act === 0) { const b = 0.35 + 0.65 * Math.max(0, Math.sin(a.ph * 2)); ctx.globalAlpha = b; ctx.fillStyle = '#e8ff9a'; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); ctx.globalAlpha = b * 0.25; ctx.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 1, 3, 3); }
       else if (act === 1) { ctx.globalAlpha = 0.25 + 0.2 * Math.sin(a.ph); ctx.fillStyle = '#cfc8ff'; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); }
+      else if (act === 4) { ctx.globalAlpha = 0.25 + 0.25 * Math.sin(a.ph * 2); ctx.fillStyle = '#e8fbff'; ctx.fillRect(Math.round(a.x), Math.round(a.y), a.sp > 1 ? 2 : 1, 1); }
       else { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(a.ph * 3); ctx.fillStyle = a.sp > 1 ? '#ffd34a' : '#ff7a2a'; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); }
     }
     ctx.restore();

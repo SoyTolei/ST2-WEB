@@ -4,16 +4,16 @@
 import { ASSET_V } from './data.js';
 export function defaultSprites(base = 'assets/') {
   const atlas = (name, scale) => ({ src: `${base}${name}.png?v=${ASSET_V}`, json: `${base}${name}.json?v=${ASSET_V}`, ...(scale ? { scale } : {}) });
-  const BOSS_SCALE = { treant: 0.73, lich: 0.73, dragon: 0.72, titan: 0.63 };
-  const ENEMY_SCALE = { wolf: 0.62, hellhound: 0.75, golem: 0.8, slime: 0.6, mushroom: 0.78, ghost: 0.75, bat: 0.75, cultist: 0.95 };
+  const BOSS_SCALE = { treant: 0.73, lich: 0.73, dragon: 0.72, titan: 0.63, leviathan: 0.6 };
+  const ENEMY_SCALE = { wolf: 0.62, hellhound: 0.75, golem: 0.8, slime: 0.6, mushroom: 0.78, ghost: 0.75, bat: 0.75, cultist: 0.95, stonewolf: 0.68, gull: 0.73, jelly: 0.59, drowned: 0.8, crab: 0.67 };
   const s = {};
   const HERO_SCALE = { chef: 0.48 };
   for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s[h] = atlas(h, HERO_SCALE[h]);
-  for (const e of ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'skeleton', 'bat', 'ghost', 'spider', 'imp', 'salamander', 'golem', 'hellhound', 'cultist', 'shadow', 'voideye', 'voiddemon']) {
+  for (const e of ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'skeleton', 'bat', 'ghost', 'spider', 'imp', 'salamander', 'golem', 'hellhound', 'cultist', 'shadow', 'voideye', 'voiddemon', 'crab', 'stonewolf', 'gull', 'jelly', 'drowned']) {
     s['enemy_' + e] = atlas('enemy_' + e, ENEMY_SCALE[e]);
   }
-  for (const b of ['treant', 'lich', 'dragon', 'titan']) s['boss_' + b] = atlas('boss_' + b, BOSS_SCALE[b]);
-  for (let i = 0; i < 4; i++) {
+  for (const b of ['treant', 'lich', 'dragon', 'titan', 'leviathan']) s['boss_' + b] = atlas('boss_' + b, BOSS_SCALE[b]);
+  for (let i = 0; i < 5; i++) {
     s['bg_' + i] = { src: `${base}bg_${i}.png?v=${ASSET_V}` };
     for (let z = 1; z <= 2; z++) s[`bg_${i}_${z}`] = { src: `${base}bg_${i}_${z}.png?v=${ASSET_V}` };
   }

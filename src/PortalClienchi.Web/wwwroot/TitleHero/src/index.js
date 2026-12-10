@@ -2,7 +2,7 @@
 //   import { mount } from './src/index.js';
 //   const hero = mount(document.getElementById('tbh'), { dock: 'bottom', sprites: {...} });
 import { Game, newState } from './engine.js';
-import { W, stageZone } from './data.js';
+import { W, H, stageZone, ACTS } from './data.js';
 import { Renderer, Sprites } from './render.js';
 import { UI } from './ui.js';
 import { defaultSprites } from './sprites.js';
@@ -61,10 +61,24 @@ export function mount(container, opts = {}) {
   setup();
 
   // Escala entera (x1, x2, x3...): los píxeles quedan todos del mismo tamaño en cualquier pantalla.
+  // También por alto: la franja de pelea no pasa del ~42 % de la ventana, así queda lugar para los
+  // paneles (en notebooks de 13" se salían por arriba). Después se calcula cuánto alto les queda
+  // a los paneles (--tbh-panel-max) para que nunca pasen el borde de arriba.
   const fit = () => {
     const avail = container.parentElement ? container.parentElement.clientWidth || window.innerWidth : window.innerWidth;
-    const scale = Math.max(1, Math.min(opts.maxScale || 5, Math.floor(Math.min(avail, window.innerWidth) / W)));
+    const root = document.documentElement;
+    const barH = root.classList.contains('st2bar-on') ? parseFloat(getComputedStyle(root).getPropertyValue('--st2bar-h')) || 0 : 0;
+    const vh = window.innerHeight - barH;
+    const byWidth = Math.floor(Math.min(avail, window.innerWidth) / W);
+    const byHeight = Math.max(2, Math.floor((vh * 0.42 - 59) / H));
+    const scale = Math.max(1, Math.min(opts.maxScale || 5, byWidth, byHeight));
     container.style.setProperty('--tbh-w', W * scale + 'px');
+    requestAnimationFrame(() => {
+      const stageH = [...container.children]
+        .filter((c) => !c.classList.contains('tbh-panel') && !c.hidden)
+        .reduce((sum, c) => sum + c.offsetHeight, 0);
+      container.style.setProperty('--tbh-panel-max', Math.max(160, Math.floor(vh - stageH - 28)) + 'px');
+    });
   };
   fit();
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
@@ -118,7 +132,7 @@ export function mount(container, opts = {}) {
     renderer.draw(dt);
     ui.tick();
     const loc = game.cur();
-    const actN = loc.a || 0;
+    const actN = ACTS[loc.a || 0]?.art ?? (loc.a || 0);   // dibujos del acto (el Vacío conserva los suyos)
     const zone = stageZone(loc.s);
     const key = actN + '-' + zone;
     if (sceneKey !== key) {

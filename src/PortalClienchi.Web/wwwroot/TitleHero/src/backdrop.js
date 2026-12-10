@@ -90,7 +90,7 @@ export class Backdrop {
     // criaturas del suelo lejano: venado (bosque), ratas (mazmorra), salamandras (volcán), sombras (vacío)
     tick('critter', 2.4, 5.5, () => {
       const dir = Math.random() < 0.5 ? 1 : -1;
-      const kinds = [['deer', 'wolfish'], ['rat', 'scarab'], ['newt', 'impish'], ['shade', 'skull']][act];
+      const kinds = [['deer', 'wolfish'], ['rat', 'scarab'], ['newt', 'impish'], ['shade', 'skull'], ['crabby', 'crabby']][act] || ['rat', 'rat'];
       const kind = diff >= 1 && Math.random() < 0.55 ? kinds[1] : kinds[0];
       this.critters.push({ x: dir > 0 ? -14 : W + 14, y: HZ + (act === 0 ? 0 : 4 + Math.random() * 5), vx: dir * (act === 0 ? rnd(7, 11) : rnd(22, 34 + diff * 4)), ph: rnd(0, TAU), flee: 0, kind });
     });
@@ -162,7 +162,7 @@ export class Backdrop {
     const t = this.t;
     ctx.save();
     // nubes / humo / bruma que se desplazan
-    const cloudCol = ['rgba(120,150,200,0.13)', 'rgba(140,130,190,0.10)', 'rgba(160,70,50,0.22)', 'rgba(170,100,230,0.14)'][act];
+    const cloudCol = ['rgba(120,150,200,0.13)', 'rgba(140,130,190,0.10)', 'rgba(160,70,50,0.22)', 'rgba(170,100,230,0.14)', 'rgba(255,190,170,0.16)'][act] || 'rgba(120,150,200,0.13)';
     if (act !== 1) for (let k = 0; k < 4; k++) {
       const cx = ((t * (1.5 + k * 0.8) + k * 83 + this.far * 0.4) % (W + 140)) - 70, cy = 7 + k * 6;
       ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.22);
@@ -187,7 +187,7 @@ export class Backdrop {
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const mote = ['#d8ff9a', '#ffb060', '#ff9a3a', '#e0a0ff'][act] || '#d8ff9a';
+    const mote = ['#d8ff9a', '#ffb060', '#ff9a3a', '#e0a0ff', '#e8fbff'][act] || '#d8ff9a';
     for (const b of this.bugs || []) {
       const f = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(b.ph * 2));
       ctx.globalAlpha = f;
@@ -200,6 +200,7 @@ export class Backdrop {
     if (act === 1) this.drawLamps(ctx, scenery);
     if (act === 2) this.drawVolcano(ctx);
     if (act === 3) this.drawVoidSky(ctx);
+    if (act === 4) this.drawSeaSky(ctx);
     ctx.restore();
   }
 
@@ -307,6 +308,21 @@ export class Backdrop {
     }
   }
 
+  // Costa: gaviotas que planean y el haz del faro que barre el cielo
+  drawSeaSky(ctx) {
+    const t = this.t;
+    for (const [sx, y0, ph] of [[90, 10, 0], [240, 6, 2], [420, 13, 4], [610, 8, 1]]) {
+      const x = this.sx(sx, 0.2) + Math.sin(t * 0.4 + ph) * 10; if (x > W + 6) continue;
+      const y = y0 + Math.sin(t * 0.9 + ph) * 2, fl = Math.sin(t * 3 + ph) > 0.6 ? 1 : 0;
+      R(ctx, x, y, 1, 1, '#f4f4f4'); R(ctx, x - 1, y - 1 + fl, 1, 1, '#f4f4f4'); R(ctx, x + 1, y - 1 + fl, 1, 1, '#f4f4f4'); R(ctx, x - 2, y - fl, 1, 1, '#cfd6e0'); R(ctx, x + 2, y - fl, 1, 1, '#cfd6e0');
+    }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const lx = this.sx(600, 0.3), ly = 2, a = Math.sin(t * 0.8);
+    ctx.globalAlpha = 0.10 + 0.08 * Math.abs(a); ctx.fillStyle = '#fff2b0';
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + a * 120 - 10, ly + 30); ctx.lineTo(lx + a * 120 + 10, ly + 30); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
   drawVoidSky(ctx) {
     const t = this.t;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -356,6 +372,9 @@ export class Backdrop {
       } else if (c.kind === 'impish') {
         const col = '#2a0808'; R(ctx, x - 3, y - 5, 6, 4, col); R(ctx, x - 2, y - 7, 1, 2, col); R(ctx, x + 2, y - 7, 1, 2, col);
         ctx.globalCompositeOperation = 'lighter'; R(ctx, x - 1, y - 4, 1, 1, '#ffd34a'); R(ctx, x + 1, y - 4, 1, 1, '#ffd34a'); R(ctx, x, y - 2, 1, 1, '#ff6a1a');
+      } else if (c.kind === 'crabby') {   // cangrejitos que cruzan la playa de costado
+        const col = '#c8442a'; R(ctx, x - 2, y - 2, 5, 2, col); R(ctx, x - 3, y - 3 - fr, 1, 1, col); R(ctx, x + 3, y - 3 - (1 - fr), 1, 1, col);
+        R(ctx, x - 2 + fr, y, 1, 1, '#8a2a1a'); R(ctx, x + 2 - fr, y, 1, 1, '#8a2a1a'); R(ctx, x - 1, y - 3, 1, 1, '#ffffff'); R(ctx, x + 1, y - 3, 1, 1, '#ffffff');
       } else if (c.kind === 'skull') {
         ctx.globalAlpha = 0.7; R(ctx, x - 2, y - 5, 5, 4, '#d8d0c0'); R(ctx, x - 1, y - 4, 1, 1, '#2a1040'); R(ctx, x + 1, y - 4, 1, 1, '#2a1040');
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.4; R(ctx, x - 3, y - 6, 7, 6, '#c08aff');
@@ -387,7 +406,7 @@ export class Backdrop {
 
   // ---- primer plano: siluetas que pasan por delante (profundidad). Se aclaran sobre la zona de los héroes para no taparlos ----
   drawFore(ctx, act, scroll) {
-    const t = this.t, spacing = [170, 150, 190, 160][act], total = spacing * 6, sc = scroll * 1.5;
+    const t = this.t, spacing = [170, 150, 190, 160, 200][act] || 170, total = spacing * 6, sc = scroll * 1.5;
     for (let i = 0; i < 6; i++) {
       const wob = ((i * 53 + act * 17) % 40) - 20;
       const x = Math.round(((i * spacing + wob + sc) % total) - 30);
@@ -405,6 +424,9 @@ export class Backdrop {
       } else if (act === 2) {   // espinas de obsidiana con borde de lava
         R(ctx, x - 3, 6, 6, H, '#0d0504'); R(ctx, x - 2, 0, 4, 8, '#0d0504'); R(ctx, x - 1, 0, 2, 3, '#0d0504');
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.5 + 0.3 * Math.sin(t * 3 + i); R(ctx, x + 2, 8, 1, H - 8, '#ff6a1a');
+      } else if (act === 4) {   // postes del muelle con soga
+        R(ctx, x - 2, 4, 5, H, '#2a1c12'); R(ctx, x - 2, 4, 5, 2, '#4a3422'); R(ctx, x - 1, 10, 1, H - 14, '#3a2a1a');
+        R(ctx, x + 3, 12 + Math.round(sway), 10, 1, '#c8b080');
       } else {                  // pilares de cristal que brillan
         R(ctx, x - 3, 0, 6, H, 'rgba(20,8,40,0.95)');
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.4 + 0.3 * Math.sin(t * 2.2 + i); R(ctx, x - 1, 0, 1, H, '#c08aff'); R(ctx, x + 2, 4, 1, H - 8, '#8a5aff');
