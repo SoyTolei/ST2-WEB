@@ -32,7 +32,7 @@ const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.
 const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene/levi/
 
 export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
-  const A = (p) => `${assets}${p}?v=${ASSET_V}`;
+  const A = (p) => `${assets}${p}?v=${ASSET_V}h2`;   // h2: arte de la historia renovado (dragón y Hechicera)
   const root = document.createElement('div');
   root.className = 'tbh-lore';
   root.setAttribute('role', 'dialog');
