@@ -10,7 +10,7 @@ import { Backdrop } from './backdrop.js';
 import { sfx } from './sfx.js';
 import { loadImage, fetchJson } from './loader.js';
 
-const LOOPING = (name) => !['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory'].includes(name);
+const LOOPING = (name) => !['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory', 'block', 'dodge'].includes(name);
 
 // Convierte un JSON de Aseprite/LibreSprite (hash o array) en { tag: {frames:[{x,y,w,h,dur}], loop} }
 function parseAtlas(j) {
@@ -130,6 +130,7 @@ export class Sprites {
 }
 
 const g_hero = (r, i) => r.g.s.heroes[i];
+const RUNNERS = new Set(['wolf', 'hellhound', 'stonewolf', 'goblin', 'skeleton']);
 const AFTER = new Set(['ghost', 'shadow', 'bat', 'voiddemon', 'imp', 'voideye', 'drowned']);
 const walkingNow = (r, e) => { const p = r.ex.get(e); return p !== undefined && Math.abs(e.x - p) > 0.01; };
 const HZ = 36;                  // y del horizonte: arriba el paisaje lejano, abajo el suelo donde caminan todos
@@ -198,6 +199,11 @@ export class Renderer {
     this.dash = new WeakMap();    // embestida (Carga de escudo)
     this.hop = new WeakMap();     // saltito (sube de nivel, pasa de fase, vence a un jefe)
     this.knock = new WeakMap();   // retroceso al recibir un golpe
+    this.evade = new WeakMap();   // héroe a distancia que se aleja de un enemigo encima
+    this.kb = new WeakMap();      // empujón grande a un enemigo (crítico / habilidad)
+    this.skid = new WeakMap();    // frenada derrapando de los que corren
+    this.adv = 0;                 // el grupo avanza por la pantalla entre oleadas y vuelve a formación al pelear
+    this.zoom = null;             // acercamiento de cámara (entrada del jefe)
     this.stepN = {};              // último paso de cada héroe (polvo al pisar)
     this.moving = false;
     this.dust = 0;
@@ -222,7 +228,15 @@ export class Renderer {
   // ---------- eventos del motor -> efectos ----------
   bind() {
     const g = this.g, fx = this.fx;
-    g.on('attack', (a) => { const h = g.s.heroes[a.hero]; if (h) { this.setAnim(h, 'attack', g.time); if (CLASSES[a.cls].reach >= 60) this.recoil.set(h, g.time); } this.onAttack(a); });
+    g.on('attack', (a) => {
+      const h = g.s.heroes[a.hero];
+      if (h) {
+        this.setAnim(h, 'attack', g.time);
+        if (CLASSES[a.cls].reach >= 60) this.recoil.set(h, g.time);
+        else if (!this.dash.get(h) && a.tx - a.x > 16) this.dash.set(h, { t0: g.time, dist: Math.min(30, a.tx - a.x - 12), wind: 0.1 });   // se arrima al enemigo y vuelve
+      }
+      this.onAttack(a);
+    });
     g.on('portal', () => { this.portalFlashed = false; });
     g.on('levelup', (h) => this.hop.set(h, { t0: g.time, h: 7 }));
     // al pasar de fase: saltito y, si el héroe tiene, su animación de festejo
@@ -239,13 +253,18 @@ export class Renderer {
     });
     g.on('hitHero', ({ i, x }) => {
       const sx = mx(x), h = g.s.heroes[i];
-      if (h && !g.rt[i].dead) { this.setAnim(h, 'hit', g.time); this.knock.set(h, g.time); }
+      if (h && !g.rt[i].dead) {
+        const block = this.sprites.hasAnim(h.cls, 'block') && Math.random() < 0.5;
+        this.setAnim(h, block ? 'block' : 'hit', g.time); if (!block) this.knock.set(h, g.time);
+        if (block) fx.burst(sx - 4, HERO_MID - 2, 6, { speed: 40, angle: Math.PI, spread: 1.4, colors: ['#ffffff', '#cfe0ff'], life: 0.25, size: 1 });
+      }
       fx.burst(sx, HERO_MID, 5, { speed: 45, angle: 0, spread: 1.6, colors: ['#ff5a5a', '#ffb0b0', '#ffe0e0'], life: 0.35, gravity: 80 });
       fx.starburst(sx, HERO_MID, { n: 6, len: 10, colors: ['#ff8a8a', '#ffffff'], life: 0.16 });
       fx.shake(0.35); sfx.play('hurt');
     });
-    g.on('hitEnemy', ({ x, kind, boss, crit, type }) => {
+    g.on('hitEnemy', ({ x, kind, boss, crit, type, dmg }) => {
       const sx = mx(x), my = enemyMid(boss);
+      if (crit || type !== 'phys' && dmg > 0) { const e = g.enemies.find((q) => Math.abs(q.x - x) < 1); if (e) this.kb.set(e, { t0: g.time, d: (boss ? 3 : 8) * (crit ? 1.5 : 1) }); }
       const tint = ({ fire: ['#ff9a2a', '#ffd34a'], cold: ['#7fd0ff', '#cfeeff'], light: ['#ffe27a', '#fff7b0'], chaos: ['#e07bff', '#ff4ad0'], phys: ['#9cff6a', '#e8ffd0'] }[type]) || ['#9cff6a', '#ffffff'];
       fx.play('hit', sx, my, { scale: boss ? 0.7 : 0.5 });
       fx.starburst(sx, my, { n: crit ? 12 : 7, len: crit ? 16 : 10, colors: [tint[0], '#ffffff', tint[1]], life: 0.18 });
@@ -257,6 +276,8 @@ export class Renderer {
       const it = p?.it || p;
       if (p?.x == null || !it) return;
       fx.chest(p.x, RARITIES[it.rarity || 0].color);
+      const pet = Object.values(this.petSt || {})[0];       // la primera mascota va a buscarlo
+      if (pet && !pet.fetch) pet.fetch = { x: p.x, t0: g.time };
     });
     g.on('enemyAttack', (e) => this.onEnemyAttack(e));
     g.on('heal', ({ x }) => {
@@ -274,7 +295,7 @@ export class Renderer {
       fx.pop('¡NIVEL!', sx, GROUND_Y - 34, '#ffe27a');
       fx.flash('#ffe9a8', 0.18); sfx.play('level');
     });
-    g.on('boss', () => { fx.chroma(W / 2, GROUND_Y, 60, 0.7); fx.starburst(W / 2, 24, { n: 18, len: 40, colors: ['#ff9a3a', '#ffe27a', '#ff4a6a'], life: 0.6 }); fx.pop('¡JEFE!', W / 2, 26, '#ff9a3a'); fx.shake(2.2); fx.flash('#ff6a2a', 0.22); sfx.play('boss'); });
+    g.on('boss', () => { this.zoom = { t0: g.time, dur: 1.6, k: 0.1 }; fx.chroma(W / 2, GROUND_Y, 60, 0.7); fx.starburst(W / 2, 24, { n: 18, len: 40, colors: ['#ff9a3a', '#ffe27a', '#ff4a6a'], life: 0.6 }); fx.pop('¡JEFE!', W / 2, 26, '#ff9a3a'); fx.shake(2.2); fx.flash('#ff6a2a', 0.22); sfx.play('boss'); });
     g.on('wipe', () => { fx.flash('#ff2a2a', 0.35); });
   }
 
@@ -589,11 +610,15 @@ export class Renderer {
     const fx = this.fx, sx = mx(x), my = enemyMid(boss), col = ENEMY_LOOK[kind] || '#c44';
     const key = (boss ? 'boss_' : 'enemy_') + kind;
     const life = this.sprites.animLength(key, 'death');
-    fx.ghost({ key, x: sx, y: GROUND_Y, boss, flip: false, ...(life ? { life: life + 0.45 } : {}) });   // el cuerpo queda tendido un rato
+    fx.ghost({ key, x: sx, y: GROUND_Y, boss, flip: false, push: boss ? -4 : -12, ...(life ? { life: life + 0.45 } : {}) });   // sale despedido y queda tendido un rato
+    if (fx.on) {   // monedas que saltan del enemigo y vuelan hacia el grupo
+      const hx = mx(this.g.heroX(0) + this.adv), n = boss ? 12 : 3;
+      for (let k = 0; k < n; k++) fx.add({ x: sx + rnd(-4, 4), y: my, vx: rnd(-25, 25), vy: -rnd(30, 60), ay: 140, life: 1.2, size: 2, color: k % 2 ? '#ffd34a' : '#ffe9a0', glow: true, home: { x: hx, y: HERO_MID }, homeAt: 0.35 + k * 0.03, drag: 0.5 });
+    }
     fx.later(life ? Math.min(life, 0.6) : 0.2, () => fx.play(boss ? 'pl_explosion' : 'pl_puff', sx, boss ? my : GROUND_Y - 6, { scale: boss ? 0.8 : 0.42 }));
     fx.spiral(sx, my, { n: boss ? 18 : 10, r: boss ? 14 : 8, colors: [col, '#ffffff'], life: 0.7, rise: 28 });
     fx.starburst(sx, my, { n: boss ? 18 : 8, len: boss ? 34 : 15, colors: [col, '#ffffff'] });
-    if (boss) fx.chroma(sx, GROUND_Y + 1, 46, 0.6);
+    if (boss) { fx.chroma(sx, GROUND_Y + 1, 46, 0.6); this.g.freeze = Math.max(this.g.freeze, 0.35); this.zoom = { t0: this.g.time, dur: 1, k: 0.07 }; }   // golpe final del jefe: un instante congelado
     fx.burst(sx, my, boss ? 26 : 10, { speed: boss ? 95 : 55, colors: [col, '#ffffff', col], gravity: 130, life: 0.55, size: boss ? 2 : 1 });
     fx.burst(sx, GROUND_Y, boss ? 10 : 4, { speed: 22, angle: -Math.PI / 2, spread: 2.6, colors: ['#8a7f72', '#b8ad9a'], life: 0.5, drag: 3, size: 2 });
     for (let i = 0; i < (boss ? 8 : 2); i++) fx.add({ x: sx, y: my, vx: (Math.random() - 0.5) * 50, vy: -60 - Math.random() * 40, ay: 230, life: 1.3, shape: 'coin', fade: false, drag: 0.2 });
@@ -649,6 +674,11 @@ export class Renderer {
     const [shx, shy] = fx.shakeOffset();
     ctx.save();
     ctx.translate(Math.round(shx), Math.round(shy));
+    if (this.zoom) {            // la cámara se acerca un instante al jefe que entra y vuelve
+      const p = (g.time - this.zoom.t0) / this.zoom.dur;
+      if (p >= 1 || p < 0) this.zoom = null;
+      else { const z = 1 + this.zoom.k * Math.sin(Math.PI * Math.min(1, p * 1.4)) ** 2, cx = W * 0.42, cy = GROUND_Y - 14; ctx.translate(cx, cy); ctx.scale(z, z); ctx.translate(-cx, -cy); }
+    }
 
     // fondo por zona del acto (0=inicio, 1=medio, 2=jefe); si falta el PNG, cae al del acto
     const bgKey = zone > 0 ? `bg_${actIndex}_${zone}` : `bg_${actIndex}`;
@@ -666,6 +696,10 @@ export class Renderer {
     }
     const anyAlive = g.rt.some((r) => !r.dead);
     this.moving = g.marching && anyAlive && g.s.heroes.length > 0;
+    {   // sin enemigos cerca el grupo avanza por la pantalla; cuando se acercan vuelve a su formación para pelear
+      const engaged = g.enemies.some((e) => e.hp > 0 && e.x < FRONT_X + 125) || g.transit > 0 || !anyAlive;
+      this.adv = smooth(this.adv, engaged ? 0 : 24, dt, engaged ? 5 : 0.9);
+    }
     const sc0 = this.scroll;
     if (this.moving && g.freeze <= 0) this.scroll += SCROLL_SPEED * (g.transit > 0 ? 2.2 : 1) * dt;
     this.back.update(dt, actIndex, this.scroll - sc0, g.cur().d, zone);
@@ -930,10 +964,11 @@ export class Renderer {
       return st;
     }
     if (st && (st.name === 'death' || st.name === 'dead')) { st = { name: 'idle', t0: now }; this.as.set(h, st); }
+    if (st && (st.name === 'block' || st.name === 'dodge') && now >= st.t0 && now - st.t0 < (S.animLength(key, st.name) || 0.4)) return st;   // bloquear/esquivar tapan el 'golpe'
     if (r.hit > 0.09 && S.hasAnim(key, 'hit')) return { name: 'hit', t0: now - (0.15 - r.hit) };
     const dash = this.dash.get(h);
     if (dash && !r.dead && now - dash.t0 < (dash.wind || 0.12) && S.hasAnim(key, 'run')) return { name: 'run', t0: dash.t0 };
-    const busy = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'victory'];
+    const busy = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'victory', 'block', 'dodge'];
     if (st && busy.includes(st.name) && now >= st.t0 && now - st.t0 < (S.animLength(key, st.name) || 0.35)) return st;
     return { name: this.moving ? (S.hasAnim(key, 'run') ? 'run' : 'walk') : 'idle', t0: 0 };
   }
@@ -947,7 +982,8 @@ export class Renderer {
       if (!r) return;
       const key = S.ensure('pet_' + kind)?.ok ? 'pet_' + kind : 'enemy_' + kind;
       const st = this.petSt[kind] ||= { x: g.heroX(i) - 16, y: GROUND_Y - 24, ph: Math.random() * 6, hop: 0 };
-      const tx = (this.hx[i] ?? g.heroX(i)) - 15 - (j % 2) * 3, ty = GROUND_Y - 22 - (j % 2) * 4;
+      let tx = (this.hx[i] ?? g.heroX(i)) - 15 - (j % 2) * 3 + this.adv, ty = GROUND_Y - 22 - (j % 2) * 4;
+      if (st.fetch) { const k = g.time - st.fetch.t0; if (k < 0.55) { tx = st.fetch.x; ty = GROUND_Y - 10; } else if (k > 1.1) st.fetch = null; }
       st.x = smooth(st.x, tx, dt, 4); st.y = smooth(st.y, ty, dt, 3); st.ph += dt * (this.moving ? 7 : 3.2);
       st.hop = Math.max(0, st.hop - dt); st.cheer = Math.max(0, (st.cheer || 0) - dt);
       const y = st.y + Math.sin(st.ph) * 2.2 - Math.sin(Math.min(1, st.hop / 0.35) * Math.PI) * 5;
@@ -981,7 +1017,15 @@ export class Renderer {
       if (t > hold + back) this.dash.delete(h); else { x += Math.round(d.dist * k); dashRun = t < wind; }
     }
     const wd = this.wander(i, dt, c.reach < 60);
-    x += wd.off;
+    x += wd.off + this.adv;
+    // a distancia: si un enemigo se le viene encima, da un saltito atrás (y vuelve cuando se va)
+    if (c.reach >= 60 && !r.dead) {
+      const near = g.enemies.some((e) => e.hp > 0 && e.x - g.heroX(i) < 34 && !ENEMY_RANGE[e.kind]);
+      const ev = this.evade.get(h) || { off: 0, cd: 0 };
+      if (near && ev.off > -2 && g.time > ev.cd) { ev.cd = g.time + 2.5; if (this.sprites.hasAnim(h.cls, 'dodge')) this.setAnim(h, 'dodge', g.time); else this.hop.set(h, { t0: g.time, h: 4 }); }
+      ev.off = smooth(ev.off, near ? -14 : 0, dt, near ? 10 : 2.5);
+      this.evade.set(h, ev); x += ev.off;
+    }
     if (c.reach < 60 && h.cls !== 'chef') x -= 10;   // el caballero espera un poco atrás; el cocinero se queda en su puesto para no pisar al grupo
     let crossA = 1;
     if (g.transit > 0 && !r.dead) {
@@ -999,7 +1043,7 @@ export class Renderer {
     const kn = this.knock.get(h);
     if (kn !== undefined) { const k = (g.time - kn) / 0.22; if (k < 1) x -= Math.round(3 * Math.sin(k * Math.PI)); }
     let an = this.heroAnim(h, r, h.cls);
-    const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory'].includes(an.name);
+    const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory', 'block', 'dodge'].includes(an.name);
     const going = (dashRun || wd.mv || g.transit > 0 || this.moving) && !r.dead;
     if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun) && this.sprites.hasAnim(h.cls, 'run') ? 'run' : 'walk', t0: 0 };
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
@@ -1088,11 +1132,25 @@ export class Renderer {
     const S = this.sprites, hasAtlas = S.hasAnim(key, 'attack');
     const ex0 = (this.sm.has(e) ? this.sm.set(e, smooth(this.sm.get(e), e.x, dt, 22)) : this.sm.set(e, e.x)).get(e);
     const knock = e.hit > 0 ? Math.round((e.boss ? 2 : 3) * (e.hit / 0.06)) : 0;     // empujón al recibir un golpe
-    const ex = ex0 + knock + (e.boss ? 0 : ((e.slot ?? 0) % 3) * 5);   // los de atrás se dibujan un poco más lejos: la fila se lee sin amontonarse
+    // empujón grande (crítico / habilidad): sale despedido unos píxeles y vuelve
+    const kb = this.kb.get(e); let kbo = 0;
+    if (kb) { const k = (g.time - kb.t0) / 0.45; if (k >= 1) this.kb.delete(e); else kbo = Math.round(kb.d * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k * 0.5)); }
+    // los que llegan corriendo frenan derrapando (se pasan un poco y levantan polvo)
+    let skid = 0;
+    if (RUNNERS.has(e.kind)) {
+      const sk = this.skid.get(e);
+      const movingNow = g.time - (this.mv.get(e) ?? -9) < 0.12;
+      if (!sk && !movingNow && (e.age || 0) > 0.6) { this.skid.set(e, { t0: g.time }); if (this.fx.on) this.fx.burst(mx(ex0) + 3, GROUND_Y + 1, 6, { speed: 26, angle: 0, spread: 0.9, colors: ['#b8a88a', '#d8c8a8'], life: 0.4, drag: 3, size: 1 }); }
+      else if (sk) { const k = (g.time - sk.t0) / 0.3; if (k < 1) skid = -Math.round(4 * Math.sin(Math.PI * k)); }
+    }
+    const ex = ex0 + knock + kbo + skid + (e.boss ? 0 : ((e.slot ?? 0) % 3) * 5);   // los de atrás se dibujan un poco más lejos: la fila se lee sin amontonarse
     const bob = hasAtlas ? 0 : Math.abs(Math.sin(g.time * 6 + e.x * 0.1)) * 2 * (e.boss ? 0.5 : 1);
     const ap = e.atkAnim > 0 ? 1 - e.atkAnim / 0.25 : -1;   // progreso del ataque: primero se echa hacia atrás, luego se abalanza
     const lunge = ap < 0 ? 0 : ap < 0.3 ? Math.round((ap / 0.3) * 3) : -Math.round(Math.sin(Math.PI * ((ap - 0.3) / 0.7)) * 10);
-    const FLY = { bat: 11, ghost: 7, dragon: 3 }, fly = FLY[e.kind] ? Math.round(FLY[e.kind] + Math.sin(g.time * 3 + (e.slot || 0)) * 2) : 0;
+    const FLY = { bat: 11, ghost: 7, dragon: 3, gull: 10, jelly: 6, voideye: 5 };
+    // los voladores entran en picada desde arriba y se quedan flotando
+    const dive = FLY[e.kind] && !e.boss ? Math.max(0, Math.min(1, (e.x - FRONT_X - 40) / 140)) * 16 : 0;
+    const fly = FLY[e.kind] ? Math.round(FLY[e.kind] + dive + Math.sin(g.time * 3 + (e.slot || 0)) * 2) : 0;
     const stunned = e.stun > 0;
     // ¿camina? (con histéresis: el motor avanza a 30 Hz y el dibujo a 60, así no parpadea entre caminar y quieto)
     const prev = this.ex.get(e);

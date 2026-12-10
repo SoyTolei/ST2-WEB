@@ -169,6 +169,7 @@ export class Fx {
       const d = Math.exp(-q.drag * dt);
       q.vx *= d; q.vy = q.vy * d + q.ay * dt;
       q.x += q.vx * dt; q.y += q.vy * dt;
+      if (q.home && q.t > (q.homeAt || 0)) { const k = 1 - Math.exp(-9 * dt); q.x += (q.home.x - q.x) * k; q.y += (q.home.y - q.y) * k; q.vx *= 0.8; q.vy *= 0.8; }
       if (q.shape === 'coin' && q.y > GROUND_Y + 1 && q.vy > 0) { q.y = GROUND_Y + 1; q.vy *= -0.45; q.vx *= 0.6; }
     }
     this.p = this.p.filter((q) => q.t < q.life);
@@ -235,7 +236,8 @@ export class Fx {
       if (g.key && sprites.hasAnim(g.key, 'death')) {
         // animación de muerte dibujada (cae, rebota y se disuelve)
         const rem = g.life - g.t;                                   // al final se desvanece (no se queda el cuerpo)
-        sprites.draw(ctx, g.key, g.x, g.y, 0, { anim: 'death', t: g.t, flip: g.flip, alpha: rem < 0.4 ? Math.max(0, rem / 0.4) : 1 });
+        const fly = (g.push || 0) * (1 - Math.exp(-g.t * 7)), up = Math.sin(Math.min(1, g.t / 0.35) * Math.PI) * (g.push ? 5 : 0);
+        sprites.draw(ctx, g.key, g.x + fly, g.y - up, 0, { anim: 'death', t: g.t, flip: g.flip, alpha: rem < 0.4 ? Math.max(0, rem / 0.4) : 1 });
       } else {
         ctx.globalAlpha = Math.max(0, 1 - k);
         const s = g.boss ? 26 : 12;
