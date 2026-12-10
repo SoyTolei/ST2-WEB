@@ -48,6 +48,8 @@ class Sfx {
       case 'loot': [880, 1100, 1320, 1760].forEach((f, i) => this.tone(f, 0.18, { type: 'triangle', delay: i * 0.06 })); break;
       case 'level': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.16, { type: 'square', delay: i * 0.08, vol: 0.8 })); break;
       case 'boss': this.tone(70, 0.5, { type: 'sawtooth', slide: -20 }); this.noise(0.3, 0.7); break;
+      case 'warp': this.tone(280, 0.16, { type: 'sine', slide: 900, vol: 0.55 }); this.noise(0.07, 0.25); break;   // se tiran al portal
+      case 'pop': this.tone(1300, 0.09, { type: 'triangle', slide: -1000, vol: 0.6 }); this.noise(0.05, 0.3); break;   // el portal se cierra
       case 'win': [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.2, { type: 'square', delay: i * 0.07 })); break;
     }
   }

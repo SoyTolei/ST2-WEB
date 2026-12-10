@@ -152,6 +152,13 @@ const GROUND_PAL = [
 const HERO_MID = GROUND_Y - 14;
 const enemyMid = (boss) => GROUND_Y - (boss ? 22 : 9);
 const mx = (x) => W - x;          // lógica -> pantalla (el mundo está espejado)
+// Portal entre fases (solo dibujo, no toca la simulación): el grupo corre, se tira de cabeza, el portal se cierra
+// y se abre otro más adelante, del que salen rodando hasta su puesto.
+const PORTAL_IN = FRONT_X + 58;                                   // x lógica del portal de entrada
+const PORTAL_Y = GROUND_Y - 15;
+const ramp = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+const easeOut = (u) => 1 - (1 - u) * (1 - u);
+const qrot = (a) => Math.round(a / (Math.PI / 4)) * (Math.PI / 4);   // giros de a 45°: se nota el giro sin romper tanto la grilla
 const smooth = (cur, target, dt, k = 28) => cur + (target - cur) * (1 - Math.exp(-k * dt));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const SKILL_SFX = { frying_pan: 'hit', feast: 'heal', hook: 'shoot', net: 'heal', shield_charge: 'boom', aegis: 'heal', rapid_fire: 'shoot', arrow_rain: 'shoot', fireball: 'fire', ice_orb: 'heal', blessing: 'heal', wrath: 'boom', frost_bolt: 'shoot', trap: 'hit', };
@@ -242,7 +249,7 @@ export class Renderer {
       }
       this.onAttack(a);
     });
-    g.on('portal', () => { this.portalFlashed = false; });
+    g.on('portal', () => { this.portalFlashed = false; this.portalOnce = new Set(); this.portalSt = {}; });
     g.on('levelup', (h) => this.hop.set(h, { t0: g.time, h: 7 }));
     // al pasar de fase: saltito y, si el héroe tiene, su animación de festejo
     g.on('stage', () => g.s.heroes.forEach((h, i) => { if (this.sprites.hasAnim(h.cls, 'victory')) this.setAnim(h, 'victory', g.time + i * 0.08); else this.hop.set(h, { t0: g.time + i * 0.08, h: 5 }); }));
@@ -802,27 +809,40 @@ export class Renderer {
     this.back.drawMid(ctx, actIndex);
   }
 
-  // Portal que aparece al terminar un stage: se acerca desde la izquierda, el grupo corre hacia él y se abre el siguiente stage
-  drawTransitPortal(dt) {
-    const g = this.g, { ctx } = this;
-    if (!(g.transit > 0)) { this.portalFlashed = false; return; }
-    const p = 1 - g.transit / TRANSIT_SEC, t = g.time;
-    const open = Math.min(1, p / 0.14) * (p > 0.9 ? Math.max(0, (1 - p) / 0.1) : 1);
-    const cx = -16 + p * (W - FRONT_X + 24), cy = GROUND_Y - 15, sy = 1.15;
-    if (p > 0.82 && !this.portalFlashed) {
-      this.portalFlashed = true;
-      const fx = this.fx;
-      fx.flash('#eaf6ff', 0.62);
-      fx.sweep('#9fd8ff', 0.45);
-      fx.chroma(cx, GROUND_Y, 50, 0.7);
-      fx.starburst(cx, cy, { n: 18, len: 28, colors: ['#9fe0ff', '#ffffff', '#c08aff'], life: 0.5 });
-      for (let k = 0; k < 3; k++) fx.later(k * 0.06, () => fx.ring(cx, GROUND_Y + 1, { r1: 16 + k * 14, color: k === 1 ? '#ffffff' : '#7fc8ff', life: 0.4, width: 2 }));
-      this.banner = { text: 'Fase ' + g.locLabel(), t: 0, life: 2.2 };
-      sfx.play('win');
+  // x lógica del portal de salida: detrás del último del grupo (salen rodando hacia adelante hasta su puesto)
+  portalOutX() {
+    const g = this.g;
+    return Math.max(14, Math.min(...g.heroOrder().map((i) => g.heroX(i))) - 26);   // 14: que no quede cortado contra el borde
+  }
+
+  // Pose de un héroe durante el portal. x0 = donde estaría parado. Devuelve x, alto extra, giro y recorte.
+  portalPose(i, x0) {
+    const g = this.g, p = 1 - g.transit / TRANSIT_SEC, k = Math.max(0, g.heroOrder().indexOf(i));
+    const tRun = 0.24 + k * 0.05, tJump = 0.44 + k * 0.07, tIn = tJump + 0.09;   // cada uno a su tiempo, el de adelante primero
+    const tOut = 0.83 + k * 0.035, tLand = tOut + 0.08;
+    const xJ = PORTAL_IN - 26, out = this.portalOutX();
+    if (p < tRun) return { x: x0 };
+    if (p < tJump) { const u = ramp(p, tRun, tJump); return { x: x0 + (xJ - x0) * u * u, run: true }; }   // carrera, acelerando
+    if (p < tIn) {                                                    // palomita de cabeza al portal
+      const u = ramp(p, tJump, tIn);
+      return { x: xJ + (PORTAL_IN + 18 - xJ) * u, y: -Math.round(Math.sin(u * Math.PI * 0.85) * 7), rot: qrot(Math.min(1, u * 1.7) * Math.PI / 2), clipMax: PORTAL_IN, dive: u };
     }
-    if (this.fx.on && Math.random() < 0.9) for (let k = 0; k < 2; k++) {       // chispas absorbidas por el portal
+    if (p < tOut) return { x: out, hide: true };                      // adentro del portal
+    if (p < tLand) {                                                  // sale rodando (vuelta carnero) hasta su puesto
+      const u = ramp(p, tOut, tLand);
+      return { x: out - 12 + (x0 - out + 12) * easeOut(u), y: -Math.round(Math.sin(u * Math.PI) * 4), rot: qrot(u * Math.PI * 2), clipMin: out, roll: u };
+    }
+    return { x: x0, landed: true };
+  }
+
+  // Dibuja un portal en pantalla. ox/oy = apertura horizontal y vertical (0 cerrado, 1 abierto). pull: chispas que entran (1) o salen (-1)
+  drawPortal(cx, cy, ox, oy, pull) {
+    const { ctx } = this, t = this.g.time, sy = 1.15, open = Math.max(ox, oy);
+    if (open <= 0.01) return;
+    if (this.fx.on && Math.random() < 0.9 * open) for (let k = 0; k < 2; k++) {
       const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 12;
-      this.fx.add({ x: cx + Math.cos(a) * r * open, y: cy + Math.sin(a) * r * 1.1 * open, vx: -Math.cos(a) * 50, vy: -Math.sin(a) * 50, life: 0.32, color: Math.random() < 0.5 ? '#9fe0ff' : '#c08aff', glow: true, drag: 0.5 });
+      if (pull > 0) this.fx.add({ x: cx + Math.cos(a) * r * ox, y: cy + Math.sin(a) * r * 1.1 * oy, vx: -Math.cos(a) * 50, vy: -Math.sin(a) * 50, life: 0.32, color: Math.random() < 0.5 ? '#9fe0ff' : '#c08aff', glow: true, drag: 0.5 });
+      else this.fx.add({ x: cx + Math.cos(a) * 3 * ox, y: cy + Math.sin(a) * 6 * oy, vx: Math.cos(a) * 55, vy: Math.sin(a) * 45, life: 0.3, color: Math.random() < 0.5 ? '#9fe0ff' : '#ffffff', glow: true, drag: 1.5 });
     }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -832,11 +852,48 @@ export class Renderer {
     for (let k = 0; k < 6; k++) {
       ctx.strokeStyle = k % 3 === 0 ? '#ffffff' : k % 3 === 1 ? '#7fc8ff' : '#c08aff'; ctx.lineWidth = k < 2 ? 2 : 1;
       const a0 = t * (2.4 + k * 0.8) * (k % 2 ? -1 : 1) + k;
-      ctx.beginPath(); ctx.ellipse(cx, cy, (8 - k * 1.1) * open, (16 - k * 2.2) * open * sy, 0, a0, a0 + Math.PI * 1.4); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(0.4, (8 - k * 1.1) * ox), Math.max(0.4, (16 - k * 2.2) * oy * sy), 0, a0, a0 + Math.PI * 1.4); ctx.stroke();
+    }
+    if (ox < 0.35) {   // casi cerrado (o recién abriéndose): una raja de luz vertical
+      ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffffff';
+      ctx.fillRect(Math.round(cx), Math.round(cy - 17 * oy), 1, Math.max(1, Math.round(34 * oy)));
     }
     ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 9); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(cx) - 1, Math.round(cy) - 1, 2, 2);
     ctx.restore();
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(cx, GROUND_Y + 1, 10 * open, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(cx, GROUND_Y + 1, Math.max(0.5, 10 * open), 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Secuencia de portales al pasar de fase: el de entrada llega, traga al grupo y se cierra; más adelante se abre el de salida.
+  drawTransitPortal(dt) {
+    const g = this.g, fx = this.fx;
+    if (!(g.transit > 0)) { this.portalFlashed = false; return; }
+    const p = 1 - g.transit / TRANSIT_SEC;
+    this.portalOnce ||= new Set();
+    const once = (key, fn) => { if (!this.portalOnce.has(key)) { this.portalOnce.add(key); fn(); } };
+    // entrada: llega desde adelante, se abre y, cuando entró el último, se cierra (primero se afina, después se apaga la raja)
+    const inX = mx(PORTAL_IN + (W + 30 - PORTAL_IN) * (1 - easeOut(ramp(p, 0, 0.3))));
+    const shut = ramp(p, 0.67, 0.75), openIn = ramp(p, 0, 0.14);
+    this.drawPortal(inX, PORTAL_Y, openIn * (1 - ramp(shut, 0, 0.6)), openIn * (1 - ramp(shut, 0.5, 1)), 1);
+    if (shut >= 1) once('shut', () => {
+      fx.ring(inX, PORTAL_Y, { r1: 14, color: '#ffffff', life: 0.3, width: 1 });
+      fx.burst(inX, PORTAL_Y, 10, { speed: 50, spread: Math.PI * 2, colors: ['#9fe0ff', '#ffffff', '#c08aff'], life: 0.35, drag: 2, size: 1 });
+      sfx.play('pop');
+    });
+    // salida: más adelante en el camino nuevo, detrás de su puesto. Se rasga una raja y se ensancha.
+    const outX = mx(this.portalOutX());
+    const vOpen = ramp(p, 0.76, 0.8), hOpen = ramp(p, 0.79, 0.83), close = ramp(p, 0.95, 1);
+    this.drawPortal(outX, PORTAL_Y, hOpen * (1 - close), vOpen * (1 - ramp(close, 0.4, 1)), -1);
+    if (p > 0.76) once('tear', () => fx.burst(outX, PORTAL_Y, 8, { speed: 40, spread: Math.PI * 2, colors: ['#ffffff', '#9fe0ff'], life: 0.3, drag: 2, size: 1 }));
+    if (p > 0.82 && !this.portalFlashed) {
+      this.portalFlashed = true;
+      fx.flash('#eaf6ff', 0.5);
+      fx.sweep('#9fd8ff', 0.45);
+      fx.chroma(outX, GROUND_Y, 50, 0.6);
+      fx.starburst(outX, PORTAL_Y, { n: 16, len: 24, colors: ['#9fe0ff', '#ffffff', '#c08aff'], life: 0.5 });
+      for (let k = 0; k < 3; k++) fx.later(k * 0.06, () => fx.ring(outX, GROUND_Y + 1, { r1: 14 + k * 12, color: k === 1 ? '#ffffff' : '#7fc8ff', life: 0.4, width: 2 }));
+      this.banner = { text: 'Fase ' + g.locLabel(), t: 0, life: 2.2 };
+      sfx.play('win');
+    }
   }
 
   // Utilería del suelo (arbustos, barriles, grietas con brasas, cristales...) con vaivén y parpadeos
@@ -1058,6 +1115,12 @@ export class Renderer {
       const key = S.ensure('pet_' + kind)?.ok ? 'pet_' + kind : 'enemy_' + kind;
       const st = this.petSt[kind] ||= { x: g.heroX(i) - 16, y: GROUND_Y - 24, ph: Math.random() * 6, hop: 0 };
       let tx = (this.hx[i] ?? g.heroX(i)) - 15 - (j % 2) * 3 + this.advOf(i), ty = GROUND_Y - 22 - (j % 2) * 4;
+      const ps = g.transit > 0 && this.portalSt?.[i];
+      if (ps) {   // portal: va pegada a su héroe; mientras él está adentro, ella también (y sale por el portal de salida)
+        if (ps.hide) { st.x = this.portalOutX(); st.y = PORTAL_Y - 4; return; }
+        tx = ps.x - 12 - (j % 2) * 3;
+        st.x = smooth(st.x, tx, dt, 12);
+      }
       if (st.fetch) { const k = g.time - st.fetch.t0; if (k < 0.55) { tx = st.fetch.x; ty = GROUND_Y - 10; } else if (k > 1.1) st.fetch = null; }
       st.x = smooth(st.x, tx, dt, 4); st.y = smooth(st.y, ty, dt, 3); st.ph += dt * (this.moving ? 7 : 3.2);
       st.hop = Math.max(0, st.hop - dt); st.cheer = Math.max(0, (st.cheer || 0) - dt);
@@ -1118,15 +1181,27 @@ export class Renderer {
       this.evade.set(h, ev); x += ev.off;
     }
     if (c.reach < 60 && h.cls !== 'chef') x -= 10;   // el caballero espera un poco atrás; el cocinero se queda en su puesto para no pisar al grupo
-    let crossA = 1;
+    // portal entre fases: corre, se tira de cabeza, desaparece y sale rodando del portal de salida
+    let pose = null;
     if (g.transit > 0 && !r.dead) {
-      const p = 1 - g.transit / TRANSIT_SEC;
-      if (p > 0.5) x += (p - 0.5) * 70;       // corre hacia el portal
-      if (p > 0.84) crossA = Math.max(0, 1 - (p - 0.84) / 0.14);
+      pose = this.portalPose(i, x);
+      x = pose.x;
+      (this.portalSt ||= {})[i] = { x: pose.x, hide: pose.hide || (pose.dive || 0) > 0.6 };   // la mascota lo sigue
+      const once = (key, fn) => { this.portalOnce ||= new Set(); if (!this.portalOnce.has(key + i)) { this.portalOnce.add(key + i); fn(); } };
+      if (pose.dive > 0) once('dive', () => {
+        sfx.play('warp');
+        if (this.fx.on) this.fx.burst(mx(PORTAL_IN), PORTAL_Y, 7, { speed: 35, spread: Math.PI * 2, colors: ['#9fe0ff', '#ffffff'], life: 0.3, drag: 2, size: 1 });
+      });
+      if (pose.roll > 0) once('roll', () => { if (this.fx.on) this.fx.burst(mx(this.portalOutX()), PORTAL_Y, 6, { speed: 40, angle: Math.PI, spread: 1.6, colors: ['#9fe0ff', '#ffffff'], life: 0.3, drag: 2, size: 1 }); });
+      if (pose.landed) once('land', () => {
+        this.hop.set(h, { t0: g.time, h: 3 });
+        if (this.fx.on) this.fx.burst(mx(x), GROUND_Y + 1, 6, { speed: 24, angle: -Math.PI / 2, spread: 2.6, colors: ['#c8bca0', '#e8dcc0'], life: 0.35, drag: 3, size: 1 });
+      });
+      if (pose.hide) { this.hpShown.set(h, r.hp); return; }
     }
     const rcT = this.recoil.get(h);            // retroceso al disparar / lanzar
     if (rcT !== undefined) { const k = (g.time - rcT) / 0.16; if (k < 1) x -= Math.round(3 * (1 - k)); }
-    if (g.transit > 0 && !r.dead && this.fx.on) {   // al correr hacia el portal: estelas de velocidad y polvo
+    if (pose?.run && this.fx.on) {   // al correr hacia el portal: estelas de velocidad y polvo
       if (Math.random() < dt * 30) this.fx.add({ x: mx(x) + 8, y: GROUND_Y - 2 - Math.random() * 24, vx: 90, life: 0.2, size: 1, color: 'rgba(210,235,255,0.7)', shape: 'streak', glow: true, drag: 0 });
       if (Math.random() < dt * 22) this.fx.add({ x: mx(x) + 6, y: GROUND_Y + 1, vx: 26, vy: -9, life: 0.4, size: 2, color: '#b8a88a', drag: 2.5 });
     }
@@ -1159,7 +1234,7 @@ export class Renderer {
     }
     const lunge = !hasAtlas && r.atk > 0 && c.reach < 60 ? 5 : 0;
     const breath = !going && !r.dead ? -Math.round(Math.sin(g.time * 2.6 + i * 1.7) * 0.7) : 0;   // respiración sutil
-    const y = GROUND_Y + bob + breath + hopY;
+    const y = GROUND_Y + bob + breath + hopY + (pose?.y || 0);
     const st = g.heroStats(i);
     // anticipación y estiramiento al atacar: se encoge un instante y se estira al soltar el golpe
     let sqx = 1, sqy = 1;
@@ -1182,9 +1257,13 @@ export class Renderer {
     const looping = an.name === 'idle' || an.name === 'walk' || an.name === 'run';
     const rate = an.name === 'walk' ? (this.moving ? 2.7 : 2.1) : an.name === 'run' ? 2.2 : an.name === 'idle' ? 1.7 : an.name === 'attack' || an.name === 'shoot' || an.name === 'attack2' ? 1.35 : 1;
     ctx.save();
-    ctx.globalAlpha = crossA;
-    if (!this.sprites.draw(ctx, h.cls, x + lunge, y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx, sy: sqy })) {
-      const X = x + lunge, F = (a2, b, w, hh, col) => { ctx.fillStyle = col; ctx.fillRect(X + a2, y + b, w, hh); };
+    // portal: solo se ve la parte que todavía no entró (o que ya salió), y gira sobre su centro (palomita / vuelta carnero)
+    const inPortal = pose && (pose.clipMin !== undefined || pose.clipMax !== undefined);
+    if (inPortal) { const a = pose.clipMin ?? -200, b = pose.clipMax ?? W + 200; ctx.beginPath(); ctx.rect(a, -50, b - a, H + 100); ctx.clip(); }
+    let dx = x + lunge, dy = y;
+    if (pose?.rot) { ctx.translate(Math.round(x), Math.round(y - 12)); ctx.rotate(pose.rot); dx = 0; dy = 12; }
+    if (!this.sprites.draw(ctx, h.cls, dx, dy, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx, sy: sqy })) {
+      const X = dx, F = (a2, b, w, hh, col) => { ctx.fillStyle = col; ctx.fillRect(X + a2, dy + b, w, hh); };
       F(-5, -16, 10, 12, !hasAtlas && r.hit > 0.06 ? '#ffe8c8' : c.color);
       F(-4, -24, 8, 8, '#f1d2b0');
       F(1, -21, 2, 2, '#222');
@@ -1198,6 +1277,7 @@ export class Renderer {
       }
     }
     ctx.restore();
+    if (inPortal) return;                       // mientras cruza el portal no se dibujan barra ni auras
     // burbuja de Égida y aura de Bendición
     if (r.shield > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
