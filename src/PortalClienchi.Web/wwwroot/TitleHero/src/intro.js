@@ -1,7 +1,7 @@
 // Intro del juego: título animado + una demo REAL del juego corriendo (un grupo de ejemplo peleando por los 5 actos) + resumen de cómo se juega.
 import { Game, newState } from './engine.js';
 import { Renderer } from './render.js';
-import { GAME_TITLE, ACTS } from './data.js';
+import { GAME_TITLE, ACTS, PETS } from './data.js';
 
 // Grupos de 3 con un cuerpo a cuerpo adelante y apoyo o distancia atrás. El cazador, el cocinero y el pescador entran en varios.
 const PARTIES = [
@@ -54,6 +54,9 @@ export class Intro {
     const applyParty = (list) => {
       s.heroes = list.map((cls) => ({ cls, level: 32, xp: 0, equip: {}, skills: {} }));
       list.forEach((c) => { s.unlocked[c] = true; });
+      // en algunas escenas el grupo lleva mascotas (de 1 a 3, al azar) para que se vean en la demo
+      const pets = Math.random() < 0.65 ? PETS.map((p) => p.kind).sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(Math.random() * 3)) : [];
+      s.pets = Object.fromEntries(pets.map((k) => [k, true])); s.petActive = pets; g.invalidate();
       g.resetRuntime();
       g.enemies = [];
     };
