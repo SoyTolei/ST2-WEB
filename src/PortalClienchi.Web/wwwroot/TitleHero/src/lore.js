@@ -22,10 +22,11 @@ const HEROES = [
 // [jefe, escena, nombre, lo que es en el reino]
 const BOSSES = [
   ['treant', '0-2', 'Ent Anciano', 'El ticket abierto hace tanto tiempo que echó raíces.'],
-  ['lich', '1-2', 'Liche', 'Guardián de los backups que nadie probó restaurar.'],
+  ['lich', '1-2', 'Lich', 'Guardián de los backups que nadie probó restaurar.'],
   ['dragon', '2-1', 'Dragón Rojo', 'Todo lo que pide es urgente. Y lo quiere para ayer.'],
-  ['titan', '3-0', 'Titán del caos', 'Nació de una actualización instalada un viernes a las seis de la tarde.'],
 ];
+const TITAN = ['titan', 'Titán del Caos', 'Nació de una actualización instalada un viernes a las seis de la tarde.'];
+const BOSS_AR = { dragon: '208 / 160' };   // el dragón tiene lienzo más ancho (alas abiertas)
 const ANIM_FRAMES = 9;    // poses de héroes (ui/pose) y jefes animados (ui/bossanim), hechos con PixelLab
 const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
 const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene/levi/
@@ -41,7 +42,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   document.body.appendChild(root);
   // precarga en orden de aparición (con la cola del juego, para no chocar con el límite de Cloudflare)
   const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, ...frames(`ui/bossanim/${k}`, ANIM_FRAMES)]).flat(),
-    ...frames('ui/scene/levi', LEVI_FRAMES),
+    ...frames('ui/scene/levi', LEVI_FRAMES), ...frames(`ui/bossanim/${TITAN[0]}`, ANIM_FRAMES),
     ...HEROES.map(([cls]) => frames(`ui/pose/${cls}`, ANIM_FRAMES)).flat(),
     ...HEROES.map(([cls]) => `ui/lineup/${cls}.png`)];
   pre.forEach((p) => loadImage(A(p)));
@@ -101,7 +102,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     return `<div class="tbh-lore-kb">${imgs}</div>`;
   };
   const animate = (el, ms = 260) => {
-    const imgs = [...el.querySelectorAll('.tbh-lore-bg, .tbh-lore-face')];
+    const imgs = [...el.querySelectorAll('.tbh-lore-bg')];   // solo el fondo (los personajes tienen su propia animación)
     if (imgs.length < 2) return;
     let k = 0;
     every(ms, () => { imgs[k].classList.remove('on'); k = (k + 1) % imgs.length; imgs[k].classList.add('on'); });
@@ -150,10 +151,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     let cap = caption(el);
     await wait(700);
     await type(cap, 'En el reino de ST², miles de clientes trabajan cada día con una magia antigua…');
-    await wait(900);
-    el.insertAdjacentHTML('beforeend', '<div class="tbh-lore-word">BEJERMANCIA</div>');
-    flash('#ffe9a8', 700); play('level');
-    await wait(1400);
+    await wait(1600);
     await type(cap, 'Con ella llevan sus cuentas, sus sueldos y sus stocks. Y cuando algo falla, llaman a <b>la Mesa</b>.');
     await wait(2600);
     if (over) return;
@@ -168,14 +166,21 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     await wait(700);
     flash('#c08aff', 800); shake(true); play('boom');
     el.classList.add('glitch');
-    await type(cap, '<span class="red">…y empezaron a salir los problemas que nadie había querido atender.</span>', 34);
-    await wait(2400);
+    await type(cap, '<span class="red">…y empezaron a salir los llamados que nadie quería atender.</span>', 34);
+    await wait(1300);
+    await type(cap, 'Y algo mucho peor…', 26);
+    await wait(500);
+    el.insertAdjacentHTML('beforeend', '<div class="tbh-lore-word red">RELLAMADOS</div>');
+    flash('#ff2a2a', 900); shake(true); play('boss');
+    await wait(1200);
+    await type(cap, 'Los mismos clientes, con el mismo problema. <span class="red">Otra vez.</span>', 34);
+    await wait(2600);
     if (over) return;
 
     // 3. Los jefes: cada uno con su nombre y lo que es en el reino
     for (let k = 0; k < BOSSES.length && !over; k++) {
       const [kind, sc, name, line] = BOSSES[k], side = k % 2 ? 'r' : 'l';
-      const b = scene(`kb boss ${side}`, still(sc, 1) + `<div class="tbh-lore-boss ${side}">${imgs(`ui/bossanim/${kind}`, ANIM_FRAMES)}</div>`
+      const b = scene(`kb boss ${side}`, still(sc, 1) + `<div class="tbh-lore-boss ${side}" style="aspect-ratio:${BOSS_AR[kind] || '128 / 160'}">${imgs(`ui/bossanim/${kind}`, ANIM_FRAMES)}</div>`
         + `<div class="tbh-lore-bname ${side}">${name.toUpperCase()}<small>${line}</small></div>`);
       playFrames(b.querySelector('.tbh-lore-boss'), 130, 'pingpong', 600);
       flash('#fff', 500); shake(false); play('hit');
@@ -190,10 +195,26 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     cap = caption(el);
     flash('#9fe0ff', 900); shake(true); play('boss');
     await wait(1200);
-    await type(cap, 'Y en el <b>Mar del Silver</b> despertó el peor de todos: <b>el Leviatán de la Cola Infinita</b>.');
+    await type(cap, 'En el <b>Mar del Silver</b> despertó <b>el Leviatán de la Cola Infinita</b>.');
     await wait(1000);
     await type(cap, 'Cada ola que levanta es un cliente más esperando en línea.');
     await wait(2400);
+    if (over) return;
+
+    // 4b. El peor de todos: el Titán, en el Vacío Final
+    el = scene('kb titan', still('3-2', 3) + `<div class="tbh-lore-boss big">${imgs(`ui/bossanim/${TITAN[0]}`, ANIM_FRAMES)}</div>`);
+    animate(el);
+    cap = caption(el);
+    await type(cap, 'Y más allá del mar, en el <b>Vacío Final</b>, espera el peor de todos…', 34);
+    await wait(500);
+    el.querySelector('.tbh-lore-boss').classList.add('in');
+    playFrames(el.querySelector('.tbh-lore-boss'), 130, 'pingpong', 700);
+    flash('#b06bff', 1000); shake(true); play('boss');
+    setTimeout(() => { if (!over) { shake(true); play('boom'); } }, 1300);
+    await wait(1400);
+    cap.classList.add('fadeout');   // el relato deja lugar al cartel
+    el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-bname r">${TITAN[1].toUpperCase()}<small>${TITAN[2]}</small></div>`);
+    await wait(4200);
     if (over) return;
 
     // 5. Quién atiende
@@ -223,7 +244,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     if (over) return;
 
     // 7. El equipo completo y el título
-    el = scene('final', `<div class="tbh-lore-lines slow"></div><div class="tbh-lore-lineup">${HEROES.map(([cls], k) => `${k === 4 ? '<i class="br"></i>' : ''}<img style="--i:${k}" alt="" src="${A(`ui/lineup/${cls}.png`)}">`).join('')}</div>`);
+    el = scene('final', `<div class="tbh-lore-lines slow"></div><div class="tbh-lore-lineup">${HEROES.map(([cls], k) => `${k === 4 ? '<i class="br"></i>' : ''}<img class="${k > 3 ? 'flip' : ''}" style="--i:${k}" alt="" src="${A(`ui/lineup/${cls}.png`)}">`).join('')}</div>`);
     cap = caption(el); cap.classList.add('mid', 'top');
     await wait(1400);
     await type(cap, 'Siete héroes. Una Mesa.', 22);
