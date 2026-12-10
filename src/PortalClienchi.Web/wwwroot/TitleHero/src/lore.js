@@ -265,3 +265,61 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   run();
   return { close: finish };
 }
+
+// ---------- Presentación del jefe al llegar a su fase (a lo anime, como en la historia) ----------
+const BOSS_INTRO = {
+  treant: { act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'El ticket abierto hace tanto tiempo que echó raíces.' },
+  lich: { act: 'ACTO II', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'Guardián de los backups que nadie probó restaurar.' },
+  dragon: { act: 'ACTO III', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Todo lo que pide es urgente. Y lo quiere para ayer.' },
+  leviathan: { act: 'ACTO IV', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en línea.' },
+  titan: { act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
+};
+
+export function playBossIntro({ assets = 'assets/', kind = 'treant', onDone = () => {} } = {}) {
+  const B = BOSS_INTRO[kind] || BOSS_INTRO.treant;
+  const A = (p) => `${assets}${p}?v=${ASSET_V}h2`;
+  const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
+  const root = document.createElement('div');
+  root.className = 'tbh-lore tbh-bossshow';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', B.name);
+  const bg = B.levi
+    ? `<div class="tbh-lore-kb">${frames('ui/scene/levi', LEVI_FRAMES).map((p, f) => `<img class="tbh-lore-bg${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`
+    : `<div class="tbh-lore-kb">${frames(`ui/scene/${B.scene}`, B.frames).map((p, f) => `<img class="tbh-lore-bg${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`;
+  const boss = B.levi ? '' : `<div class="tbh-lore-boss ${B.big ? 'big in' : 'l'}" style="aspect-ratio:${B.ar}">${frames(`ui/bossanim/${B.dir}`, 9).map((p, f) => `<img class="tbh-lore-face${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`;
+  root.innerHTML = `<div class="tbh-lore-stage"><div class="tbh-lore-scene kb ${B.levi ? 'storm' : B.big ? 'titan' : 'boss l'}">${bg}${boss}
+      <div class="tbh-bossshow-act">${B.act} · JEFE</div>
+      <div class="tbh-lore-bname ${B.big ? 'r' : 'l'}">${B.name.toUpperCase()}<small>${B.line}</small></div></div></div>
+    <div class="tbh-lore-bar top"></div><div class="tbh-lore-bar bot"></div><div class="tbh-lore-flash on" style="background:#ff4a2a;animation-duration:700ms"></div>
+    <button type="button" class="tbh-lore-skip">Saltar ▸▸</button>`;
+  document.body.appendChild(root);
+  const timers = [];
+  const loop = (sel, ms, pingpong) => {
+    const fr = [...root.querySelectorAll(sel)];
+    if (fr.length < 2) return;
+    let k = 0, dir = 1;
+    timers.push(setInterval(() => {
+      let n = k + dir;
+      if (n >= fr.length) { if (!pingpong) n = 0; else { dir = -1; n = k - 1; } }
+      if (n < 0) { dir = 1; n = 1; }
+      fr[k].classList.remove('on'); k = n; fr[k].classList.add('on');
+    }, ms));
+  };
+  loop('.tbh-lore-bg', B.levi ? 110 : 260, false);
+  loop('.tbh-lore-face', 130, true);
+  try { sfx.play('boss'); } catch { /* sin sonido */ }
+  root.classList.add('shake2');
+  let over = false;
+  const finish = () => {
+    if (over) return;
+    over = true;
+    timers.forEach(clearInterval);
+    document.removeEventListener('keydown', onKey, true);
+    root.classList.add('out');
+    setTimeout(() => { root.remove(); onDone(); }, 400);
+  };
+  const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); finish(); } };
+  document.addEventListener('keydown', onKey, true);
+  root.addEventListener('click', finish);
+  timers.push(setTimeout(finish, 4600));
+}

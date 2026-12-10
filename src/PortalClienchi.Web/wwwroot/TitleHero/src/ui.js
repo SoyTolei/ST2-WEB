@@ -1,7 +1,7 @@
 // UI en DOM: barra HUD + panel desplegable. Todo se controla con la barra de abajo.
 import { Campfire } from './select.js';
 import { Intro } from './intro.js';
-import { playLore, loreSeen, markLoreSeen } from './lore.js';
+import { playLore, loreSeen, markLoreSeen, playBossIntro } from './lore.js';
 import { tbhDialog } from './dialog.js';
 import { BAG_PAGE } from './engine.js';
 import {
@@ -62,7 +62,7 @@ export class UI {
       this.toast(`<b>¡Nuevo slot abierto (${n}/3)!</b> Sumá otro héroe: abrí <b>Héroe</b> y tocá <b>Formación y héroes</b>. <button data-act="toastclose">OK</button>`, 15000);
     });
     game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras vencer al Leviatán se abre <b>El Vacío Final</b>, el último acto. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
-    game.on('boss', (p) => this.showBoss(p?.kind));
+    game.on('boss', (p) => this.bossArrive(p?.kind));
     // quienes ya venían jugando: aviso (una vez) de que hay historia nueva
     if (game.s.started && !loreSeen()) setTimeout(() => this.toast('<b>Nuevo:</b> la historia de Bejermancia y la presentación de sus héroes. <button data-act="lore">Verla</button> <button data-act="lorelater">Después</button>', 20000), 2500);
     if (game.s.runesReset) { delete game.s.runesReset; setTimeout(() => this.toast('<b>Runas nuevas:</b> el árbol ahora tiene 4 ramas más fuertes. Te devolvimos todos los puntos para que los repartas de nuevo. <button data-act="toastclose">OK</button>', 15000), 1500); }
@@ -70,26 +70,45 @@ export class UI {
     game.on('bagfull', () => this.toast('<b>Bolso lleno.</b> Lo que cae y no sirve se vende solo. Hacé lugar con <b>Vender lo que no uso</b>, activá la venta automática en <b>Ajustes</b> o comprá otra página en <b>Mejoras → Bolso</b>. <button data-act="toastclose">OK</button>', 15000));
   }
 
-  showBoss(kind) {
+  // Llega el jefe. La primera vez (por dificultad y acto): presentación a lo anime, después la tarjeta y recién
+  // ahí entran los héroes. Si ya lo vio (por ejemplo, perdió y es la revancha), directo a pelear.
+  bossArrive(kind) {
+    const g = this.g, l = g.cur(), key = `${l.d}-${l.a}`;
+    g.s.bossIntro ||= {};
+    if (g.s.bossIntro[key]) { g.freeze = Math.min(g.freeze, 0.5); return; }
+    g.s.bossIntro[key] = true;
+    g.freeze = 60;                       // la acción espera a que termine la presentación
+    g.emit('heroesout');
+    let done = false;
+    const go = () => { if (done) return; done = true; g.freeze = 0; g.emit('heroesin'); };
+    setTimeout(go, 15000);               // por las dudas (pestaña en segundo plano, etc.)
+    playBossIntro({ assets: this.assets, kind, onDone: () => this.showBoss(kind, go) });
+  }
+
+  showBoss(kind, onClose) {
     const k = kind || 'treant';
     this._boss?.remove();
     clearInterval(this._bossTimer);
     const el = document.createElement('div');
     el.className = 'tbh-bossintro';
-    el.innerHTML = `<div class="tbh-bosscard"><div class="tbh-bossface"><img alt="" src="${this.assets}ui/bosses/${k}/1.png?v=${ASSET_V}"></div><b>${esc(ENEMY_NAMES[k] || k)}</b><span>${esc(BOSS_LINE[k] || 'Un jefe aparece.')}</span></div>`;
+    // el Ent nuevo (gorila de madera) usa sus cuadros animados; el resto, su retrato de 4 cuadros
+    const faceSrc = (f) => (k === 'treant' ? `${this.assets}ui/bossanim/treant2/${f}.png?v=${ASSET_V}h2` : `${this.assets}ui/bosses/${k}/${f}.png?v=${ASSET_V}`);
+    const nF = k === 'treant' ? 9 : 4;
+    el.innerHTML = `<div class="tbh-bosscard"><div class="tbh-bossface"><img alt="" src="${faceSrc(1)}"></div><b>${esc(ENEMY_NAMES[k] || k)}</b><span>${esc(BOSS_LINE[k] || 'Un jefe aparece.')}</span></div>`;
     document.body.appendChild(el);
     this._boss = el;
     const img = el.querySelector('img');
     let f = 1;
     this._bossTimer = setInterval(() => {
-      f = f % 4 + 1;
-      const next = `${this.assets}ui/bosses/${k}/${f}.png?v=${ASSET_V}`;
+      f = f % nF + 1;
+      const next = faceSrc(f);
       const probe = new Image();
       probe.onload = () => { if (img.isConnected) img.src = next; };
       probe.src = next;
     }, 160);
-    const close = () => { clearInterval(this._bossTimer); el.classList.add('out'); setTimeout(() => el.remove(), 220); if (this._boss === el) this._boss = null; };
-    setTimeout(close, 3200);
+    let closed = false;
+    const close = () => { if (closed) return; closed = true; clearInterval(this._bossTimer); el.classList.add('out'); setTimeout(() => el.remove(), 220); if (this._boss === el) this._boss = null; onClose?.(); };
+    setTimeout(close, 2800);
     el.addEventListener('click', close);
   }
 

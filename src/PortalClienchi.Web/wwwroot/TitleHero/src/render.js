@@ -277,10 +277,21 @@ export class Renderer {
       }
       this.onAttack(a);
     });
+    // Presentación del jefe: el grupo no está mientras tanto y después entra corriendo
+    g.on('heroesout', () => { this.heroHidden = true; this.entry = null; });
+    g.on('heroesin', () => {
+      this.heroHidden = false; this.entry = { t0: g.time };
+      Object.values(this.petSt || {}).forEach((st) => { st.x = -50; });
+    });
     g.on('portal', () => {
       this.portalFlashed = false; this.portalOnce = new Set(); this.portalSt = {};
-      const opts = PORTAL_STYLES.filter((s) => s !== this.portalStyle);
-      this.portalStyle = opts[Math.floor(Math.random() * opts.length)];
+      if (g.depart && g.depart.s === 10) {   // le ganaron al jefe: festejan y se teletransportan al acto siguiente
+        this.portalStyle = 'beam';
+        g.heroOrder().forEach((i, k) => { const hx = mx(g.heroX(i)); for (let n = 0; n < 3; n++) fx.later(0.15 + k * 0.1 + n * 0.12, () => fx.burst(hx, 4, 8, { speed: 30, angle: Math.PI / 2, spread: 1.4, colors: ['#ffe27a', '#ff6a8a', '#7fd0ff', '#9cff6a', '#ffffff'], life: 1.2, gravity: 50, drag: 1.2, size: 1 })); });   // papel picado
+      } else {
+        const opts = PORTAL_STYLES.filter((s) => s !== this.lastStyle);
+        this.portalStyle = this.lastStyle = opts[Math.floor(Math.random() * opts.length)];
+      }
     });
     g.on('levelup', (h) => this.hop.set(h, { t0: g.time, h: 7 }));
     // al pasar de fase: saltito y, si el héroe tiene, su animación de festejo
@@ -797,7 +808,7 @@ export class Renderer {
       ctx.fillRect(-4, -4, W + 8, H + 8);
     }
     const anyAlive = g.rt.some((r) => !r.dead);
-    this.moving = g.marching && anyAlive && g.s.heroes.length > 0;
+    this.moving = g.marching && anyAlive && g.s.heroes.length > 0 && !(g.transit > 0 && this.portalStyle === 'beam');
     {   // sin enemigos cerca el grupo avanza por la pantalla; cuando se acercan vuelve a su formación para pelear
       const engaged = g.enemies.some((e) => e.hp > 0 && e.x < FRONT_X + 125) || g.transit > 0 || !anyAlive;
       if (engaged !== this.engaged) {   // cambio de estado: cada héroe reacciona con su propio retraso (no se mueven en bloque)
@@ -907,6 +918,14 @@ export class Renderer {
     const tOut = 0.83 + k * 0.035, tLand = tOut + 0.08;
     const xJ = PORTAL_IN - 26, out = this.portalOutX();
     const style = this.portalStyle || 'dive';
+    if (style === 'beam') {   // festejo, se van en un haz de luz y aparecen en el acto nuevo
+      const d = k * 0.03;
+      if (p < 0.45 + d) return { x: x0 };
+      if (p < 0.6 + d) { const u = ramp(p, 0.45 + d, 0.6 + d); return { x: x0, bsx: 1 - u, beamU: u, y: -Math.round(u * 6) }; }
+      if (p < 0.84 + d) return { x: x0, hide: true };
+      if (p < 0.95 + d) { const u = ramp(p, 0.84 + d, 0.95 + d); return { x: x0, bsx: u, appear: u, y: -Math.round((1 - u) * 6) }; }
+      return { x: x0, landed: true };
+    }
     if (p < tRun) return { x: x0 };
     if (p < tJump) { const u = ramp(p, tRun, tJump); return { x: x0 + (xJ - x0) * u * u, run: true }; }   // carrera, acelerando
     if (p < tIn) {                                                    // entrada al portal (según el estilo de esta fase)
@@ -960,6 +979,7 @@ export class Renderer {
     const p = 1 - g.transit / TRANSIT_SEC;
     this.portalOnce ||= new Set();
     const once = (key, fn) => { if (!this.portalOnce.has(key)) { this.portalOnce.add(key); fn(); } };
+    if (this.portalStyle === 'beam') { this.drawBeams(p); this.transitFlash(p, mx(FRONT_X - 20), PORTAL_Y); return; }
     // entrada: llega desde adelante, se abre y, cuando entró el último, se cierra (primero se afina, después se apaga la raja)
     const inX = mx(PORTAL_IN + (W + 30 - PORTAL_IN) * (1 - easeOut(ramp(p, 0, 0.3))));
     const shut = ramp(p, 0.67, 0.75), openIn = ramp(p, 0, 0.14);
@@ -974,6 +994,12 @@ export class Renderer {
     const vOpen = ramp(p, 0.76, 0.8), hOpen = ramp(p, 0.79, 0.83), close = ramp(p, 0.95, 1);
     this.drawPortal(outX, outY, hOpen * (1 - close), vOpen * (1 - ramp(close, 0.4, 1)), -1);
     if (p > 0.76) once('tear', () => fx.burst(outX, outY, 8, { speed: 40, spread: Math.PI * 2, colors: ['#ffffff', '#9fe0ff'], life: 0.3, drag: 2, size: 1 }));
+    this.transitFlash(p, outX, outY);
+  }
+
+  // Destello del cambio de escena (y el cartel de la fase nueva)
+  transitFlash(p, outX, outY) {
+    const g = this.g, fx = this.fx;
     if (p > 0.82 && !this.portalFlashed) {
       this.portalFlashed = true;
       fx.flash('#eaf6ff', 0.5);
@@ -981,9 +1007,28 @@ export class Renderer {
       fx.chroma(outX, GROUND_Y, 50, 0.6);
       fx.starburst(outX, outY, { n: 16, len: 24, colors: ['#9fe0ff', '#ffffff', '#c08aff'], life: 0.5 });
       for (let k = 0; k < 3; k++) fx.later(k * 0.06, () => fx.ring(outX, GROUND_Y + 1, { r1: 14 + k * 12, color: k === 1 ? '#ffffff' : '#7fc8ff', life: 0.4, width: 2 }));
-      this.banner = { text: 'Fase ' + g.locLabel(), t: 0, life: 2.2 };
+      this.banner = { text: (this.portalStyle === 'beam' ? '¡Nuevo acto! ' : 'Fase ') + g.locLabel(), t: 0, life: 2.4 };
       sfx.play('win');
     }
+  }
+
+  // Teletransporte tras vencer al jefe: una columna de luz baja sobre cada héroe, se lo lleva y lo trae en el acto nuevo
+  drawBeams(p) {
+    const { ctx } = this, g = this.g;
+    g.heroOrder().forEach((i, k) => {
+      if (g.rt[i]?.dead) return;
+      const d = k * 0.03;
+      const a = Math.max(ramp(p, 0.38 + d, 0.47 + d) * (1 - ramp(p, 0.6 + d, 0.68 + d)), ramp(p, 0.8 + d, 0.86 + d) * (1 - ramp(p, 0.95 + d, 1)));
+      if (a <= 0.01) return;
+      const x = Math.round(mx((this.hx[i] ?? g.heroX(i)) + this.advOf(i))), wob = Math.sin(g.time * 30 + k) * 0.5;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.35 * a; ctx.fillStyle = '#7fd0ff'; ctx.fillRect(x - 7, 0, 14, GROUND_Y + 2);
+      ctx.globalAlpha = 0.6 * a; ctx.fillStyle = '#fff7b0'; ctx.fillRect(x - 4 + wob, 0, 8, GROUND_Y + 2);
+      ctx.globalAlpha = 0.9 * a; ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, 0, 2, GROUND_Y + 2);
+      ctx.globalAlpha = 0.5 * a; ctx.beginPath(); ctx.ellipse(x, GROUND_Y + 1, 10, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (this.fx.on && Math.random() < 0.6 * a) this.fx.add({ x: x + rnd(-5, 5), y: GROUND_Y - rnd(0, 30), vy: -40, life: 0.4, size: 1, color: Math.random() < 0.5 ? '#ffffff' : '#fff7b0', glow: true });
+    });
   }
 
   // Utilería del suelo (arbustos, barriles, grietas con brasas, cristales...) con vaivén y parpadeos
@@ -1199,6 +1244,7 @@ export class Renderer {
   drawPets(dt) {
     const g = this.g, S = this.sprites, pets = g.activePets();
     this.petSt ||= {};
+    if (this.heroHidden) return;
     pets.forEach((kind, j) => {
       const i = Math.min(j, g.s.heroes.length - 1), r = g.rt[i];
       if (!r) return;
@@ -1271,6 +1317,13 @@ export class Renderer {
       this.evade.set(h, ev); x += ev.off;
     }
     if (c.reach < 60 && h.cls !== 'chef') x -= 10;   // el caballero espera un poco atrás; el cocinero se queda en su puesto para no pisar al grupo
+    if (this.heroHidden) { this.hpShown.set(h, r.hp); return; }
+    let entering = false;
+    if (this.entry && !r.dead) {   // entra corriendo desde la derecha de la pantalla, uno detrás del otro
+      const k = (g.time - this.entry.t0 - g.heroOrder().indexOf(i) * 0.14) / 0.85;
+      if (k < 1) { x -= (1 - easeOut(Math.max(0, k))) * 150; entering = true; }
+      else if (g.time - this.entry.t0 > 1.6) this.entry = null;
+    }
     // portal entre fases: corre, se tira de cabeza, desaparece y sale rodando del portal de salida
     let pose = null;
     if (g.transit > 0 && !r.dead) {
@@ -1278,11 +1331,13 @@ export class Renderer {
       x = pose.x;
       (this.portalSt ||= {})[i] = { x: pose.x, hide: pose.hide || (pose.dive || 0) > 0.6 };   // la mascota lo sigue
       const once = (key, fn) => { this.portalOnce ||= new Set(); if (!this.portalOnce.has(key + i)) { this.portalOnce.add(key + i); fn(); } };
+      if (pose.beamU > 0) once('beam', () => { sfx.play('warp'); if (this.fx.on) this.fx.sparkle(mx(x), HERO_MID, ['#ffffff', '#fff7b0', '#7fd0ff'], 8, 22); });
+      if (pose.appear > 0) once('appear', () => { if (this.fx.on) { this.fx.sparkle(mx(x), HERO_MID, ['#ffffff', '#fff7b0', '#7fd0ff'], 8, 22); this.fx.ring(mx(x), GROUND_Y + 1, { r1: 12, color: '#fff7b0', life: 0.35 }); } });
       if (pose.dive > 0) once('dive', () => {
         sfx.play('warp');
         if (this.fx.on) this.fx.burst(mx(PORTAL_IN), PORTAL_Y, 7, { speed: 35, spread: Math.PI * 2, colors: ['#9fe0ff', '#ffffff'], life: 0.3, drag: 2, size: 1 });
       });
-      if (pose.roll > 0) once('roll', () => { if (this.fx.on) this.fx.burst(mx(this.portalOutX()), PORTAL_Y - (this.portalStyle === 'leap' ? PORTAL_LIFT : 0), 6, { speed: 40, angle: Math.PI, spread: 1.6, colors: ['#9fe0ff', '#ffffff'], life: 0.3, drag: 2, size: 1 }); });
+      if (pose.roll > 0 && this.portalStyle !== 'beam') once('roll', () => { if (this.fx.on) this.fx.burst(mx(this.portalOutX()), PORTAL_Y - (this.portalStyle === 'leap' ? PORTAL_LIFT : 0), 6, { speed: 40, angle: Math.PI, spread: 1.6, colors: ['#9fe0ff', '#ffffff'], life: 0.3, drag: 2, size: 1 }); });
       if (pose.landed) once('land', () => {
         this.hop.set(h, { t0: g.time, h: 3 });
         if (this.fx.on) this.fx.burst(mx(x), GROUND_Y + 1, 6, { speed: 24, angle: -Math.PI / 2, spread: 2.6, colors: ['#c8bca0', '#e8dcc0'], life: 0.35, drag: 3, size: 1 });
@@ -1300,8 +1355,8 @@ export class Renderer {
     if (kn !== undefined) { const k = (g.time - kn) / 0.22; if (k < 1) x -= snap(3 * Math.sin(k * Math.PI)); }
     let an = this.heroAnim(h, r, h.cls);
     const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory', 'block', 'dodge'].includes(an.name);
-    const going = (dashRun || wd.mv || g.transit > 0 || this.moving || Math.abs(this.advH[i]?.v || 0) > 3) && !r.dead;
-    if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun) && this.sprites.hasAnim(h.cls, 'run') ? 'run' : 'walk', t0: 0 };
+    const going = (dashRun || entering || wd.mv || (g.transit > 0 && this.portalStyle !== 'beam') || this.moving || Math.abs(this.advH[i]?.v || 0) > 3) && !r.dead;
+    if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun || entering) && this.sprites.hasAnim(h.cls, 'run') ? 'run' : 'walk', t0: 0 };
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
     const stepHz = g.transit > 0 ? 7.5 : an.name === 'run' ? 6 : 4.4;
     const stepPh = (g.time + i * 0.37) * stepHz;
@@ -1355,7 +1410,7 @@ export class Renderer {
     if (inPortal) { const a = pose.clipMin ?? -200, b = pose.clipMax ?? W + 200; ctx.beginPath(); ctx.rect(a, -50, b - a, H + 100); ctx.clip(); }
     let dx = x + lunge, dy = y;
     if (pose?.rot) { ctx.translate(snap(x), snap(y - 12)); ctx.rotate(pose.rot); dx = 0; dy = 12; }
-    if (!this.sprites.draw(ctx, h.cls, dx, dy, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx, sy: sqy })) {
+    if (!this.sprites.draw(ctx, h.cls, dx, dy, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx * Math.max(0.06, pose?.bsx ?? 1), sy: sqy })) {
       const X = dx, F = (a2, b, w, hh, col) => { ctx.fillStyle = col; ctx.fillRect(X + a2, dy + b, w, hh); };
       F(-5, -16, 10, 12, !hasAtlas && r.hit > 0.06 ? '#ffe8c8' : c.color);
       F(-4, -24, 8, 8, '#f1d2b0');

@@ -218,6 +218,7 @@ export class Fx {
 
   // Capas que van detrás de los personajes (haces de luz, fantasmas de muerte)
   drawBack(ctx, sprites) {
+    for (const c of this.chests) this.drawChest(ctx, c);   // el cofre va en el piso, detrás de los personajes
     for (const b of this.beams) {
       const k = b.t / b.life, a = (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85) * (b.strong ? 0.75 : 0.5);
       const w = b.strong ? 6 : 4;
@@ -379,17 +380,22 @@ export class Fx {
     const x = snap(mx(c.x)), sc = 0.4, F = 64;
     ctx.imageSmoothingEnabled = false;
     // caída con rebote al aparecer
-    let dy = 0;
+    let dy = 0, sq = 1;
     if (c.age < 0.55) { const k = c.age / 0.55; dy = -Math.abs(Math.cos(k * Math.PI * 1.5)) * 14 * (1 - k); }
+    // al tocar el piso: se aplasta un instante y levanta polvo (así se siente apoyado, no flotando)
+    let bn = 0; while (bn < 3 && c.age >= [0.18, 0.37, 0.55][bn]) bn++;   // piques del rebote
+    if (bn > (c.landN || 0)) { c.landN = bn; c.sqT = c.age; this.burst(x, GROUND_Y + 1, bn === 1 ? 6 : 3, { speed: 18, angle: -Math.PI / 2, spread: 2.6, colors: ['#8a7f72', '#b8ad9a'], life: 0.35, drag: 3, size: 1 }); }
+    if (c.sqT !== undefined && c.age - c.sqT < 0.12) sq = 1 - 0.18 * (1 - (c.age - c.sqT) / 0.12);
     else if (c.state === 'wait') { const w = (c.age * 1.3 + c.ph) % 2.2; if (w < 0.25) dy = -snap(Math.sin((w / 0.25) * Math.PI) * 2); }   // saltito cada tanto
     const sheet = this.chestOpen, ok = sheet && sheet.complete && sheet.naturalWidth >= F * 2;
     const n = ok ? Math.floor(sheet.naturalWidth / F) : 1;
     const fi = c.state === 'open' ? Math.min(n - 1, Math.floor((c.t / 0.55) * n)) : 0;
     const fade = c.state === 'open' && c.t > 0.85 ? Math.max(0, 1 - (c.t - 0.85) / 0.4) : 1;
-    const w = F * sc, top = GROUND_Y + 1 - 58 * sc + dy;
+    const w = F * sc, hh = w * sq, top = GROUND_Y + 1 - 58 * sc * sq + dy;
     ctx.save(); ctx.globalAlpha = fade;
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - 8, GROUND_Y, 16, 1);                 // sombra
-    if (ok) ctx.drawImage(sheet, fi * F, 0, F, F, snap(x - w / 2), snap(top), snap(w), snap(w));
+    const sh = Math.max(0.45, 1 + dy / 16);                                                      // sombra: más chica cuando está en el aire
+    ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(x, GROUND_Y + 1, 8 * sh, 2, 0, 0, Math.PI * 2); ctx.fill();
+    if (ok) ctx.drawImage(sheet, fi * F, 0, F, F, Math.round(x - (w / sq) / 2), Math.round(top), Math.round(w / sq), Math.round(hh));
     else if (this.chestClosed?.complete && this.chestClosed.naturalWidth) ctx.drawImage(this.chestClosed, snap(x - w / 2), snap(top + 10 * sc), snap(w), snap(48 * sc));
     // brillo de la rareza: suave mientras espera, fuerte al abrirse
     ctx.globalCompositeOperation = 'lighter';
@@ -419,7 +425,6 @@ export class Fx {
       ctx.fillRect(snap(k * (W + 30) - 16), 0, 22, H);
     }
     ctx.restore();
-    for (const c of this.chests) this.drawChest(ctx, c);
   }
 }
 
