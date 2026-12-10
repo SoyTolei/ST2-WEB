@@ -10,7 +10,7 @@ import { Backdrop } from './backdrop.js';
 import { sfx } from './sfx.js';
 import { loadImage, fetchJson } from './loader.js';
 
-const LOOPING = (name) => !['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory', 'block', 'dodge'].includes(name);
+const LOOPING = (name) => !['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory', 'block', 'dodge', 'taunt'].includes(name);
 
 // Convierte un JSON de Aseprite/LibreSprite (hash o array) en { tag: {frames:[{x,y,w,h,dur}], loop} }
 function parseAtlas(j) {
@@ -165,8 +165,8 @@ export class Renderer {
     this.scroll = 0;
     this.fx = new Fx();
     const fxBase = (typeof sprites?.base === 'string' ? sprites.base : 'assets/');
-    this.fx.chestClosed = new Image();
-    this.fx.chestClosed.src = fxBase + 'ui/chest/closed.png?v=' + ASSET_V;
+    this.fx.chestClosed = loadImage(fxBase + 'ui/chest/closed.png?v=' + ASSET_V);
+    this.fx.chestOpen = loadImage(fxBase + 'ui/chest/open.png?v=' + ASSET_V);   // tira de 64x64: el cofre abriéndose
     // VFX PixelLab: estallidos y tajos en vez de silueta blanca
     this.fx.loadSheet('hit', fxBase + 'fx/hit_spark.png?v=' + ASSET_V, fxBase + 'fx/hit_spark.json?v=' + ASSET_V, { now: true });
     this.fx.loadSheet('slash', fxBase + 'fx/melee_slash.png?v=' + ASSET_V, fxBase + 'fx/melee_slash.json?v=' + ASSET_V, { now: true });
@@ -202,6 +202,8 @@ export class Renderer {
     this.evade = new WeakMap();   // héroe a distancia que se aleja de un enemigo encima
     this.kb = new WeakMap();      // empujón grande a un enemigo (crítico / habilidad)
     this.skid = new WeakMap();    // frenada derrapando de los que corren
+    this.taunt = new WeakMap();   // gesto de provocación de cada enemigo (de vez en cuando, mientras espera)
+    this.atkPick = new WeakMap(); // qué ataque usa en cada golpe (alterna al azar entre los que tiene)
     this.engaged = true;          // ¿hay enemigos cerca? (si no, cada héroe avanza por la pantalla a su manera)
     this.advH = {};               // avance de cada héroe: { off, delay, wob }
     this.zoom = null;             // acercamiento de cámara (entrada del jefe)
@@ -1011,7 +1013,7 @@ export class Renderer {
     const a = this.advH[i] ||= { off: 0, delay: 0, wob: Math.random() * 6 };
     if (a.delay > 0) { a.delay -= dt; return a.off; }
     const melee = CLASSES[h.cls].reach < 60;
-    const want = this.engaged ? 0 : (melee ? 30 + (i % 2) * 6 : 7 + i * 3) + Math.sin(this.g.time * (0.5 + i * 0.13) + a.wob) * (melee ? 4 : 3);
+    const want = this.engaged ? 0 : (melee ? 46 + (i % 2) * 8 : 9 + i * 3) + Math.sin(this.g.time * (0.5 + i * 0.13) + a.wob) * (melee ? 4 : 3);
     const rate = this.engaged ? 4.5 + i * 0.8 : (melee ? 1.1 : 0.7) + i * 0.15;
     const prev = a.off;
     a.off = smooth(a.off, want, dt, rate);
@@ -1188,12 +1190,20 @@ export class Renderer {
       const alen = S.animLength(key, 'attack') || 0.25;
       if (e.atkAnim > 0) {
         const ranged = !!(ENEMY_RANGE[e.kind]);
-        const atkName = e.boss && S.hasAnim(key, 'attack2') && (Math.floor(g.time) % 2) ? 'attack2'
-          : ranged && S.hasAnim(key, 'shoot') ? 'shoot'
-          : ((e.slot || 0) % 2 && S.hasAnim(key, 'attack2') ? 'attack2' : 'attack');
+        let pick = this.atkPick.get(e);
+        if (!pick || pick.done) { pick = { name: S.hasAnim(key, 'attack2') && Math.random() < (e.boss ? 0.5 : 0.4) ? 'attack2' : 'attack' }; this.atkPick.set(e, pick); }
+        const atkName = ranged && S.hasAnim(key, 'shoot') && pick.name === 'attack' ? 'shoot' : pick.name;
         const alen2 = S.animLength(key, atkName) || alen;
         an = { name: atkName, t: (0.25 - e.atkAnim) * (alen2 / 0.25) };
       } else if (!walking && e.hit > 0.03 && S.hasAnim(key, 'hit')) an = { name: 'hit', t: Math.max(0, 0.06 - e.hit) };
+      else if (!walking && S.hasAnim(key, 'taunt')) {      // provocación: cada tantos segundos, mientras espera su turno
+        let tt = this.taunt.get(e);
+        if (!tt) { tt = { next: g.time + 1.5 + Math.random() * 4, t0: -9 }; this.taunt.set(e, tt); }
+        if (g.time > tt.next) { tt.t0 = g.time; tt.next = g.time + 5 + Math.random() * 6; }
+        const tl = S.animLength(key, 'taunt');
+        if (g.time - tt.t0 < tl) an = { name: 'taunt', t: g.time - tt.t0 };
+      }
+      if (e.atkAnim <= 0) { const pk = this.atkPick.get(e); if (pk) pk.done = true; }
     }
     const emerge = Math.min(1, (e.age ?? 9) / 0.45);
     if (!this.born.has(e)) { this.born.add(e); if (e.x < W - 8 && this.fx.on) { this.fx.sparkle(mx(e.x), GROUND_Y - 10, ['#7fd0ff', '#ffffff', '#4aa3ff'], 7, 22); this.fx.ring(mx(e.x), GROUND_Y + 1, { r1: 12, color: '#7fd0ff', life: 0.4 }); } }

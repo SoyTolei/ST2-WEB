@@ -3,7 +3,7 @@ export const GAME_TITLE = 'ST2 Title Hero';
 
 export const W = 292;          // ancho lógico del canvas (un poco más de recorrido del mapa)
 export const H = 60;           // alto lógico del canvas (franja baja, como una barra de tareas)
-export const ASSET_V = 48;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const ASSET_V = 49;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)

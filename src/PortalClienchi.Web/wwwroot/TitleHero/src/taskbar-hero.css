@@ -473,9 +473,9 @@ main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; }
 @keyframes tbhwave { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
 .tbh-intro-sub { color: #e9d9a8; text-align: center; }
 .tbh-intro-demo { position: relative; width: 100%; border: 4px solid #5a4520; box-shadow: 0 0 0 2px #000; line-height: 0; background: #000; }
-.tbh-intro-demo .tbh-info { font-size: 11px; gap: 8px; max-width: calc(100% - 58px); z-index: 2; line-height: 1.1; }
+.tbh-intro-demo .tbh-info { font-size: 11px; gap: 8px; left: 58px; max-width: calc(100% - 66px); z-index: 2; line-height: 1.1; }
 .tbh-intro-cv { width: 100%; height: auto; display: block; image-rendering: pixelated; aspect-ratio: 292 / 60; }
-.tbh-intro-tag { position: absolute; right: 6px; top: 6px; background: #b01c1c; color: #fff; padding: 1px 6px; line-height: 1.3; font-size: 11px; animation: tbhblink 1.4s steps(2) infinite; }
+.tbh-intro-tag { position: absolute; left: 6px; top: 6px; z-index: 3; background: #b01c1c; color: #fff; padding: 1px 6px; line-height: 1.3; font-size: 11px; animation: tbhblink 1.4s steps(2) infinite; }
 .tbh-intro-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; width: 100%; }
 .tbh-intro-card { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; background: #0a1028; border: 3px solid #2a3560; }
 .tbh-intro-card b { color: var(--tbh-gold); font-weight: normal; }

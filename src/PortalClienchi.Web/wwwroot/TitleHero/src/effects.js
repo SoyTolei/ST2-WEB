@@ -136,7 +136,7 @@ export class Fx {
   chest(worldX, color) {
     const waiting = this.chests.filter((c) => c.state === 'wait');
     if (waiting.length >= 2) waiting[0].state = 'open';
-    this.chests.push({ x: worldX, color, state: 'wait', t: 0, life: 0.8 });
+    this.chests.push({ x: worldX, color, state: 'wait', t: 0, age: 0, life: 1.25, ph: Math.random() * 6 });
   }
 
   projectile(o) { if (this.on) this.proj.push({ t: 0, trail: 0, ...o }); }
@@ -192,7 +192,7 @@ export class Fx {
     this.pops = this.pops.filter((q) => q.t < q.life);
     for (const s of this.sweeps) s.t += dt;
     this.sweeps = this.sweeps.filter((s) => s.t < s.life);
-    for (const c of this.chests) if (c.state !== 'wait') c.t += dt;
+    for (const c of this.chests) { c.age += dt; if (c.state !== 'wait') c.t += dt; }
     this.chests = this.chests.filter((c) => c.state === 'wait' || c.t < c.life);
     this.shakeAmt = Math.max(0, this.shakeAmt - dt * 9);
     this.flashA = Math.max(0, this.flashA - dt * 2.2);
@@ -372,18 +372,36 @@ export class Fx {
     }
   }
 
+  // Cofre de botín: cae del enemigo y rebota, espera dando saltitos con destellos de su rareza, y cuando llega el
+  // grupo se abre (animación de PixelLab), larga un estallido de luz y se desvanece. Cuadros de 64x64, piso en y=58.
   drawChest(ctx, c) {
-    const x = Math.round(mx(c.x));
-    const open = c.state === 'open' ? Math.min(1, c.t / 0.45) : 0;
-    const img = this.chestClosed;
-    const s = 18;
+    const x = Math.round(mx(c.x)), sc = 0.4, F = 64;
     ctx.imageSmoothingEnabled = false;
-    if (img && img.complete && img.naturalWidth) ctx.drawImage(img, x - s / 2, GROUND_Y - s + 2, s, s);
-    if (open > 0.2) {
-      ctx.fillStyle = '#ffd34a';
-      ctx.fillRect(x - 4, GROUND_Y - s + 4 - Math.round(open * 3), 8, 3);
-      ctx.fillStyle = '#fff6c8';
-      ctx.fillRect(x - 2, GROUND_Y - s + 5 - Math.round(open * 3), 4, 1);
+    // caída con rebote al aparecer
+    let dy = 0;
+    if (c.age < 0.55) { const k = c.age / 0.55; dy = -Math.abs(Math.cos(k * Math.PI * 1.5)) * 14 * (1 - k); }
+    else if (c.state === 'wait') { const w = (c.age * 1.3 + c.ph) % 2.2; if (w < 0.25) dy = -Math.round(Math.sin((w / 0.25) * Math.PI) * 2); }   // saltito cada tanto
+    const sheet = this.chestOpen, ok = sheet && sheet.complete && sheet.naturalWidth >= F * 2;
+    const n = ok ? Math.floor(sheet.naturalWidth / F) : 1;
+    const fi = c.state === 'open' ? Math.min(n - 1, Math.floor((c.t / 0.55) * n)) : 0;
+    const fade = c.state === 'open' && c.t > 0.85 ? Math.max(0, 1 - (c.t - 0.85) / 0.4) : 1;
+    const w = F * sc, top = GROUND_Y + 1 - 58 * sc + dy;
+    ctx.save(); ctx.globalAlpha = fade;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - 8, GROUND_Y, 16, 1);                 // sombra
+    if (ok) ctx.drawImage(sheet, fi * F, 0, F, F, Math.round(x - w / 2), Math.round(top), Math.round(w), Math.round(w));
+    else if (this.chestClosed?.complete && this.chestClosed.naturalWidth) ctx.drawImage(this.chestClosed, Math.round(x - w / 2), Math.round(top + 10 * sc), Math.round(w), Math.round(48 * sc));
+    // brillo de la rareza: suave mientras espera, fuerte al abrirse
+    ctx.globalCompositeOperation = 'lighter';
+    const glow = c.state === 'open' ? Math.max(0, 1 - c.t / 1.1) : 0.25 + 0.15 * Math.sin(c.age * 4 + c.ph);
+    const gr = ctx.createRadialGradient(x, GROUND_Y - 8, 0, x, GROUND_Y - 8, c.state === 'open' ? 22 : 11);
+    gr.addColorStop(0, c.color); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = glow * fade * 0.7; ctx.fillStyle = gr; ctx.fillRect(x - 24, GROUND_Y - 32, 48, 40);
+    ctx.restore();
+    if (c.state === 'wait' && Math.random() < 0.06) this.add({ x: x + rnd(-6, 6), y: GROUND_Y - 6 - rnd(0, 8), vy: -8, life: 0.5, color: c.color, glow: true, shape: 'star', size: 1 });
+    if (c.state === 'open' && !c.burst && c.t > 0.3) {          // al abrirse: estallido de chispas de su color
+      c.burst = true;
+      this.burst(x, GROUND_Y - 9, 14, { speed: 55, angle: -Math.PI / 2, spread: 1.6, colors: [c.color, '#ffffff', '#ffe27a'], life: 0.7, gravity: 60, glow: true, size: 1 });
+      this.ring(x, GROUND_Y + 1, { r1: 16, color: c.color, life: 0.4 });
     }
   }
 

@@ -1,7 +1,7 @@
-// Intro del juego: título animado + una demo REAL del juego corriendo (un grupo de ejemplo peleando por los 4 actos) + resumen de cómo se juega.
+// Intro del juego: título animado + una demo REAL del juego corriendo (un grupo de ejemplo peleando por los 5 actos) + resumen de cómo se juega.
 import { Game, newState } from './engine.js';
 import { Renderer } from './render.js';
-import { GAME_TITLE, KILLS_PER_STAGE } from './data.js';
+import { GAME_TITLE, ACTS } from './data.js';
 
 // Grupos de 3 con un cuerpo a cuerpo adelante y apoyo o distancia atrás. El cazador, el cocinero y el pescador entran en varios.
 const PARTIES = [
@@ -45,7 +45,7 @@ export class Intro {
     // partida de demostración: un trío al azar, con vida infinita, que rota de grupo y de acto
     const g = new Game(newState());
     const s = g.s;
-    s.started = true; s.stones = 5; s.gold = 84; s.cleared = 40;
+    s.started = true; s.stones = 3; s.gold = 0; s.cleared = 50;
     const order = PARTIES.slice();
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -59,7 +59,7 @@ export class Intro {
     };
     let party = Math.floor(Math.random() * order.length);
     applyParty(order[party]);
-    this.g = g; this.act = Math.floor(Math.random() * 4); this.actT = 0;
+    this.g = g; this.act = Math.floor(Math.random() * ACTS.length); this.actT = 0;
     s.farm = { d: 0, a: this.act, s: 2 };
     this.renderer = new Renderer(host.querySelector('.tbh-intro-cv'), g, sprites);
     this.last = performance.now(); this.acc = 0;
@@ -74,18 +74,18 @@ export class Intro {
       this.actT += dt;
       const zi = g.stageInfo();
       const stageEl = host.querySelector('[data-k=dstage]');
-      if (stageEl) stageEl.textContent = `${g.locLabel()} · ${zi.zoneName || ''} (${g.s.kills}/${KILLS_PER_STAGE})`;
+      if (stageEl) stageEl.textContent = `${g.locLabel()} · ${zi.zoneName || ''}`;   // igual que la barra del juego
       const goldEl = host.querySelector('[data-k=dgold]');
       if (goldEl) goldEl.innerHTML = `<img class="tbh-ico" src="${iconBase}gold.png" width="14" height="14" alt=""> ${g.s.gold}`;
       const stoneEl = host.querySelector('[data-k=dstones]');
       if (stoneEl) stoneEl.innerHTML = `<img class="tbh-ico" src="${iconBase}stone.png" width="14" height="14" alt=""> ${g.s.stones}`;
       if (this.actT > 13) {
         this.actT = 0;
-        this.act = (this.act + 1) % 4;
+        this.act = (this.act + 1) % ACTS.length;
         party = (party + 1) % order.length;
         applyParty(order[party]);
         s.farm = { d: 0, a: this.act, s: 2 };
-        s.cleared = 40;
+        s.cleared = 50;
       }
       this.renderer.draw(dt);
     };
