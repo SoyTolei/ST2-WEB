@@ -570,7 +570,7 @@ export class UI {
         return `<div class="tbh-hsel ${k === i ? 'on' : ''}" data-act="selhero" data-i="${k}" data-drop="hero" data-hero="${k}">${this.port(hk.cls, 1)}<span><b>${CLASSES[hk.cls].name}</b><br>Nv. ${hk.level}</span></div>`;
       }
       if (k < slots) return `<div class="tbh-hsel free" data-act="subtab" data-t="party"><span class="tbh-plus">+</span><span><b>Slot libre</b><br>Elige un héroe</span></div>`;
-      return `<div class="tbh-hsel locked" data-tip="slot" data-slot="${k}">${this.ico('lock', 18)}<span><b>Slot ${k + 1}</b><br>${k === 1 ? 'Jefe del acto I' : 'Jefe del acto II'}</span></div>`;
+      return `<div class="tbh-hsel locked" data-tip="slot" data-slot="${k}">${this.ico('lock', 18)}<span><b>Slot ${k + 1}</b><br>${k === 1 ? 'Jefe del acto II' : 'Terminar Normal'}</span></div>`;
     }).join('');
 
     // --- equipo (como la ficha de un RPG): 6 casilleros a la izquierda, retrato al centro, 6 a la derecha

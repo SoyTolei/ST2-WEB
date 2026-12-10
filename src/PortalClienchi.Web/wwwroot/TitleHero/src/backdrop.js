@@ -116,6 +116,19 @@ export class Backdrop {
       tick('lightning', 7, 16, () => { this.lightning = 0.14 + diff * 0.04; this.bolt = { x: rnd(40, W - 40), pts: null }; this.tintA = Math.max(this.tintA, 0.35); });
       if (this.lightning > 0) this.lightning -= dt;
     }
+    // Mar del Silver: clima según la zona (Rambla: destellos en el agua · Puerto: niebla · Acantilado: lluvia y rayos)
+    if (act === 4) {
+      if (zone === 2) {
+        this.rain ||= Array.from({ length: 70 }, () => ({ x: rnd(0, W + 40), y: rnd(-H, H), v: rnd(140, 220), l: Math.random() < 0.3 ? 4 : 3 }));
+        for (const r of this.rain) { r.y += r.v * dt; r.x -= r.v * 0.35 * dt; if (r.y > H + 4) { r.y = rnd(-20, -2); r.x = rnd(0, W + 50); } }
+        tick('lightning', 4, 10, () => { this.lightning = 0.22; this.bolt = { x: rnd(30, W - 30), pts: null }; this.flareA = Math.max(this.flareA, 0.5); });
+        if (this.lightning > 0) this.lightning -= dt;
+      } else this.rain = null;
+      if (zone === 1) {
+        this.fog ||= [0, 1, 2].map((k) => ({ x: rnd(0, W), w: rnd(90, 150), y: HZ - 10 + k * 7, v: 6 + k * 4, a: 0.16 + k * 0.05 }));
+        for (const f of this.fog) { f.x -= f.v * dt; if (f.x + f.w < -10) f.x = W + rnd(0, 40); }
+      } else this.fog = null;
+    }
     if (act === 3) {
       tick('meteor', 4, 10, () => this.meteors.push({ x: rnd(W * 0.2, W), y: rnd(0, 12), vx: -rnd(60, 90), vy: rnd(18, 30), t: 0 }));
       for (const m of this.meteors) { m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; }
@@ -310,7 +323,31 @@ export class Backdrop {
 
   // Costa: gaviotas que planean y el haz del faro que barre el cielo
   drawSeaSky(ctx) {
-    const t = this.t;
+    const t = this.t, zone = this.zone || 0;
+    if (zone === 0) {                              // destellos del sol sobre el agua, cerca del horizonte
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 26; i++) {
+        const x = ((i * 47 + this.far * 0.3) % (W + 20) + W + 20) % (W + 20) - 10, y = HZ - 3 - (i % 4);
+        const a = Math.max(0, Math.sin(t * 3 + i * 1.7)); if (a < 0.4) continue;
+        ctx.globalAlpha = a * 0.8; R(ctx, x, y, i % 3 ? 1 : 2, 1, '#fff2c0');
+      }
+      ctx.restore();
+    }
+    if (zone === 1) {                              // faroles que titilan entre los barcos
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const [sx, y] of [[70, HZ - 14], [230, HZ - 18], [410, HZ - 12], [590, HZ - 16]]) {
+        const x = this.sx(sx); if (x > W + 10) continue;
+        const f = 0.55 + 0.25 * Math.sin(t * 9 + sx) + 0.2 * Math.sin(t * 23 + sx * 2);
+        const gl = ctx.createRadialGradient(x, y, 0, x, y, 9); gl.addColorStop(0, `rgba(255,190,90,${0.55 * f})`); gl.addColorStop(1, 'rgba(255,150,60,0)');
+        ctx.fillStyle = gl; ctx.fillRect(x - 9, y - 9, 18, 18); R(ctx, x, y, 1, 1, '#ffe2a0');
+      }
+      ctx.restore();
+    }
+    if (zone === 2 && this.lightning > 0) {        // relámpago: el cielo se ilumina y cae un rayo
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(190,215,255,${this.lightning * 1.6})`; ctx.fillRect(0, 0, W, HZ);
+      if (this.bolt) { ctx.strokeStyle = '#f4f8ff'; ctx.lineWidth = 1; ctx.beginPath(); let x = this.bolt.x; ctx.moveTo(x, 0); for (let y = 4; y < HZ; y += 4) { x += Math.sin(y * 7 + this.bolt.x) * 4; ctx.lineTo(Math.round(x), y); } ctx.stroke(); }
+      ctx.restore();
+    }
     for (const [sx, y0, ph] of [[90, 10, 0], [240, 6, 2], [420, 13, 4], [610, 8, 1]]) {
       const x = this.sx(sx, 0.2) + Math.sin(t * 0.4 + ph) * 10; if (x > W + 6) continue;
       const y = y0 + Math.sin(t * 0.9 + ph) * 2, fl = Math.sin(t * 3 + ph) > 0.6 ? 1 : 0;
@@ -432,6 +469,18 @@ export class Backdrop {
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.4 + 0.3 * Math.sin(t * 2.2 + i); R(ctx, x - 1, 0, 1, H, '#c08aff'); R(ctx, x + 2, 4, 1, H - 8, '#8a5aff');
       }
       ctx.restore();
+    }
+    // Mar del Silver: niebla del Puerto y lluvia del Acantilado, por delante de todo
+    if (act === 4 && this.fog) for (const f of this.fog) {
+      const g = ctx.createLinearGradient(f.x, 0, f.x + f.w, 0);
+      g.addColorStop(0, 'rgba(170,200,200,0)'); g.addColorStop(0.5, `rgba(170,200,200,${f.a})`); g.addColorStop(1, 'rgba(170,200,200,0)');
+      ctx.fillStyle = g; ctx.fillRect(f.x, f.y, f.w, 9);
+    }
+    if (act === 4 && this.rain) {
+      ctx.save(); ctx.strokeStyle = 'rgba(200,220,255,0.45)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (const r of this.rain) { ctx.moveTo(Math.round(r.x), Math.round(r.y)); ctx.lineTo(Math.round(r.x - r.l * 0.35), Math.round(r.y + r.l)); }
+      ctx.stroke(); ctx.restore();
+      if (this.lightning > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(190,215,255,${this.lightning * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     }
     // hojas que caen (bosque)
     if (act === 0) for (const l of this.leaves) { ctx.globalAlpha = 0.85; R(ctx, l.x, l.y, 2, 1, l.c < 0.5 ? '#3a5a2a' : '#8a5a2a'); R(ctx, l.x + 1, l.y + 1, 1, 1, '#1a2a14'); }

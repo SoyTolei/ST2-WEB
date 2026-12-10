@@ -516,3 +516,30 @@ main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; }
   .tbh-intro-card span { display: none; }
   .tbh-panel.tbh-starter .tbh-intro-demo { width: min(100%, calc((var(--tbh-panel-max, 9999px) - 255px) * 292 / 60)); }
 }
+
+
+/* ---------- Celular (index.js pone html.tbh-mobile; html.tbh-short = celular acostado) ---------- */
+html.tbh-mobile main { display: none; }                         /* el título grande: ya están los botones ← ST² y Ranking */
+html.tbh-mobile .tbh-dock { bottom: 4px; max-width: 100%; }
+html.tbh-mobile .tbh-hud { gap: 4px; padding: 4px; }
+html.tbh-mobile .tbh-hud button { font-size: 0; min-height: 42px; flex: 1 1 0; justify-content: center; padding: 4px 2px; }
+html.tbh-mobile .tbh-hud button .tbh-ico { width: 24px; height: 24px; }
+html.tbh-mobile .tbh-hud button i { font-size: 10px; }
+html.tbh-mobile .tbh-dock > .tbh-panel,
+html.tbh-mobile .tbh-dock > .tbh-panel.tbh-starter:has(.tbh-camp),
+html.tbh-mobile .tbh-panel.tbh-narrow { width: calc(100vw - 8px); max-width: calc(100vw - 8px); }
+html.tbh-mobile .tbh-dock > .tbh-panel { max-height: var(--tbh-panel-max, 70vh); }
+html.tbh-mobile .tbh-hsels { flex-wrap: wrap; }
+html.tbh-mobile .tbh-hsel { flex: 1 1 30%; font-size: 11px; }
+html.tbh-mobile .tbh-rarms { grid-template-columns: 1fr 1fr; }
+html.tbh-mobile .tbh-up button { min-height: 36px; }
+html.tbh-mobile .tbh-panel button { min-height: 34px; }
+html.tbh-mobile .tbh-bagpages button { min-height: 34px; }
+html.tbh-mobile .st2r-nav { top: 4px; left: 4px; }
+html.tbh-mobile .tbh-intro-card span { display: none; }
+html.tbh-short .tbh-dock > .tbh-panel { max-height: var(--tbh-panel-max, 60vh); }
+/* celular acostado: con un panel abierto se oculta la franja del juego (sigue corriendo) para que el panel entre entero */
+html.tbh-short .tbh-dock:has(> .tbh-panel:not([hidden])) .tbh-stage { display: none; }
+html.tbh-short .tbh-dock > .tbh-panel,
+html.tbh-short .tbh-dock > .tbh-panel.tbh-starter { max-height: calc(100vh - 70px); }
+html.tbh-short .tbh-dock > .tbh-panel.tbh-starter:has(.tbh-camp) { width: min(calc(100vw - 8px), calc((100vh - 110px) * 400 / 224 + 36px)); }

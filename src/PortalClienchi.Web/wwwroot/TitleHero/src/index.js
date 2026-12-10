@@ -71,9 +71,22 @@ export function mount(container, opts = {}) {
     const root = document.documentElement;
     const barH = root.classList.contains('st2bar-on') ? parseFloat(getComputedStyle(root).getPropertyValue('--st2bar-h')) || 0 : 0;
     const vh = window.innerHeight - barH;
-    const byWidth = Math.floor(Math.min(avail, window.innerWidth) / W);
-    const byHeight = Math.max(2, Math.floor((vh * 0.42 - 59) / H));
-    const scale = Math.max(1, Math.min(opts.maxScale || 5, byWidth, byHeight));
+    // Celular (pantalla angosta o baja y táctil): el juego ocupa todo el ancho de la pantalla.
+    const touch = window.matchMedia?.('(pointer: coarse)').matches;
+    const mobile = window.innerWidth < 700 || (touch && window.innerHeight < 500);
+    root.classList.toggle('tbh-mobile', mobile);
+    root.classList.toggle('tbh-short', mobile && window.innerHeight < 500);
+    let scale;
+    if (mobile) {
+      // escala libre (con pantallas de densidad 2-3 los píxeles desparejos no se notan)
+      const byW = Math.floor(((Math.min(avail, window.innerWidth) - 8) / W) * 100) / 100;
+      const byH = Math.floor(((vh * (window.innerHeight < 500 ? 0.24 : 0.3)) / H) * 100) / 100;
+      scale = Math.max(1, Math.min(byW, byH, opts.maxScale || 5));
+    } else {
+      const byWidth = Math.floor(Math.min(avail, window.innerWidth) / W);
+      const byHeight = Math.max(2, Math.floor((vh * 0.42 - 59) / H));
+      scale = Math.max(1, Math.min(opts.maxScale || 5, byWidth, byHeight));
+    }
     container.style.setProperty('--tbh-w', W * scale + 'px');
     requestAnimationFrame(() => {
       const stageH = [...container.children]
