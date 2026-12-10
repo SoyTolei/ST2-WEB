@@ -543,3 +543,6 @@ html.tbh-short .tbh-dock:has(> .tbh-panel:not([hidden])) .tbh-stage { display: n
 html.tbh-short .tbh-dock > .tbh-panel,
 html.tbh-short .tbh-dock > .tbh-panel.tbh-starter { max-height: calc(100vh - 70px); }
 html.tbh-short .tbh-dock > .tbh-panel.tbh-starter:has(.tbh-camp) { width: min(calc(100vw - 8px), calc((100vh - 110px) * 400 / 224 + 36px)); }
+
+/* portada abierta: un solo título (el del panel); el de la página vuelve al entrar al juego */
+html.tbh-intro-on main { visibility: hidden; }
