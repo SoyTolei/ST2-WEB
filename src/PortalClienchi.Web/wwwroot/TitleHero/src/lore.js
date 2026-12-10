@@ -26,7 +26,8 @@ const BOSSES = [
   ['dragon', '2-1', 'Dragón Rojo', 'Todo lo que pide es urgente. Y lo quiere para ayer.'],
 ];
 const TITAN = ['titan', 'Titán del Caos', 'Nació de una actualización instalada un viernes a las seis de la tarde.'];
-const BOSS_AR = { dragon: '208 / 160' };   // el dragón tiene lienzo más ancho (alas abiertas)
+const BOSS_AR = { dragon: '208 / 160', treant: '104 / 108' };
+const BOSS_DIR = { treant: 'treant2' };   // el Ent nuevo (gorila de madera), rugiendo y golpeándose el pecho   // el dragón tiene lienzo más ancho (alas abiertas)
 const ANIM_FRAMES = 9;    // poses de héroes (ui/pose) y jefes animados (ui/bossanim), hechos con PixelLab
 const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
 const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene/levi/
@@ -41,7 +42,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     + '<div class="tbh-lore-flash"></div><button type="button" class="tbh-lore-skip">Saltar ▸▸</button>';
   document.body.appendChild(root);
   // precarga en orden de aparición (con la cola del juego, para no chocar con el límite de Cloudflare)
-  const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, ...frames(`ui/bossanim/${k}`, ANIM_FRAMES)]).flat(),
+  const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, ...frames(`ui/bossanim/${BOSS_DIR[k] || k}`, ANIM_FRAMES)]).flat(),
     ...frames('ui/scene/levi', LEVI_FRAMES), ...frames(`ui/bossanim/${TITAN[0]}`, ANIM_FRAMES),
     ...HEROES.map(([cls]) => frames(`ui/pose/${cls}`, ANIM_FRAMES)).flat(),
     ...HEROES.map(([cls]) => `ui/lineup/${cls}.png`)];
@@ -180,7 +181,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     // 3. Los jefes: cada uno con su nombre y lo que es en el reino
     for (let k = 0; k < BOSSES.length && !over; k++) {
       const [kind, sc, name, line] = BOSSES[k], side = k % 2 ? 'r' : 'l';
-      const b = scene(`kb boss ${side}`, still(sc, 1) + `<div class="tbh-lore-boss ${side}" style="aspect-ratio:${BOSS_AR[kind] || '128 / 160'}">${imgs(`ui/bossanim/${kind}`, ANIM_FRAMES)}</div>`
+      const b = scene(`kb boss ${side}`, still(sc, 1) + `<div class="tbh-lore-boss ${side}" style="aspect-ratio:${BOSS_AR[kind] || '128 / 160'}">${imgs(`ui/bossanim/${BOSS_DIR[kind] || kind}`, ANIM_FRAMES)}</div>`
         + `<div class="tbh-lore-bname ${side}">${name.toUpperCase()}<small>${line}</small></div>`);
       playFrames(b.querySelector('.tbh-lore-boss'), 130, 'pingpong', 600);
       flash('#fff', 500); shake(false); play('hit');

@@ -10,7 +10,7 @@ import { Fx, Ambient } from './effects.js';
 import { Backdrop } from './backdrop.js';
 import { sfx } from './sfx.js';
 import { loadImage, fetchJson } from './loader.js';
-import { snap, setPX } from './px.js';
+import { snap, setPX, PX } from './px.js';
 
 const LOOPING = (name) => !['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory', 'block', 'dodge', 'taunt'].includes(name);
 
@@ -118,15 +118,35 @@ export class Sprites {
     const ms = (t ?? time) * 1000 * (rate || 1), total = a.frames.reduce((s, f) => s + f.dur, 0);
     let m = a.loop ? ms % total : Math.min(ms, total - 0.001), f = a.frames[a.frames.length - 1];
     for (const fr of a.frames) { if (m < fr.dur) { f = fr; break; } m -= fr.dur; }
-    const w = f.w * e.scale * scale * sx, h = f.h * e.scale * scale * sy;
+    let w = f.w * e.scale * scale * sx, h = f.h * e.scale * scale * sy;
+    let src = white ? this.whiteOf(e) : e.img, fx0 = f.x, fy0 = f.y, fw = f.w, fh = f.h;
+    if (PX > 1 && (w !== fw || h !== fh)) {
+      // Escalado: se pasa una vez a su tamaño en píxeles de juego (y se guarda). Así todo tiene el mismo
+      // tamaño de píxel aunque el lienzo se dibuje a la resolución de la pantalla.
+      w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+      src = this.scaled(e, src, f, w, h, white); fx0 = 0; fy0 = 0; fw = w; fh = h;
+    }
     ctx.save();
     ctx.translate(snap(x), snap(y));
     if (rot) ctx.rotate(rot);
     if (flip !== e.flip) ctx.scale(-1, 1);
     if (alpha < 1) ctx.globalAlpha = alpha;
-    ctx.drawImage(white ? this.whiteOf(e) : e.img, f.x, f.y, f.w, f.h, snap(-w / 2), snap(-h), w, h);
+    ctx.drawImage(src, fx0, fy0, fw, fh, Math.round(-w / 2), Math.round(-h), w, h);
     ctx.restore();
     return true;
+  }
+  scaled(e, src, f, w, h, white) {
+    const cache = (e.sc ||= new Map());
+    const k = `${f.x},${f.y},${w},${h},${white ? 1 : 0}`;
+    let c = cache.get(k);
+    if (!c) {
+      if (cache.size > 600) cache.clear();
+      c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+      x.drawImage(src, f.x, f.y, f.w, f.h, 0, 0, w, h);
+      cache.set(k, c);
+    }
+    return c;
   }
   drawWhite(ctx, key, x, y, sx, sy, flip) { return this.draw(ctx, key, x, y, 0, { white: true, flip }); }
 }
@@ -150,7 +170,10 @@ const GROUND_PAL = [
   { top: '#38285a', bot: '#140c26', line: '#6a45a8', fog: 'rgba(140,80,200,0.40)', a: '#c06bff', b: '#0a0618' },   // vacío
   { top: '#b89a62', bot: '#5a4628', line: '#e8f4ff', fog: 'rgba(170,210,230,0.38)', a: '#f0e0b0', b: '#7a6440' },   // playa
 ];
-const BOSS_BACK = { treant: 10 };   // jefes más anchos que su lugar en la fila: se dibujan algo más atrás (solo dibujo)
+const BOSS_BACK = { treant: 10 };
+const SKILLS_BY_CLASS = { knight: ['aegis'], ranger: ['arrow_rain'], sorcerer: ['ice_orb'], priest: ['wrath'], hunter: ['trap'], chef: ['feast'], fisher: ['net'] };
+// colores de lo que queda en el piso al morir
+const REMAINS = { skeleton: ['#e6e6d6', '#b8b2a0'], treant: ['#6b4a2a', '#4f8a3a', '#9fd47a'], slime: ['#6fcf6f', '#9fe89f'], jelly: ['#ff7ae6', '#ffd0f4'], mushroom: ['#e05a4a', '#f0e0c0'], golem: ['#8a7a6a', '#5a5048'], crab: ['#e0553a', '#ffb08a'], stonewolf: ['#9a948a', '#6a665e'], ghost: ['#b8d8ff'], lich: ['#e6e6d6', '#7dffb0'], dragon: ['#d03030', '#ffd34a'], titan: ['#4a2a6a', '#c06bff'], leviathan: ['#2a8aff', '#7fd0ff'] };   // jefes más anchos que su lugar en la fila: se dibujan algo más atrás (solo dibujo)
 const HERO_MID = GROUND_Y - 14;
 const enemyMid = (boss) => GROUND_Y - (boss ? 22 : 9);
 const mx = (x) => W - x;          // lógica -> pantalla (el mundo está espejado)
@@ -473,6 +496,30 @@ export class Renderer {
   }
 
   // Barrido de toda la franja al lanzar un especial. La ulti (2ª habilidad) cubre más.
+  // Poder máximo: el retrato del héroe cruza la pantalla sobre una banda de su color, con el nombre del poder.
+  // A lo sumo uno cada 10 s (para que no canse). Medio segundo de pausa dramática.
+  ultiCut(id, color) {
+    const g = this.g, now = g.time;
+    if (!this.fx.on || now - (this.lastCut ?? -99) < 10) return;
+    const hero = g.s.heroes.find((h) => (SKILLS_BY_CLASS[h.cls] || []).includes(id));
+    if (!hero) return;
+    this.lastCut = now;
+    const host = this.c.parentElement;
+    if (!host) return;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    const name = { aegis: 'Campo Égida', arrow_rain: 'Lluvia de flechas', ice_orb: 'Orbe de hielo', wrath: 'Ira del cielo', trap: 'Trampa explosiva', feast: 'Banquete', net: 'Red de pesca' }[id] || '';
+    const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
+    const el = document.createElement('div');
+    el.className = 'tbh-ulti';
+    el.style.setProperty('--c', color);
+    el.innerHTML = `<div class="tbh-ulti-band"></div><img class="tbh-ulti-hero" alt="" src="${base}ui/pose/${hero.cls}/9.png?v=${ASSET_V}h2"><div class="tbh-ulti-name">${name}</div>`;
+    const c = this.c;
+    Object.assign(el.style, { left: c.offsetLeft + 'px', top: c.offsetTop + 'px', width: c.offsetWidth + 'px', height: c.offsetHeight + 'px' });
+    host.appendChild(el);
+    g.freeze = Math.max(g.freeze, 0.45);
+    setTimeout(() => el.remove(), 1100);
+  }
+
   screenShow(id) {
     const fx = this.fx;
     const pal = {
@@ -485,6 +532,7 @@ export class Renderer {
       hook: ['#7fd0ff', '#f2c14e', '#ffffff'], net: ['#7fd0ff', '#cfeeff', '#ffffff'],
     }[id] || ['#ffffff', '#ffe27a'];
     const ulti = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net'].includes(id);
+    if (ulti) this.ultiCut(id, pal[0]);
     fx.flash(pal[0], ulti ? 0.55 : 0.28);
     fx.shake(ulti ? 2.8 : 1.2);
     fx.sweep(pal[0], ulti ? 0.5 : 0.32);
@@ -641,6 +689,10 @@ export class Renderer {
       const hx = mx(this.g.heroX(0) + this.advOf(0)), n = boss ? 12 : 3;
       for (let k = 0; k < n; k++) fx.add({ x: sx + rnd(-4, 4), y: my, vx: rnd(-25, 25), vy: -rnd(30, 60), ay: 140, life: 1.2, size: 2, color: k % 2 ? '#ffd34a' : '#ffe9a0', glow: true, home: { x: hx, y: HERO_MID }, homeAt: 0.35 + k * 0.03, drag: 0.5 });
     }
+    if (fx.on) {   // restos en el piso (huesos, hojas, baba...): unos pocos píxeles que se apagan solos
+      const rc = REMAINS[kind] || [col, '#6a6a72'];
+      for (let k = 0; k < (boss ? 9 : 3); k++) fx.later(0.25 + k * 0.03, () => fx.add({ x: sx + rnd(-7, 7) * (boss ? 2 : 1), y: GROUND_Y + rnd(-1, 2), life: rnd(2.2, 3.4), size: Math.random() < 0.3 ? 2 : 1, color: rc[k % rc.length], drag: 0 }));
+    }
     fx.later(life ? Math.min(life, 0.6) : 0.2, () => fx.play(boss ? 'pl_explosion' : 'pl_puff', sx, boss ? my : GROUND_Y - 6, { scale: boss ? 0.8 : 0.42 }));
     fx.spiral(sx, my, { n: boss ? 18 : 10, r: boss ? 14 : 8, colors: [col, '#ffffff'], life: 0.7, rise: 28 });
     fx.starburst(sx, my, { n: boss ? 18 : 8, len: boss ? 34 : 15, colors: [col, '#ffffff'] });
@@ -688,6 +740,24 @@ export class Renderer {
     ctx.setTransform(R, 0, 0, R, 0, 0);
     ctx.imageSmoothingEnabled = false;
     try { this.drawFrame(dt); } catch (e) { if (!this._drawErr) { this._drawErr = e; window.__drawErr = e; console.error('Error al dibujar:', e); } }
+  }
+
+  // Dibuja algo (efectos, portal, ambiente) en una capa del tamaño del juego (W×H) y la pega ampliada con
+  // píxel gordo: así los anillos, rayos y destellos tienen el mismo píxel que el resto (no se ven "en HD").
+  lowRes(fn, shx = 0, shy = 0) {
+    if (PX <= 1) { fn(this.ctx); return; }
+    const lo = (this.lo ||= document.createElement('canvas'));
+    if (lo.width !== W) { lo.width = W; lo.height = H; }
+    const lc = (this.loCtx ||= lo.getContext('2d'));
+    lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, W, H);
+    lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over'; lc.imageSmoothingEnabled = false;
+    lc.translate(Math.round(shx), Math.round(shy));
+    if (this.zoom) { const p = (this.g.time - this.zoom.t0) / this.zoom.dur; if (p >= 0 && p < 1) { const z = 1 + this.zoom.k * Math.sin(Math.PI * Math.min(1, p * 1.4)) ** 2, cx = W * 0.42, cy = GROUND_Y - 14; lc.translate(cx, cy); lc.scale(z, z); lc.translate(-cx, -cy); } }
+    const main = this.ctx, px = PX;
+    this.ctx = lc; setPX(1);
+    try { fn(lc); } finally { this.ctx = main; setPX(px); }
+    main.save(); main.setTransform(px, 0, 0, px, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; main.imageSmoothingEnabled = false;
+    main.drawImage(lo, 0, 0); main.restore();
   }
 
   drawFrame(dt) {
@@ -739,7 +809,7 @@ export class Renderer {
     if (this.moving && g.freeze <= 0) this.scroll += SCROLL_SPEED * (g.transit > 0 ? 2.2 : 1) * dt;
     this.back.update(dt, actIndex, this.scroll - sc0, g.cur().d, zone);
     this.drawScenery(bg, act, actIndex, zone);
-    if (fxOn) this.amb.draw(ctx, actIndex, g.time);
+    if (fxOn) this.lowRes((c) => this.amb.draw(c, actIndex, g.time), shx, shy);
 
     if (this.moving && fxOn) {
       this.dust -= dt;
@@ -750,10 +820,10 @@ export class Renderer {
     }
 
     if (this.moving) for (const gh of fx.ghosts) gh.x += SCROLL_SPEED * dt;
-    this.drawTransitPortal(dt);
+    this.lowRes(() => this.drawTransitPortal(dt), shx, shy);
     this.drawGround(false);
     this.drawProps(false);
-    fx.drawBack(ctx, this.sprites);
+    this.lowRes((c) => fx.drawBack(c, this.sprites), shx, shy);
 
     // Mundo espejado: la lógica va de izquierda a derecha; en pantalla los héroes miran a la izquierda.
     ctx.save();
@@ -771,7 +841,7 @@ export class Renderer {
     this.back.drawFore(ctx, actIndex, this.scroll);
 
     for (const f of g.fx) this.drawFx(f);
-    fx.drawFront(ctx);
+    this.lowRes((c) => fx.drawFront(c), shx, shy);
     this.drawBanner(dt);
     ctx.restore();
 
@@ -1318,6 +1388,51 @@ export class Renderer {
     this.bar(x - 10, topY, 20, 2, shown / st.maxHp, r.shield > 0 ? '#7fd0ff' : '#4cd964');
   }
 
+  // Poder especial del jefe: primero marca en rojo dónde va a pegar y enseguida el golpe, a su estilo.
+  bossSpecial(e, ex) {
+    const fx = this.fx, g = this.g, bx = mx(ex);
+    const T = g.heroOrder().filter((i) => !g.rt[i]?.dead).map((i) => mx(g.heroX(i) + this.advOf(i)));
+    if (!T.length) return;
+    T.forEach((tx) => {   // aviso: zona roja que late en el piso
+      fx.ring(tx, GROUND_Y + 1, { r1: 13, color: '#ff3030', life: 0.32, width: 1 });
+      fx.later(0.12, () => fx.ring(tx, GROUND_Y + 1, { r1: 9, color: '#ff8a6a', life: 0.25, width: 1 }));
+    });
+    const far = Math.max(...T);
+    const hit = (fn) => fx.later(0.3, fn);
+    switch (e.kind) {
+      case 'treant':   // raíces que salen del suelo bajo cada héroe
+        hit(() => { T.forEach((tx, j) => fx.later(j * 0.05, () => {
+          for (let k = 0; k < 5; k++) fx.add({ x: tx + rnd(-6, 6), y: GROUND_Y, vy: -rnd(90, 150), ay: 260, life: 0.45, size: 2, color: k % 2 ? '#6b4a2a' : '#4f8a3a', shape: 'streak', drag: 0 });
+          fx.play('pl_ground_blast', tx, GROUND_Y + 1, { scale: 0.28 });
+          fx.burst(tx, GROUND_Y - 4, 6, { speed: 40, angle: -Math.PI / 2, spread: 2, colors: ['#9fd47a', '#4f8a3a', '#6b4a2a'], life: 0.6, gravity: 90, size: 1 });
+        })); fx.shake(1.2); });
+        break;
+      case 'lich':     // lluvia de calaveras verdes
+        T.forEach((tx, j) => { for (let k = 0; k < 3; k++) fx.later(0.1 + j * 0.06 + k * 0.07, () => {
+          const x = tx + rnd(-5, 5);
+          fx.add({ x: x - 10, y: -4, vx: 40, vy: 170, life: 0.32, size: 2, color: '#e6e6d6', glow: true, shape: 'star', drag: 0 });
+          fx.later(0.3, () => { fx.burst(x, GROUND_Y - 4, 7, { speed: 45, colors: ['#7dffb0', '#e6e6d6', '#ffffff'], life: 0.4, glow: true, gravity: 60, size: 1 }); fx.ring(x, GROUND_Y + 1, { r1: 9, color: '#7dffb0', life: 0.3 }); });
+        }); });
+        fx.later(0.45, () => fx.shake(0.8));
+        break;
+      case 'dragon':   // aliento de fuego hacia el grupo
+        for (let k = 0; k < 18; k++) fx.later(0.08 + k * 0.018, () => fx.add({ x: bx + 14, y: GROUND_Y - 30 + rnd(-2, 2), vx: rnd(200, 260), vy: rnd(10, 40), life: 0.5, size: 2, color: ['#fff3b0', '#ffd34a', '#ff9a2a', '#e0552a'][k % 4], glow: true, drag: 0.6 }));
+        hit(() => { T.forEach((tx) => fx.play('pl_explosion', tx, GROUND_Y - 10, { scale: 0.3 })); fx.flash('#ff9a2a', 0.1); fx.shake(1.1); });
+        break;
+      case 'leviathan':   // ola que barre el piso
+        for (let r = 0; r < 6; r++) for (let k = 0; k < 3; k++) fx.later(0.05 + k * 0.04, () => fx.add({ x: bx + 8, y: GROUND_Y - r * 4, vx: 190 + r * 6, life: (far - bx) / 190 + 0.1, size: 2, color: r > 3 ? '#ffffff' : r % 2 ? '#7fd0ff' : '#2a8aff', glow: r > 3, drag: 0 }));
+        hit(() => { T.forEach((tx) => { fx.burst(tx, GROUND_Y - 6, 10, { speed: 60, angle: -Math.PI / 2, spread: 1.6, colors: ['#ffffff', '#7fd0ff'], life: 0.5, gravity: 120, size: 1 }); fx.ring(tx, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.35 }); }); fx.shake(1); });
+        break;
+      case 'titan':    // grieta del caos que corre por el piso hasta el grupo
+        for (let k = 0; k <= 10; k++) fx.later(0.06 + k * 0.025, () => {
+          const x = bx + (far - bx) * (k / 10);
+          fx.burst(x, GROUND_Y, 3, { speed: 50, angle: -Math.PI / 2, spread: 0.7, colors: ['#c06bff', '#ff6bff', '#ffffff'], life: 0.4, glow: true, gravity: 40, size: 1 });
+        });
+        hit(() => { T.forEach((tx) => fx.play('pl_volt', tx, GROUND_Y - 12, { scale: 0.32 })); fx.flash('#b06bff', 0.1); fx.shake(1.3); });
+        break;
+    }
+  }
+
   drawEnemy(e, dt) {
     const { ctx, g } = this;
     const col = ENEMY_LOOK[e.kind] || '#c44';
@@ -1384,6 +1499,7 @@ export class Renderer {
     if (e.boss && this.fx.on) {
       const fx = this.fx, prevA = this.bossA.get(e) ?? 0, bc = ENEMY_LOOK[e.kind] || '#ffb02e';
       this.bossA.set(e, e.atkAnim);
+      if (e.atkAnim > 0 && prevA <= 0 && this.atkPick.get(e)?.name === 'attack2') this.bossSpecial(e, ex);
       if (e.atkAnim > 0 && prevA <= 0) {        // empieza el golpe: se carga (anillo rojo y temblor)
         fx.ring(mx(ex), GROUND_Y + 1, { r1: 30, color: '#ff4a2a', life: 0.3, width: 2 });
         fx.sparkle(mx(ex), GROUND_Y - 18, ['#ff4a2a', bc, '#ffffff'], 6, 20);
