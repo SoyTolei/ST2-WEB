@@ -202,7 +202,8 @@ export class Renderer {
     this.evade = new WeakMap();   // héroe a distancia que se aleja de un enemigo encima
     this.kb = new WeakMap();      // empujón grande a un enemigo (crítico / habilidad)
     this.skid = new WeakMap();    // frenada derrapando de los que corren
-    this.adv = 0;                 // el grupo avanza por la pantalla entre oleadas y vuelve a formación al pelear
+    this.engaged = true;          // ¿hay enemigos cerca? (si no, cada héroe avanza por la pantalla a su manera)
+    this.advH = {};               // avance de cada héroe: { off, delay, wob }
     this.zoom = null;             // acercamiento de cámara (entrada del jefe)
     this.stepN = {};              // último paso de cada héroe (polvo al pisar)
     this.moving = false;
@@ -612,7 +613,7 @@ export class Renderer {
     const life = this.sprites.animLength(key, 'death');
     fx.ghost({ key, x: sx, y: GROUND_Y, boss, flip: false, push: boss ? -4 : -12, ...(life ? { life: life + 0.45 } : {}) });   // sale despedido y queda tendido un rato
     if (fx.on) {   // monedas que saltan del enemigo y vuelan hacia el grupo
-      const hx = mx(this.g.heroX(0) + this.adv), n = boss ? 12 : 3;
+      const hx = mx(this.g.heroX(0) + this.advOf(0)), n = boss ? 12 : 3;
       for (let k = 0; k < n; k++) fx.add({ x: sx + rnd(-4, 4), y: my, vx: rnd(-25, 25), vy: -rnd(30, 60), ay: 140, life: 1.2, size: 2, color: k % 2 ? '#ffd34a' : '#ffe9a0', glow: true, home: { x: hx, y: HERO_MID }, homeAt: 0.35 + k * 0.03, drag: 0.5 });
     }
     fx.later(life ? Math.min(life, 0.6) : 0.2, () => fx.play(boss ? 'pl_explosion' : 'pl_puff', sx, boss ? my : GROUND_Y - 6, { scale: boss ? 0.8 : 0.42 }));
@@ -698,7 +699,10 @@ export class Renderer {
     this.moving = g.marching && anyAlive && g.s.heroes.length > 0;
     {   // sin enemigos cerca el grupo avanza por la pantalla; cuando se acercan vuelve a su formación para pelear
       const engaged = g.enemies.some((e) => e.hp > 0 && e.x < FRONT_X + 125) || g.transit > 0 || !anyAlive;
-      this.adv = smooth(this.adv, engaged ? 0 : 24, dt, engaged ? 5 : 0.9);
+      if (engaged !== this.engaged) {   // cambio de estado: cada héroe reacciona con su propio retraso (no se mueven en bloque)
+        this.engaged = engaged;
+        g.s.heroes.forEach((_, i) => { const a = this.advH[i] ||= { off: 0, wob: Math.random() * 6 }; a.delay = (engaged ? 0.04 : 0.15) + i * (engaged ? 0.06 : 0.22) + Math.random() * 0.15; });
+      }
     }
     const sc0 = this.scroll;
     if (this.moving && g.freeze <= 0) this.scroll += SCROLL_SPEED * (g.transit > 0 ? 2.2 : 1) * dt;
@@ -982,7 +986,7 @@ export class Renderer {
       if (!r) return;
       const key = S.ensure('pet_' + kind)?.ok ? 'pet_' + kind : 'enemy_' + kind;
       const st = this.petSt[kind] ||= { x: g.heroX(i) - 16, y: GROUND_Y - 24, ph: Math.random() * 6, hop: 0 };
-      let tx = (this.hx[i] ?? g.heroX(i)) - 15 - (j % 2) * 3 + this.adv, ty = GROUND_Y - 22 - (j % 2) * 4;
+      let tx = (this.hx[i] ?? g.heroX(i)) - 15 - (j % 2) * 3 + this.advOf(i), ty = GROUND_Y - 22 - (j % 2) * 4;
       if (st.fetch) { const k = g.time - st.fetch.t0; if (k < 0.55) { tx = st.fetch.x; ty = GROUND_Y - 10; } else if (k > 1.1) st.fetch = null; }
       st.x = smooth(st.x, tx, dt, 4); st.y = smooth(st.y, ty, dt, 3); st.ph += dt * (this.moving ? 7 : 3.2);
       st.hop = Math.max(0, st.hop - dt); st.cheer = Math.max(0, (st.cheer || 0) - dt);
@@ -998,6 +1002,21 @@ export class Renderer {
         this.ctx.fillStyle = col; this.ctx.fillRect(Math.round(st.x) - 2, Math.round(y) - 4, 4, 4);
       }
     });
+  }
+
+  // Avance individual entre oleadas: el cuerpo a cuerpo se adelanta mucho, los de distancia apenas; cada uno con su
+  // retraso, su velocidad y un vaivén propio, así no se desplazan pegados como un bloque.
+  advOf(i) { return this.advH[i]?.off || 0; }
+  stepAdvance(i, h, dt) {
+    const a = this.advH[i] ||= { off: 0, delay: 0, wob: Math.random() * 6 };
+    if (a.delay > 0) { a.delay -= dt; return a.off; }
+    const melee = CLASSES[h.cls].reach < 60;
+    const want = this.engaged ? 0 : (melee ? 30 + (i % 2) * 6 : 7 + i * 3) + Math.sin(this.g.time * (0.5 + i * 0.13) + a.wob) * (melee ? 4 : 3);
+    const rate = this.engaged ? 4.5 + i * 0.8 : (melee ? 1.1 : 0.7) + i * 0.15;
+    const prev = a.off;
+    a.off = smooth(a.off, want, dt, rate);
+    a.v = dt > 0 ? (a.off - prev) / dt : 0;   // velocidad propia: si se desplaza, camina/corre
+    return a.off;
   }
 
   drawHero(i, dt) {
@@ -1017,7 +1036,7 @@ export class Renderer {
       if (t > hold + back) this.dash.delete(h); else { x += Math.round(d.dist * k); dashRun = t < wind; }
     }
     const wd = this.wander(i, dt, c.reach < 60);
-    x += wd.off + this.adv;
+    x += wd.off + this.stepAdvance(i, h, dt);
     // a distancia: si un enemigo se le viene encima, da un saltito atrás (y vuelve cuando se va)
     if (c.reach >= 60 && !r.dead) {
       const near = g.enemies.some((e) => e.hp > 0 && e.x - g.heroX(i) < 34 && !ENEMY_RANGE[e.kind]);
@@ -1044,7 +1063,7 @@ export class Renderer {
     if (kn !== undefined) { const k = (g.time - kn) / 0.22; if (k < 1) x -= Math.round(3 * Math.sin(k * Math.PI)); }
     let an = this.heroAnim(h, r, h.cls);
     const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory', 'block', 'dodge'].includes(an.name);
-    const going = (dashRun || wd.mv || g.transit > 0 || this.moving) && !r.dead;
+    const going = (dashRun || wd.mv || g.transit > 0 || this.moving || Math.abs(this.advH[i]?.v || 0) > 3) && !r.dead;
     if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun) && this.sprites.hasAnim(h.cls, 'run') ? 'run' : 'walk', t0: 0 };
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
     const stepHz = g.transit > 0 ? 7.5 : an.name === 'run' ? 6 : 4.4;
