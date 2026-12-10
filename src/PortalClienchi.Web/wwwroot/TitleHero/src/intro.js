@@ -1,7 +1,7 @@
 // Intro del juego: título animado + una demo REAL del juego corriendo (un grupo de ejemplo peleando por los 5 actos) + resumen de cómo se juega.
 import { Game, newState } from './engine.js';
 import { Renderer } from './render.js';
-import { GAME_TITLE, ACTS, PETS } from './data.js';
+import { GAME_TITLE, ACTS, PETS, TRANSIT_SEC } from './data.js';
 
 // Grupos de 3 con un cuerpo a cuerpo adelante y apoyo o distancia atrás. El cazador, el cocinero y el pescador entran en varios.
 const PARTIES = [
@@ -83,15 +83,34 @@ export class Intro {
       if (goldEl) goldEl.innerHTML = `<img class="tbh-ico" src="${iconBase}gold.png" width="14" height="14" alt=""> ${g.s.gold}`;
       const stoneEl = host.querySelector('[data-k=dstones]');
       if (stoneEl) stoneEl.innerHTML = `<img class="tbh-ico" src="${iconBase}stone.png" width="14" height="14" alt=""> ${g.s.stones}`;
-      if (this.actT > 13) {
-        this.actT = 0;
-        this.act = (this.act + 1) % ACTS.length;
-        party = (party + 1) % order.length;
-        applyParty(order[party]);
-        s.farm = { d: 0, a: this.act, s: 2 };
-        s.cleared = 50;
+      // Cambios por portal, como en el juego: a mitad de la escena pasan de fase dentro del acto;
+      // al final se tiran al portal y del otro lado sale el grupo siguiente en el acto siguiente.
+      const clear = g.enemies.every((e) => e.hp <= 0);
+      if (!this.tr) {
+        if (this.phase === 0 && this.actT > 6 && (clear || this.actT > 9)) this.portal({ d: 0, a: this.act, s: 3 }, false);
+        else if (this.phase === 1 && this.actT > 14 && (clear || this.actT > 18)) this.portal({ d: 0, a: (this.act + 1) % ACTS.length, s: 2 }, true);
+      } else {
+        // el grupo nuevo aparece mientras todos están adentro del portal (salen rodando ellos)
+        if (this.tr.swap && !this.tr.swapped && g.transit < TRANSIT_SEC * 0.25) {
+          this.tr.swapped = true;
+          party = (party + 1) % order.length;
+          applyParty(order[party]);
+        }
+        if (g.transit <= 0) {
+          if (this.tr.swap) { this.act = s.farm.a; this.actT = 0; this.phase = 0; } else this.phase = 1;
+          this.tr = null;
+        }
       }
       this.renderer.draw(dt);
+    };
+    this.phase = 0; this.tr = null;
+    this.portal = (next, swap) => {
+      this.tr = { swap, swapped: false };
+      g.enemies = [];
+      g.depart = { ...s.farm };
+      s.farm = next; s.cleared = 50;
+      g.transit = TRANSIT_SEC;
+      g.emit('portal', { label: g.locLabel() });
     };
     this.raf = requestAnimationFrame(this.loop);
   }
