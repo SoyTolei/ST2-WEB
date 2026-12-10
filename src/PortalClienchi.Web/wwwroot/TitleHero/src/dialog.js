@@ -2,7 +2,7 @@
 //   const ok = await tbhDialog({ text: '¿Borrar todo el progreso?', ok: 'Borrar', cancel: 'Cancelar', danger: true });
 // Enter acepta, Esc cancela. Sin "cancel" es un aviso con un solo botón.
 
-export function tbhDialog({ title = 'ST² Title Hero', text = '', ok = 'Aceptar', cancel = null, danger = false } = {}) {
+export function tbhDialog({ title = 'ST² Bejermancia', text = '', ok = 'Aceptar', cancel = null, danger = false } = {}) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.className = 'tbh-dlg';

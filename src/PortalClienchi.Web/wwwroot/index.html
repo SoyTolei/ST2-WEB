@@ -63,7 +63,7 @@
       var preview = sessionStorage.getItem("st2-splash-preview");
       // Volviendo del juego (Title Hero) no se repite la escena: ya se vio al entrar.
       var desdeJuego = false;
-      try { desdeJuego = new URL(document.referrer).pathname.toLowerCase().indexOf("/titlehero") === 0; } catch (e) { /* sin referrer */ }
+      try { var rp = new URL(document.referrer).pathname.toLowerCase(); desdeJuego = rp.indexOf("/titlehero") === 0 || rp.indexOf("/bejermancia") === 0; } catch (e) { /* sin referrer */ }
       if (!window.__st2BarMode && (preview || (!desdeJuego && hoy >= "2026-11-26" && hoy <= "2026-12-31"))) {
         var escena = FIJAS.indexOf(preview) >= 0 ? preview : "";
         if (!escena) {

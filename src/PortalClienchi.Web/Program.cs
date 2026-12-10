@@ -133,25 +133,31 @@ app.Use(async (ctx, next) =>
     await next(ctx).ConfigureAwait(false);
 });
 
-// Juego Title Hero (wwwroot/TitleHero): /TitleHero, /titlehero, etc. van siempre a
-// /TitleHero/ (con barra final, así sus archivos relativos cargan bien y la carpeta coincide
-// en mayúsculas en Linux).
+// Juego ST² Bejermancia (archivos en wwwroot/TitleHero). Se juega en /Bejermancia/; /Bejermancia,
+// /bejermancia, /TitleHero y /TitleHero/ (la dirección vieja) redirigen ahí. Lo que pide la página
+// bajo /Bejermancia/... se sirve desde la carpeta TitleHero (archivos relativos, mismo caché).
 app.Use(async (ctx, next) =>
 {
     var gamePath = ctx.Request.Path.Value ?? "";
+    var bare = gamePath.TrimEnd('/');
     if ((HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method))
-        && gamePath.TrimEnd('/').Equals("/TitleHero", StringComparison.OrdinalIgnoreCase)
-        && gamePath != "/TitleHero/")
+        && (bare.Equals("/TitleHero", StringComparison.OrdinalIgnoreCase) || bare.Equals("/Bejermancia", StringComparison.OrdinalIgnoreCase))
+        && gamePath != "/Bejermancia/")
     {
-        ctx.Response.Redirect("/TitleHero/" + ctx.Request.QueryString.Value);
+        ctx.Response.Redirect("/Bejermancia/" + ctx.Request.QueryString.Value);
         return;
     }
 
     // La portada del juego es su index.html. El ruteo ya había elegido el fallback de la app
     // (la dirección termina en carpeta), así que se limpia para que lo sirvan los estáticos.
-    if (gamePath == "/TitleHero/")
+    if (gamePath == "/Bejermancia/")
     {
         ctx.Request.Path = "/TitleHero/index.html";
+        ctx.SetEndpoint(null);
+    }
+    else if (gamePath.StartsWith("/Bejermancia/", StringComparison.OrdinalIgnoreCase))
+    {
+        ctx.Request.Path = "/TitleHero/" + gamePath["/Bejermancia/".Length..];
         ctx.SetEndpoint(null);
     }
 

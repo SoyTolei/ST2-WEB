@@ -499,7 +499,7 @@ export class UI {
 
   renderPanel(view) {
     const titles = Object.fromEntries(TABS.map(([id, label]) => [id, label]));
-    titles.starter = 'ST<span class="tbh-sq">²</span> Title Hero'; titles.opt = 'Ajustes'; titles.camp = 'Campaña'; titles.heroes = 'Héroe';
+    titles.starter = 'ST<span class="tbh-sq">²</span> Bejermancia'; titles.opt = 'Ajustes'; titles.camp = 'Campaña'; titles.heroes = 'Héroe';
     const body = {
       heroes: () => this.rHeroes(), camp: () => this.rCamp(),
       runes: () => this.rRunes(), pets: () => this.rPets(), up: () => this.rUp(), opt: () => this.rOpt(),
@@ -904,7 +904,7 @@ export class UI {
 
   rOpt() {
     const s = this.g.s;
-    return `<div class="tbh-step"><b>ST<span class="tbh-sq">²</span> Title Hero</b> · Mejor fase: ${s.bestG}/${TOTAL_STAGES} · Monstruos derrotados: ${fmt(s.totalKills)}</div>
+    return `<div class="tbh-step"><b>ST<span class="tbh-sq">²</span> Bejermancia</b> · Mejor fase: ${s.bestG}/${TOTAL_STAGES} · Monstruos derrotados: ${fmt(s.totalKills)}</div>
       <div class="tbh-row">
         <button data-act="sound" class="${s.settings.sound ? 'on' : ''}">Sonido: ${s.settings.sound ? 'sí' : 'no'}</button>
       </div>

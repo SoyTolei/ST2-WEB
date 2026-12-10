@@ -1,5 +1,5 @@
 // Datos estáticos del juego: clases, rarezas, actos, mejoras.
-export const GAME_TITLE = 'ST2 Title Hero';
+export const GAME_TITLE = 'ST2 Bejermancia';
 
 export const W = 292;          // ancho lógico del canvas (un poco más de recorrido del mapa)
 export const H = 60;           // alto lógico del canvas (franja baja, como una barra de tareas)

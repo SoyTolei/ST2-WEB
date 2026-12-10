@@ -78,8 +78,9 @@ internal sealed class EmbedSiteProxy
         "/data/",
         "/c/",
         "/media/",
-        // Juego Title Hero (wwwroot/TitleHero): nunca al espejo de Thom.
+        // Juego ST² Bejermancia (wwwroot/TitleHero, se juega en /Bejermancia/): nunca al espejo de Thom.
         "/TitleHero/",
+        "/Bejermancia/",
     ];
 
     private static readonly string[] St2ApiPrefixes =
@@ -110,6 +111,8 @@ internal sealed class EmbedSiteProxy
         "/criptico",
         "/criptico/",
         "/criptico.html",
+        "/TitleHero",
+        "/Bejermancia",
         "/st2.ico",
         "/css/styles.css",
         "/css/planillas.css",

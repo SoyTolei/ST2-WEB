@@ -311,7 +311,7 @@ function mountSessionBranchedMenu() {
         children: [
           { value: "descargas", label: "Descargas", icon: MENU_ICONS.downloads },
           { value: "about", label: "Acerca de", icon: MENU_ICONS.about },
-          { value: "titlehero", label: "Jugar ST2 Title Hero", icon: MENU_ICONS.game },
+          { value: "titlehero", label: "Jugar ST² Bejermancia", icon: MENU_ICONS.game },
         ],
       },
       {
@@ -334,7 +334,7 @@ function mountSessionBranchedMenu() {
         // El juego se abre en la misma pestaña; "Volver a ST²" vuelve acá.
         closeSessionMenu();
         // Desde la barra embebida en el juego, recarga la página de afuera (el juego).
-        (window.__st2BarMode ? window.top : window).location.href = "/TitleHero/";
+        (window.__st2BarMode ? window.top : window).location.href = "/Bejermancia/";
         return false;
       }
       if (value === "logout") {
