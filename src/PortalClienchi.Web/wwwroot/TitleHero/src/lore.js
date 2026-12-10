@@ -26,6 +26,8 @@ const BOSSES = [
   ['dragon', '2-1', 'Dragón Rojo', 'Todo lo que pide es urgente. Y lo quiere para ayer.'],
   ['titan', '3-0', 'Titán del caos', 'Nació de una actualización instalada un viernes a las seis de la tarde.'],
 ];
+const ANIM_FRAMES = 9;    // poses de héroes (ui/pose) y jefes animados (ui/bossanim), hechos con PixelLab
+const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
 const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene/levi/
 
 export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
@@ -38,9 +40,9 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     + '<div class="tbh-lore-flash"></div><button type="button" class="tbh-lore-skip">Saltar ▸▸</button>';
   document.body.appendChild(root);
   // precarga en orden de aparición (con la cola del juego, para no chocar con el límite de Cloudflare)
-  const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, `ui/bosses/${k}/1.png`]).flat(),
-    ...Array.from({ length: LEVI_FRAMES }, (_, f) => `ui/scene/levi/${f + 1}.png`),
-    ...HEROES.map(([cls]) => Array.from({ length: 5 }, (_, f) => `ui/faces/${cls}/${f + 1}.png`)).flat(),
+  const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, ...frames(`ui/bossanim/${k}`, ANIM_FRAMES)]).flat(),
+    ...frames('ui/scene/levi', LEVI_FRAMES),
+    ...HEROES.map(([cls]) => frames(`ui/pose/${cls}`, ANIM_FRAMES)).flat(),
     ...HEROES.map(([cls]) => `portraits/${cls}.png`)];
   pre.forEach((p) => loadImage(A(p)));
   const stage = root.querySelector('.tbh-lore-stage'), flashEl = root.querySelector('.tbh-lore-flash');
@@ -104,6 +106,22 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     let k = 0;
     every(ms, () => { imgs[k].classList.remove('on'); k = (k + 1) % imgs.length; imgs[k].classList.add('on'); });
   };
+  // cuadros de una animación: 'once' la hace una vez y queda en la pose final; 'pingpong' va y vuelve sin parar
+  const imgs = (dir, n) => frames(dir, n).map((p, f) => `<img class="tbh-lore-face${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('');
+  const playFrames = (box, ms, mode, delay = 0) => {
+    const fr = [...box.querySelectorAll('.tbh-lore-face')];
+    let k = 0, dir = 1;
+    const t = setTimeout(() => {
+      timers.delete(t);
+      const iv = every(ms, () => {
+        let n = k + dir;
+        if (n >= fr.length) { if (mode === 'once') { clearInterval(iv); return; } dir = -1; n = k - 1; }
+        if (n < 0) { dir = 1; n = 1; }
+        fr[k].classList.remove('on'); k = n; fr[k].classList.add('on');
+      });
+    }, delay);
+    timers.add(t);
+  };
   // texto que se escribe solo (si se toca, se completa de una)
   const type = async (el, html, cps = 40) => {
     el.innerHTML = '';
@@ -157,10 +175,12 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     // 3. Los jefes: cada uno con su nombre y lo que es en el reino
     for (let k = 0; k < BOSSES.length && !over; k++) {
       const [kind, sc, name, line] = BOSSES[k], side = k % 2 ? 'r' : 'l';
-      scene(`kb boss ${side}`, still(sc, 1) + `<img class="tbh-lore-boss ${side}" alt="" src="${A(`ui/bosses/${kind}/1.png`)}">`
+      const b = scene(`kb boss ${side}`, still(sc, 1) + `<div class="tbh-lore-boss ${side}">${imgs(`ui/bossanim/${kind}`, ANIM_FRAMES)}</div>`
         + `<div class="tbh-lore-bname ${side}">${name.toUpperCase()}<small>${line}</small></div>`);
+      playFrames(b.querySelector('.tbh-lore-boss'), 130, 'pingpong', 600);
       flash('#fff', 500); shake(false); play('hit');
-      await wait(2600);
+      setTimeout(() => { if (!over) { shake(true); play('boss'); } }, 1100);   // ruge
+      await wait(4000);
     }
     if (over) return;
 
@@ -188,18 +208,17 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     // 6. Presentación de cada héroe, a lo anime
     for (let k = 0; k < HEROES.length && !over; k++) {
       const [cls, art, title, epi] = HEROES[k], c = CLASSES[cls];
-      const faces = Array.from({ length: 5 }, (_, f) => `<img class="tbh-lore-face${f ? '' : ' on'}" alt="" src="${A(`ui/faces/${cls}/${f + 1}.png`)}">`).join('');
       el = scene(`cut ${k % 2 ? 'r' : 'l'}`, `
         <div class="tbh-lore-lines"></div>
         <div class="tbh-lore-band" style="--c:${c.color}"></div>
         <div class="tbh-lore-ghost">${c.name.toUpperCase()} ${c.name.toUpperCase()} ${c.name.toUpperCase()}</div>
-        <div class="tbh-lore-hero">${faces}</div>
+        <div class="tbh-lore-hero">${imgs(`ui/pose/${cls}`, ANIM_FRAMES)}</div>
         <div class="tbh-lore-name" style="--c:${c.color}"><small>${art}</small>${c.name.toUpperCase()}</div>
         <div class="tbh-lore-epi"><b>${title}</b>${epi}</div>`);
-      animate(el);
+      playFrames(el.querySelector('.tbh-lore-hero'), 110, 'once', 900);   // hace su pose y queda así
       flash('#fff', 550); play('shoot');
       setTimeout(() => { if (!over) { shake(false); play('hit'); } }, 520);
-      await wait(3000);
+      await wait(4400);
     }
     if (over) return;
 
@@ -212,9 +231,13 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     const cap2 = caption(el); cap2.classList.add('mid', 'top', 'second');
     await type(cap2, 'Ningún cliente se queda sin respuesta.', 34);
     await wait(1200);
-    el.insertAdjacentHTML('beforeend', '<div class="tbh-lore-shout">ST² BEJERMANCIA</div>');
-    flash('#ffe27a', 900); shake(true); play('win');
-    await wait(3600);
+    const word = 'BEJERMANCIA';
+    el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-logo"><div class="tbh-lore-logo-ray"></div><div class="tbh-lore-logo-w">${[...word].map((c, k) => `<span style="--k:${k}">${c}</span>`).join('')}</div><div class="tbh-lore-logo-line"></div></div>`);
+    for (let k = 0; k < word.length; k++) setTimeout(() => { if (!over) play('coin'); }, 200 + k * 90);
+    await wait(200 + word.length * 90 + 350);
+    flash('#ffe27a', 1000); shake(true); play('win');
+    el.querySelector('.tbh-lore-logo')?.classList.add('lit');
+    await wait(4200);
     finish();
   }
   run();

@@ -62,12 +62,42 @@ export class Intro {
       g.resetRuntime();
       g.enemies = [];
     };
+    // Pantallas: todos los actos × sus 3 zonas, en orden al azar (sin repetir hasta dar la vuelta). Nunca la fase del jefe.
+    const ZONE_STAGE = [2, 5, 8];
+    const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    let screens = [], last = null;
+    const nextScreen = () => {
+      if (!screens.length) screens = shuffle(ACTS.flatMap((_, a) => ZONE_STAGE.map((st) => ({ d: 0, a, s: st }))));
+      let sc = screens.pop();
+      if (last && sc.a === last.a && screens.length) { screens.unshift(sc); sc = screens.pop(); }   // que no repita el mismo acto seguido
+      last = sc;
+      return { ...sc };
+    };
     let party = Math.floor(Math.random() * order.length);
     applyParty(order[party]);
-    this.g = g; this.act = Math.floor(Math.random() * ACTS.length); this.actT = 0;
-    s.farm = { d: 0, a: this.act, s: 2 };
+    this.g = g; this.sceneT = 0; this.sceneLen = 11 + Math.random() * 3;
+    s.farm = nextScreen();
     this.renderer = new Renderer(host.querySelector('.tbh-intro-cv'), g, sprites);
+    const demoEl = host.querySelector('.tbh-intro-demo');
     this.last = performance.now(); this.acc = 0;
+    // Cambio de escena: casi siempre con un fundido corto; de vez en cuando por el portal (como en el juego).
+    const swapParty = () => { party = (party + 1) % order.length; applyParty(order[party]); };
+    this.tr = null; this.fade = null; this.portals = 0;
+    const change = () => {
+      const next = nextScreen();
+      this.sceneT = 0; this.sceneLen = 11 + Math.random() * 3;
+      if (Math.random() < 0.35) {
+        this.tr = { swapped: false };
+        g.enemies = [];
+        g.depart = { ...s.farm };
+        s.farm = next; s.cleared = 50;
+        g.transit = TRANSIT_SEC;
+        g.emit('portal', { label: g.locLabel() });
+      } else {
+        this.fade = { t: 0, next };
+        demoEl?.classList.add('tbh-intro-fading');
+      }
+    };
     this.loop = (now) => {
       this.raf = requestAnimationFrame(this.loop);
       const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
@@ -76,7 +106,7 @@ export class Intro {
         g.update(1 / 30); this.acc -= 1 / 30;
         g.rt.forEach((r, i) => { if (g.heroStats(i)) { r.hp = g.heroStats(i).maxHp; r.dead = false; } });
       }
-      this.actT += dt;
+      this.sceneT += dt;
       const zi = g.stageInfo();
       const stageEl = host.querySelector('[data-k=dstage]');
       if (stageEl) stageEl.textContent = `${g.locLabel()} · ${zi.zoneName || ''}`;   // igual que la barra del juego
@@ -84,34 +114,20 @@ export class Intro {
       if (goldEl) goldEl.innerHTML = `<img class="tbh-ico" src="${iconBase}gold.png" width="14" height="14" alt=""> ${g.s.gold}`;
       const stoneEl = host.querySelector('[data-k=dstones]');
       if (stoneEl) stoneEl.innerHTML = `<img class="tbh-ico" src="${iconBase}stone.png" width="14" height="14" alt=""> ${g.s.stones}`;
-      // Cambios por portal, como en el juego: a mitad de la escena pasan de fase dentro del acto;
-      // al final se tiran al portal y del otro lado sale el grupo siguiente en el acto siguiente.
-      const clear = g.enemies.every((e) => e.hp <= 0);
-      if (!this.tr) {
-        if (this.phase === 0 && this.actT > 6 && (clear || this.actT > 9)) this.portal({ d: 0, a: this.act, s: 3 }, false);
-        else if (this.phase === 1 && this.actT > 14 && (clear || this.actT > 18)) this.portal({ d: 0, a: (this.act + 1) % ACTS.length, s: 2 }, true);
-      } else {
-        // el grupo nuevo aparece mientras todos están adentro del portal (salen rodando ellos)
-        if (this.tr.swap && !this.tr.swapped && g.transit < TRANSIT_SEC * 0.25) {
-          this.tr.swapped = true;
-          party = (party + 1) % order.length;
-          applyParty(order[party]);
+      if (this.tr) {
+        // el grupo nuevo aparece mientras todos están adentro del portal (salen ellos del otro lado)
+        if (!this.tr.swapped && g.transit < TRANSIT_SEC * 0.25) { this.tr.swapped = true; swapParty(); }
+        if (g.transit <= 0) this.tr = null;
+      } else if (this.fade) {
+        this.fade.t += dt;
+        if (this.fade.t > 0.4 && this.fade.next) {   // con la pantalla a oscuras: grupo y escenario nuevos
+          s.farm = this.fade.next; s.cleared = 50; this.fade.next = null;
+          swapParty();
+          demoEl?.classList.remove('tbh-intro-fading');
         }
-        if (g.transit <= 0) {
-          if (this.tr.swap) { this.act = s.farm.a; this.actT = 0; this.phase = 0; } else this.phase = 1;
-          this.tr = null;
-        }
-      }
+        if (this.fade.t > 0.9) this.fade = null;
+      } else if (this.sceneT > this.sceneLen) change();
       this.renderer.draw(dt);
-    };
-    this.phase = 0; this.tr = null;
-    this.portal = (next, swap) => {
-      this.tr = { swap, swapped: false };
-      g.enemies = [];
-      g.depart = { ...s.farm };
-      s.farm = next; s.cleared = 50;
-      g.transit = TRANSIT_SEC;
-      g.emit('portal', { label: g.locLabel() });
     };
     this.raf = requestAnimationFrame(this.loop);
   }
