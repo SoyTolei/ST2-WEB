@@ -641,7 +641,8 @@ html.tbh-intro-on main { visibility: hidden; }
 /* final: el grupo, el grito y el título */
 .tbh-lore-scene.final { background: radial-gradient(ellipse at 50% 70%, #3a1c08, #000 70%); }
 .tbh-lore-lineup { position: absolute; left: 0; right: 0; bottom: 7vh; z-index: 2; display: flex; justify-content: center; align-items: flex-end; gap: 1vw; padding: 0 2vw; }
-.tbh-lore-lineup img { height: 40vh; max-width: 13vw; object-fit: contain; object-position: bottom; animation: tbhloreup .45s cubic-bezier(.2,1.5,.4,1) both; animation-delay: calc(var(--i) * .09s); }
+/* recortados al borde de cada figura: misma altura para todos; la fila entra en el ancho (suma de proporciones ≈ 4,3) */
+.tbh-lore-lineup img { height: min(40vh, calc((100vw - 14vw) / 4.4)); width: auto; animation: tbhloreup .45s cubic-bezier(.2,1.5,.4,1) both; animation-delay: calc(var(--i) * .09s); }
 @keyframes tbhloreup { from { transform: translateY(60vh); } }
 .tbh-lore-shout { position: absolute; left: 50%; top: 46%; z-index: 4; transform: translate(-50%, -50%) rotate(-4deg); font-size: clamp(28px, 7.4vw, 104px); color: #ffe27a; white-space: nowrap;
   text-shadow: 5px 5px 0 #b01c1c, 10px 10px 0 #000, 0 0 40px #ff8a2a; animation: tbhloreshout .8s cubic-bezier(.2,1.8,.4,1) both; }
@@ -655,7 +656,12 @@ html.tbh-intro-on main { visibility: hidden; }
   .tbh-lore-epi { top: calc(14% + clamp(46px, 12vw, 160px)); max-width: 80vw; }
   .tbh-lore-scene.cut .tbh-lore-name, .tbh-lore-scene.cut .tbh-lore-epi { left: 5vw; right: 5vw; text-align: center; max-width: none; }
   .tbh-lore-boss { height: 52vh; } .tbh-lore-levi { height: 60vh; }
-  .tbh-lore-lineup img { height: 24vh; }
+  /* en vertical, el equipo en dos filas (4 y 3), más grande y por encima del botón Saltar */
+  .tbh-lore-lineup { flex-wrap: wrap; row-gap: 2vh; bottom: calc(7vh + 54px); }
+  .tbh-lore-lineup img { height: min(18vh, calc((100vw - 16vw) / 2.5)); }
+  .tbh-lore-lineup .br { display: block; flex-basis: 100%; height: 0; }
+  .tbh-lore-logo { top: 33%; }
+
 }
 @media (prefers-reduced-motion: reduce) {
   .tbh-lore.shake .tbh-lore-stage, .tbh-lore.shake2 .tbh-lore-stage, .tbh-lore-lines { animation: none; }
@@ -694,6 +700,7 @@ html.tbh-intro-on main { visibility: hidden; }
 .tbh-lore-logo-ray { position: absolute; width: 120vw; height: 46%; background: radial-gradient(ellipse at center, rgba(255,190,70,.55), transparent 65%); opacity: 0; transform: scaleX(.2); }
 .tbh-lore-logo.lit .tbh-lore-logo-ray { animation: tbhloreray .9s ease-out forwards; }
 @keyframes tbhloreray { to { opacity: 1; transform: scaleX(1); } }
+.tbh-lore-lineup .br { display: none; }
 .tbh-lore-logo-line { width: 0; height: 4px; margin-top: 18px; background: linear-gradient(90deg, transparent, #ffe27a, transparent); }
 .tbh-lore-logo.lit .tbh-lore-logo-line { animation: tbhloreline .8s ease-out forwards; }
 @keyframes tbhloreline { to { width: min(80vw, 900px); } }

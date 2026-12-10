@@ -43,7 +43,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, ...frames(`ui/bossanim/${k}`, ANIM_FRAMES)]).flat(),
     ...frames('ui/scene/levi', LEVI_FRAMES),
     ...HEROES.map(([cls]) => frames(`ui/pose/${cls}`, ANIM_FRAMES)).flat(),
-    ...HEROES.map(([cls]) => `portraits/${cls}.png`)];
+    ...HEROES.map(([cls]) => `ui/lineup/${cls}.png`)];
   pre.forEach((p) => loadImage(A(p)));
   const stage = root.querySelector('.tbh-lore-stage'), flashEl = root.querySelector('.tbh-lore-flash');
 
@@ -223,7 +223,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     if (over) return;
 
     // 7. El equipo completo y el título
-    el = scene('final', `<div class="tbh-lore-lines slow"></div><div class="tbh-lore-lineup">${HEROES.map(([cls], k) => `<img style="--i:${k}" alt="" src="${A(`portraits/${cls}.png`)}">`).join('')}</div>`);
+    el = scene('final', `<div class="tbh-lore-lines slow"></div><div class="tbh-lore-lineup">${HEROES.map(([cls], k) => `${k === 4 ? '<i class="br"></i>' : ''}<img style="--i:${k}" alt="" src="${A(`ui/lineup/${cls}.png`)}">`).join('')}</div>`);
     cap = caption(el); cap.classList.add('mid', 'top');
     await wait(1400);
     await type(cap, 'Siete héroes. Una Mesa.', 22);
