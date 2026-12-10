@@ -3,21 +3,30 @@
 // tiene el juego. Tocar avanza a la escena siguiente; "Saltar" (o Esc) la cierra.
 import { ASSET_V, CLASSES } from './data.js';
 import { sfx } from './sfx.js';
+import { loadImage } from './loader.js';
 
 export const LORE_SEEN_KEY = 'tbh-lore-seen';
 export const loreSeen = () => { try { return localStorage.getItem(LORE_SEEN_KEY) === '1'; } catch { return true; } };
 export const markLoreSeen = () => { try { localStorage.setItem(LORE_SEEN_KEY, '1'); } catch { /* sin almacenamiento: se verá de nuevo */ } };
 
+// [clase, artículo, título, descripción]
 const HEROES = [
-  ['knight', 'El', 'Juró defender el cierre de mes.'],
-  ['ranger', 'El', 'Nunca erra un asiento.'],
-  ['sorcerer', 'La', 'Conjura planillas imposibles.'],
-  ['priest', 'La', 'Cura hasta un balance roto.'],
-  ['hunter', 'El', 'Rastrea cada diferencia de un centavo.'],
-  ['chef', 'El', 'Sartenazo primero, preguntas después.'],
-  ['fisher', 'El', 'Armado con un filet de merluza.'],
+  ['knight', 'El', 'Primera línea de la Mesa', 'Atiende antes del segundo ring. Con él, ningún cliente queda en espera.'],
+  ['ranger', 'El', 'Especialista en acceso remoto', 'Entra a la PC del cliente y resuelve antes de que termine de explicar.'],
+  ['sorcerer', 'La', 'Maga de las bases de datos', 'Restaura bases que todos daban por perdidas. No preguntes cómo.'],
+  ['priest', 'La', 'La voz que calma', 'Con una sola llamada, el cliente más furioso corta agradeciendo.'],
+  ['hunter', 'El', 'Rastreador de errores', 'Sigue un error por mil líneas de log hasta encontrar su guarida.'],
+  ['chef', 'El', 'El cocinero de la Mesa', 'Resuelve con lo que haya en la heladera. Y la solución siempre sale caliente.'],
+  ['fisher', 'El', 'Pescador de tickets', 'Del mar de pendientes saca justo el que importa. Y tiene un filet de merluza a mano.'],
 ];
-const BOSSES = ['treant', 'lich', 'titan', 'dragon'];
+// [jefe, escena, nombre, lo que es en el reino]
+const BOSSES = [
+  ['treant', '0-2', 'Ent Anciano', 'El ticket abierto hace tanto tiempo que echó raíces.'],
+  ['lich', '1-2', 'Liche', 'Guardián de los backups que nadie probó restaurar.'],
+  ['dragon', '2-1', 'Dragón Rojo', 'Todo lo que pide es urgente. Y lo quiere para ayer.'],
+  ['titan', '3-0', 'Titán del caos', 'Nació de una actualización instalada un viernes a las seis de la tarde.'],
+];
+const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene/levi/
 
 export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   const A = (p) => `${assets}${p}?v=${ASSET_V}`;
@@ -28,6 +37,12 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   root.innerHTML = '<div class="tbh-lore-stage"></div><div class="tbh-lore-bar top"></div><div class="tbh-lore-bar bot"></div>'
     + '<div class="tbh-lore-flash"></div><button type="button" class="tbh-lore-skip">Saltar ▸▸</button>';
   document.body.appendChild(root);
+  // precarga en orden de aparición (con la cola del juego, para no chocar con el límite de Cloudflare)
+  const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, `ui/bosses/${k}/1.png`]).flat(),
+    ...Array.from({ length: LEVI_FRAMES }, (_, f) => `ui/scene/levi/${f + 1}.png`),
+    ...HEROES.map(([cls]) => Array.from({ length: 5 }, (_, f) => `ui/faces/${cls}/${f + 1}.png`)).flat(),
+    ...HEROES.map(([cls]) => `portraits/${cls}.png`)];
+  pre.forEach((p) => loadImage(A(p)));
   const stage = root.querySelector('.tbh-lore-stage'), flashEl = root.querySelector('.tbh-lore-flash');
 
   let over = false, wake = null;
@@ -63,8 +78,8 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
 
   const flash = (color = '#fff', ms = 260) => {
     flashEl.style.background = color;
-    flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on');
     flashEl.style.animationDuration = ms + 'ms';
+    flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on');
   };
   const shake = (strong) => { root.classList.remove('shake', 'shake2'); void root.offsetWidth; root.classList.add(strong ? 'shake2' : 'shake'); };
 
@@ -83,14 +98,14 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     const imgs = Array.from({ length: frames }, (_, k) => `<img class="tbh-lore-bg${k ? '' : ' on'}" alt="" src="${A(`ui/scene/${key}/${k + 1}.png`)}">`).join('');
     return `<div class="tbh-lore-kb">${imgs}</div>`;
   };
-  const animate = (el) => {
+  const animate = (el, ms = 260) => {
     const imgs = [...el.querySelectorAll('.tbh-lore-bg, .tbh-lore-face')];
     if (imgs.length < 2) return;
     let k = 0;
-    every(260, () => { imgs[k].classList.remove('on'); k = (k + 1) % imgs.length; imgs[k].classList.add('on'); });
+    every(ms, () => { imgs[k].classList.remove('on'); k = (k + 1) % imgs.length; imgs[k].classList.add('on'); });
   };
   // texto que se escribe solo (si se toca, se completa de una)
-  const type = async (el, html, cps = 48) => {
+  const type = async (el, html, cps = 40) => {
     el.innerHTML = '';
     const tmp = document.createElement('div'); tmp.innerHTML = html;
     const chars = [];
@@ -111,70 +126,68 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   const caption = (el) => { const c = document.createElement('div'); c.className = 'tbh-lore-cap'; el.appendChild(c); return c; };
 
   async function run() {
-    // 1. La magia del reino
+    // 1. El reino y su magia
     let el = scene('kb', still('0-0'));
     animate(el);
     let cap = caption(el);
-    await wait(500);
-    await type(cap, 'El reino de ST² se sostiene con una magia antigua…');
     await wait(700);
-    el.insertAdjacentHTML('beforeend', '<div class="tbh-lore-word">BEJERMANCIA</div>');
-    flash('#ffe9a8', 300); play('level');
+    await type(cap, 'En el reino de ST², miles de clientes trabajan cada día con una magia antigua…');
     await wait(900);
-    await type(cap, '…<b>la Bejermancia</b>: el arte de que todo cuadre.');
-    await wait(1500);
+    el.insertAdjacentHTML('beforeend', '<div class="tbh-lore-word">BEJERMANCIA</div>');
+    flash('#ffe9a8', 700); play('level');
+    await wait(1400);
+    await type(cap, 'Con ella llevan sus cuentas, sus sueldos y sus stocks. Y cuando algo falla, llaman a <b>la Mesa</b>.');
+    await wait(2600);
     if (over) return;
 
     // 2. Se abre la Grieta
     el = scene('kb grieta', still('3-2', 3));
     animate(el);
     cap = caption(el);
-    await type(cap, 'Hasta que una noche de <b>cierre de mes</b>, alguien abrió la Grieta del Abismo…');
-    await wait(400);
+    await type(cap, 'Hasta que un <b>lunes a las 9:00</b>, alguien abrió la Grieta del Abismo…');
+    await wait(700);
     el.insertAdjacentHTML('beforeend', '<svg class="tbh-lore-crack" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="48,0 53,14 45,27 56,41 47,55 58,68 49,83 54,100"/></svg>');
-    await wait(450);
-    flash('#c08aff', 380); shake(true); play('boom');
+    await wait(700);
+    flash('#c08aff', 800); shake(true); play('boom');
     el.classList.add('glitch');
-    await type(cap, '<span class="red">…y nada volvió a cuadrar.</span>', 30);
-    await wait(1300);
+    await type(cap, '<span class="red">…y empezaron a salir los problemas que nadie había querido atender.</span>', 34);
+    await wait(2400);
     if (over) return;
 
-    // 3. Criaturas del desorden: cortes rápidos de los jefes sobre sus actos
-    const acts = ['1-2', '2-1', '1-0', '2-2'];
-    cap = document.createElement('div'); cap.className = 'tbh-lore-cap';
-    type(cap, 'Del desorden nacieron criaturas, de la Pradera de Finky hasta las Llanuras de Ceniza…');
+    // 3. Los jefes: cada uno con su nombre y lo que es en el reino
     for (let k = 0; k < BOSSES.length && !over; k++) {
-      const b = scene('kb boss', still(acts[k], 1) + `<img class="tbh-lore-boss ${k % 2 ? 'r' : 'l'}" alt="" src="${A(`ui/bosses/${BOSSES[k]}/1.png`)}">`);
-      b.appendChild(cap);
-      flash('#fff', 160); shake(false); play('hit');
-      await wait(620);
-      if (sceneSkip) break;
+      const [kind, sc, name, line] = BOSSES[k], side = k % 2 ? 'r' : 'l';
+      scene(`kb boss ${side}`, still(sc, 1) + `<img class="tbh-lore-boss ${side}" alt="" src="${A(`ui/bosses/${kind}/1.png`)}">`
+        + `<div class="tbh-lore-bname ${side}">${name.toUpperCase()}<small>${line}</small></div>`);
+      flash('#fff', 500); shake(false); play('hit');
+      await wait(2600);
     }
     if (over) return;
 
-    // 4. El Leviatán
-    el = scene('kb storm', still('4-2', 1));
-    animate(el);
+    // 4. El Leviatán (escena animada)
+    el = scene('kb storm', still('levi', LEVI_FRAMES));
+    animate(el, 110);
     cap = caption(el);
-    await type(cap, '…y en el <b>Mar del Silver</b>, algo enorme despertó bajo el muelle.');
-    await wait(300);
-    el.insertAdjacentHTML('beforeend', `<img class="tbh-lore-levi" alt="" src="${A('ui/bosses/leviathan/1.png')}">`);
-    flash('#9fe0ff', 300); shake(true); play('boss');
-    await wait(1400);
+    flash('#9fe0ff', 900); shake(true); play('boss');
+    await wait(1200);
+    await type(cap, 'Y en el <b>Mar del Silver</b> despertó el peor de todos: <b>el Leviatán de la Cola Infinita</b>.');
+    await wait(1000);
+    await type(cap, 'Cada ola que levanta es un cliente más esperando en línea.');
+    await wait(2400);
     if (over) return;
 
-    // 5. Los que respondieron
+    // 5. Quién atiende
     el = scene('black', '');
     cap = caption(el); cap.classList.add('mid');
-    await type(cap, 'No respondió ningún gran héroe.', 34);
-    await wait(700);
-    await type(cap, 'Respondieron <b>ellos</b>.', 22);
-    await wait(700);
+    await type(cap, 'El reino necesitaba a alguien que atendiera.', 32);
+    await wait(1200);
+    await type(cap, 'Y atendió <b>la Mesa</b>.', 22);
+    await wait(1400);
     if (over) return;
 
     // 6. Presentación de cada héroe, a lo anime
     for (let k = 0; k < HEROES.length && !over; k++) {
-      const [cls, art, epi] = HEROES[k], c = CLASSES[cls];
+      const [cls, art, title, epi] = HEROES[k], c = CLASSES[cls];
       const faces = Array.from({ length: 5 }, (_, f) => `<img class="tbh-lore-face${f ? '' : ' on'}" alt="" src="${A(`ui/faces/${cls}/${f + 1}.png`)}">`).join('');
       el = scene(`cut ${k % 2 ? 'r' : 'l'}`, `
         <div class="tbh-lore-lines"></div>
@@ -182,26 +195,26 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
         <div class="tbh-lore-ghost">${c.name.toUpperCase()} ${c.name.toUpperCase()} ${c.name.toUpperCase()}</div>
         <div class="tbh-lore-hero">${faces}</div>
         <div class="tbh-lore-name" style="--c:${c.color}"><small>${art}</small>${c.name.toUpperCase()}</div>
-        <div class="tbh-lore-epi">${epi}</div>`);
+        <div class="tbh-lore-epi"><b>${title}</b>${epi}</div>`);
       animate(el);
-      flash('#fff', 200); play('shoot');
-      setTimeout(() => { if (!over) { shake(false); play('hit'); } }, 380);
-      await wait(1300);
+      flash('#fff', 550); play('shoot');
+      setTimeout(() => { if (!over) { shake(false); play('hit'); } }, 520);
+      await wait(3000);
     }
     if (over) return;
 
-    // 7. El grupo y el remate
+    // 7. El equipo completo y el título
     el = scene('final', `<div class="tbh-lore-lines slow"></div><div class="tbh-lore-lineup">${HEROES.map(([cls], k) => `<img style="--i:${k}" alt="" src="${A(`portraits/${cls}.png`)}">`).join('')}</div>`);
     cap = caption(el); cap.classList.add('mid', 'top');
+    await wait(1400);
+    await type(cap, 'Siete héroes. Una Mesa.', 22);
     await wait(900);
-    await type(cap, 'Tu grupo. Tu cierre.', 24);
-    await wait(500);
-    el.insertAdjacentHTML('beforeend', '<div class="tbh-lore-shout">¡QUE CUADRE!</div>');
-    flash('#ffe27a', 320); shake(true); play('boom');
+    const cap2 = caption(el); cap2.classList.add('mid', 'top', 'second');
+    await type(cap2, 'Ningún cliente se queda sin respuesta.', 34);
     await wait(1200);
-    el.insertAdjacentHTML('beforeend', '<div class="tbh-lore-title">ST² BEJERMANCIA</div>');
-    play('win');
-    await wait(2400);
+    el.insertAdjacentHTML('beforeend', '<div class="tbh-lore-shout">ST² BEJERMANCIA</div>');
+    flash('#ffe27a', 900); shake(true); play('win');
+    await wait(3600);
     finish();
   }
   run();
