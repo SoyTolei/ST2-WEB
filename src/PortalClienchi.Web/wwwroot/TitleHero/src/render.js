@@ -3,7 +3,8 @@
 // Incluye: máquina de animaciones, movimiento suavizado, destello blanco al golpear, partículas, proyectiles,
 // visuales de habilidades, muertes animadas, haces de luz de botín, ambiente por acto, viñeta y sacudida de cámara.
 // Nunca escala ni rota sprites en ángulos arbitrarios (se respeta la grilla de píxeles).
-import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V } from './data.js';
+import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS } from './data.js';
+const PET_INFO = Object.fromEntries(PETS.map((p) => [p.kind, { bonus: Object.keys(p.bonus)[0], text: p.text }]));
 import { drawDigits } from './digits.js';
 import { Fx, Ambient } from './effects.js';
 import { Backdrop } from './backdrop.js';
@@ -232,6 +233,7 @@ export class Renderer {
   bind() {
     const g = this.g, fx = this.fx;
     g.on('attack', (a) => {
+      this.petsOnAttack(a);
       const h = g.s.heroes[a.hero];
       if (h) {
         this.setAnim(h, 'attack', g.time);
@@ -274,12 +276,17 @@ export class Renderer {
       fx.burst(sx, my, crit ? 10 : 5, { speed: crit ? 55 : 36, colors: tint, life: 0.28, gravity: 40, glow: true, size: 1 });
       if (crit) fx.arc(sx, my, Math.PI, { r: 9, color: '#ffea00', w: 2, span: 2.2, life: 0.16 });
     });
-    g.on('kill', (k) => { this.onKill(k); this.back.flare(); for (const p of Object.values(this.petSt || {})) if (Math.random() < 0.35) { p.hop = 0.35; p.cheer = 0.72; } });
+    g.on('kill', (k) => {
+      this.onKill(k); this.back.flare();
+      for (const p of Object.values(this.petSt || {})) if (Math.random() < 0.35) { p.hop = 0.35; p.cheer = 0.72; }
+      this.petsOnKill(k);
+    });
     g.on('drop', (p) => {
       const it = p?.it || p;
       if (p?.x == null || !it) return;
       fx.chest(p.x, RARITIES[it.rarity || 0].color);
-      const pet = Object.values(this.petSt || {})[0];       // la primera mascota va a buscarlo
+      const act = g.activePets(), bat = act.find((k) => PET_INFO[k]?.bonus === 'dropP');
+      const pet = this.petSt?.[bat || act[0]];               // Murci (botín) va a buscarlo; si no está, la primera
       if (pet && !pet.fetch) pet.fetch = { x: p.x, t0: g.time };
     });
     g.on('enemyAttack', (e) => this.onEnemyAttack(e));
@@ -734,6 +741,7 @@ export class Renderer {
     // primero los enemigos (del más lejano al más cercano) y encima el grupo: si se cruzan, el héroe se sigue leyendo
     for (const e of [...g.enemies].sort((a, b) => b.x - a.x)) this.drawEnemy(e, dt);
     this.drawPets(dt);
+    this.petsTick(dt);
     for (let k = order.length - 1; k >= 0; k--) this.drawHero(order[k], dt);
     ctx.restore();
     this.drawGround(true);
@@ -980,6 +988,67 @@ export class Renderer {
   }
 
   // Mascotas activas: versión chiquita del monstruo, flotando detrás de su héroe (una por héroe)
+  // ---- lo que hacen las mascotas, según su bono (solo visual: el bono ya se aplica en las estadísticas) ----
+  petList() { return this.g.activePets().map((kind) => ({ kind, st: this.petSt?.[kind], ...PET_INFO[kind] })).filter((p) => p.st && p.st.sx != null); }
+  petAct(st, label, col) {
+    st.hop = 0.35; st.cheer = 0.72;
+    if (label && this.g.time > (st.labelAt || 0)) { st.labelAt = this.g.time + 14 + Math.random() * 8; this.fx.pop(label, st.sx, st.sy - 12, col); }
+  }
+  petsOnKill(k) {
+    const fx = this.fx; if (!fx.on) return;
+    const hx = (i) => mx(this.g.heroX(i) + this.advOf(i));
+    for (const p of this.petList()) {
+      const { st } = p, i = st.hero ?? 0;
+      if (p.bonus === 'goldP') {                  // Slimey: monedas extra que vuelan de la mascota al grupo
+        for (let n = 0; n < 3; n++) fx.add({ x: st.sx, y: st.sy, vx: rnd(-20, 20), vy: -rnd(25, 45), ay: 120, life: 1, size: 2, color: n % 2 ? '#ffd34a' : '#fff2a0', glow: true, home: { x: hx(i), y: HERO_MID }, homeAt: 0.25 + n * 0.05, drag: 0.6 });
+        this.petAct(st, p.text, '#ffd34a');
+      } else if (p.bonus === 'xpP') {             // Gobbo: orbes de experiencia hacia su héroe
+        for (let n = 0; n < 2; n++) fx.add({ x: mx(k.x), y: GROUND_Y - 12, vx: rnd(-15, 15), vy: -rnd(20, 35), life: 1.1, size: 2, color: '#7fd0ff', glow: true, shape: 'star', home: { x: hx(i), y: HERO_MID - 4 }, homeAt: 0.2 + n * 0.08, drag: 0.6 });
+        this.petAct(st, p.text, '#7fd0ff');
+      }
+    }
+  }
+  petsOnAttack(a) {
+    const fx = this.fx; if (!fx.on) return;
+    for (const p of this.petList()) {
+      const { st } = p;
+      if ((st.hero ?? 0) !== a.hero) continue;
+      if (p.bonus === 'atkP' && Math.random() < 0.3) {        // Bonito / Cerbi: le cargan fuerza al arma
+        for (let n = 0; n < 4; n++) fx.add({ x: st.sx, y: st.sy, life: 0.35, size: 1, color: n % 2 ? '#ff6a4a' : '#ffd0a0', glow: true, home: { x: mx(a.x) - 4, y: HERO_MID - 2 }, homeAt: n * 0.03 });
+        fx.later(0.15, () => fx.burst(mx(a.x) - 4, HERO_MID - 2, 5, { speed: 30, colors: ['#ff6a4a', '#ffffff'], life: 0.25, glow: true, size: 1 }));
+        this.petAct(st, p.text, '#ff6a4a');
+      } else if (p.bonus === 'critAdd' && a.crit) {           // Chispa: el crítico sale con una estrella suya
+        fx.projectile({ kind: 'fire', r: 2, arc: 10, x0: st.sx, y0: st.sy, x1: mx(a.tx), y1: enemyMid(a.boss), dur: 0.22, onHit: () => fx.starburst(mx(a.tx), enemyMid(a.boss), { n: 8, len: 12, colors: ['#ffe27a', '#ff9a3a', '#ffffff'], life: 0.2 }) });
+        this.petAct(st, p.text, '#ffb04a');
+      }
+    }
+  }
+  // pulsos periódicos: vida (Boo / Rocky) y velocidad (Fenrir Jr); el botín (Murci) va a buscar los cofres
+  petsTick(dt) {
+    const fx = this.fx; if (!fx.on) return;
+    for (const p of this.petList()) {
+      const { st } = p, i = st.hero ?? 0, r = this.g.rt[i];
+      if (!r || r.dead) continue;
+      st.pulse = (st.pulse ?? 2 + Math.random() * 4) - dt;
+      if (st.pulse > 0) continue;
+      const hx = mx(this.g.heroX(i) + this.advOf(i));
+      if (p.bonus === 'hpP') {
+        st.pulse = 6 + Math.random() * 3;
+        fx.ring(hx, GROUND_Y + 1, { r1: 14, color: '#5dff8a', life: 0.5 });
+        for (let n = 0; n < 6; n++) fx.later(n * 0.06, () => fx.add({ x: hx + rnd(-6, 6), y: GROUND_Y - 2, vy: -26, life: 0.6, size: 1, color: n % 2 ? '#5dff8a' : '#c8ffd8', glow: true, shape: 'star' }));
+        for (let n = 0; n < 4; n++) fx.add({ x: st.sx, y: st.sy, life: 0.4, size: 1, color: '#5dff8a', glow: true, home: { x: hx, y: HERO_MID }, homeAt: n * 0.04 });
+        this.petAct(st, p.text, '#5dff8a');
+      } else if (p.bonus === 'speedP') {
+        st.pulse = 4 + Math.random() * 3;
+        for (let n = 0; n < 6; n++) fx.later(n * 0.04, () => fx.add({ x: hx + 10, y: HERO_MID - 8 + n * 3, vx: 110, life: 0.18, size: 1, color: 'rgba(220,240,255,0.85)', shape: 'streak', glow: true, drag: 0 }));
+        this.petAct(st, p.text, '#cfe8ff');
+      } else if (p.bonus === 'dropP') {
+        st.pulse = 3;
+        if (st.fetch && this.g.time - st.fetch.t0 < 0.6) { fx.sparkle(st.sx, st.sy, ['#d0b0ff', '#ffffff', '#ffd34a'], 5, 14); this.petAct(st, p.text, '#d0b0ff'); }
+      } else st.pulse = 5;
+    }
+  }
+
   drawPets(dt) {
     const g = this.g, S = this.sprites, pets = g.activePets();
     this.petSt ||= {};
@@ -993,6 +1062,7 @@ export class Renderer {
       st.x = smooth(st.x, tx, dt, 4); st.y = smooth(st.y, ty, dt, 3); st.ph += dt * (this.moving ? 7 : 3.2);
       st.hop = Math.max(0, st.hop - dt); st.cheer = Math.max(0, (st.cheer || 0) - dt);
       const y = st.y + Math.sin(st.ph) * 2.2 - Math.sin(Math.min(1, st.hop / 0.35) * Math.PI) * 5;
+      st.sx = mx(st.x); st.sy = y - 6; st.hero = i;   // posición en pantalla (para sus efectos)
       const col = ENEMY_LOOK[kind] || '#ffe27a';
       // sombra tenue y brillito de su color
       this.ctx.fillStyle = 'rgba(0,0,0,0.25)'; this.ctx.fillRect(Math.round(st.x) - 4, GROUND_Y, 8, 1);
