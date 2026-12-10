@@ -169,6 +169,7 @@ export function mount(container, opts = {}) {
 
   return {
     get game() { return game; },
+    get renderer() { return renderer; },   // para depurar en consola
     save,
     destroy() { cancelAnimationFrame(raf); window.removeEventListener('beforeunload', onHide); window.removeEventListener('resize', fit); ro?.disconnect(); container.innerHTML = ''; },
   };

@@ -22,7 +22,7 @@ const CARDS = [
 
 export class Intro {
   // host: contenedor · sprites: instancia de Sprites · opts: { iconBase, onPlay }
-  constructor(host, sprites, { iconBase = 'assets/ui/icons/', onPlay = () => {} } = {}) {
+  constructor(host, sprites, { iconBase = 'assets/ui/icons/', onPlay = () => {}, onLore = null } = {}) {
     this.host = host;
     const letters = [...GAME_TITLE.toUpperCase()].map((c, i) => {
       const sup = c === '2';
@@ -39,8 +39,9 @@ export class Intro {
         </div>
         <div class="tbh-intro-tag">DEMO</div></div>
       <div class="tbh-intro-cards">${CARDS.map(([ic, h, p]) => `<div class="tbh-intro-card"><img src="${iconBase}${ic}.png" width="24" height="24" alt="" onerror="this.style.display='none'"><b>${h}</b><span>${p}</span></div>`).join('')}</div>
-      <button class="tbh-intro-play" data-intro="play">¡Jugar!</button></div>`;
+      <div class="tbh-intro-btns"><button class="tbh-intro-play" data-intro="play">¡Jugar!</button>${onLore ? '<button class="tbh-intro-lore" data-intro="lore">📜 La historia</button>' : ''}</div></div>`;
     host.querySelector('[data-intro=play]').addEventListener('click', () => onPlay());
+    host.querySelector('[data-intro=lore]')?.addEventListener('click', () => onLore());
     document.documentElement.classList.add('tbh-intro-on');   // mientras está la portada, el título grande de la página se oculta (no se ven dos)
 
     // partida de demostración: un trío al azar, con vida infinita, que rota de grupo y de acto

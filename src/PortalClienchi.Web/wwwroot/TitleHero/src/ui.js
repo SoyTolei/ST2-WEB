@@ -1,6 +1,7 @@
 // UI en DOM: barra HUD + panel desplegable. Todo se controla con la barra de abajo.
 import { Campfire } from './select.js';
 import { Intro } from './intro.js';
+import { playLore, loreSeen, markLoreSeen } from './lore.js';
 import { tbhDialog } from './dialog.js';
 import { BAG_PAGE } from './engine.js';
 import {
@@ -62,6 +63,8 @@ export class UI {
     });
     game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras vencer al Leviatán se abre <b>El Vacío Final</b>, el último acto. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
     game.on('boss', (p) => this.showBoss(p?.kind));
+    // quienes ya venían jugando: aviso (una vez) de que hay historia nueva
+    if (game.s.started && !loreSeen()) setTimeout(() => this.toast('<b>Nuevo:</b> la historia de Bejermancia y la presentación de sus héroes. <button data-act="lore">Verla</button> <button data-act="lorelater">Después</button>', 20000), 2500);
     if (game.s.runesReset) { delete game.s.runesReset; setTimeout(() => this.toast('<b>Runas nuevas:</b> el árbol ahora tiene 4 ramas más fuertes. Te devolvimos todos los puntos para que los repartas de nuevo. <button data-act="toastclose">OK</button>', 15000), 1500); }
     game.on('hint', (p) => this.toast(`${p.text} <button data-act="toastclose">OK</button>`, 12000));
     game.on('bagfull', () => this.toast('<b>Bolso lleno.</b> Lo que cae y no sirve se vende solo. Hacé lugar con <b>Vender lo que no uso</b>, activá la venta automática en <b>Ajustes</b> o comprá otra página en <b>Mejoras → Bolso</b>. <button data-act="toastclose">OK</button>', 15000));
@@ -244,6 +247,8 @@ export class UI {
       case 'move': g.moveHero(+d.hero, +d.dir); break;
       case 'close': this.tab = null; break;
       case 'toastclose': this.toastEl.hidden = true; break;
+      case 'lore': this.toastEl.hidden = true; playLore({ assets: this.assets }); break;
+      case 'lorelater': this.toastEl.hidden = true; markLoreSeen(); break;
       case 'export': this.cb.onExport?.(); break;
       case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
       case 'sound': g.s.settings.sound = !g.s.settings.sound; break;
@@ -395,7 +400,11 @@ export class UI {
     if (!this.introDone) {                                   // primero la intro: título + demo del juego
       this.intro = new Intro(this.panel.querySelector('.tbh-campbody'), this.sprites, {
         iconBase: this.iconBase,
-        onPlay: () => { this.introDone = true; this.intro.destroy(); this.intro = null; this.panel.innerHTML = ''; },
+        onPlay: () => {
+          const go = () => { this.introDone = true; this.intro?.destroy(); this.intro = null; this.panel.innerHTML = ''; };
+          if (loreSeen()) go(); else playLore({ assets: this.assets, onDone: go });   // la primera vez, antes de elegir héroe: la historia
+        },
+        onLore: () => playLore({ assets: this.assets }),
       });
       return;
     }
@@ -913,7 +922,8 @@ export class UI {
       </div>
       <div class="tbh-small">La partida se guarda sola en este navegador: si cerrás y volvés, seguís donde estabas. La cuenta para otro dispositivo queda para cuando esté la web.</div>
       <textarea class="tbh-save" rows="2" placeholder="Respaldo manual: exportar y pegar acá para importar"></textarea>
-      <div class="tbh-row"><button data-act="export">Exportar respaldo</button><button data-act="import">Importar</button><button data-act="reset" class="danger">Borrar progreso</button></div>`;
+      <div class="tbh-row"><button data-act="export">Exportar respaldo</button><button data-act="import">Importar</button><button data-act="reset" class="danger">Borrar progreso</button></div>
+      <div class="tbh-row"><button data-act="lore">📜 Ver la historia</button></div>`;
   }
 
   showOffline(r) {

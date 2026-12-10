@@ -156,6 +156,8 @@ const mx = (x) => W - x;          // lógica -> pantalla (el mundo está espejad
 // y se abre otro más adelante, del que salen rodando hasta su puesto.
 const PORTAL_IN = FRONT_X + 58;                                   // x lógica del portal de entrada
 const PORTAL_Y = GROUND_Y - 15;
+const PORTAL_LIFT = 14;                                           // en el salto mortal el portal de salida se abre en el aire
+const PORTAL_STYLES = ['run', 'dive', 'leap'];                    // cada fase usa uno al azar (sin repetir el anterior)
 const ramp = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
 const easeOut = (u) => 1 - (1 - u) * (1 - u);
 const qrot = (a) => Math.round(a / (Math.PI / 4)) * (Math.PI / 4);   // giros de a 45°: se nota el giro sin romper tanto la grilla
@@ -249,7 +251,11 @@ export class Renderer {
       }
       this.onAttack(a);
     });
-    g.on('portal', () => { this.portalFlashed = false; this.portalOnce = new Set(); this.portalSt = {}; });
+    g.on('portal', () => {
+      this.portalFlashed = false; this.portalOnce = new Set(); this.portalSt = {};
+      const opts = PORTAL_STYLES.filter((s) => s !== this.portalStyle);
+      this.portalStyle = opts[Math.floor(Math.random() * opts.length)];
+    });
     g.on('levelup', (h) => this.hop.set(h, { t0: g.time, h: 7 }));
     // al pasar de fase: saltito y, si el héroe tiene, su animación de festejo
     g.on('stage', () => g.s.heroes.forEach((h, i) => { if (this.sprites.hasAnim(h.cls, 'victory')) this.setAnim(h, 'victory', g.time + i * 0.08); else this.hop.set(h, { t0: g.time + i * 0.08, h: 5 }); }));
@@ -821,16 +827,21 @@ export class Renderer {
     const tRun = 0.24 + k * 0.05, tJump = 0.44 + k * 0.07, tIn = tJump + 0.09;   // cada uno a su tiempo, el de adelante primero
     const tOut = 0.83 + k * 0.035, tLand = tOut + 0.08;
     const xJ = PORTAL_IN - 26, out = this.portalOutX();
+    const style = this.portalStyle || 'dive';
     if (p < tRun) return { x: x0 };
     if (p < tJump) { const u = ramp(p, tRun, tJump); return { x: x0 + (xJ - x0) * u * u, run: true }; }   // carrera, acelerando
-    if (p < tIn) {                                                    // palomita de cabeza al portal
-      const u = ramp(p, tJump, tIn);
-      return { x: xJ + (PORTAL_IN + 18 - xJ) * u, y: -Math.round(Math.sin(u * Math.PI * 0.85) * 7), rot: qrot(Math.min(1, u * 1.7) * Math.PI / 2), clipMax: PORTAL_IN, dive: u };
+    if (p < tIn) {                                                    // entrada al portal (según el estilo de esta fase)
+      const u = ramp(p, tJump, tIn), x = xJ + (PORTAL_IN + 18 - xJ) * u;
+      if (style === 'run') return { x, run: true, clipMax: PORTAL_IN, dive: u };                          // derecho, corriendo
+      if (style === 'leap') return { x, y: -Math.round(Math.sin(u * Math.PI) * 15), rot: qrot(u * Math.PI * 2), clipMax: PORTAL_IN, dive: u };   // salto mortal
+      return { x, y: -Math.round(Math.sin(u * Math.PI * 0.85) * 7), rot: qrot(Math.min(1, u * 1.7) * Math.PI / 2), clipMax: PORTAL_IN, dive: u };   // palomita de cabeza
     }
     if (p < tOut) return { x: out, hide: true };                      // adentro del portal
-    if (p < tLand) {                                                  // sale rodando (vuelta carnero) hasta su puesto
-      const u = ramp(p, tOut, tLand);
-      return { x: out - 12 + (x0 - out + 12) * easeOut(u), y: -Math.round(Math.sin(u * Math.PI) * 4), rot: qrot(u * Math.PI * 2), clipMin: out, roll: u };
+    if (p < tLand) {                                                  // salida hasta su puesto
+      const u = ramp(p, tOut, tLand), x = out - 12 + (x0 - out + 12) * easeOut(u);
+      if (style === 'run') return { x, run: true, clipMin: out, roll: u };                                // sale corriendo y frena
+      if (style === 'leap') return { x, y: -Math.round(PORTAL_LIFT * (1 - u) * (1 - u)), clipMin: out, roll: u };   // cae desde el portal en el aire
+      return { x, y: -Math.round(Math.sin(u * Math.PI) * 4), rot: qrot(u * Math.PI * 2), clipMin: out, roll: u };   // vuelta carnero
     }
     return { x: x0, landed: true };
   }
@@ -880,16 +891,16 @@ export class Renderer {
       sfx.play('pop');
     });
     // salida: más adelante en el camino nuevo, detrás de su puesto. Se rasga una raja y se ensancha.
-    const outX = mx(this.portalOutX());
+    const outX = mx(this.portalOutX()), outY = PORTAL_Y - (this.portalStyle === 'leap' ? PORTAL_LIFT : 0);
     const vOpen = ramp(p, 0.76, 0.8), hOpen = ramp(p, 0.79, 0.83), close = ramp(p, 0.95, 1);
-    this.drawPortal(outX, PORTAL_Y, hOpen * (1 - close), vOpen * (1 - ramp(close, 0.4, 1)), -1);
-    if (p > 0.76) once('tear', () => fx.burst(outX, PORTAL_Y, 8, { speed: 40, spread: Math.PI * 2, colors: ['#ffffff', '#9fe0ff'], life: 0.3, drag: 2, size: 1 }));
+    this.drawPortal(outX, outY, hOpen * (1 - close), vOpen * (1 - ramp(close, 0.4, 1)), -1);
+    if (p > 0.76) once('tear', () => fx.burst(outX, outY, 8, { speed: 40, spread: Math.PI * 2, colors: ['#ffffff', '#9fe0ff'], life: 0.3, drag: 2, size: 1 }));
     if (p > 0.82 && !this.portalFlashed) {
       this.portalFlashed = true;
       fx.flash('#eaf6ff', 0.5);
       fx.sweep('#9fd8ff', 0.45);
       fx.chroma(outX, GROUND_Y, 50, 0.6);
-      fx.starburst(outX, PORTAL_Y, { n: 16, len: 24, colors: ['#9fe0ff', '#ffffff', '#c08aff'], life: 0.5 });
+      fx.starburst(outX, outY, { n: 16, len: 24, colors: ['#9fe0ff', '#ffffff', '#c08aff'], life: 0.5 });
       for (let k = 0; k < 3; k++) fx.later(k * 0.06, () => fx.ring(outX, GROUND_Y + 1, { r1: 14 + k * 12, color: k === 1 ? '#ffffff' : '#7fc8ff', life: 0.4, width: 2 }));
       this.banner = { text: 'Fase ' + g.locLabel(), t: 0, life: 2.2 };
       sfx.play('win');
@@ -1192,7 +1203,7 @@ export class Renderer {
         sfx.play('warp');
         if (this.fx.on) this.fx.burst(mx(PORTAL_IN), PORTAL_Y, 7, { speed: 35, spread: Math.PI * 2, colors: ['#9fe0ff', '#ffffff'], life: 0.3, drag: 2, size: 1 });
       });
-      if (pose.roll > 0) once('roll', () => { if (this.fx.on) this.fx.burst(mx(this.portalOutX()), PORTAL_Y, 6, { speed: 40, angle: Math.PI, spread: 1.6, colors: ['#9fe0ff', '#ffffff'], life: 0.3, drag: 2, size: 1 }); });
+      if (pose.roll > 0) once('roll', () => { if (this.fx.on) this.fx.burst(mx(this.portalOutX()), PORTAL_Y - (this.portalStyle === 'leap' ? PORTAL_LIFT : 0), 6, { speed: 40, angle: Math.PI, spread: 1.6, colors: ['#9fe0ff', '#ffffff'], life: 0.3, drag: 2, size: 1 }); });
       if (pose.landed) once('land', () => {
         this.hop.set(h, { t0: g.time, h: 3 });
         if (this.fx.on) this.fx.burst(mx(x), GROUND_Y + 1, 6, { speed: 24, angle: -Math.PI / 2, spread: 2.6, colors: ['#c8bca0', '#e8dcc0'], life: 0.35, drag: 3, size: 1 });
