@@ -50,9 +50,9 @@
     try {
       // Pantalla de carga navideña: 26/11 al 31/12/2026 (hora Argentina), con escenas que rotan
       // en cada carga (ver st2-xmas-splash.js). Se elige acá para que el video empiece a bajar ya.
-      // Vista previa (también en localhost): ?splash=tren (rueda normal), ?splash=roca|bus|subte|office
+      // Vista previa (también en localhost): ?splash=tren (rueda normal), ?splash=roca|bus|subte|office|home
       // (una escena fija; también led, el tren de puntos de antes); ?splash=0 la apaga.
-      var ESCENAS = ["roca", "bus", "subte", "office"];
+      var ESCENAS = ["roca", "bus", "subte", "office", "home"];
       var FIJAS = ESCENAS.concat(["led"]);
       var splash = new URLSearchParams(location.search).get("splash");
       if (splash === "tren" || FIJAS.indexOf(splash) >= 0) sessionStorage.setItem("st2-splash-preview", splash);
