@@ -2,6 +2,7 @@
 // sacudida de cámara y destello. Todas las coordenadas son de pantalla (ya espejadas).
 import { W, H, GROUND_Y } from './data.js';
 import { drawDigits } from './digits.js';
+import { loadImage, fetchJson } from './loader.js';
 
 const MAX_PARTICLES = 900;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -29,12 +30,29 @@ export class Fx {
     this.level = 'high'; // siempre alto
   }
 
-  // Carga un atlas horizontal de VFX (PNG + JSON estilo Aseprite / PixelLab game-pack)
-  loadSheet(key, pngUrl, jsonUrl) {
-    const img = new Image();
-    const entry = { img, frames: [], ok: false, pivot: { x: 0.5, y: 0.5 } };
+  // Registra un atlas de VFX (PNG + JSON estilo Aseprite / PixelLab game-pack). No se pide enseguida: se carga
+  // la primera vez que se usa, o de a uno y despacio unos segundos después de arrancar (Cloudflare corta con 429
+  // si llegan muchos pedidos juntos).
+  loadSheet(key, pngUrl, jsonUrl, { now = false } = {}) {
+    const entry = { img: new Image(), frames: [], ok: false, started: false, pivot: { x: 0.5, y: 0.5 }, pngUrl, jsonUrl };
     this.sheets[key] = entry;
-    fetch(jsonUrl).then((r) => r.json()).then((j) => {
+    if (now) this.startSheet(entry);
+    else {
+      (this._warm ||= []).push(entry);
+      if (!this._warmT) this._warmT = setTimeout(() => this.warmNext(), 6000);
+    }
+  }
+  warmNext() {
+    const e = (this._warm || []).shift();
+    if (!e) return;
+    this.startSheet(e);
+    this._warmT = setTimeout(() => this.warmNext(), 450);
+  }
+  startSheet(entry) {
+    if (entry.started) return;
+    entry.started = true;
+    const img = entry.img;
+    fetchJson(entry.jsonUrl).then((j) => {
       const list = Array.isArray(j.frames) ? j.frames : Object.values(j.frames || {});
       entry.frames = list.map((f) => ({
         x: f.frame.x, y: f.frame.y, w: f.frame.w, h: f.frame.h,
@@ -44,15 +62,17 @@ export class Fx {
       if (entry.frames[0]) entry.pivot = { x: entry.frames[0].px, y: entry.frames[0].py };
       entry.ok = entry.img.complete && entry.img.naturalWidth > 0;
     }).catch(() => {});
-    img.onload = () => { entry.ok = entry.frames.length > 0; };
-    img.src = pngUrl;
+    img.addEventListener('load', () => { entry.ok = entry.frames.length > 0; });
+    loadImage(entry.pngUrl, img);
   }
 
   // Reproduce un sheet en (x,y). scale ~0.5-0.7 para la tira de 60px
   play(key, x, y, { scale = 0.55, flip = false, tint = null } = {}) {
     if (!this.on) return;
     const s = this.sheets[key];
-    if (!s || !s.frames.length) return;
+    if (!s) return;
+    if (!s.started) this.startSheet(s);          // primera vez: se pide ahora y se ve desde la próxima
+    if (!s.frames.length) return;
     this.clips.push({ key, x, y, t: 0, i: 0, scale, flip, tint });
   }
 

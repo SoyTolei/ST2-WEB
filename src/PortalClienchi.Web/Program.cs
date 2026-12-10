@@ -198,6 +198,14 @@ app.UseStaticFiles(new StaticFileOptions
             ctx.Context.Response.Headers.Pragma = "no-cache";
             ctx.Context.Response.Headers.Expires = "0";
         }
+        else if (ctx.Context.Request.Path.StartsWithSegments("/TitleHero/assets"))
+        {
+            // Arte del juego: con ?v= (versión) no cambia nunca; sin versión, un día. Así el navegador y Cloudflare
+            // no lo vuelven a pedir en cada visita (el juego carga muchas imágenes y Cloudflare corta con 429).
+            ctx.Context.Response.Headers.CacheControl = ctx.Context.Request.Query.ContainsKey("v")
+                ? "public, max-age=31536000, immutable"
+                : "public, max-age=86400";
+        }
     },
 });
 

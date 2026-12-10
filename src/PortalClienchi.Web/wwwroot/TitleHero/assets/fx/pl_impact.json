@@ -1,0 +1,209 @@
+{
+ "frames": [
+  {
+   "filename": "tbh-impacto 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.54
+   },
+   "duration": 63
+  },
+  {
+   "filename": "tbh-impacto 1.png",
+   "frame": {
+    "x": 48,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.54
+   },
+   "duration": 63
+  },
+  {
+   "filename": "tbh-impacto 2.png",
+   "frame": {
+    "x": 96,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.54
+   },
+   "duration": 63
+  },
+  {
+   "filename": "tbh-impacto 3.png",
+   "frame": {
+    "x": 0,
+    "y": 50,
+    "w": 48,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.54
+   },
+   "duration": 63
+  },
+  {
+   "filename": "tbh-impacto 4.png",
+   "frame": {
+    "x": 48,
+    "y": 50,
+    "w": 48,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.54
+   },
+   "duration": 63
+  },
+  {
+   "filename": "tbh-impacto 5.png",
+   "frame": {
+    "x": 96,
+    "y": 50,
+    "w": 48,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.54
+   },
+   "duration": 63
+  },
+  {
+   "filename": "tbh-impacto 6.png",
+   "frame": {
+    "x": 0,
+    "y": 100,
+    "w": 48,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.54
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "tbh-impacto.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 144,
+   "h": 150
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 24,
+   "y": 27
+  },
+  "frameTags": [
+   {
+    "name": "tbh-impacto",
+    "from": 0,
+    "to": 6,
+    "direction": "forward"
+   }
+  ]
+ }
+}

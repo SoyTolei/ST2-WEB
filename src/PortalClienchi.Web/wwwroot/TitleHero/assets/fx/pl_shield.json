@@ -1,0 +1,235 @@
+{
+ "frames": [
+  {
+   "filename": "tbh-egida 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.49473684210526314,
+    "y": 0.49473684210526314
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-egida 1.png",
+   "frame": {
+    "x": 95,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.49473684210526314,
+    "y": 0.49473684210526314
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-egida 2.png",
+   "frame": {
+    "x": 190,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.49473684210526314,
+    "y": 0.49473684210526314
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-egida 3.png",
+   "frame": {
+    "x": 0,
+    "y": 95,
+    "w": 95,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.49473684210526314,
+    "y": 0.49473684210526314
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-egida 4.png",
+   "frame": {
+    "x": 95,
+    "y": 95,
+    "w": 95,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.49473684210526314,
+    "y": 0.49473684210526314
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-egida 5.png",
+   "frame": {
+    "x": 190,
+    "y": 95,
+    "w": 95,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.49473684210526314,
+    "y": 0.49473684210526314
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-egida 6.png",
+   "frame": {
+    "x": 0,
+    "y": 190,
+    "w": 95,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.49473684210526314,
+    "y": 0.49473684210526314
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-egida 7.png",
+   "frame": {
+    "x": 95,
+    "y": 190,
+    "w": 95,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.49473684210526314,
+    "y": 0.49473684210526314
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "tbh-egida.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 285,
+   "h": 285
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 47,
+   "y": 47
+  },
+  "frameTags": [
+   {
+    "name": "tbh-egida",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ }
+}

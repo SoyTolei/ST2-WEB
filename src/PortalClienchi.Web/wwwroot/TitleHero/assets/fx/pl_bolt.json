@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "tbh-ira-del-cielo 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  },
+  {
+   "filename": "tbh-ira-del-cielo 1.png",
+   "frame": {
+    "x": 88,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  },
+  {
+   "filename": "tbh-ira-del-cielo 2.png",
+   "frame": {
+    "x": 176,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  },
+  {
+   "filename": "tbh-ira-del-cielo 3.png",
+   "frame": {
+    "x": 264,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  },
+  {
+   "filename": "tbh-ira-del-cielo 4.png",
+   "frame": {
+    "x": 0,
+    "y": 139,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  },
+  {
+   "filename": "tbh-ira-del-cielo 5.png",
+   "frame": {
+    "x": 88,
+    "y": 139,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  },
+  {
+   "filename": "tbh-ira-del-cielo 6.png",
+   "frame": {
+    "x": 176,
+    "y": 139,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  },
+  {
+   "filename": "tbh-ira-del-cielo 7.png",
+   "frame": {
+    "x": 264,
+    "y": 139,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  },
+  {
+   "filename": "tbh-ira-del-cielo 8.png",
+   "frame": {
+    "x": 0,
+    "y": 278,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  },
+  {
+   "filename": "tbh-ira-del-cielo 9.png",
+   "frame": {
+    "x": 88,
+    "y": 278,
+    "w": 88,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 139
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8129496402877698
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "tbh-ira-del-cielo.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 352,
+   "h": 417
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 44,
+   "y": 113
+  },
+  "frameTags": [
+   {
+    "name": "tbh-ira-del-cielo",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

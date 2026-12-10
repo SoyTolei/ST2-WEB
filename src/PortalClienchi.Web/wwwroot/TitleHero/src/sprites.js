@@ -13,6 +13,8 @@ export function defaultSprites(base = 'assets/') {
     s['enemy_' + e] = atlas('enemy_' + e, ENEMY_SCALE[e]);
   }
   for (const b of ['treant', 'lich', 'dragon', 'titan', 'leviathan']) s['boss_' + b] = atlas('boss_' + b, BOSS_SCALE[b]);
+  // mascotas (versión chibi hecha con PixelLab)
+  for (const p of ['slime', 'goblin', 'wolf', 'skeleton', 'bat', 'ghost', 'imp', 'golem', 'hellhound']) s['pet_' + p] = atlas('pet_' + p, 0.62);
   for (let i = 0; i < 5; i++) {
     s['bg_' + i] = { src: `${base}bg_${i}.png?v=${ASSET_V}` };
     for (let z = 1; z <= 2; z++) s[`bg_${i}_${z}`] = { src: `${base}bg_${i}_${z}.png?v=${ASSET_V}` };

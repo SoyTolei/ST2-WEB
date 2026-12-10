@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "tbh-humo 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-humo 1.png",
+   "frame": {
+    "x": 47,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-humo 2.png",
+   "frame": {
+    "x": 94,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-humo 3.png",
+   "frame": {
+    "x": 141,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-humo 4.png",
+   "frame": {
+    "x": 0,
+    "y": 46,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-humo 5.png",
+   "frame": {
+    "x": 47,
+    "y": 46,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-humo 6.png",
+   "frame": {
+    "x": 94,
+    "y": 46,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-humo 7.png",
+   "frame": {
+    "x": 141,
+    "y": 46,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-humo 8.png",
+   "frame": {
+    "x": 0,
+    "y": 92,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-humo 9.png",
+   "frame": {
+    "x": 47,
+    "y": 92,
+    "w": 47,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5106382978723404,
+    "y": 0.45652173913043476
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "tbh-humo.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 188,
+   "h": 138
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 24,
+   "y": 21
+  },
+  "frameTags": [
+   {
+    "name": "tbh-humo",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

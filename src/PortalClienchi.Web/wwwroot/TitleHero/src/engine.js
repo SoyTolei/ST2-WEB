@@ -1,7 +1,7 @@
 // Motor del juego. Sin dependencias del DOM (se puede probar en Node).
 import {
   W, FRONT_X, SPAWN_X, SCROLL_SPEED, HERO_GAP, KILLS_PER_STAGE, MAX_OFFLINE_SEC, MAX_LEVEL,
-  TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, upgradeCost, xpToNext, DROP_BASE, SELL_K,
+  TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
   DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL,
@@ -424,9 +424,11 @@ export class Game {
         continue;
       }
       const slot = (e.slot ?? qi) % 3;
-      const stopX = (range ? FRONT_X + 26 : FRONT_X + 4) + slot * 6;
+      // se frena con su frente a ~6 px del héroe (según su tamaño, así no se encima con el grupo); los de atrás, apenas corridos
+      const half = ENEMY_HALF[e.kind] ?? 9;
+      const stopX = (range ? FRONT_X + 26 : FRONT_X + 6 + half) + slot * 6;
       const dist = e.x - FRONT_X;
-      const hitReach = range ? 42 : 22;
+      const hitReach = range ? 42 : 18 + half;
       if (e.x > stopX + 0.4) {
         e.x = Math.max(stopX, e.x - (e.walk * (slowed ? 0.4 : 1) + (this.marching ? SCROLL_SPEED : 0)) * (e.x > W + 8 ? 3 : 1) * dt);
       } else if (alive.length && dist <= hitReach) {

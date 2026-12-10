@@ -1,0 +1,859 @@
+{
+ "frames": [
+  {
+   "filename": "tbh-nivel 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 1.png",
+   "frame": {
+    "x": 129,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 2.png",
+   "frame": {
+    "x": 258,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 3.png",
+   "frame": {
+    "x": 387,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 4.png",
+   "frame": {
+    "x": 516,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 5.png",
+   "frame": {
+    "x": 645,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 6.png",
+   "frame": {
+    "x": 0,
+    "y": 366,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 7.png",
+   "frame": {
+    "x": 129,
+    "y": 366,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 8.png",
+   "frame": {
+    "x": 258,
+    "y": 366,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 9.png",
+   "frame": {
+    "x": 387,
+    "y": 366,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 10.png",
+   "frame": {
+    "x": 516,
+    "y": 366,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 11.png",
+   "frame": {
+    "x": 645,
+    "y": 366,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 12.png",
+   "frame": {
+    "x": 0,
+    "y": 732,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 13.png",
+   "frame": {
+    "x": 129,
+    "y": 732,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 14.png",
+   "frame": {
+    "x": 258,
+    "y": 732,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 15.png",
+   "frame": {
+    "x": 387,
+    "y": 732,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 16.png",
+   "frame": {
+    "x": 516,
+    "y": 732,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 17.png",
+   "frame": {
+    "x": 645,
+    "y": 732,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 18.png",
+   "frame": {
+    "x": 0,
+    "y": 1098,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 19.png",
+   "frame": {
+    "x": 129,
+    "y": 1098,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 20.png",
+   "frame": {
+    "x": 258,
+    "y": 1098,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 21.png",
+   "frame": {
+    "x": 387,
+    "y": 1098,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 22.png",
+   "frame": {
+    "x": 516,
+    "y": 1098,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 23.png",
+   "frame": {
+    "x": 645,
+    "y": 1098,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 24.png",
+   "frame": {
+    "x": 0,
+    "y": 1464,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 25.png",
+   "frame": {
+    "x": 129,
+    "y": 1464,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 26.png",
+   "frame": {
+    "x": 258,
+    "y": 1464,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 27.png",
+   "frame": {
+    "x": 387,
+    "y": 1464,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 28.png",
+   "frame": {
+    "x": 516,
+    "y": 1464,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 29.png",
+   "frame": {
+    "x": 645,
+    "y": 1464,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 30.png",
+   "frame": {
+    "x": 0,
+    "y": 1830,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  },
+  {
+   "filename": "tbh-nivel 31.png",
+   "frame": {
+    "x": 129,
+    "y": 1830,
+    "w": 129,
+    "h": 366
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 129,
+    "h": 366
+   },
+   "sourceSize": {
+    "w": 129,
+    "h": 366
+   },
+   "pivot": {
+    "x": 0.5038759689922481,
+    "y": 0.8961748633879781
+   },
+   "duration": 111
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "tbh-nivel.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 774,
+   "h": 2196
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 65,
+   "y": 328
+  },
+  "frameTags": [
+   {
+    "name": "tbh-nivel",
+    "from": 0,
+    "to": 31,
+    "direction": "forward"
+   }
+  ]
+ }
+}

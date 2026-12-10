@@ -3,7 +3,7 @@ export const GAME_TITLE = 'ST2 Title Hero';
 
 export const W = 292;          // ancho lógico del canvas (un poco más de recorrido del mapa)
 export const H = 60;           // alto lógico del canvas (franja baja, como una barra de tareas)
-export const ASSET_V = 45;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const ASSET_V = 46;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -45,6 +45,9 @@ export const THIRD_SLOT_STAGE = 50;   // fin de Normal → slot 3 (Pesadilla se 
 export const DROP_BASE = 0.11;   // antes 0.14 y los objetos se vendían a 0.6: sobraba oro
 export const SELL_K = 0.3;
 export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al terminar un stage
+// Medio ancho de cada enemigo en la pantalla (px, medido de su dibujo): se frena a esa distancia del héroe del frente
+// para no quedar encimado, y los que vienen atrás hacen fila en vez de amontonarse.
+export const ENEMY_HALF = {"slime": 7, "goblin": 9, "wolf": 16, "mushroom": 8, "beetle": 14, "skeleton": 8, "bat": 9, "ghost": 7, "spider": 12, "imp": 9, "salamander": 8, "golem": 10, "hellhound": 17, "cultist": 11, "shadow": 15, "voideye": 8, "voiddemon": 9, "crab": 8, "stonewolf": 12, "gull": 11, "jelly": 7, "drowned": 5, "treant": 12, "lich": 9, "dragon": 25, "titan": 13, "leviathan": 19};
 // Enemigos que pegan a distancia (alcance desde su posición hacia el frente)
 export const ENEMY_RANGE = {
   skeleton: 78, bat: 86, ghost: 82, cultist: 90, shadow: 84, imp: 72, voideye: 88,

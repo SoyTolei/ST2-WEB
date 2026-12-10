@@ -2,6 +2,7 @@
 // Al tocar uno libre: se para, camina con ease hasta el fuego → ficha. Al confirmar: teletransporte y arranca.
 // Bloqueados: grisados visibles + candado a los pies.
 import { CLASSES, SKILLS, FREE_CLASSES, ASSET_V } from './data.js';
+import { loadImage } from './loader.js';
 
 const SW = 400, SH = 224;
 const FIRE = { x: 200, y: 172 };
@@ -30,13 +31,11 @@ export class Campfire {
     this.cv = host.querySelector('canvas'); this.ctx = this.cv.getContext('2d'); this.ctx.imageSmoothingEnabled = false;
     this.card = host.querySelector('.tbh-campcard');
     this.hint = host.querySelector('.tbh-camphint');
-    this.bg = new Image(); this.bg.src = assets + 'campfire_bg.png?v=' + ASSET_V;
+    this.bg = loadImage(assets + 'campfire_bg.png?v=' + ASSET_V, new Image(), { first: true });
     this.fireFrames = [1, 2, 3, 4].map((n) => {
-      const im = new Image();
-      im.src = assets + `ui/fire/f${n}.png?v=` + ASSET_V;
-      return im;
+      return loadImage(assets + `ui/fire/f${n}.png?v=` + ASSET_V, new Image(), { first: true });
     });
-    this.lock = new Image(); this.lock.src = assets + 'ui/icons/lock.png';
+    this.lock = loadImage(assets + 'ui/icons/lock.png?v=' + ASSET_V, new Image(), { first: true });
     this.heroes = LAYOUT.map(([cls, x, y]) => ({
       cls, hx: x, hy: y, x, y,
       walking: false, standing: false, rising: 0,

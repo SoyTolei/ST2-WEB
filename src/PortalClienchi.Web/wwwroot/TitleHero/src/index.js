@@ -2,7 +2,8 @@
 //   import { mount } from './src/index.js';
 //   const hero = mount(document.getElementById('tbh'), { dock: 'bottom', sprites: {...} });
 import { Game, newState } from './engine.js';
-import { W, H, stageZone, ACTS } from './data.js';
+import { W, H, stageZone, ACTS, ASSET_V } from './data.js';
+import { loadImage, installImgRetry } from './loader.js';
 import { Renderer, Sprites } from './render.js';
 import { UI } from './ui.js';
 import { defaultSprites } from './sprites.js';
@@ -27,6 +28,7 @@ export function mount(container, opts = {}) {
   game.s.settings.fx = 'high';
   let ui, renderer;
   const sprs = new Sprites(sprites);
+  installImgRetry(document);   // íconos y retratos de los paneles: reintento si el servidor corta
 
   const setup = () => {
     ui = new UI(container, game, {
@@ -138,15 +140,10 @@ export function mount(container, opts = {}) {
     if (sceneKey !== key) {
       sceneKey = key;
       const root = document.documentElement;
-      const still = new URL(`assets/ui/scene/${actN}-${zone}/1.png?v=43`, document.baseURI).href;
-      const probe = new Image();
-      probe.onload = () => { if (sceneKey === key) root.style.backgroundImage = `url("${still}")`; };
-      probe.onerror = () => {
-        if (sceneKey !== key) return;
-        const href = new URL(`assets/ui/scene/${actN}_1.png?v=43`, document.baseURI).href;
-        root.style.backgroundImage = `url("${href}")`;
-      };
-      probe.src = still;
+      const still = new URL(`assets/ui/scene/${actN}-${zone}/1.png?v=${ASSET_V}`, document.baseURI).href;
+      // se pide con la cola de carga (reintenta si el servidor corta con 429) y se pone de fondo cuando llega
+      const probe = loadImage(still, new Image(), { first: true });
+      probe.addEventListener('load', () => { if (sceneKey === key) root.style.backgroundImage = `url("${probe.src}")`; });
     }
     saveT += dt;
     if (saveT > 5) { saveT = 0; save(); }

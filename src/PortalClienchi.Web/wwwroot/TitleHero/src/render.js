@@ -8,8 +8,9 @@ import { drawDigits } from './digits.js';
 import { Fx, Ambient } from './effects.js';
 import { Backdrop } from './backdrop.js';
 import { sfx } from './sfx.js';
+import { loadImage, fetchJson } from './loader.js';
 
-const LOOPING = (name) => !['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death'].includes(name);
+const LOOPING = (name) => !['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory'].includes(name);
 
 // Convierte un JSON de Aseprite/LibreSprite (hash o array) en { tag: {frames:[{x,y,w,h,dur}], loop} }
 function parseAtlas(j) {
@@ -28,54 +29,70 @@ function parseAtlas(j) {
 
 // Definición de sprite: 'ruta.png' | { src, frames, fps, scale, flip } | { src, json, scale, flip }
 export class Sprites {
+  // Carga a demanda: cada sprite se pide la primera vez que se usa (o con preload), de a pocos y con reintentos.
   constructor(defs = {}) {
     this.map = {};
+    this.defs = {};
     for (const [key, d] of Object.entries(defs)) {
       const def = typeof d === 'string' ? { src: d } : d;
-      const img = new Image();
-      const e = { img, ok: false, imgOk: false, jsonOk: !def.json, frames: def.frames || 1, fps: def.fps || 6, scale: def.scale || 1, flip: !!def.flip, white: null, anims: null, fh: 0 };
-      const ready = () => {
-        if (!e.imgOk || !e.jsonOk) return;
-        if (!e.anims) {                                    // tira simple: una animación "idle"
-          const fw = img.width / e.frames;
-          e.anims = { idle: { loop: true, frames: Array.from({ length: e.frames }, (_, i) => ({ x: i * fw, y: 0, w: fw, h: img.height, dur: 1000 / e.fps })) } };
-        }
-        e.fh = e.anims.idle.frames[0].h;
-        try {                                          // altura real del dibujo (sin el aire de arriba que dejan las poses de ataque)
-          const f = e.anims.idle.frames[0], c = document.createElement('canvas');
-          c.width = f.w; c.height = f.h;
-          const cx = c.getContext('2d'); cx.drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
-          const d = cx.getImageData(0, 0, f.w, f.h).data; let top = f.h;
-          for (let yy = 0; yy < f.h && top === f.h; yy++) for (let xx = 0; xx < f.w; xx++) if (d[(yy * f.w + xx) * 4 + 3] > 8) { top = yy; break; }
-          if (top < f.h) e.fh = f.h - top;
-        } catch { /* sin acceso a los píxeles: se usa el alto de la celda */ }
-        e.ok = true;
-        this.onLoad?.();
-      };
-      img.onload = () => { e.imgOk = true; ready(); };
-      img.src = def.src;
-      if (def.json) {
-        fetch(def.json).then((r) => r.json()).then((j) => { e.anims = parseAtlas(j); e.jsonOk = true; ready(); }).catch(() => { e.jsonOk = true; ready(); });
-      }
-      this.map[key] = e;
+      this.defs[key] = def;
+      this.map[key] = { img: null, ok: false, imgOk: false, jsonOk: !def.json, frames: def.frames || 1, fps: def.fps || 6, scale: def.scale || 1, flip: !!def.flip, white: null, anims: null, fh: 0, started: false };
     }
   }
-  height(key) { const e = this.map[key]; return e && e.ok ? e.fh * e.scale : 0; }
+  preload(keys) { for (const k of keys) this.ensure(k); }
+  ensure(key) {
+    const e = this.map[key], def = this.defs[key];
+    if (!e || e.started) return e;
+    e.started = true;
+    const img = (e.img = new Image());
+    const ready = () => {
+      if (!e.imgOk || !e.jsonOk) return;
+      if (!e.anims) {                                    // tira simple: una animación "idle"
+        const fw = img.width / e.frames;
+        e.anims = { idle: { loop: true, frames: Array.from({ length: e.frames }, (_, i) => ({ x: i * fw, y: 0, w: fw, h: img.height, dur: 1000 / e.fps })) } };
+      }
+      e.fh = e.anims.idle.frames[0].h;
+      try {                                          // altura real del dibujo (sin el aire de arriba que dejan las poses de ataque)
+        const f = e.anims.idle.frames[0], c = document.createElement('canvas');
+        c.width = f.w; c.height = f.h;
+        const cx = c.getContext('2d'); cx.drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+        const d = cx.getImageData(0, 0, f.w, f.h).data; let top = f.h;
+        for (let yy = 0; yy < f.h && top === f.h; yy++) for (let xx = 0; xx < f.w; xx++) if (d[(yy * f.w + xx) * 4 + 3] > 8) { top = yy; break; }
+        if (top < f.h) e.fh = f.h - top;
+      } catch { /* sin acceso a los píxeles: se usa el alto de la celda */ }
+      e.ok = true;
+      this.onLoad?.();
+    };
+    img.addEventListener('load', () => { e.imgOk = true; ready(); });
+    loadImage(def.src, img);
+    if (def.json) fetchJson(def.json).then((j) => { e.anims = parseAtlas(j); e.jsonOk = true; ready(); }).catch(() => { e.jsonOk = true; ready(); });
+    return e;
+  }
+  height(key) { const e = this.ensure(key); return e && e.ok ? e.fh * e.scale : 0; }
   // Primer cuadro "idle" como imagen (para retratos en los menús). Devuelve { url, w, h } o null si aún no cargó.
   thumb(key) {
-    const e = this.map[key];
+    const e = this.ensure(key);
     if (!e || !e.ok) return null;
     if (!e.thumb) {
       const f = e.anims.idle.frames[0], c = document.createElement('canvas');
       c.width = f.w; c.height = f.h;
-      c.getContext('2d').drawImage(e.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
-      e.thumb = { url: c.toDataURL(), w: f.w, h: f.h };
+      const cx = c.getContext('2d'); cx.drawImage(e.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+      let bx0 = f.w, by0 = f.h, bx1 = 0, by1 = 0;          // recorte al dibujo
+      try {
+        const d = cx.getImageData(0, 0, f.w, f.h).data;
+        for (let yy = 0; yy < f.h; yy++) for (let xx = 0; xx < f.w; xx++) if (d[(yy * f.w + xx) * 4 + 3] > 8) { bx0 = Math.min(bx0, xx); by0 = Math.min(by0, yy); bx1 = Math.max(bx1, xx + 1); by1 = Math.max(by1, yy + 1); }
+      } catch { /* sin acceso a los píxeles */ }
+      if (bx1 > bx0 && by1 > by0) {
+        const t = document.createElement('canvas'); t.width = bx1 - bx0; t.height = by1 - by0;
+        t.getContext('2d').drawImage(c, bx0, by0, t.width, t.height, 0, 0, t.width, t.height);
+        e.thumb = { url: t.toDataURL(), w: t.width, h: t.height };
+      } else e.thumb = { url: c.toDataURL(), w: f.w, h: f.h };
     }
     return e.thumb;
   }
-  hasAnim(key, name) { const e = this.map[key]; return !!(e && e.ok && e.anims[name]); }
+  hasAnim(key, name) { const e = this.ensure(key); return !!(e && e.ok && e.anims[name]); }
   animLength(key, name) {   // segundos
-    const e = this.map[key], a = e && e.ok && e.anims[name];
+    const e = this.ensure(key), a = e && e.ok && e.anims[name];
     return a ? a.frames.reduce((s, f) => s + f.dur, 0) / 1000 : 0;
   }
   whiteOf(e) {
@@ -93,7 +110,7 @@ export class Sprites {
   }
   // Dibuja anclado abajo-centro. opts: anim (nombre), t (segundos desde que empezó la animación), flip, white (silueta), alpha, rot (solo múltiplos de 90°)
   draw(ctx, key, x, y, time, { anim = 'idle', t, flip = false, rot = 0, white = false, alpha = 1, scale = 1, sx = 1, sy = 1, rate = 1 } = {}) {
-    const e = this.map[key];
+    const e = this.ensure(key);
     if (!e || !e.ok) return false;
     const a = e.anims[anim] || e.anims.idle;
     const ms = (t ?? time) * 1000 * (rate || 1), total = a.frames.reduce((s, f) => s + f.dur, 0);
@@ -150,13 +167,16 @@ export class Renderer {
     this.fx.chestClosed = new Image();
     this.fx.chestClosed.src = fxBase + 'ui/chest/closed.png?v=' + ASSET_V;
     // VFX PixelLab: estallidos y tajos en vez de silueta blanca
-    this.fx.loadSheet('hit', fxBase + 'fx/hit_spark.png?v=' + ASSET_V, fxBase + 'fx/hit_spark.json?v=' + ASSET_V);
-    this.fx.loadSheet('slash', fxBase + 'fx/melee_slash.png?v=' + ASSET_V, fxBase + 'fx/melee_slash.json?v=' + ASSET_V);
+    this.fx.loadSheet('hit', fxBase + 'fx/hit_spark.png?v=' + ASSET_V, fxBase + 'fx/hit_spark.json?v=' + ASSET_V, { now: true });
+    this.fx.loadSheet('slash', fxBase + 'fx/melee_slash.png?v=' + ASSET_V, fxBase + 'fx/melee_slash.json?v=' + ASSET_V, { now: true });
     this.fx.loadSheet('fire_boom', fxBase + 'fx/fire_boom.png?v=' + ASSET_V, fxBase + 'fx/fire_boom.json?v=' + ASSET_V);
     this.fx.loadSheet('mage_boom', fxBase + 'fx/mage_boom.png?v=' + ASSET_V, fxBase + 'fx/mage_boom.json?v=' + ASSET_V);
     this.fx.loadSheet('holy', fxBase + 'fx/holy_beam.png?v=' + ASSET_V, fxBase + 'fx/holy_beam.json?v=' + ASSET_V);
     this.fx.loadSheet('ice', fxBase + 'fx/ice_shatter.png?v=' + ASSET_V, fxBase + 'fx/ice_shatter.json?v=' + ASSET_V);
     this.fx.loadSheet('mage_ice', fxBase + 'fx/mage_ice.png?v=' + ASSET_V, fxBase + 'fx/mage_ice.json?v=' + ASSET_V);
+    // Efectos hechos con el editor de VFX de PixelLab
+    for (const k of ['bolt', 'explosion', 'heal', 'feast', 'shield', 'impact', 'shock', 'glint', 'puff', 'volt', 'ground_blast', 'pillar'])
+      this.fx.loadSheet('pl_' + k, fxBase + `fx/pl_${k}.png?v=` + ASSET_V, fxBase + `fx/pl_${k}.json?v=` + ASSET_V);
     this.amb = new Ambient();
     this.back = new Backdrop(); this.back.fx = this.fx;
     this.mouse = null;
@@ -205,7 +225,8 @@ export class Renderer {
     g.on('attack', (a) => { const h = g.s.heroes[a.hero]; if (h) { this.setAnim(h, 'attack', g.time); if (CLASSES[a.cls].reach >= 60) this.recoil.set(h, g.time); } this.onAttack(a); });
     g.on('portal', () => { this.portalFlashed = false; });
     g.on('levelup', (h) => this.hop.set(h, { t0: g.time, h: 7 }));
-    g.on('stage', () => g.s.heroes.forEach((h, i) => this.hop.set(h, { t0: g.time + i * 0.08, h: 5 })));
+    // al pasar de fase: saltito y, si el héroe tiene, su animación de festejo
+    g.on('stage', () => g.s.heroes.forEach((h, i) => { if (this.sprites.hasAnim(h.cls, 'victory')) this.setAnim(h, 'victory', g.time + i * 0.08); else this.hop.set(h, { t0: g.time + i * 0.08, h: 5 }); }));
     g.on('skill', (s) => {
       const h = g.s.heroes[s.hero];
       if (h) {
@@ -231,7 +252,7 @@ export class Renderer {
       fx.burst(sx, my, crit ? 10 : 5, { speed: crit ? 55 : 36, colors: tint, life: 0.28, gravity: 40, glow: true, size: 1 });
       if (crit) fx.arc(sx, my, Math.PI, { r: 9, color: '#ffea00', w: 2, span: 2.2, life: 0.16 });
     });
-    g.on('kill', (k) => { this.onKill(k); this.back.flare(); for (const p of Object.values(this.petSt || {})) if (Math.random() < 0.35) p.hop = 0.35; });
+    g.on('kill', (k) => { this.onKill(k); this.back.flare(); for (const p of Object.values(this.petSt || {})) if (Math.random() < 0.35) { p.hop = 0.35; p.cheer = 0.72; } });
     g.on('drop', (p) => {
       const it = p?.it || p;
       if (p?.x == null || !it) return;
@@ -240,12 +261,14 @@ export class Renderer {
     g.on('enemyAttack', (e) => this.onEnemyAttack(e));
     g.on('heal', ({ x }) => {
       const sx = mx(x);
+      fx.play('pl_heal', sx, GROUND_Y + 1, { scale: 0.26 });
       fx.sparkle(sx, HERO_MID, ['#5dff8a', '#c8ffd8', '#fff7b0'], 7, 26);
       fx.ring(sx, GROUND_Y + 1, { r1: 14, color: '#5dff8a', life: 0.45 });
       sfx.play('heal');
     });
     g.on('levelfx', ({ x }) => {
       const sx = mx(x);
+      fx.play('pl_pillar', sx, GROUND_Y + 1, { scale: 0.2 });
       fx.ring(sx, GROUND_Y + 1, { r1: 26, color: '#ffe27a', life: 0.55, width: 2 });
       fx.sparkle(sx, HERO_MID, ['#ffe27a', '#ffffff', '#7fd0ff'], 12, 36);
       fx.pop('¡NIVEL!', sx, GROUND_Y - 34, '#ffe27a');
@@ -456,24 +479,25 @@ export class Renderer {
           fx.ring(P.x, GROUND_Y + 1, { r1: 22, color: '#9fc4ff', life: 0.35, width: 2 });
           fx.starburst(P.x, P.y, { n: 12, len: 16, colors: ['#9fc4ff', '#ffffff'], life: 0.22 });
           spark(P, ['#ffffff', '#9fc4ff', '#5c8aff'], 12, 70); fx.shake(1.4); stunStars(P, ['#ffee55', '#ffffff'], 1.5);
+          fx.play('pl_shock', P.x, GROUND_Y + 1, { scale: 0.34 }); fx.play('pl_impact', P.x, P.y, { scale: 0.5 });
         });
         break;
       }
       case 'frying_pan':
         if (P && hero) this.lungeAt(hero, s.x, s.primary.x);
-        if (P) fx.later(0.15, () => { fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#f4f1e8', life: 0.3, width: 2 }); spark(P, ['#ffffff', '#f2c14e', '#bfc4cc'], 10, 60); fx.shake(0.8); stunStars(P, ['#ffee55', '#ffffff'], 1); });
+        if (P) fx.later(0.15, () => { fx.play('pl_impact', P.x, P.y, { scale: 0.55 }); fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#f4f1e8', life: 0.3, width: 2 }); spark(P, ['#ffffff', '#f2c14e', '#bfc4cc'], 10, 60); fx.shake(0.8); stunStars(P, ['#ffee55', '#ffffff'], 1); });
         break;
       case 'feast':
-        party.forEach((px) => { fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.55, width: 2 }); fx.sparkle(px, HERO_MID, ['#ffb36a', '#ffe27a', '#5dff8a'], 8, 28); });
+        party.forEach((px) => { fx.play('pl_feast', px, GROUND_Y + 1, { scale: 0.3 }); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.55, width: 2 }); fx.sparkle(px, HERO_MID, ['#ffb36a', '#ffe27a', '#5dff8a'], 8, 28); });
         fx.flash('#ffd9a0', 0.12); break;
       case 'hook':
-        if (P) fx.projectile({ kind: 'bolt', x0: sx - 8, y0: sy, x1: P.x, y1: P.y, dur: Math.max(0.1, Math.hypot(P.x - sx, P.y - sy) / 260), onHit: () => { spark(P, ['#7fd0ff', '#ffffff'], 8, 50); fx.ring(P.x, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.4 }); } });
+        if (P) fx.projectile({ kind: 'bolt', x0: sx - 8, y0: sy, x1: P.x, y1: P.y, dur: Math.max(0.1, Math.hypot(P.x - sx, P.y - sy) / 260), onHit: () => { fx.play('pl_impact', P.x, P.y, { scale: 0.4 }); spark(P, ['#7fd0ff', '#ffffff'], 8, 50); fx.ring(P.x, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.4 }); } });
         break;
       case 'net':
-        T.forEach((t) => { fx.ring(t.x, GROUND_Y + 1, { r1: 20, color: '#7fd0ff', life: 0.5, width: 2 }); for (let k = 0; k < 6; k++) fx.later(k * 0.03, () => fx.add({ x: t.x + (k - 3) * 3, y: t.y - 20, vy: 90, life: 0.25, color: '#cfeeff', glow: true })); spark(t, ['#cfeeff', '#7fd0ff'], 6, 40); });
+        T.forEach((t) => { fx.play('pl_shock', t.x, GROUND_Y + 1, { scale: 0.26 }); fx.ring(t.x, GROUND_Y + 1, { r1: 20, color: '#7fd0ff', life: 0.5, width: 2 }); for (let k = 0; k < 6; k++) fx.later(k * 0.03, () => fx.add({ x: t.x + (k - 3) * 3, y: t.y - 20, vy: 90, life: 0.25, color: '#cfeeff', glow: true })); spark(t, ['#cfeeff', '#7fd0ff'], 6, 40); });
         fx.shake(0.6); break;
       case 'aegis':
-        party.forEach((px) => { fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#7fd0ff', life: 0.5, width: 2 }); fx.sparkle(px, HERO_MID, ['#7fd0ff', '#ffffff'], 6, 22); });
+        party.forEach((px) => { fx.play('pl_shield', px, HERO_MID, { scale: 0.34 }); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#7fd0ff', life: 0.5, width: 2 }); fx.sparkle(px, HERO_MID, ['#7fd0ff', '#ffffff'], 6, 22); });
         fx.flash('#7fd0ff', 0.1); break;
       case 'rapid_fire':
         if (P) for (let k = 0; k < 3; k++) fx.later(k * 0.07, () => {
@@ -484,7 +508,7 @@ export class Renderer {
       case 'arrow_rain':
         T.forEach((t) => {
           fx.ring(t.x, GROUND_Y + 1, { r1: 14, color: '#e8e0c0', life: 0.5 });
-          for (let k = 0; k < 4; k++) fx.later(k * 0.06 + Math.random() * 0.05, () => { const ax = t.x + rnd(-7, 7), ay = t.y + rnd(-2, 7); fx.projectile({ kind: 'arrow', x0: ax + 14, y0: -6, x1: ax, y1: ay, dur: 0.16, onHit: () => spark({ x: ax, y: ay }, ['#e8e0c0', '#ffffff'], 3, 30) }); });
+          for (let k = 0; k < 4; k++) fx.later(k * 0.06 + Math.random() * 0.05, () => { const ax = t.x + rnd(-7, 7), ay = t.y + rnd(-2, 7); fx.projectile({ kind: 'arrow', x0: ax + 14, y0: -6, x1: ax, y1: ay, dur: 0.16, onHit: () => { spark({ x: ax, y: ay }, ['#e8e0c0', '#ffffff'], 3, 30); if (k === 3) fx.play('pl_impact', ax, ay, { scale: 0.32 }); } }); });
         });
         break;
       case 'fireball':
@@ -492,7 +516,7 @@ export class Renderer {
           // estela mágica mientras vuela
           for (let k = 0; k < 4; k++) fx.later(k * 0.04, () => fx.add({ x: sx - 4 - k * 2, y: sy - 2 + Math.sin(k) * 2, life: 0.2, size: 2, color: '#ff9a2a', glow: true, shape: 'star' }));
           fx.projectile({ kind: 'fire', r: 6, arc: 12, x0: sx - 6, y0: sy - 4, x1: P.x, y1: P.y, dur: Math.max(0.15, Math.hypot(P.x - sx, P.y - sy) / 170), onHit: () => {
-            fx.play('mage_boom', P.x, P.y + 6, { scale: 0.55 });
+            fx.play('pl_explosion', P.x, P.y, { scale: 0.5 }); fx.play('mage_boom', P.x, P.y + 6, { scale: 0.4 });
             fx.ring(P.x, GROUND_Y + 1, { r1: 40, color: '#ff9a2a', life: 0.5, width: 3 });
             fx.later(0.06, () => fx.ring(P.x, GROUND_Y + 1, { r1: 28, color: '#ffd34a', life: 0.4, width: 2 }));
             fx.later(0.12, () => fx.ring(P.x, GROUND_Y + 1, { r1: 18, color: '#ff6bff', life: 0.3, width: 1 }));
@@ -522,7 +546,7 @@ export class Renderer {
         break;
       case 'blessing':
         party.forEach((px) => {
-          fx.play('holy', px, GROUND_Y - 2, { scale: 0.45 });
+          fx.play('holy', px, GROUND_Y - 2, { scale: 0.45 }); fx.play('pl_glint', px, HERO_MID - 8, { scale: 0.45 });
           fx.ring(px, GROUND_Y + 1, { r1: 20, color: '#ffe27a', life: 0.55, width: 2 });
           fx.sparkle(px, HERO_MID, ['#ffe27a', '#fff7b0', '#ffffff'], 8, 30);
           for (let k = 0; k < 6; k++) fx.later(k * 0.05, () => fx.add({ x: px + rnd(-5, 5), y: GROUND_Y - 4, vy: -40, life: 0.55, color: '#ffe27a', glow: true, shape: 'star', size: 1 }));
@@ -530,7 +554,7 @@ export class Renderer {
         fx.flash('#ffe9a8', 0.14); break;
       case 'wrath':
         T.forEach((t, i) => fx.later(i * 0.08, () => {
-          fx.play('holy', t.x, GROUND_Y - 2, { scale: 0.5 });
+          fx.play('pl_bolt', t.x, GROUND_Y + 1, { scale: 0.42 });
           fx.lightning(t.x + rnd(-3, 3), -6, t.x, t.y);
           fx.ring(t.x, GROUND_Y + 1, { r1: 18, color: '#ffee55', life: 0.35, width: 2 });
           spark(t, ['#ffee55', '#ffffff', '#fff7b0'], 10, 70); fx.shake(0.9); fx.flash('#fff7c0', 0.12); sfx.play('boom');
@@ -538,7 +562,7 @@ export class Renderer {
         break;
       case 'frost_bolt':
         if (P) fx.projectile({ kind: 'ice', r: 3, x0: sx - 8, y0: sy + 2, x1: P.x, y1: P.y, dur: Math.max(0.08, Math.hypot(P.x - sx, P.y - sy) / 280), onHit: () => {
-          fx.play('ice', P.x, P.y, { scale: 0.5 });
+          fx.play('ice', P.x, P.y, { scale: 0.5 }); fx.play('pl_impact', P.x, P.y, { scale: 0.4 });
           fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#7fd0ff', life: 0.4, width: 2 }); spark(P, ['#cfeeff', '#7fd0ff', '#ffffff'], 12, 55); stunStars(P, ['#cfeeff', '#7fd0ff'], 1.3); fx.shake(0.7);
         } });
         break;
@@ -547,6 +571,7 @@ export class Renderer {
           fx.burst(P.x, GROUND_Y, 6, { speed: 18, angle: -Math.PI / 2, spread: 1.2, colors: ['#bfc4cc', '#6a6a7a'], life: 0.6, gravity: 40, size: 1 });
           fx.ring(P.x, GROUND_Y + 1, { r1: 8, color: '#bfc4cc', life: 0.5 });
           fx.later(0.6, () => {
+            fx.play('pl_ground_blast', P.x, GROUND_Y + 1, { scale: 0.34 });
             fx.ring(P.x, GROUND_Y + 1, { r1: 34, color: '#ff9a2a', life: 0.4, width: 3 });
             fx.burst(P.x, P.y, 20, { speed: 85, colors: ['#ffd34a', '#ff9a2a', '#ffffff', '#bfc4cc'], life: 0.5, gravity: 60, glow: true, size: 2 });
             T.forEach((t) => spark(t, ['#ffd34a', '#ff9a2a'], 6, 50)); fx.shake(1.3); sfx.play('boom');
@@ -556,6 +581,7 @@ export class Renderer {
     }
     T.forEach((tg) => this.flourish(tg.x, tg.y, [col, '#ffffff', col], 1.5, 0));
     if (P) { fx.chroma(P.x, GROUND_Y + 1, 26, 0.5); fx.spiral(P.x, P.y, { n: 12, r: 10, colors: [col, '#ffffff'], life: 0.5 }); }
+    if (s.crit && P) fx.play('pl_volt', P.x, P.y, { scale: 0.36 });
     if (s.crit) fx.burst(P ? P.x : sx, P ? P.y - 2 : sy, 6, { speed: 60, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.4, glow: true });
   }
 
@@ -564,6 +590,7 @@ export class Renderer {
     const key = (boss ? 'boss_' : 'enemy_') + kind;
     const life = this.sprites.animLength(key, 'death');
     fx.ghost({ key, x: sx, y: GROUND_Y, boss, flip: false, ...(life ? { life: life + 0.45 } : {}) });   // el cuerpo queda tendido un rato
+    fx.later(life ? Math.min(life, 0.6) : 0.2, () => fx.play(boss ? 'pl_explosion' : 'pl_puff', sx, boss ? my : GROUND_Y - 6, { scale: boss ? 0.8 : 0.42 }));
     fx.spiral(sx, my, { n: boss ? 18 : 10, r: boss ? 14 : 8, colors: [col, '#ffffff'], life: 0.7, rise: 28 });
     fx.starburst(sx, my, { n: boss ? 18 : 8, len: boss ? 34 : 15, colors: [col, '#ffffff'] });
     if (boss) fx.chroma(sx, GROUND_Y + 1, 46, 0.6);
@@ -625,7 +652,7 @@ export class Renderer {
 
     // fondo por zona del acto (0=inicio, 1=medio, 2=jefe); si falta el PNG, cae al del acto
     const bgKey = zone > 0 ? `bg_${actIndex}_${zone}` : `bg_${actIndex}`;
-    const bg = (this.sprites.map[bgKey]?.ok && this.sprites.map[bgKey]) || this.sprites.map['bg_' + actIndex];
+    const bg = (this.sprites.ensure(bgKey)?.ok && this.sprites.map[bgKey]) || this.sprites.ensure('bg_' + actIndex);
     const skyShift = zone * 0.12;
     const sky0 = act.sky[0], sky1 = act.sky[1];
     const grd = ctx.createLinearGradient(0, 0, 0, H);
@@ -664,9 +691,10 @@ export class Renderer {
     ctx.translate(W, 0);
     ctx.scale(-1, 1);
     const order = g.heroOrder();
+    // primero los enemigos (del más lejano al más cercano) y encima el grupo: si se cruzan, el héroe se sigue leyendo
+    for (const e of [...g.enemies].sort((a, b) => b.x - a.x)) this.drawEnemy(e, dt);
     this.drawPets(dt);
     for (let k = order.length - 1; k >= 0; k--) this.drawHero(order[k], dt);
-    for (const e of g.enemies) this.drawEnemy(e, dt);
     ctx.restore();
     this.drawGround(true);
     this.drawProps(true);
@@ -898,14 +926,14 @@ export class Renderer {
     let st = this.as.get(h);
     if (r.dead) {
       if (!st || (st.name !== 'death' && st.name !== 'dead')) { st = { name: 'death', t0: now }; this.as.set(h, st); }
-      if (st.name === 'death' && now - st.t0 > 0.4) { st = { name: 'dead', t0: now }; this.as.set(h, st); }
+      if (st.name === 'death' && now - st.t0 > Math.max(0.4, S.animLength(key, 'death') || 0)) { st = { name: 'dead', t0: now }; this.as.set(h, st); }
       return st;
     }
     if (st && (st.name === 'death' || st.name === 'dead')) { st = { name: 'idle', t0: now }; this.as.set(h, st); }
     if (r.hit > 0.09 && S.hasAnim(key, 'hit')) return { name: 'hit', t0: now - (0.15 - r.hit) };
     const dash = this.dash.get(h);
     if (dash && !r.dead && now - dash.t0 < (dash.wind || 0.12) && S.hasAnim(key, 'run')) return { name: 'run', t0: dash.t0 };
-    const busy = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap'];
+    const busy = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'victory'];
     if (st && busy.includes(st.name) && now >= st.t0 && now - st.t0 < (S.animLength(key, st.name) || 0.35)) return st;
     return { name: this.moving ? (S.hasAnim(key, 'run') ? 'run' : 'walk') : 'idle', t0: 0 };
   }
@@ -917,18 +945,20 @@ export class Renderer {
     pets.forEach((kind, j) => {
       const i = Math.min(j, g.s.heroes.length - 1), r = g.rt[i];
       if (!r) return;
-      const key = 'enemy_' + kind;
+      const key = S.ensure('pet_' + kind)?.ok ? 'pet_' + kind : 'enemy_' + kind;
       const st = this.petSt[kind] ||= { x: g.heroX(i) - 16, y: GROUND_Y - 24, ph: Math.random() * 6, hop: 0 };
       const tx = (this.hx[i] ?? g.heroX(i)) - 15 - (j % 2) * 3, ty = GROUND_Y - 22 - (j % 2) * 4;
       st.x = smooth(st.x, tx, dt, 4); st.y = smooth(st.y, ty, dt, 3); st.ph += dt * (this.moving ? 7 : 3.2);
-      st.hop = Math.max(0, st.hop - dt);
+      st.hop = Math.max(0, st.hop - dt); st.cheer = Math.max(0, (st.cheer || 0) - dt);
       const y = st.y + Math.sin(st.ph) * 2.2 - Math.sin(Math.min(1, st.hop / 0.35) * Math.PI) * 5;
       const col = ENEMY_LOOK[kind] || '#ffe27a';
       // sombra tenue y brillito de su color
       this.ctx.fillStyle = 'rgba(0,0,0,0.25)'; this.ctx.fillRect(Math.round(st.x) - 4, GROUND_Y, 8, 1);
       if (this.fx.on && Math.random() < dt * (this.moving ? 14 : 5)) this.fx.add({ x: mx(st.x) + (Math.random() * 6 - 3), y: y - 4 + Math.random() * 4, vx: this.moving ? 14 : 0, vy: -4 - Math.random() * 6, life: 0.5, color: col, glow: true, size: 1, drag: 1.5 });
-      const anim = this.moving || r.dead ? 'walk' : 'idle';
-      if (!S.draw(this.ctx, key, st.x, y, g.time, { anim, t: g.time + j, rate: this.moving ? 2.2 : 1.4, scale: 0.42, alpha: r.dead ? 0.5 : 1 })) {
+      const own = key.startsWith('pet_');
+      const anim = own ? (st.cheer > 0 && S.hasAnim(key, 'happy') ? 'happy' : 'idle') : (this.moving || r.dead ? 'walk' : 'idle');
+      const t = own && anim === 'happy' ? 0.72 - st.cheer : g.time + j;
+      if (!S.draw(this.ctx, key, st.x, y, g.time, { anim, t, rate: own ? (this.moving ? 1.6 : 1) : (this.moving ? 2.2 : 1.4), scale: own ? 1 : 0.42, alpha: r.dead ? 0.5 : 1 })) {
         this.ctx.fillStyle = col; this.ctx.fillRect(Math.round(st.x) - 2, Math.round(y) - 4, 4, 4);
       }
     });
@@ -937,7 +967,7 @@ export class Renderer {
   drawHero(i, dt) {
     const { ctx, g } = this;
     const h = g.s.heroes[i], r = g.rt[i];
-    if (!r || !this.sprites.map[h.cls]?.ok) return;
+    if (!r || !this.sprites.ensure(h.cls)?.ok) return;
     const c = CLASSES[h.cls];
     const hasAtlas = this.sprites.hasAnim(h.cls, 'attack');
     let x = (this.hx[i] = this.hx[i] === undefined ? g.heroX(i) : smooth(this.hx[i], g.heroX(i), dt, 14));
@@ -969,7 +999,7 @@ export class Renderer {
     const kn = this.knock.get(h);
     if (kn !== undefined) { const k = (g.time - kn) / 0.22; if (k < 1) x -= Math.round(3 * Math.sin(k * Math.PI)); }
     let an = this.heroAnim(h, r, h.cls);
-    const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead'].includes(an.name);
+    const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory'].includes(an.name);
     const going = (dashRun || wd.mv || g.transit > 0 || this.moving) && !r.dead;
     if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun) && this.sprites.hasAnim(h.cls, 'run') ? 'run' : 'walk', t0: 0 };
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
@@ -1058,7 +1088,7 @@ export class Renderer {
     const S = this.sprites, hasAtlas = S.hasAnim(key, 'attack');
     const ex0 = (this.sm.has(e) ? this.sm.set(e, smooth(this.sm.get(e), e.x, dt, 22)) : this.sm.set(e, e.x)).get(e);
     const knock = e.hit > 0 ? Math.round((e.boss ? 2 : 3) * (e.hit / 0.06)) : 0;     // empujón al recibir un golpe
-    const ex = ex0 + knock;
+    const ex = ex0 + knock + (e.boss ? 0 : ((e.slot ?? 0) % 3) * 5);   // los de atrás se dibujan un poco más lejos: la fila se lee sin amontonarse
     const bob = hasAtlas ? 0 : Math.abs(Math.sin(g.time * 6 + e.x * 0.1)) * 2 * (e.boss ? 0.5 : 1);
     const ap = e.atkAnim > 0 ? 1 - e.atkAnim / 0.25 : -1;   // progreso del ataque: primero se echa hacia atrás, luego se abalanza
     const lunge = ap < 0 ? 0 : ap < 0.3 ? Math.round((ap / 0.3) * 3) : -Math.round(Math.sin(Math.PI * ((ap - 0.3) / 0.7)) * 10);

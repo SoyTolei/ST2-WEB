@@ -1,0 +1,859 @@
+{
+ "frames": [
+  {
+   "filename": "tbh-brillo 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 1.png",
+   "frame": {
+    "x": 67,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 2.png",
+   "frame": {
+    "x": 134,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 3.png",
+   "frame": {
+    "x": 201,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 4.png",
+   "frame": {
+    "x": 268,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 5.png",
+   "frame": {
+    "x": 335,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 6.png",
+   "frame": {
+    "x": 0,
+    "y": 53,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 7.png",
+   "frame": {
+    "x": 67,
+    "y": 53,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 8.png",
+   "frame": {
+    "x": 134,
+    "y": 53,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 9.png",
+   "frame": {
+    "x": 201,
+    "y": 53,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 10.png",
+   "frame": {
+    "x": 268,
+    "y": 53,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 11.png",
+   "frame": {
+    "x": 335,
+    "y": 53,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 12.png",
+   "frame": {
+    "x": 0,
+    "y": 106,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 13.png",
+   "frame": {
+    "x": 67,
+    "y": 106,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 14.png",
+   "frame": {
+    "x": 134,
+    "y": 106,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 15.png",
+   "frame": {
+    "x": 201,
+    "y": 106,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 16.png",
+   "frame": {
+    "x": 268,
+    "y": 106,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 17.png",
+   "frame": {
+    "x": 335,
+    "y": 106,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 18.png",
+   "frame": {
+    "x": 0,
+    "y": 159,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 19.png",
+   "frame": {
+    "x": 67,
+    "y": 159,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 20.png",
+   "frame": {
+    "x": 134,
+    "y": 159,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 21.png",
+   "frame": {
+    "x": 201,
+    "y": 159,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 22.png",
+   "frame": {
+    "x": 268,
+    "y": 159,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 23.png",
+   "frame": {
+    "x": 335,
+    "y": 159,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 24.png",
+   "frame": {
+    "x": 0,
+    "y": 212,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 25.png",
+   "frame": {
+    "x": 67,
+    "y": 212,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 26.png",
+   "frame": {
+    "x": 134,
+    "y": 212,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 27.png",
+   "frame": {
+    "x": 201,
+    "y": 212,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 28.png",
+   "frame": {
+    "x": 268,
+    "y": 212,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 29.png",
+   "frame": {
+    "x": 335,
+    "y": 212,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 30.png",
+   "frame": {
+    "x": 0,
+    "y": 265,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-brillo 31.png",
+   "frame": {
+    "x": 67,
+    "y": 265,
+    "w": 67,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 53
+   },
+   "pivot": {
+    "x": 0.47761194029850745,
+    "y": 0.49056603773584906
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "tbh-brillo.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 402,
+   "h": 318
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 32,
+   "y": 26
+  },
+  "frameTags": [
+   {
+    "name": "tbh-brillo",
+    "from": 0,
+    "to": 31,
+    "direction": "forward"
+   }
+  ]
+ }
+}

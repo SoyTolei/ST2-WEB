@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "tbh-curacion 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 1.png",
+   "frame": {
+    "x": 80,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 2.png",
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 3.png",
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 4.png",
+   "frame": {
+    "x": 0,
+    "y": 101,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 5.png",
+   "frame": {
+    "x": 80,
+    "y": 101,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 6.png",
+   "frame": {
+    "x": 160,
+    "y": 101,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 7.png",
+   "frame": {
+    "x": 240,
+    "y": 101,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 8.png",
+   "frame": {
+    "x": 0,
+    "y": 202,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 9.png",
+   "frame": {
+    "x": 80,
+    "y": 202,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 10.png",
+   "frame": {
+    "x": 160,
+    "y": 202,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  },
+  {
+   "filename": "tbh-curacion 11.png",
+   "frame": {
+    "x": 240,
+    "y": 202,
+    "w": 80,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8217821782178217
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "tbh-curacion.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 320,
+   "h": 303
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 40,
+   "y": 83
+  },
+  "frameTags": [
+   {
+    "name": "tbh-curacion",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

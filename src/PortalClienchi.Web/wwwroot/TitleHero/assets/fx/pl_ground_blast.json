@@ -1,0 +1,859 @@
+{
+ "frames": [
+  {
+   "filename": "tbh-trampa 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 1.png",
+   "frame": {
+    "x": 134,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 2.png",
+   "frame": {
+    "x": 268,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 3.png",
+   "frame": {
+    "x": 402,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 4.png",
+   "frame": {
+    "x": 536,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 5.png",
+   "frame": {
+    "x": 670,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 6.png",
+   "frame": {
+    "x": 0,
+    "y": 128,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 7.png",
+   "frame": {
+    "x": 134,
+    "y": 128,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 8.png",
+   "frame": {
+    "x": 268,
+    "y": 128,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 9.png",
+   "frame": {
+    "x": 402,
+    "y": 128,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 10.png",
+   "frame": {
+    "x": 536,
+    "y": 128,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 11.png",
+   "frame": {
+    "x": 670,
+    "y": 128,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 12.png",
+   "frame": {
+    "x": 0,
+    "y": 256,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 13.png",
+   "frame": {
+    "x": 134,
+    "y": 256,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 14.png",
+   "frame": {
+    "x": 268,
+    "y": 256,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 15.png",
+   "frame": {
+    "x": 402,
+    "y": 256,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 16.png",
+   "frame": {
+    "x": 536,
+    "y": 256,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 17.png",
+   "frame": {
+    "x": 670,
+    "y": 256,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 18.png",
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 19.png",
+   "frame": {
+    "x": 134,
+    "y": 384,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 20.png",
+   "frame": {
+    "x": 268,
+    "y": 384,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 21.png",
+   "frame": {
+    "x": 402,
+    "y": 384,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 22.png",
+   "frame": {
+    "x": 536,
+    "y": 384,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 23.png",
+   "frame": {
+    "x": 670,
+    "y": 384,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 24.png",
+   "frame": {
+    "x": 0,
+    "y": 512,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 25.png",
+   "frame": {
+    "x": 134,
+    "y": 512,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 26.png",
+   "frame": {
+    "x": 268,
+    "y": 512,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 27.png",
+   "frame": {
+    "x": 402,
+    "y": 512,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 28.png",
+   "frame": {
+    "x": 536,
+    "y": 512,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 29.png",
+   "frame": {
+    "x": 670,
+    "y": 512,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 30.png",
+   "frame": {
+    "x": 0,
+    "y": 640,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  },
+  {
+   "filename": "tbh-trampa 31.png",
+   "frame": {
+    "x": 134,
+    "y": 640,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.48507462686567165,
+    "y": 0.7734375
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "tbh-trampa.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 804,
+   "h": 768
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 65,
+   "y": 99
+  },
+  "frameTags": [
+   {
+    "name": "tbh-trampa",
+    "from": 0,
+    "to": 31,
+    "direction": "forward"
+   }
+  ]
+ }
+}
