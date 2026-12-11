@@ -252,6 +252,8 @@ export class Game {
     }
     const cd = CLASS_DMG[h.cls] || { type: 'phys', critD: 1.5 };
     return {
+      // esquiva: sale de la velocidad (los rápidos esquivan más), con tope de 15 %
+      dodge: Math.min(15, Math.max(0, (spd - 0.5) * 7)),
       atk, maxHp, crit: Math.min(crit, 75), spd, reach: c.reach, aoe: c.aoe || 0, dr: c.dr || 0, lifesteal: c.lifesteal || 0,
       type: cd.type,
       critD: cd.critD + mods.critd / 100 + (this.upMult('critd') - 1),
@@ -620,6 +622,8 @@ export class Game {
 
   damageHero(i, dmg) {
     const r = this.rt[i];
+    const ev = this.heroStats(i)?.dodge || 0;
+    if (ev > 0 && this.rng() * 100 < ev) { this.emit('dodgeHero', { i, x: this.heroX(i) }); return; }
     dmg *= 1 - (CLASSES[this.s.heroes[i].cls].dr || 0);
     if (r.shield > 0) { const ab = Math.min(r.shield, dmg); r.shield -= ab; dmg -= ab; if (dmg <= 0) { r.hit = 0.05; return; } }   // Égida
     r.hp -= dmg;

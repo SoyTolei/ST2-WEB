@@ -171,6 +171,7 @@ const GROUND_PAL = [
   { top: '#b89a62', bot: '#5a4628', line: '#e8f4ff', fog: 'rgba(170,210,230,0.38)', a: '#f0e0b0', b: '#7a6440' },   // playa
 ];
 const BOSS_BACK = { treant: 10 };
+const ULTIS = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net'];
 const SKILLS_BY_CLASS = { knight: ['aegis'], ranger: ['arrow_rain'], sorcerer: ['ice_orb'], priest: ['wrath'], hunter: ['trap'], chef: ['feast'], fisher: ['net'] };
 // colores de lo que queda en el piso al morir
 const REMAINS = { skeleton: ['#e6e6d6', '#b8b2a0'], treant: ['#6b4a2a', '#4f8a3a', '#9fd47a'], slime: ['#6fcf6f', '#9fe89f'], jelly: ['#ff7ae6', '#ffd0f4'], mushroom: ['#e05a4a', '#f0e0c0'], golem: ['#8a7a6a', '#5a5048'], crab: ['#e0553a', '#ffb08a'], stonewolf: ['#9a948a', '#6a665e'], ghost: ['#b8d8ff'], lich: ['#e6e6d6', '#7dffb0'], dragon: ['#d03030', '#ffd34a'], titan: ['#4a2a6a', '#c06bff'], leviathan: ['#2a8aff', '#7fd0ff'] };   // jefes más anchos que su lugar en la fila: se dibujan algo más atrás (solo dibujo)
@@ -232,6 +233,7 @@ export class Renderer {
     this.hpShown = new Map();
     this.as = new WeakMap();      // estado de animación por héroe/enemigo
     this.dash = new WeakMap();    // embestida (Carga de escudo)
+    this.side = new WeakMap();    // esquiva: paso atrás rápido
     this.hop = new WeakMap();     // saltito (sube de nivel, pasa de fase, vence a un jefe)
     this.knock = new WeakMap();   // retroceso al recibir un golpe
     this.evade = new WeakMap();   // héroe a distancia que se aleja de un enemigo encima
@@ -302,9 +304,22 @@ export class Renderer {
         const key = h.cls;
         const prefer = ({ shield_charge: 'charge', frying_pan: 'attack2', fireball: 'cast', ice_orb: 'cast', blessing: 'cast', wrath: 'cast', trap: 'trap', rapid_fire: 'shoot', arrow_rain: 'shoot', hook: 'cast', frost_bolt: 'shoot', aegis: 'cast', feast: 'cast', net: 'cast' }[s.id]) || 'attack';
         const anim = this.sprites.hasAnim(key, prefer) ? prefer : (this.sprites.hasAnim(key, 'attack2') ? 'attack2' : 'attack');
+        // ulti: primero el corte de cine (con la acción en pausa) y recién al volver estalla el poder en el campo
+        if (ULTIS.includes(s.id) && this.ultiCut(s.id, CLASSES[h.cls].color)) {
+          setTimeout(() => { this.setAnim(h, anim, g.time); this.onSkill(s); }, 1250);
+          return;
+        }
         this.setAnim(h, anim, g.time);
       }
       this.onSkill(s);
+    });
+    g.on('dodgeHero', ({ i, x }) => {   // paso al costado con estela, sin daño
+      const h = g.s.heroes[i];
+      if (!h || g.rt[i]?.dead) return;
+      this.side.set(h, g.time);
+      if (this.sprites.hasAnim(h.cls, 'dodge')) this.setAnim(h, 'dodge', g.time);
+      fx.pop('¡Esquiva!', mx(x), GROUND_Y - 44, '#bfe8ff');
+      fx.burst(mx(x), GROUND_Y, 4, { speed: 18, angle: -Math.PI / 2, spread: 2.2, colors: ['#c8bca0', '#e8dcc0'], life: 0.3, drag: 3, size: 1 });
     });
     g.on('hitHero', ({ i, x }) => {
       const sx = mx(x), h = g.s.heroes[i];
@@ -506,29 +521,36 @@ export class Renderer {
     impact();
   }
 
-  // Barrido de toda la franja al lanzar un especial. La ulti (2ª habilidad) cubre más.
-  // Poder máximo: el retrato del héroe cruza la pantalla sobre una banda de su color, con el nombre del poder.
-  // A lo sumo uno cada 10 s (para que no canse). Medio segundo de pausa dramática.
+  // Ulti con cine: se oscurece la pantalla, líneas de velocidad, la banda de su color, el héroe entra animado
+  // (cuadros de ui/pose hechos con PixelLab) con su nombre y el del poder; cierra con un destello. ~1,3 s de pausa.
   ultiCut(id, color) {
     const g = this.g, now = g.time;
-    if (!this.fx.on || now - (this.lastCut ?? -99) < 10) return;
+    if (!this.fx.on || now - (this.lastCut ?? -99) < 6) return false;
     const hero = g.s.heroes.find((h) => (SKILLS_BY_CLASS[h.cls] || []).includes(id));
-    if (!hero) return;
-    this.lastCut = now;
+    if (!hero) return false;
     const host = this.c.parentElement;
-    if (!host) return;
+    if (!host) return false;
+    this.lastCut = now;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     const name = { aegis: 'Campo Égida', arrow_rain: 'Lluvia de flechas', ice_orb: 'Orbe de hielo', wrath: 'Ira del cielo', trap: 'Trampa explosiva', feast: 'Banquete', net: 'Red de pesca' }[id] || '';
     const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
+    const src = (f) => `${base}ui/pose/${hero.cls}/${f}.png?v=${ASSET_V}h2`;
     const el = document.createElement('div');
     el.className = 'tbh-ulti';
     el.style.setProperty('--c', color);
-    el.innerHTML = `<div class="tbh-ulti-band"></div><img class="tbh-ulti-hero" alt="" src="${base}ui/pose/${hero.cls}/9.png?v=${ASSET_V}h2"><div class="tbh-ulti-name">${name}</div>`;
+    el.innerHTML = `<div class="tbh-ulti-dim"></div><div class="tbh-ulti-lines"></div><div class="tbh-ulti-band"></div>
+      <img class="tbh-ulti-hero" alt="" src="${src(1)}"><div class="tbh-ulti-name"><small>${CLASSES[hero.cls].name}</small>${name}</div><div class="tbh-ulti-flash"></div>`;
     const c = this.c;
     Object.assign(el.style, { left: c.offsetLeft + 'px', top: c.offsetTop + 'px', width: c.offsetWidth + 'px', height: c.offsetHeight + 'px' });
     host.appendChild(el);
-    g.freeze = Math.max(g.freeze, 0.45);
-    setTimeout(() => el.remove(), 1100);
+    const img = el.querySelector('.tbh-ulti-hero');
+    let f = 1;
+    const anim = setInterval(() => { f = Math.min(9, f + 1); img.src = src(f); }, 95);   // la pose se arma cuadro a cuadro
+    g.freeze = Math.max(g.freeze, 1.3);
+    sfx.play('boss');
+    setTimeout(() => sfx.play('level'), 350);
+    setTimeout(() => { clearInterval(anim); el.remove(); }, 1700);
+    return true;
   }
 
   screenShow(id) {
@@ -543,7 +565,6 @@ export class Renderer {
       hook: ['#7fd0ff', '#f2c14e', '#ffffff'], net: ['#7fd0ff', '#cfeeff', '#ffffff'],
     }[id] || ['#ffffff', '#ffe27a'];
     const ulti = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net'].includes(id);
-    if (ulti) this.ultiCut(id, pal[0]);
     fx.flash(pal[0], ulti ? 0.55 : 0.28);
     fx.shake(ulti ? 2.8 : 1.2);
     fx.sweep(pal[0], ulti ? 0.5 : 0.32);
@@ -1306,6 +1327,12 @@ export class Renderer {
       const t = g.time - d.t0;
       const k = t < wind ? t / wind : t < hold ? 1 : Math.max(0, 1 - (t - hold) / back);
       if (t > hold + back) this.dash.delete(h); else { x += snap(d.dist * k); dashRun = t < wind; }
+    }
+    const sd = this.side.get(h);
+    if (sd !== undefined) {
+      const k = (g.time - sd) / 0.32;
+      if (k >= 1 || k < 0) this.side.delete(h);
+      else { x -= snap(Math.sin(k * Math.PI) * 7); if (this.fx.on && k < 0.5 && Math.random() < 0.5) this.fx.add({ x: mx(x) + 3, y: HERO_MID + rnd(-6, 6), vx: 30, life: 0.15, size: 1, color: 'rgba(200,230,255,0.6)', shape: 'streak', drag: 0 }); }
     }
     const wd = this.wander(i, dt, c.reach < 60);
     x += wd.off + this.stepAdvance(i, h, dt);

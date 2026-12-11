@@ -417,7 +417,7 @@ export class UI {
     if (view === 'starter') { this.showStarter(); return; }
     this.hideStarter();
     if (!view) { this.panel.hidden = true; return; }
-    this.panel.classList.toggle('tbh-narrow', view === 'heroes');
+    this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt', 'pets', 'up', 'runes'].includes(view));   // todas angostas menos Campaña
     this.panel.hidden = false;
     const keep = ['.tbh-body', '.tbh-runewrap'].map((q) => [q, this.panel.querySelector(q)?.scrollTop || 0, this.panel.querySelector(q)?.scrollLeft || 0]);
     const ta = this.panel.querySelector('.tbh-save')?.value;
@@ -636,7 +636,7 @@ export class UI {
         <div class="tbh-eqlvl">Nv. ${h.level}</div>
         <div class="tbh-xp" title="Experiencia"><i style="width:${h.level >= MAX_LEVEL ? 100 : Math.min(100, (h.xp / need) * 100)}%"></i></div>${this.hpBar(i)}</div>${this.skillOrb(i, 1)}</div></div>
       <div class="tbh-eqcol">${Rr}</div></div>
-      <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · CRIT <b>${st.crit.toFixed(0)}%</b> · VEL <b>${st.spd.toFixed(1)}</b> · ${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span> ${arrows}</div>`;
+      <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · CRIT <b>${st.crit.toFixed(0)}%</b> · VEL <b>${st.spd.toFixed(1)}</b> · <span title="Esquiva: sale de la velocidad">ESQ <b>${st.dodge.toFixed(0)}%</b></span> · ${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span> ${arrows}</div>`;
 
     // --- pestañas de abajo
     const sub = this.sub;
@@ -731,7 +731,7 @@ export class UI {
   }
 
   rSkillsTab(i) {
-    return `<div class="tbh-step"><b>Poder</b> = habilidad principal (se recarga sola). <b>Ulti</b> = 2ª habilidad: se abre al nivel del héroe. Subilas con <b>oro</b>.</div>${this.skillOrbs(i)}${this.skillRows(i)}`;
+    return this.skillRows(i);   // las esferas ya están junto al retrato
   }
 
   // Inventario: casilleros de colores por rareza. Doble click o arrastrar sobre el héroe = equipar.
@@ -757,14 +757,15 @@ export class UI {
     const it = s.inventory.find((x) => x.id === this.selItem);
     const one = it ? `<div class="tbh-selbar"><span style="color:${RARITIES[it.rarity].color}">${esc(it.name)}</span><button data-act="equip" data-id="${it.id}" data-hero="${hi}" ${g.canEquip(it, hi) ? '' : 'disabled'}>Equipar</button><button data-act="sell" data-id="${it.id}">Vender ${this.coin(g.sellValue(it))}</button></div>` : '';
     return `${pageTabs}<div class="tbh-grid7" data-drop="bag">${cells}</div>
-      <div class="tbh-minihelp">Pasa el mouse para ver los datos · doble click o arrastra al héroe para equipar · <span class="up">▲</span> mejora · <span class="down">✕</span> falta nivel</div>${one}
-      <div class="tbh-row"><button data-act="autoequip">Equipar lo mejor</button><button data-act="sellunused" ${unused.length ? '' : 'disabled'} title="Vende los objetos que no mejoran a ningún héroe de tu grupo">Vender lo que no uso (${unused.length}) ${unused.length ? this.coin(gold) : ''}</button></div>`;
+${one}
+      <div class="tbh-row tbh-center"><button data-act="autoequip">Equipar lo mejor</button><button data-act="sellunused" ${unused.length ? '' : 'disabled'} title="Vende los objetos que no mejoran a ningún héroe de tu grupo">Vender lo que no uso (${unused.length}) ${unused.length ? this.coin(gold) : ''}</button></div>`;
   }
 
   // Grupo: quién va en cada slot y todos los héroes con sus requisitos
   rParty() {
     const g = this.g, s = g.s, slots = g.slotsMax();
-    const roster = Object.entries(CLASSES).map(([id, c]) => {
+    const rank = (id) => { const idx = s.heroes.findIndex((h) => h.cls === id); return idx >= 0 ? idx : s.unlocked[id] ? 10 : 100 + (g.unlockInfo(id)?.stage || 0) / 1000; };
+    const roster = Object.entries(CLASSES).sort(([a], [b]) => rank(a) - rank(b)).map(([id, c]) => {
       const idx = s.heroes.findIndex((h) => h.cls === id), inParty = idx >= 0;
       let status = '', btns = '';
       if (s.unlocked[id]) {
@@ -838,7 +839,7 @@ export class UI {
     const hereK = (!s.farm && loc.d === this.campD && loc.a === ai) ? loc.s - 1 : -1;
     // marcador del grupo: avanza en vivo por el camino según los monstruos que faltan para la próxima fase
     this.campRoute = hereK >= 0 ? { route, k: hereK } : null;
-    const march = hereK >= 0 ? `<div class="tbh-march" style="${this.marchPos()}"><i></i><span></span></div>` : '';
+    const march = hereK >= 0 ? `<div class="tbh-march" style="${this.marchPos()}"><i></i></div>` : '';
     const hereZone = (!s.farm && loc.d === this.campD && loc.a === ai) ? stageZone(loc.s) : -1;
     const zones = (a.zones || []).map((zn, zi) => {
       const label = zn.charAt(0).toUpperCase() + zn.slice(1);
@@ -963,14 +964,15 @@ export class UI {
     return `left:${x.toFixed(2)}%;top:${y.toFixed(2)}%`;
   }
   tickCamp() {
-    if (this.tab !== 'camp' || this.panel.hidden || !this.campRoute) return;
+    if (this.tab !== 'camp' || this.panel.hidden) return;
+    // si el grupo pasa a otro acto (o dificultad) con la ventana abierta, el mapa lo sigue
+    const l = this.g.s.farm || this.g.s.loc, lk = `${l.d}-${l.a}`;
+    if (this._campLoc !== lk) { const follow = this._campLoc && this.campD === +this._campLoc.split('-')[0] && this.campA === +this._campLoc.split('-')[1]; this._campLoc = lk; if (follow) { this.campD = l.d; this.campA = l.a; this.dirty = true; this.force = true; } }
+    if (!this.campRoute) return;
     const el = this.panel.querySelector('.tbh-march');
     if (!el) return;
     const pos = this.marchPos();
     if (el.dataset.pos !== pos) { el.dataset.pos = pos; el.setAttribute('style', pos); }
-    const boss = this.g.cur().s === BOSS_STAGE, txt = boss ? 'JEFE' : `${Math.min(KILLS_PER_STAGE, this.g.s.kills || 0)}/${KILLS_PER_STAGE}`;
-    const sp = el.lastElementChild;
-    if (sp.textContent !== txt) sp.textContent = txt;
   }
   rOpt() {
     const s = this.g.s;
