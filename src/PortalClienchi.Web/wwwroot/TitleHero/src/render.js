@@ -775,6 +775,7 @@ export class Renderer {
     const { ctx, g, fx } = this;
     const s = g.s;
     const { act, actIndex, zone } = g.viewInfo();
+    this.actI = actIndex;
     fx.level = 'high';
     sfx.enabled = !!s.settings.sound;
     g.hitstopOn = fx.on;                    // el hit stop depende de que los efectos estén activos
@@ -1264,7 +1265,7 @@ export class Renderer {
       st.sx = mx(st.x); st.sy = y - 6; st.hero = i;   // posición en pantalla (para sus efectos)
       const col = ENEMY_LOOK[kind] || '#ffe27a';
       // sombra tenue y brillito de su color
-      this.ctx.fillStyle = 'rgba(0,0,0,0.25)'; this.ctx.fillRect(snap(st.x) - 4, GROUND_Y, 8, 1);
+      this.shadow(st.x, 4, GROUND_Y - y);
       if (this.fx.on && Math.random() < dt * (this.moving ? 14 : 5)) this.fx.add({ x: mx(st.x) + (Math.random() * 6 - 3), y: y - 4 + Math.random() * 4, vx: this.moving ? 14 : 0, vy: -4 - Math.random() * 6, life: 0.5, color: col, glow: true, size: 1, drag: 1.5 });
       const own = key.startsWith('pet_');
       const anim = own ? (st.cheer > 0 && S.hasAnim(key, 'happy') ? 'happy' : 'idle') : (this.moving || r.dead ? 'walk' : 'idle');
@@ -1397,7 +1398,7 @@ export class Renderer {
       this.hpShown.set(h, 0);
       return;
     }
-    this.shadow(x, hopY < -2 ? 11 : 15);
+    this.shadow(x, 13, -(hopY + Math.min(0, pose?.y || 0)));
     // sin silueta blanca: el atlas ya tiene anim "hit"; fallback solo aclara el color del stub
     const looping = an.name === 'idle' || an.name === 'walk' || an.name === 'run';
     const rate = an.name === 'walk' ? (this.moving ? 2.7 : 2.1) : an.name === 'run' ? 2.2 : an.name === 'idle' ? 1.7 : an.name === 'attack' || an.name === 'shoot' || an.name === 'attack2' ? 1.35 : 1;
@@ -1669,7 +1670,26 @@ export class Renderer {
     }
   }
 
-  shadow(x, w) { const { ctx } = this; ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(snap(x), GROUND_Y + 1, w, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+  // Sombra pixel art en la grilla del juego: óvalo escalonado de dos tonos, teñido con el color oscuro del piso
+  // (no negro plano), con los bordes punteados. lift = altura en el aire: se achica y se aclara.
+  shadow(x, w, lift = 0) {
+    const { ctx } = this, P = GROUND_PAL[this.actI] || GROUND_PAL[0];
+    const k = 1 - Math.min(0.55, Math.max(0, lift) / 22), hw = Math.max(3, Math.round(w * k)), cx = Math.round(x), y = GROUND_Y + 1;
+    const big = hw >= 14, rows = big ? [[-1, 0.66], [0, 1], [1, 0.86], [2, 0.5]] : [[-1, 0.6], [0, 1], [1, 0.72]];
+    ctx.save();
+    ctx.fillStyle = P.b;
+    for (const [dy, f] of rows) {
+      const half = Math.max(1, Math.round(hw * f));
+      ctx.globalAlpha = 0.5 * k; ctx.fillRect(cx - half + 1, y + dy, half * 2 - 2, 1);
+      ctx.globalAlpha = 0.24 * k; ctx.fillRect(cx - half, y + dy, 1, 1); ctx.fillRect(cx + half - 1, y + dy, 1, 1);   // borde punteado
+    }
+    // núcleo más oscuro justo debajo de los pies
+    const core = Math.max(1, Math.round(hw * 0.45));
+    ctx.globalAlpha = 0.38 * k; ctx.fillStyle = '#000';
+    ctx.fillRect(cx - core, y, core * 2, 1);
+    if (big) ctx.fillRect(cx - Math.round(core * 0.7), y + 1, Math.round(core * 1.4), 1);
+    ctx.restore();
+  }
 
   bar(x, y, w, h, pct, color) {
     const { ctx } = this;

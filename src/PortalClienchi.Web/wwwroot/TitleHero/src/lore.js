@@ -178,8 +178,20 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     await wait(2600);
     if (over) return;
 
-    // 3. Los jefes: cada uno con su nombre y lo que es en el reino
+    // 3. Los jefes en el orden de los actos: Ent (I), Leviatán (II, escena animada), Liche (III), Dragón (IV)
+    const showLevi = async () => {
+      el = scene('kb storm', still('levi', LEVI_FRAMES));
+      animate(el, 110);
+      cap = caption(el);
+      flash('#9fe0ff', 900); shake(true); play('boss');
+      await wait(1200);
+      await type(cap, 'En el <b>Mar del Silver</b> despertó <b>el Leviatán de la Cola Infinita</b>.');
+      await wait(1000);
+      await type(cap, 'Cada ola que levanta es un cliente más esperando en línea.');
+      await wait(2400);
+    };
     for (let k = 0; k < BOSSES.length && !over; k++) {
+      if (k === 1) { await showLevi(); if (over) return; }
       const [kind, sc, name, line] = BOSSES[k], side = k % 2 ? 'r' : 'l';
       const b = scene(`kb boss ${side}`, still(sc, 1) + `<div class="tbh-lore-boss ${side}" style="aspect-ratio:${BOSS_AR[kind] || '128 / 160'}">${imgs(`ui/bossanim/${BOSS_DIR[kind] || kind}`, ANIM_FRAMES)}</div>`
         + `<div class="tbh-lore-bname ${side}">${name.toUpperCase()}<small>${line}</small></div>`);
@@ -190,23 +202,11 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     }
     if (over) return;
 
-    // 4. El Leviatán (escena animada)
-    el = scene('kb storm', still('levi', LEVI_FRAMES));
-    animate(el, 110);
-    cap = caption(el);
-    flash('#9fe0ff', 900); shake(true); play('boss');
-    await wait(1200);
-    await type(cap, 'En el <b>Mar del Silver</b> despertó <b>el Leviatán de la Cola Infinita</b>.');
-    await wait(1000);
-    await type(cap, 'Cada ola que levanta es un cliente más esperando en línea.');
-    await wait(2400);
-    if (over) return;
-
     // 4b. El peor de todos: el Titán, en el Vacío Final
     el = scene('kb titan', still('3-2', 3) + `<div class="tbh-lore-boss big">${imgs(`ui/bossanim/${TITAN[0]}`, ANIM_FRAMES)}</div>`);
     animate(el);
     cap = caption(el);
-    await type(cap, 'Y más allá del mar, en el <b>Vacío Final</b>, espera el peor de todos…', 34);
+    await type(cap, 'Y más allá de todo, en el <b>Vacío Final</b>, espera el peor de todos…', 34);
     await wait(500);
     el.querySelector('.tbh-lore-boss').classList.add('in');
     playFrames(el.querySelector('.tbh-lore-boss'), 130, 'pingpong', 700);
@@ -269,9 +269,9 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
 // ---------- Presentación del jefe al llegar a su fase (a lo anime, como en la historia) ----------
 const BOSS_INTRO = {
   treant: { act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'El ticket abierto hace tanto tiempo que echó raíces.' },
-  lich: { act: 'ACTO II', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'Guardián de los backups que nadie probó restaurar.' },
-  dragon: { act: 'ACTO III', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Todo lo que pide es urgente. Y lo quiere para ayer.' },
-  leviathan: { act: 'ACTO IV', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en línea.' },
+  lich: { act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'Guardián de los backups que nadie probó restaurar.' },
+  dragon: { act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Todo lo que pide es urgente. Y lo quiere para ayer.' },
+  leviathan: { act: 'ACTO II', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en línea.' },
   titan: { act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
 };
 

@@ -8,6 +8,7 @@ import { Renderer, Sprites } from './render.js';
 import { UI } from './ui.js';
 import { defaultSprites } from './sprites.js';
 import { tbhDialog } from './dialog.js';
+import { PageBackdrop } from './pagebg.js';
 
 export function mount(container, opts = {}) {
   const {
@@ -103,7 +104,7 @@ export function mount(container, opts = {}) {
   // Bucle con paso fijo; se pausa el render cuando la pestaña está oculta pero la simulación sigue por tiempo real.
   let last = performance.now(), acc = 0, saveT = 0, raf = 0;
   const STEP = 1 / 60;
-  let sceneKey = '';
+  let sceneKey = '', pageBg = null;
 
   // Sin progreso offline (offline: false): con la pestaña abierta el juego sigue aunque no se vea.
   // El navegador deja de dibujar las pestañas ocultas, así que un reloj aparte simula el tiempo real
@@ -152,11 +153,9 @@ export function mount(container, opts = {}) {
     const key = actN + '-' + zone;
     if (sceneKey !== key) {
       sceneKey = key;
-      const root = document.documentElement;
-      const still = new URL(`assets/ui/scene/${actN}-${zone}/1.png?v=${ASSET_V}`, document.baseURI).href;
-      // se pide con la cola de carga (reintenta si el servidor corta con 429) y se pone de fondo cuando llega
-      const probe = loadImage(still, new Image(), { first: true });
-      probe.addEventListener('load', () => { if (sceneKey === key) root.style.backgroundImage = `url("${probe.src}")`; });
+      // fondo de la página animado (cuadros de PixelLab + partículas en su grilla); cambia con cada zona del acto
+      pageBg ||= new PageBackdrop(new URL(assets, document.baseURI).href, ASSET_V);
+      pageBg.set(actN, zone);
     }
     saveT += dt;
     if (saveT > 5) { saveT = 0; save(); }
@@ -171,6 +170,6 @@ export function mount(container, opts = {}) {
     get game() { return game; },
     get renderer() { return renderer; },   // para depurar en consola
     save,
-    destroy() { cancelAnimationFrame(raf); window.removeEventListener('beforeunload', onHide); window.removeEventListener('resize', fit); ro?.disconnect(); container.innerHTML = ''; },
+    destroy() { cancelAnimationFrame(raf); pageBg?.destroy(); window.removeEventListener('beforeunload', onHide); window.removeEventListener('resize', fit); ro?.disconnect(); container.innerHTML = ''; },
   };
 }

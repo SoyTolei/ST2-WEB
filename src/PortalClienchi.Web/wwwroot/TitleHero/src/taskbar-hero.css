@@ -19,6 +19,10 @@ html::after {
   opacity: .7;
 }
 @keyframes tbhmotes { to { background-position: 140px -90px, -40px 80px; } }
+/* fondo animado en canvas (pagebg.js): reemplaza la imagen fija y las motas */
+.tbh-pagebg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; image-rendering: pixelated; }
+html.tbh-pagebg-on { animation: none; }
+html.tbh-pagebg-on::after { display: none; }
 main { position: relative; z-index: 1; }
 
 .tbh-root { font: 12px/1.35 system-ui, "Segoe UI", sans-serif; color: #e8e8f0; box-sizing: border-box; }
@@ -306,10 +310,10 @@ main { position: relative; z-index: 1; }
 @media (max-width: 640px) { .tbh-grid7 { grid-template-columns: repeat(7, 40px); gap: 4px; } .tbh-grid7 .tbh-cell, .tbh-cell.eq { width: 40px; height: 40px; } .tbh-eqcol { grid-template-columns: repeat(2, 40px); } }
 
 /* ===== Compacto + tooltip ===== */
-.tbh-tip { position: fixed; z-index: 100000; max-width: 268px; pointer-events: none; padding: 6px 9px; background: #060a1c; border: 3px solid #d0b070; box-shadow: 0 0 0 2px #000, 4px 4px 0 rgba(0,0,0,.5);
-  font-family: 'TBHPixel', monospace; font-size: 12px; line-height: 1.35; color: #f1e3b8; }
+.tbh-tip { position: fixed; left: 0; top: 0; z-index: 100000; max-width: 320px; pointer-events: none; padding: 8px 11px; background: #060a1c; border: 3px solid #d0b070; box-shadow: 0 0 0 2px #000, 4px 4px 0 rgba(0,0,0,.5);
+  font-family: 'TBHPixel', monospace; font-size: 14px; line-height: 1.4; color: #f1e3b8; }
 .tbh-tip[hidden] { display: none; }
-.tbh-tipname { font-size: 14px; text-shadow: 1px 1px 0 #000; }
+.tbh-tipname { font-size: 17px; text-shadow: 1px 1px 0 #000; }
 .tbh-tipfoot { margin-top: 4px; padding-top: 3px; border-top: 2px solid #3a3220; opacity: .95; }
 .tbh-tip b.up, .tbh-tip .up { color: #5fe07a; font-weight: normal; } .tbh-tip b.down, .tbh-tip .down { color: #ff6b6b; font-weight: normal; }
 .tbh-minihelp { font-size: 11px; opacity: .8; text-align: center; }
@@ -397,9 +401,11 @@ main { position: relative; z-index: 1; }
 .tbh-root button.tbh-mapnode.here,
 .tbh-root button.tbh-mapnode.here:disabled { opacity: 1; filter: none; background: #4a5bd0; border-color: #ffe27a; box-shadow: 0 0 0 2px #ffe27a, 0 0 10px rgba(255,210,80,.5); animation: tbhherenode 0.7s steps(2) infinite; }
 .tbh-root button.tbh-mapnode.trail { animation: tbhtrail 1.6s steps(2) infinite; animation-delay: calc(var(--i) * 0.1s); }
-.tbh-march { position: absolute; z-index: 4; width: 8px; height: 8px; margin: -20px 0 0 -4px; background: #ffb423; border: 2px solid #3a2200; box-shadow: 1px 1px 0 #000; pointer-events: none; transform: translate(-50%, -50%) rotate(45deg); animation: tbhmarch 0.55s steps(2) infinite; }
+.tbh-march { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; transition: left .6s linear, top .6s linear; }
+.tbh-march i { position: absolute; left: -5px; top: -24px; width: 10px; height: 10px; background: #ffb423; border: 2px solid #3a2200; box-shadow: 1px 1px 0 #000; transform: rotate(45deg); animation: tbhmarch 0.55s steps(2) infinite; }
+.tbh-march span { position: absolute; left: 50%; top: -42px; transform: translateX(-50%); padding: 0 4px; font-size: 10px; line-height: 13px; white-space: nowrap; color: #fff3d0; background: rgba(6,8,16,.85); border: 1px solid #d0b070; text-shadow: 1px 1px 0 #000; }
 @keyframes tbhtrail { 40% { filter: brightness(1.7); } }
-@keyframes tbhmarch { 50% { margin-top: -26px; background: #fff6c8; } }
+@keyframes tbhmarch { 50% { margin-top: -5px; background: #fff6c8; } }
 .tbh-root button.tbh-mapnode.farming { background: #1d6a8a; border-color: #4aa3ff; }
 .tbh-root button.tbh-mapnode.boss { border-color: #ffb02e; width: 36px; height: 36px; }
 .tbh-root button.tbh-mapnode.locked { opacity: .45; filter: grayscale(.4); }
@@ -448,7 +454,12 @@ main { position: relative; z-index: 1; }
 @media (max-width: 860px) { .tbh-rarms { grid-template-columns: 1fr 1fr; } }
 
 /* Ventana de héroe angosta, como en el juego original (el resto de las ventanas usan todo el ancho) */
-.tbh-panel.tbh-narrow { width: max(calc(var(--tbh-w, 100%) * 0.64), min(var(--tbh-w, 100%), 500px)); }
+.tbh-panel.tbh-narrow { width: min(var(--tbh-w, 100%), 540px); }
+/* vida del héroe bajo la EXP */
+.tbh-hpbar { position: relative; width: 100%; max-width: 150px; height: 13px; background: #05070f; border: 2px solid #3a1414; }
+.tbh-hpbar i { display: block; height: 100%; background: linear-gradient(#ff7a6a, #c0282a); transition: width .25s steps(4); }
+.tbh-hpbar.low i { background: linear-gradient(#ffb46a, #e0501a); animation: tbhorbpulse 1s steps(2) infinite; }
+.tbh-hpbar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; line-height: 1; color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000; }
 
 /* ===== Intro ===== */
 .tbh-intro { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 8px 12px; line-height: 1.3; background: radial-gradient(ellipse at 50% 0%, #1c2350, #070a1c 70%); }

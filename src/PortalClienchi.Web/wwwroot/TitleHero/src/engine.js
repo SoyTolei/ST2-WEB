@@ -144,13 +144,13 @@ export class Game {
     if (before < THIRD_SLOT_STAGE && s.cleared >= THIRD_SLOT_STAGE) { this.say('¡Normal superado! Se abrió el slot 3: suma un tercer héroe para Pesadilla.', '#ffb02e'); this.emit('slotopen'); }
     s.bestG = Math.max(s.bestG, s.cleared);
     s.kills = 0;
-    if (before < 30 && s.cleared >= 30) {
-      this.say('¡El dragón cae y huele a mar... Mar del Silver os espera!', '#5ad0ff');
-      this.emit('hint', { text: '<b>¡Se abrió el Acto IV: Mar del Silver!</b> La Rambla de los Lobos, el Puerto Oxidado y el Filo del Acantilado. Cuidado con el Leviatán.' });
+    if (before < 10 && s.cleared >= 10) {
+      this.say('¡El Ent cae y huele a mar... Mar del Silver os espera!', '#5ad0ff');
+      this.emit('hint', { text: '<b>¡Se abrió el Acto II: Mar del Silver!</b> La Rambla de los Lobos, el Puerto Oxidado y el Filo del Acantilado. Cuidado con el Leviatán.' });
     }
     if (!s.secretSeen && s.cleared >= SECRET_ACT_G) {
       s.secretSeen = true;
-      this.say('¡El Leviatán se hunde y un portal oscuro se abre sobre el mar... El Vacío Final os aguarda!', '#b06bff');
+      this.say('¡El Dragón cae y un portal oscuro se abre entre las llamas... El Vacío Final os aguarda!', '#b06bff');
       this.emit('secret');
     }
     if (!s.farm) {

@@ -92,12 +92,12 @@ export const ENEMY_RES = {
   voideye:   { chaos: 0.45, phys: 0.2, light: -0.2 },
   voiddemon: { chaos: 0.7, fire: 0.2, light: -0.3, cold: -0.1 },
   titan:     { chaos: 0.6, phys: 0.2, cold: 0.2, light: -0.2 },
-  // Acto 4 (Mar del Silver): algo de resistencia física y al frío; el rayo los castiga
-  crab:      { phys: 0.25, cold: 0.2, light: -0.25 },
-  stonewolf: { phys: 0.25, cold: 0.15, fire: -0.1, light: -0.15 },
+  // Acto 2 (Mar del Silver): algo de resistencia al frío y un poco a lo físico; el rayo los castiga
+  crab:      { phys: 0.15, cold: 0.2, light: -0.25 },
+  stonewolf: { phys: 0.15, cold: 0.15, fire: -0.1, light: -0.15 },
   gull:      { cold: 0.15, phys: -0.1, light: -0.2 },
-  jelly:     { phys: 0.2, cold: 0.2, light: -0.3, fire: -0.1 },
-  drowned:   { phys: 0.35, cold: 0.3, light: -0.2, fire: -0.15 },
+  jelly:     { phys: 0.1, cold: 0.2, light: -0.3, fire: -0.1 },
+  drowned:   { phys: 0.2, cold: 0.3, light: -0.2, fire: -0.15 },
   leviathan: { cold: 0.4, phys: 0.15, fire: 0.2, light: -0.3, chaos: 0.1 },
 };
 
@@ -206,8 +206,8 @@ export const MODS = {
   lightp: { name: 'RAYO %',         base: 5 },
 };
 
-// Campaña: 5 actos (el 4º Mar del Silver, el 5º El Vacío Final, secreto) × 10 stages × 4 dificultades = 200 stages. El stage 10 es el jefe.
-// `art` = índice de los dibujos del acto (bg_N, maps/act_N, ui/scene/N-*): el Vacío conserva los suyos (3) aunque ahora es el acto 5.
+// Campaña: 5 actos (Campos, Mar del Silver, Mazmorra, Tierras del Fuego y El Vacío Final, secreto) × 10 stages × 4 dificultades = 200 stages. El stage 10 es el jefe.
+// `art` = índice de los dibujos del acto (bg_N, maps/act_N, ui/scene/N-*): cada acto conserva los suyos aunque cambie de lugar.
 export const DIFFICULTIES = ['Normal', 'Pesadilla', 'Infierno', 'Tormento'];
 export const STAGES_PER_ACT = 10;
 export const ACTS_PER_DIFF = 5;                       // el acto 5 (El Vacío Final) es secreto: aparece al vencer al jefe del acto 4
@@ -293,14 +293,14 @@ export const CLASS_LOOT = {
 };
 
 export const ACTS = [
-  { name: 'Los Campos de Saint Catalina', sky: ['#16324a', '#2f6b4f'], ground: '#2b4a2e', enemies: ['slime', 'goblin', 'wolf', 'mushroom', 'beetle'], boss: 'treant', terrain: 'grass',
+  { name: 'Los Campos de Saint Catalina', art: 0, sky: ['#16324a', '#2f6b4f'], ground: '#2b4a2e', enemies: ['slime', 'goblin', 'wolf', 'mushroom', 'beetle'], boss: 'treant', terrain: 'grass',
     zones: ['La Pradera de Finky', 'El Bosque de los Susurros', 'El Claro Sagrado'] },
-  { name: 'La Mazmora Roiters', sky: ['#1b1b2f', '#3a2f55'], ground: '#34304a', enemies: ['skeleton', 'bat', 'ghost', 'spider'],  boss: 'lich',   terrain: 'dungeon',
-    zones: ['La Cripta Olvidada', 'Los Pasillos del Eco', 'La Cámara del Liche'] },
-  { name: 'Tierras del Fuego',     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander'], boss: 'dragon', terrain: 'lava',
-    zones: ['Las Llanuras de Ceniza', 'Los Ríos de Lava', 'El Nido del Dragón'] },
   { name: 'Mar del Silver', art: 4, sky: ['#1a2a5a', '#ff8a5a'], ground: '#a89060', enemies: ['stonewolf', 'gull', 'crab', 'drowned', 'jelly'], boss: 'leviathan', terrain: 'sea',
     zones: ['La Rambla de los Lobos', 'El Puerto Oxidado', 'El Filo del Acantilado'] },
+  { name: 'La Mazmora Roiters', art: 1, sky: ['#1b1b2f', '#3a2f55'], ground: '#34304a', enemies: ['skeleton', 'bat', 'ghost', 'spider'],  boss: 'lich',   terrain: 'dungeon',
+    zones: ['La Cripta Olvidada', 'Los Pasillos del Eco', 'La Cámara del Liche'] },
+  { name: 'Tierras del Fuego', art: 2,     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander'], boss: 'dragon', terrain: 'lava',
+    zones: ['Las Llanuras de Ceniza', 'Los Ríos de Lava', 'El Nido del Dragón'] },
   { name: 'El Vacío Final', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye'], boss: 'titan', terrain: 'void', secret: true,
     zones: ['La Grieta del Abismo', 'Las Islas Flotantes', 'El Núcleo del Caos'] },
 ];
