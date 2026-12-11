@@ -91,7 +91,7 @@ export class Intro {
         g.enemies = [];
         g.depart = { ...s.farm };
         s.farm = next; s.cleared = 50;
-        g.transit = TRANSIT_SEC;
+        g.transitTotal = TRANSIT_SEC; g.transit = TRANSIT_SEC;
         g.emit('portal', { label: g.locLabel() });
       } else {
         this.fade = { t: 0, next };

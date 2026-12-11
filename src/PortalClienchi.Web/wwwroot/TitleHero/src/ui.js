@@ -3,6 +3,7 @@ import { Campfire } from './select.js';
 import { Intro } from './intro.js';
 import { playLore, loreSeen, markLoreSeen, playBossIntro } from './lore.js';
 import { tbhDialog } from './dialog.js';
+import { sfx } from './sfx.js';
 import { BAG_PAGE } from './engine.js';
 import {
   CLASSES, FREE_CLASSES, SLOTS, RARITIES, UPGRADES, upgradeCost, xpToNext, KILLS_PER_STAGE, MAX_LEVEL,
@@ -27,7 +28,7 @@ const firstSentence = (s) => s.split('. ')[0].replace(/\.$/, '');
 const FACE_ANIM = { knight: 5, ranger: 5, priest: 5, sorcerer: 5, hunter: 5, chef: 5, fisher: 5 };
 const TABS = [
   ['heroes', 'Héroe'], ['camp', 'Campaña'], ['runes', 'Runas'],
-  ['up', 'Mejoras'], ['pets', 'Mascotas'], ['opt', '⚙'],
+  ['up', 'Mejoras'], ['pets', 'Mascotas'], ['opt', 'Ajustes'],
 ];
 
 const BOSS_LINE = {
@@ -82,7 +83,8 @@ export class UI {
     let done = false;
     const go = () => { if (done) return; done = true; g.freeze = 0; g.emit('heroesin'); };
     setTimeout(go, 15000);               // por las dudas (pestaña en segundo plano, etc.)
-    playBossIntro({ assets: this.assets, kind, onDone: () => this.showBoss(kind, go) });
+    // una sola presentación: la animación ya trae el aviso que antes iba en la tarjeta
+    playBossIntro({ assets: this.assets, kind, warn: BOSS_LINE[kind] || '', onDone: go });
   }
 
   showBoss(kind, onClose) {
@@ -116,15 +118,15 @@ export class UI {
     this.root.insertAdjacentHTML('beforeend', `
       <div class="tbh-panel" hidden></div>
       <div class="tbh-stage"><canvas class="tbh-canvas"></canvas>
-        <div class="tbh-info">
-          <span class="tbh-stat" data-k="stage"></span>
-          <span class="tbh-stat tbh-gold" data-k="gold" title="Oro"></span>
-          <span class="tbh-stat" data-k="stones" title="Piedras del alma (necesarias para el jefe)"></span>
-          <span class="tbh-stat tbh-rune" data-k="runes" title="Puntos de runa"></span>
+        <div class="tbh-hudinfo">
+          <div class="tbh-loc"><b data-k="locd"></b><span data-k="locz"></span><i class="tbh-locbar"><i data-k="locp"></i></i></div>
+          <div class="tbh-chip gold">${this.ico('gold', 14)}<span><b data-k="gold"></b><small>oro</small></span></div>
+          <div class="tbh-chip stone">${this.ico('stone', 14)}<span><b data-k="stones"></b><small>piedras del alma</small></span></div>
+          <div class="tbh-chip rune" data-k="runechip" hidden>${this.ico('runept', 14)}<span><b data-k="runes"></b><small>puntos de runa</small></span></div>
         </div>
         <div class="tbh-toast" hidden></div></div>
       <div class="tbh-hud">
-        ${TABS.map(([id, label]) => `<button data-tab="${id}" title="${label}">${this.ico('tab_' + id, 18)}${id === 'opt' ? '' : label}${id === 'heroes' ? '<i data-k="invc"></i>' : ''}</button>`).join('')}
+        ${TABS.map(([id, label]) => `<button data-tab="${id}" title="${label}">${this.ico('tab_' + id, 18)}${label}${id === 'heroes' ? '<i data-k="invc"></i>' : ''}</button>`).join('')}
       </div>`);
     this.panel = this.root.querySelector('.tbh-panel');
     this.canvas = this.root.querySelector('.tbh-canvas');
@@ -283,7 +285,9 @@ export class UI {
       case 'lorelater': this.toastEl.hidden = true; markLoreSeen(); break;
       case 'export': this.cb.onExport?.(); break;
       case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
-      case 'sound': g.s.settings.sound = !g.s.settings.sound; break;
+      case 'sound': g.s.settings.sound = !g.s.settings.sound; if (g.s.settings.sound) setTimeout(() => sfx.play('coin'), 30); break;
+      case 'calm': g.s.settings.calm = !g.s.settings.calm; break;
+      case 'nums': g.s.settings.nums = g.s.settings.nums === false; break;
       case 'reset':
         tbhDialog({ text: '¿Borrar todo el progreso?', ok: 'Borrar', cancel: 'Cancelar', danger: true })
           .then((ok) => { if (ok) this.cb.onReset?.(); });
@@ -386,6 +390,7 @@ export class UI {
 
   onChange(e) {
     const el = e.target.closest('[data-chg]');
+    if (el?.dataset.chg === 'vol') { this.g.s.settings.vol = +el.value / 100; sfx.vol = 0.17 * this.g.s.settings.vol; sfx.play('coin'); }
     if (el?.dataset.chg === 'autosell') { this.g.s.settings.autoSellBelow = +el.value; this.dirty = true; this.force = true; }
   }
 
@@ -395,11 +400,17 @@ export class UI {
     const l = g.cur();
     const boss = l.s === BOSS_STAGE;
     const zi = g.stageInfo();
-    this.setText('stage', `${g.locLabel()}${s.farm ? ' ⟲' : ''} · ${zi.zoneName || ''}${boss ? (g.isHolding() ? (s.bossWait ? ' · JEFE (entrenando para la revancha)' : ' · JEFE (sin piedra)') : ' · JEFE') : ''}`);
-    this.setHtml('gold', this.coin(s.gold));
-    this.setHtml('stones', this.ico('stone', 16) + ' ' + s.stones);
+    // cartel de arriba: dónde estás (con lo que falta para la próxima fase), oro, piedras del alma y puntos de runa
+    this.setText('locd', `${g.locLabel()}${s.farm ? ' · farmeando' : ''}${boss ? (g.isHolding() ? (s.bossWait ? ' · JEFE (entrenando)' : ' · JEFE (sin piedra)') : ' · JEFE') : ''}`);
+    this.setText('locz', zi.zoneName || '');
+    const lp = this.root.querySelector('[data-k="locp"]');
+    if (lp) { const p = boss ? 1 : Math.min(1, (s.kills || 0) / KILLS_PER_STAGE); const w = `${Math.round(p * 100)}%`; if (lp.style.width !== w) lp.style.width = w; lp.parentElement.classList.toggle('boss', boss); }
+    this.setText('gold', fmt(s.gold));
+    this.setText('stones', String(s.stones));
     const rp = g.runesUnlocked() ? g.runeAvail() : 0;
-    this.setHtml('runes', rp > 0 ? this.ico('runept', 16) + ' ' + rp : '');
+    this.setText('runes', String(rp));
+    const rc = this.root.querySelector('[data-k="runechip"]');
+    if (rc && rc.hidden !== !(rp > 0)) rc.hidden = !(rp > 0);
     this.setText('invc', ` ${s.inventory.length}`);
     this.hud.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === this.tab));
     if (!s.started) { this.showStarter(); return; }
@@ -417,7 +428,8 @@ export class UI {
     if (view === 'starter') { this.showStarter(); return; }
     this.hideStarter();
     if (!view) { this.panel.hidden = true; return; }
-    this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt', 'pets', 'up', 'runes'].includes(view));   // todas angostas menos Campaña
+    this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt', 'pets', 'up'].includes(view));   // angostas; Runas mediana (las 4 ramas a la vista); Campaña ancha
+    this.panel.classList.toggle('tbh-mid', view === 'runes');
     this.panel.hidden = false;
     const keep = ['.tbh-body', '.tbh-runewrap'].map((q) => [q, this.panel.querySelector(q)?.scrollTop || 0, this.panel.querySelector(q)?.scrollLeft || 0]);
     const ta = this.panel.querySelector('.tbh-save')?.value;
@@ -975,11 +987,16 @@ ${one}
     if (el.dataset.pos !== pos) { el.dataset.pos = pos; el.setAttribute('style', pos); }
   }
   rOpt() {
-    const s = this.g.s;
-    return `<div class="tbh-step"><b>ST<span class="tbh-sq">²</span> Bejermancia</b> · Mejor fase: ${s.bestG}/${TOTAL_STAGES} · Monstruos derrotados: ${fmt(s.totalKills)}</div>
-      <div class="tbh-row">
-        <button data-act="sound" class="${s.settings.sound ? 'on' : ''}">Sonido: ${s.settings.sound ? 'sí' : 'no'}</button>
-      </div>`;
+    const s = this.g.s, st = s.settings, vol = Math.round((st.vol ?? 0.7) * 100);
+    const row = (label, html) => `<div class="tbh-optrow"><span>${label}</span>${html}</div>`;
+    return `<div class="tbh-optbox">
+        ${row('Sonido', `<button data-act="sound" class="${st.sound ? 'on' : ''}">${st.sound ? 'Activado' : 'Apagado'}</button>`)}
+        ${row('Volumen', `<input type="range" min="0" max="100" step="5" value="${vol}" data-chg="vol" ${st.sound ? '' : 'disabled'}><b>${vol}%</b>`)}
+        ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
+        ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
+        ${row('La historia', '<button data-act="lore">📜 Verla de nuevo</button>')}
+      </div>
+      <div class="tbh-optstats"><span>Mejor fase <b>${s.bestG}/${TOTAL_STAGES}</b></span><span>Monstruos derrotados <b>${fmt(s.totalKills)}</b></span></div>`;
   }
 
   showOffline(r) {

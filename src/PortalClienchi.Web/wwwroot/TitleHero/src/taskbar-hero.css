@@ -455,7 +455,11 @@ main { position: relative; z-index: 1; }
 
 /* Ventana de héroe angosta, como en el juego original (el resto de las ventanas usan todo el ancho) */
 .tbh-panel.tbh-narrow { width: min(var(--tbh-w, 100%), 540px); }
-.tbh-panel.tbh-narrow .tbh-rarms { grid-template-columns: 1fr 1fr; }
+.tbh-panel.tbh-mid { width: min(var(--tbh-w, 100%), 860px); }
+.tbh-panel.tbh-mid .tbh-rarms { gap: 6px; }
+.tbh-panel.tbh-mid .tbh-rarm { gap: 2px; padding: 3px; }
+.tbh-panel.tbh-mid button.tbh-rtile { padding: 2px 5px; font-size: 10px; }
+html.tbh-mobile .tbh-panel.tbh-mid { width: calc(100vw - 8px); max-width: calc(100vw - 8px); }
 .tbh-row.tbh-center { justify-content: center; }
 /* vida del héroe bajo la EXP */
 .tbh-hpbar { position: relative; width: 100%; max-width: 150px; height: 13px; background: #05070f; border: 2px solid #3a1414; }
@@ -756,3 +760,52 @@ html.tbh-intro-on main { visibility: hidden; }
 .tbh-bossshow-act { position: absolute; left: 50%; top: calc(7vh + 3vh); transform: translateX(-50%); z-index: 5; font-size: clamp(14px, 2.4vw, 28px); letter-spacing: .2em; color: #ffb02e;
   text-shadow: 2px 2px 0 #000; animation: tbhloreepi .5s ease-out .2s both; white-space: nowrap; }
 .tbh-bossshow .tbh-lore-scene.storm .tbh-lore-bname { top: 20%; }
+/* aviso del jefe dentro de su presentación (antes iba en una tarjeta aparte) */
+.tbh-bossshow-warn { position: absolute; left: 50%; bottom: calc(7vh + 4vh); transform: translateX(-50%); z-index: 6; width: min(90vw, 1000px); text-align: center;
+  font-family: 'TBHPixel', monospace; font-size: clamp(16px, 2.6vw, 34px); color: #ffd0b0; text-shadow: 3px 3px 0 #000, 0 0 18px rgba(255,60,30,.8);
+  opacity: 0; animation: tbhbosswarn 4.4s 2.2s ease-out forwards; }
+@keyframes tbhbosswarn { 0% { opacity: 0; transform: translate(-50%, 30%) scale(1.3); letter-spacing: .3em; } 12% { opacity: 1; transform: translate(-50%, 0) scale(1); letter-spacing: .04em; } 88% { opacity: 1; } 100% { opacity: .9; } }
+/* Ajustes */
+.tbh-optbox { display: flex; flex-direction: column; gap: 4px; padding: 6px; background: #0a0e1e; border: 3px solid #2a3560; box-shadow: inset 0 0 0 2px #000; }
+.tbh-optrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 4px; border-bottom: 2px solid #141a33; }
+.tbh-optrow:last-child { border-bottom: 0; }
+.tbh-optrow > span { font-size: 13px; color: #f1e3b8; text-shadow: 1px 1px 0 #000; }
+.tbh-optrow small { display: block; font-size: 10px; opacity: .7; }
+.tbh-optrow button { min-width: 110px; }
+.tbh-optrow input[type=range] { flex: 1; max-width: 200px; accent-color: #ffb02e; }
+.tbh-optrow input[type=range] + b { min-width: 42px; text-align: right; color: #ffe9a8; font-weight: normal; }
+.tbh-optstats { display: flex; justify-content: center; gap: 18px; font-size: 11px; opacity: .85; }
+.tbh-optstats b { color: #ffe9a8; font-weight: normal; }
+/* Cartel de arriba del juego: ubicación con barra de avance, oro, piedras del alma y runas */
+.tbh-hudinfo { position: absolute; left: 6px; top: 4px; display: flex; gap: 4px; align-items: stretch; pointer-events: none; font-family: 'TBHPixel', monospace; }
+.tbh-hudinfo > div { display: flex; align-items: center; gap: 5px; padding: 2px 7px 3px; background: rgba(5, 8, 20, .78); border: 2px solid #5a4520; box-shadow: inset 0 0 0 1px #000, 2px 2px 0 rgba(0,0,0,.45); line-height: 1.05; }
+.tbh-hudinfo > div[hidden] { display: none; }
+.tbh-loc { flex-direction: column; align-items: flex-start !important; gap: 1px !important; min-width: 120px; }
+.tbh-loc b { font-weight: normal; font-size: 11px; color: #fff3d0; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+.tbh-loc span { font-size: 9px; color: #c9b88a; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+.tbh-locbar { display: block; width: 100%; height: 4px; margin-top: 2px; background: #05070f; border: 1px solid #3a2f14; }
+.tbh-locbar i { display: block; height: 100%; width: 0; background: linear-gradient(#ffe27a, #d08a1a); transition: width .4s steps(4); }
+.tbh-locbar.boss i { background: linear-gradient(#ff8a6a, #c0282a); }
+.tbh-chip span { display: flex; flex-direction: column; }
+.tbh-chip b { font-weight: normal; font-size: 12px; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+.tbh-chip small { font-size: 8px; opacity: .75; letter-spacing: .04em; white-space: nowrap; text-shadow: 1px 1px 0 #000; }
+.tbh-chip.gold b { color: #ffd34a; } .tbh-chip.stone b { color: #ff9ab0; } .tbh-chip.rune b { color: #d39bff; }
+.tbh-chip.stone { border-color: #6a2a3a; } .tbh-chip.rune { border-color: #4a2a6a; }
+html.tbh-mobile .tbh-chip small, html.tbh-short .tbh-chip small { display: none; }
+/* Adelanto del acto nuevo tras vencer al jefe */
+.tbh-actpv { position: absolute; z-index: 5; overflow: hidden; pointer-events: none; }
+.tbh-actpv-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 62% 50%, rgba(10,20,50,.25), rgba(2,4,14,.85)); animation: tbhpvfade 3.1s ease-out forwards; }
+@keyframes tbhpvfade { 0% { opacity: 0; } 12%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.tbh-actpv-portal { position: absolute; left: 62%; top: 50%; height: 88%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; clip-path: circle(50%); animation: tbhpvopen 3.1s cubic-bezier(.2,1.2,.4,1) forwards; }
+.tbh-actpv-portal img { position: absolute; left: 50%; top: 50%; height: 100%; transform: translate(-50%, -50%) scale(1.05); image-rendering: pixelated; animation: tbhpvzoom 3.1s linear forwards; }
+@keyframes tbhpvzoom { to { transform: translate(-50%, -50%) scale(1.35); } }
+@keyframes tbhpvopen { 0% { transform: translate(-50%, -50%) scale(0, .1); } 10% { transform: translate(-50%, -50%) scale(1.1, .2); } 22% { transform: translate(-50%, -50%) scale(1); } 84% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; filter: brightness(3); } }
+.tbh-actpv-ring { position: absolute; inset: -4px; z-index: 2; border-radius: 50%; background: conic-gradient(from 0deg, transparent, rgba(255,255,255,.55), transparent 30%, rgba(127,208,255,.6), transparent 60%, rgba(192,138,255,.55), transparent);
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 64%, #000 70%, transparent 71%); mask: radial-gradient(circle, transparent 60%, #000 64%, #000 70%, transparent 71%); animation: tbhpvspin 1s linear infinite; }
+.tbh-actpv-portal::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: 50%; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px #7fd0ff, inset 0 0 22px 8px rgba(127,208,255,.75); }
+@keyframes tbhpvspin { to { transform: rotate(360deg); } }
+.tbh-actpv-txt { position: absolute; left: 5%; top: 50%; transform: translateY(-50%); font-family: 'TBHPixel', monospace; color: #fff3d0; text-shadow: 3px 3px 0 #000, 0 0 14px rgba(127,208,255,.8); line-height: 1.05; animation: tbhpvtxt 3.1s ease-out forwards; }
+.tbh-actpv-txt small { display: block; font-size: min(18px, max(10px, 1.4vw)); letter-spacing: .3em; color: #7fd0ff; }
+.tbh-actpv-txt b { display: block; font-weight: normal; font-size: min(46px, max(16px, 3.4vw)); margin: .1em 0; }
+.tbh-actpv-txt span { display: block; font-size: min(16px, max(9px, 1.2vw)); color: #e9d9a8; }
+@keyframes tbhpvtxt { 0%, 14% { opacity: 0; transform: translate(-20%, -50%); } 28% { opacity: 1; transform: translate(0, -50%); } 86% { opacity: 1; } 100% { opacity: 0; } }

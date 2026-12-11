@@ -43,7 +43,7 @@ export function newState() {
     bench: {},
     inventory: [],
     upgrades: {},
-    settings: { autoSellBelow: 0, fx: 'high', sound: false },
+    settings: { autoSellBelow: 0, fx: 'high', sound: false, vol: 0.7, calm: false, nums: true },
     runes: {},
     runePts: 0,
     petKills: {},
@@ -71,6 +71,12 @@ export class Game {
     this.marching = true;
     this.transit = 0;
     this.resetRuntime();
+    // vida guardada (proporción de la máxima): al recargar la página no se vuelve con la vida llena
+    if (Array.isArray(state.hpNow)) state.hpNow.forEach((p, i) => {
+      const r = this.rt[i], m = this.heroStats(i)?.maxHp;
+      if (!r || !m || !(p >= 0)) return;
+      if (p <= 0) { r.dead = true; r.hp = 0; r.reviveT = 8; } else r.hp = Math.max(1, Math.min(m, p * m));
+    });
   }
 
   hitstop(sec) { if (this.hitstopOn) this.freeze = Math.max(this.freeze, sec); }
@@ -103,7 +109,7 @@ export class Game {
   }
   // Mientras corren hacia el portal se sigue viendo el stage que dejan. El paisaje nuevo entra al cruzarlo.
   viewInfo() {
-    const leaving = this.transit > TRANSIT_SEC * 0.18 && this.depart;
+    const leaving = this.transit > (this.transitTotal || TRANSIT_SEC) * 0.18 && this.depart;
     const l = leaving ? this.depart : this.cur();
     const act = ACTS[l.a] || ACTS[0];
     const zone = stageZone(l.s);
@@ -165,7 +171,9 @@ export class Game {
         }
       }
       this.say(`¡Avanzas a ${this.locLabel()}!`, '#5fd35f');
-      this.transit = TRANSIT_SEC;
+      // tras el jefe el viaje es más largo: festejo, haces de luz y un adelanto del acto nuevo
+      this.transitTotal = this.depart.s === BOSS_STAGE ? TRANSIT_SEC * 1.8 : TRANSIT_SEC;
+      this.transit = this.transitTotal;
       this.emit('portal', { label: this.locLabel() });
     } else if (l.s === BOSS_STAGE) {
       s.bossReplay = s.bossReplay || {};
@@ -531,8 +539,10 @@ export class Game {
       this.say(`${name} te ganó. Entrenás en la fase 9 (doble EXP) hasta subir de nivel y después, revancha. La piedra no se gasta.`, '#ff5555');
       this.emit('hint', { text: `<b>${name} te ganó.</b> Entrenás en la fase 9 hasta subir de nivel y vas a la revancha solo.` + (this.wipeTip() ? '<br>' + this.wipeTip() : '') });
     } else {
-      if (!s.farm && s.loc.s > 1) s.loc.s--;
-      this.say('Tu grupo fue derrotado. Retrocedes a ' + this.locLabel() + '.', '#ff5555');
+      // retrocede UNA fase; si vuelve a caer en la fase a la que retrocedió, se queda ahí
+      const here = globalStage(s.loc);
+      if (!s.farm && s.loc.s > 1 && s.fellBack !== here) { s.loc.s--; s.fellBack = globalStage(s.loc); this.say('Tu grupo fue derrotado. Retrocedes a ' + this.locLabel() + '.', '#ff5555'); }
+      else this.say('Tu grupo fue derrotado. Seguís en ' + this.locLabel() + '.', '#ff5555');
       if (this.wipes.n >= 2 && this.wipeTip()) this.emit('hint', { text: `<b>Otra vez derrotado en ${key}.</b> ` + this.wipeTip() });
     }
     this.rt.forEach((r, i) => { r.dead = false; r.hp = this.heroStats(i).maxHp; });
@@ -1036,7 +1046,11 @@ export class Game {
   }
 
   // ---------- Guardado ----------
-  serialize() { this.s.lastSeen = Date.now(); return JSON.stringify(this.s); }
+  serialize() {
+    this.s.lastSeen = Date.now();
+    this.s.hpNow = (this.rt || []).map((r, i) => (r.dead ? 0 : Math.round((r.hp / (this.heroStats(i)?.maxHp || 1)) * 1000) / 1000));
+    return JSON.stringify(this.s);
+  }
 
   static fromJSON(json, rng) {
     let st;

@@ -3,7 +3,7 @@
 // Incluye: máquina de animaciones, movimiento suavizado, destello blanco al golpear, partículas, proyectiles,
 // visuales de habilidades, muertes animadas, haces de luz de botín, ambiente por acto, viñeta y sacudida de cámara.
 // Nunca escala ni rota sprites en ángulos arbitrarios (se respeta la grilla de píxeles).
-import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS } from './data.js';
+import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS, ACTS } from './data.js';
 const PET_INFO = Object.fromEntries(PETS.map((p) => [p.kind, { bonus: Object.keys(p.bonus)[0], text: p.text }]));
 import { drawDigits } from './digits.js';
 import { Fx, Ambient } from './effects.js';
@@ -171,6 +171,8 @@ const GROUND_PAL = [
   { top: '#b89a62', bot: '#5a4628', line: '#e8f4ff', fog: 'rgba(170,210,230,0.38)', a: '#f0e0b0', b: '#7a6440' },   // playa
 ];
 const BOSS_BACK = { treant: 10 };
+// Pies de cada animación al mismo nivel: algunos cuadros del atlas tienen más aire abajo (medido en los PNG)
+const FOOT_FIX = { ranger: { walk: 3, run: 1, attack: 1, shoot: 1, hit: 1, death: 1, dead: 1, dodge: 1, victory: 1 }, hunter: { run: 1 }, knight: { attack: -1, death: -1, dead: -1 }, priest: { walk: -1, death: -1, dead: -1 }, fisher: { death: -1, dead: -1 } };
 const ULTIS = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net'];
 const SKILLS_BY_CLASS = { knight: ['aegis'], ranger: ['arrow_rain'], sorcerer: ['ice_orb'], priest: ['wrath'], hunter: ['trap'], chef: ['feast'], fisher: ['net'] };
 // colores de lo que queda en el piso al morir
@@ -289,7 +291,9 @@ export class Renderer {
       this.portalFlashed = false; this.portalOnce = new Set(); this.portalSt = {};
       if (g.depart && g.depart.s === 10) {   // le ganaron al jefe: festejan y se teletransportan al acto siguiente
         this.portalStyle = 'beam';
-        g.heroOrder().forEach((i, k) => { const hx = mx(g.heroX(i)); for (let n = 0; n < 3; n++) fx.later(0.15 + k * 0.1 + n * 0.12, () => fx.burst(hx, 4, 8, { speed: 30, angle: Math.PI / 2, spread: 1.4, colors: ['#ffe27a', '#ff6a8a', '#7fd0ff', '#9cff6a', '#ffffff'], life: 1.2, gravity: 50, drag: 1.2, size: 1 })); });   // papel picado
+        // festejo más largo: repiten la pose de victoria (o un saltito) un par de veces antes de irse
+        [1.0, 2.0].forEach((sec) => setTimeout(() => g.s.heroes.forEach((h, i) => { if (g.rt[i]?.dead) return; if (this.sprites.hasAnim(h.cls, 'victory')) this.setAnim(h, 'victory', g.time + i * 0.08); else this.hop.set(h, { t0: g.time + i * 0.08, h: 6 }); }), sec * 1000));
+        g.heroOrder().forEach((i, k) => { const hx = mx(g.heroX(i)); for (let n = 0; n < 6; n++) fx.later(0.15 + k * 0.1 + n * 0.12, () => fx.burst(hx, 4, 8, { speed: 30, angle: Math.PI / 2, spread: 1.4, colors: ['#ffe27a', '#ff6a8a', '#7fd0ff', '#9cff6a', '#ffffff'], life: 1.2, gravity: 50, drag: 1.2, size: 1 })); });   // papel picado
       } else {
         const opts = PORTAL_STYLES.filter((s) => s !== this.lastStyle);
         this.portalStyle = this.lastStyle = opts[Math.floor(Math.random() * opts.length)];
@@ -460,7 +464,7 @@ export class Renderer {
     ctx.font = '12px TBHPixel, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     const w = Math.round(ctx.measureText(b.text).width) + 12;
     const x = snap(W / 2 - w / 2);
-    const y = snap(-16 + slide * 18);
+    const y = snap(-16 + slide * 30);   // debajo del cartel de arriba (ubicación, oro, piedras)
     if (fade < 0.45) { ctx.restore(); return; }
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#05081c'; ctx.fillRect(x - 2, y - 2, w + 4, 16);
@@ -597,6 +601,8 @@ export class Renderer {
     const spark = (p, colors, n = 8, sp = 60) => fx.burst(p.x, p.y, n, { speed: sp, colors, life: 0.4, gravity: 70, glow: true, size: 2 });
     const stunStars = (p, colors, sec) => { for (let i = 0; i < sec * 5; i++) fx.later(i * 0.2, () => fx.add({ x: p.x + rnd(-6, 6), y: p.y - 14, vy: -6, life: 0.4, shape: 'star', color: colors[i % colors.length], size: 1, glow: true })); };
     const hero = this.g.s.heroes[s.hero];
+    // zona de los poderes de área: todo el frente enemigo (aunque quede un solo monstruo, se ve que cubre el área)
+    const AX0 = 6, AX1 = Math.max(40, mx(FRONT_X) - 14), across = (n, fn) => { for (let k = 0; k < n; k++) fn(AX0 + ((k + 0.5) / n) * (AX1 - AX0) + rnd(-4, 4), k); };
     switch (s.id) {
       case 'shield_charge': {
         if (P && hero) this.lungeAt(hero, s.x, s.primary.x);
@@ -621,6 +627,10 @@ export class Renderer {
         if (P) fx.projectile({ kind: 'bolt', x0: sx - 8, y0: sy, x1: P.x, y1: P.y, dur: Math.max(0.1, Math.hypot(P.x - sx, P.y - sy) / 260), onHit: () => { fx.play('pl_impact', P.x, P.y, { scale: 0.4 }); spark(P, ['#7fd0ff', '#ffffff'], 8, 50); fx.ring(P.x, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.4 }); } });
         break;
       case 'net':
+        across(14, (nx, k) => {   // la red cae extendida sobre todo el frente
+          for (let r = 0; r < 4; r++) fx.later(r * 0.02, () => fx.add({ x: nx, y: GROUND_Y - 34 + r * 2, vy: 110, life: 0.3, color: k % 2 ? '#cfeeff' : '#7fd0ff', glow: true, size: 1, drag: 0.5 }));
+        });
+        fx.later(0.3, () => { fx.ring((AX0 + AX1) / 2, GROUND_Y + 1, { r1: (AX1 - AX0) / 2, color: '#7fd0ff', life: 0.5, width: 2 }); across(9, (nx) => fx.burst(nx, GROUND_Y, 3, { speed: 22, angle: -Math.PI / 2, spread: 1.4, colors: ['#cfeeff', '#7fd0ff'], life: 0.35, size: 1 })); });
         T.forEach((t) => { fx.play('pl_shock', t.x, GROUND_Y + 1, { scale: 0.26 }); fx.ring(t.x, GROUND_Y + 1, { r1: 20, color: '#7fd0ff', life: 0.5, width: 2 }); for (let k = 0; k < 6; k++) fx.later(k * 0.03, () => fx.add({ x: t.x + (k - 3) * 3, y: t.y - 20, vy: 90, life: 0.25, color: '#cfeeff', glow: true })); spark(t, ['#cfeeff', '#7fd0ff'], 6, 40); });
         fx.shake(0.6); break;
       case 'aegis':
@@ -633,6 +643,10 @@ export class Renderer {
         });
         break;
       case 'arrow_rain':
+        across(26, (ax, k) => fx.later(0.05 + (k % 7) * 0.05 + Math.random() * 0.08, () => {
+          const ay = GROUND_Y - rnd(0, 4);
+          fx.projectile({ kind: 'arrow', x0: ax + 16, y0: -8, x1: ax, y1: ay, dur: 0.2, onHit: () => fx.burst(ax, GROUND_Y, 2, { speed: 18, angle: -Math.PI / 2, spread: 1.6, colors: ['#c8bca0', '#e8e0c0'], life: 0.3, drag: 3, size: 1 }) });
+        }));
         T.forEach((t) => {
           fx.ring(t.x, GROUND_Y + 1, { r1: 14, color: '#e8e0c0', life: 0.5 });
           for (let k = 0; k < 4; k++) fx.later(k * 0.06 + Math.random() * 0.05, () => { const ax = t.x + rnd(-7, 7), ay = t.y + rnd(-2, 7); fx.projectile({ kind: 'arrow', x0: ax + 14, y0: -6, x1: ax, y1: ay, dur: 0.16, onHit: () => { spark({ x: ax, y: ay }, ['#e8e0c0', '#ffffff'], 3, 30); if (k === 3) fx.play('pl_impact', ax, ay, { scale: 0.32 }); } }); });
@@ -668,6 +682,8 @@ export class Renderer {
               fx.starburst(t.x, t.y, { n: 8, len: 14, colors: ['#7fd0ff', '#ffffff'], life: 0.2 });
             }));
             fx.shake(1.1); fx.flash('#bfe6ff', 0.14); fx.chroma(T[0].x, GROUND_Y + 1, 28, 0.35);
+            // onda helada que recorre todo el frente con púas de hielo
+            across(16, (ix, k) => fx.later(Math.abs(ix - T[0].x) / 400, () => { fx.add({ x: ix, y: GROUND_Y - 2, vy: -26, life: 0.35, color: k % 2 ? '#cfeeff' : '#ffffff', glow: true, size: 2, shape: 'star', drag: 3 }); fx.burst(ix, GROUND_Y, 2, { speed: 16, angle: -Math.PI / 2, spread: 1, colors: ['#7fd0ff', '#cfeeff'], life: 0.4, size: 1 }); }));
           } });
         }
         break;
@@ -680,6 +696,7 @@ export class Renderer {
         });
         fx.flash('#ffe9a8', 0.14); break;
       case 'wrath':
+        across(6, (lx, k) => fx.later(0.05 + k * 0.07, () => { fx.lightning(lx + rnd(-3, 3), -6, lx, GROUND_Y); fx.ring(lx, GROUND_Y + 1, { r1: 14, color: '#ffee55', life: 0.3 }); fx.burst(lx, GROUND_Y, 4, { speed: 30, angle: -Math.PI / 2, spread: 1.5, colors: ['#ffee55', '#ffffff'], life: 0.3, glow: true, size: 1 }); }));
         T.forEach((t, i) => fx.later(i * 0.08, () => {
           fx.play('pl_bolt', t.x, GROUND_Y + 1, { scale: 0.42 });
           fx.lightning(t.x + rnd(-3, 3), -6, t.x, t.y);
@@ -700,6 +717,8 @@ export class Renderer {
           fx.later(0.6, () => {
             fx.play('pl_ground_blast', P.x, GROUND_Y + 1, { scale: 0.34 });
             fx.ring(P.x, GROUND_Y + 1, { r1: 34, color: '#ff9a2a', life: 0.4, width: 3 });
+            fx.later(0.07, () => fx.ring(P.x, GROUND_Y + 1, { r1: 56, color: '#ffd34a', life: 0.45, width: 2 }));
+            fx.burst(P.x, GROUND_Y, 16, { speed: 60, angle: -Math.PI / 2, spread: 2.6, colors: ['#8a7a6a', '#c8bca0', '#ff9a2a'], life: 0.7, gravity: 90, size: 1 });
             fx.burst(P.x, P.y, 20, { speed: 85, colors: ['#ffd34a', '#ff9a2a', '#ffffff', '#bfc4cc'], life: 0.5, gravity: 60, glow: true, size: 2 });
             T.forEach((t) => spark(t, ['#ffd34a', '#ff9a2a'], 6, 50)); fx.shake(1.3); sfx.play('boom');
           });
@@ -799,6 +818,8 @@ export class Renderer {
     this.actI = actIndex;
     fx.level = 'high';
     sfx.enabled = !!s.settings.sound;
+    sfx.vol = 0.17 * (s.settings.vol ?? 0.7);
+    fx.calm = !!s.settings.calm;
     g.hitstopOn = fx.on;                    // el hit stop depende de que los efectos estén activos
     const fxOn = fx.on;
     dt = Math.min(dt, 0.1);
@@ -887,7 +908,7 @@ export class Renderer {
       ctx.fillStyle = '#fff';
       ctx.font = '10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('El grupo cayó... retrocediendo', W / 2, H / 2);
+      ctx.fillText('El grupo cayó...', W / 2, H / 2);
     }
   }
 
@@ -935,7 +956,7 @@ export class Renderer {
 
   // Pose de un héroe durante el portal. x0 = donde estaría parado. Devuelve x, alto extra, giro y recorte.
   portalPose(i, x0) {
-    const g = this.g, p = 1 - g.transit / TRANSIT_SEC, k = Math.max(0, g.heroOrder().indexOf(i));
+    const g = this.g, p = 1 - g.transit / (g.transitTotal || TRANSIT_SEC), k = Math.max(0, g.heroOrder().indexOf(i));
     const tRun = 0.24 + k * 0.05, tJump = 0.44 + k * 0.07, tIn = tJump + 0.09;   // cada uno a su tiempo, el de adelante primero
     const tOut = 0.83 + k * 0.035, tLand = tOut + 0.08;
     const xJ = PORTAL_IN - 26, out = this.portalOutX();
@@ -998,10 +1019,15 @@ export class Renderer {
   drawTransitPortal(dt) {
     const g = this.g, fx = this.fx;
     if (!(g.transit > 0)) { this.portalFlashed = false; return; }
-    const p = 1 - g.transit / TRANSIT_SEC;
+    const p = 1 - g.transit / (g.transitTotal || TRANSIT_SEC);
     this.portalOnce ||= new Set();
     const once = (key, fn) => { if (!this.portalOnce.has(key)) { this.portalOnce.add(key); fn(); } };
-    if (this.portalStyle === 'beam') { this.drawBeams(p); this.transitFlash(p, mx(FRONT_X - 20), PORTAL_Y); return; }
+    if (this.portalStyle === 'beam') {
+      this.drawBeams(p);
+      if (p > 0.66) once('preview', () => this.actPreview());   // ya se fueron: adelanto del acto que viene
+      this.transitFlash(p, mx(FRONT_X - 20), PORTAL_Y);
+      return;
+    }
     // entrada: llega desde adelante, se abre y, cuando entró el último, se cierra (primero se afina, después se apaga la raja)
     const inX = mx(PORTAL_IN + (W + 30 - PORTAL_IN) * (1 - easeOut(ramp(p, 0, 0.3))));
     const shut = ramp(p, 0.67, 0.75), openIn = ramp(p, 0, 0.14);
@@ -1017,6 +1043,26 @@ export class Renderer {
     this.drawPortal(outX, outY, hOpen * (1 - close), vOpen * (1 - ramp(close, 0.4, 1)), -1);
     if (p > 0.76) once('tear', () => fx.burst(outX, outY, 8, { speed: 40, spread: Math.PI * 2, colors: ['#ffffff', '#9fe0ff'], life: 0.3, drag: 2, size: 1 }));
     this.transitFlash(p, outX, outY);
+  }
+
+  // Adelanto del acto nuevo (tras vencer al jefe): un portal se abre sobre el campo y deja ver el lugar al que van,
+  // con el número y el nombre del acto. La acción espera; al cerrarse, los héroes bajan en sus haces de luz.
+  actPreview() {
+    const g = this.g, host = this.c.parentElement, l = g.cur(), act = ACTS[l.a];
+    if (!host || !act || !this.fx.on) return;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
+    const art = act.art ?? l.a, ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+    const el = document.createElement('div');
+    el.className = 'tbh-actpv';
+    el.innerHTML = `<div class="tbh-actpv-dim"></div><div class="tbh-actpv-portal"><div class="tbh-actpv-ring"></div><img alt="" src="${base}ui/scene/${art}-0/1.png?v=${ASSET_V}"></div>
+      <div class="tbh-actpv-txt"><small>ACTO ${ROMAN[l.a] || l.a + 1}</small><b>${act.name}</b><span>${act.zones?.[0] || ''}</span></div>`;
+    const c = this.c;
+    Object.assign(el.style, { left: c.offsetLeft + 'px', top: c.offsetTop + 'px', width: c.offsetWidth + 'px', height: c.offsetHeight + 'px' });
+    host.appendChild(el);
+    g.freeze = Math.max(g.freeze, 3);
+    sfx.play('warp'); setTimeout(() => sfx.play('level'), 500);
+    setTimeout(() => el.remove(), 3100);
   }
 
   // Destello del cambio de escena (y el cartel de la fase nueva)
@@ -1407,7 +1453,7 @@ export class Renderer {
     }
     const lunge = !hasAtlas && r.atk > 0 && c.reach < 60 ? 5 : 0;
     const breath = !going && !r.dead ? -snap(Math.sin(g.time * 2.6 + i * 1.7) * 0.7) : 0;   // respiración sutil
-    const y = GROUND_Y + bob + breath + hopY + (pose?.y || 0);
+    const y = GROUND_Y + bob + breath + hopY + (pose?.y || 0) + (FOOT_FIX[h.cls]?.[an.name] || 0);
     const st = g.heroStats(i);
     // anticipación y estiramiento al atacar: se encoge un instante y se estira al soltar el golpe
     let sqx = 1, sqy = 1;
@@ -1731,6 +1777,7 @@ export class Renderer {
   // Suben despacio, cada uno en su carril (para no pisarse) y se desvanecen rápido.
   drawFx(f) {
     if (f.k !== 'num') return;
+    if (this.g.s.settings.nums === false && !f.gold) return;   // Ajustes: sin números de daño (el oro sigue)
     const { ctx } = this;
     const p = f.t / f.life;
     const lane = ((f.id || 0) % 3 - 1) * 5;

@@ -275,7 +275,7 @@ const BOSS_INTRO = {
   titan: { act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
 };
 
-export function playBossIntro({ assets = 'assets/', kind = 'treant', onDone = () => {} } = {}) {
+export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', onDone = () => {} } = {}) {
   const B = BOSS_INTRO[kind] || BOSS_INTRO.treant;
   const A = (p) => `${assets}${p}?v=${ASSET_V}h2`;
   const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
@@ -289,7 +289,8 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', onDone = ()
   const boss = B.levi ? '' : `<div class="tbh-lore-boss ${B.big ? 'big in' : 'l'}" style="aspect-ratio:${B.ar}">${frames(`ui/bossanim/${B.dir}`, 9).map((p, f) => `<img class="tbh-lore-face${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`;
   root.innerHTML = `<div class="tbh-lore-stage"><div class="tbh-lore-scene kb ${B.levi ? 'storm' : B.big ? 'titan' : 'boss l'}">${bg}${boss}
       <div class="tbh-bossshow-act">${B.act} · JEFE</div>
-      <div class="tbh-lore-bname ${B.big ? 'r' : 'l'}">${B.name.toUpperCase()}<small>${B.line}</small></div></div></div>
+      <div class="tbh-lore-bname ${B.big ? 'r' : 'l'}">${B.name.toUpperCase()}<small>${B.line}</small></div>
+      ${warn ? `<div class="tbh-bossshow-warn">${warn}</div>` : ''}</div></div>
     <div class="tbh-lore-bar top"></div><div class="tbh-lore-bar bot"></div><div class="tbh-lore-flash on" style="background:#ff4a2a;animation-duration:700ms"></div>
     <button type="button" class="tbh-lore-skip">Saltar ▸▸</button>`;
   document.body.appendChild(root);
@@ -321,5 +322,6 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', onDone = ()
   const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); finish(); } };
   document.addEventListener('keydown', onKey, true);
   root.addEventListener('click', finish);
-  timers.push(setTimeout(finish, 4600));
+  timers.push(setTimeout(() => { try { sfx.play('boom'); } catch { /* */ } root.classList.remove('shake2'); void root.offsetWidth; root.classList.add('shake2'); }, 2300));   // el aviso llega con otro temblor
+  timers.push(setTimeout(finish, 6800));
 }

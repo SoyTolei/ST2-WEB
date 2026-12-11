@@ -131,8 +131,9 @@ export class Fx {
     this.ring(x, y + 8, { r1: 17, color: colors[0], life: 0.35 });
   }
 
-  shake(a) { if (this.on) this.shakeAmt = Math.min(4, Math.max(this.shakeAmt, a * (this.level === 'low' ? 0.5 : 1))); }
-  flash(c, a) { if (this.on) { this.flashC = c; this.flashA = Math.max(this.flashA, a); } }
+  // calm (Ajustes → Efectos suaves): temblor y destellos a un cuarto, para quien se maree
+  shake(a) { if (this.on) this.shakeAmt = Math.min(4, Math.max(this.shakeAmt, a * (this.level === 'low' ? 0.5 : 1) * (this.calm ? 0.25 : 1))); }
+  flash(c, a) { if (this.on) { this.flashC = c; this.flashA = Math.max(this.flashA, a * (this.calm ? 0.3 : 1)); } }
   sweep(color, life = 0.4) { if (this.on) this.sweeps.push({ color, t: 0, life }); }
   chest(worldX, color) {
     const waiting = this.chests.filter((c) => c.state === 'wait');
