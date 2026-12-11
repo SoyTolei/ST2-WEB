@@ -317,6 +317,10 @@ export class Renderer {
       }
       this.onSkill(s);
     });
+    // los nuevos de cada acto
+    g.on('emerge', ({ x }) => { const sx = mx(x); fx.burst(sx, GROUND_Y, 14, { speed: 55, angle: -Math.PI / 2, spread: 1.3, colors: ['#ffd34a', '#ff8a2a', '#5a3a2a', '#ffffff'], life: 0.6, gravity: 110, glow: true, size: 1 }); fx.ring(sx, GROUND_Y + 1, { r1: 16, color: '#ff8a2a', life: 0.35, width: 2 }); fx.shake(0.8); sfx.play('boom'); });
+    g.on('pounce', ({ x }) => { const sx = mx(x); fx.burst(sx, GROUND_Y - 10, 10, { speed: 40, spread: Math.PI * 2, colors: ['#e8c060', '#c08a3a', '#8a6a2a'], life: 0.5, gravity: 80, size: 1 }); fx.pop('¡!', sx, GROUND_Y - 34, '#ffb02e'); });
+    g.on('ink', ({ x }) => { const sx = mx(x); fx.burst(sx, HERO_MID, 9, { speed: 35, spread: Math.PI * 2, colors: ['#14101c', '#2a1a3a', '#4a2a5a'], life: 0.7, gravity: 60, size: 2 }); fx.pop('¡Tinta!', sx, GROUND_Y - 44, '#b08aff'); });
     g.on('dodgeHero', ({ i, x }) => {   // paso al costado con estela, sin daño
       const h = g.s.heroes[i];
       if (!h || g.rt[i]?.dead) return;
@@ -1569,6 +1573,13 @@ export class Renderer {
     const key = e.boss ? 'boss_' + e.kind : 'enemy_' + e.kind;
     const S = this.sprites, hasAtlas = S.hasAnim(key, 'attack');
     const ex0 = (this.sm.has(e) ? this.sm.set(e, smooth(this.sm.get(e), e.x, dt, 22)) : this.sm.set(e, e.x)).get(e);
+    if (e.burrow) {   // escorpión enterrado: solo se ve el surco de lava que avanza bajo el piso
+      const bx = mx(ex0);
+      ctx.save(); ctx.globalAlpha = 0.85; ctx.fillStyle = '#3a1a10'; ctx.fillRect(Math.round(bx) - 6, GROUND_Y, 12, 2);
+      ctx.fillStyle = Math.sin(g.time * 20) > 0 ? '#ff8a2a' : '#ffd34a'; ctx.fillRect(Math.round(bx) - 3, GROUND_Y, 6, 1); ctx.restore();
+      if (this.fx.on && Math.random() < dt * 30) this.fx.add({ x: bx + rnd(-5, 5), y: GROUND_Y, vx: rnd(-10, 10), vy: -rnd(10, 30), life: 0.35, color: Math.random() < 0.5 ? '#ff8a2a' : '#5a3a2a', size: 1, gravity: 90, glow: Math.random() < 0.4 });
+      return;
+    }
     const knock = e.hit > 0 ? snap((e.boss ? 2 : 3) * (e.hit / 0.06)) : 0;     // empujón al recibir un golpe
     // empujón grande (crítico / habilidad): sale despedido unos píxeles y vuelve
     const kb = this.kb.get(e); let kbo = 0;

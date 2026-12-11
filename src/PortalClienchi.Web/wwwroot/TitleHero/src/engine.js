@@ -439,6 +439,8 @@ export class Game {
       const stopX = (range ? FRONT_X + 26 : FRONT_X + 6 + half) + slot * 6;
       const dist = e.x - FRONT_X;
       const hitReach = range ? 42 : 18 + half;
+      if (e.kind === 'scarecrow' && e.walk < 100 && e.x - stopX < 46) { e.walk = 150; this.emit('pounce', { x: e.x }); }   // salta de golpe
+      if (e.burrow && e.x <= stopX + 1) { e.burrow = false; this.emit('emerge', { x: e.x, kind: e.kind }); }               // sale de la lava
       if (e.x > stopX + 0.4) {
         e.x = Math.max(stopX, e.x - (e.walk * (slowed ? 0.4 : 1) + (this.marching ? SCROLL_SPEED : 0)) * (e.x > W + 8 ? 3 : 1) * dt);
       } else if (alive.length && dist <= hitReach) {
@@ -452,6 +454,7 @@ export class Game {
           for (let k = 0; k < alive.length; k++) { roll -= weights[k]; if (roll <= 0) { target = alive[k]; break; } }
           this.emit('enemyAttack', { kind: e.kind, boss: e.boss, x: e.x, hx: this.heroX(target), hero: target, ranged: !!range });
           this.damageHero(target, e.atk * (range ? 0.85 : 1));
+          if (e.kind === 'octopus' && this.rt[target]) { this.rt[target].inkT = 2.5; this.emit('ink', { i: target, x: this.heroX(target) }); }   // tinta: ataca más lento un rato
         }
       } else e.atkAnim = Math.max(0, e.atkAnim - dt);
     }
@@ -496,11 +499,12 @@ export class Game {
       }
       this.updateSkills(i, dt);
       r.cd -= dt;
+      if (r.inkT > 0) r.inkT -= dt;
       if (r.cd > 0) continue;
       const st = this.heroStats(i);
       const target = this.enemies.find((e) => e.x - FRONT_X <= st.reach && e.hp > 0);
       if (!target) { r.cd = 0; continue; }
-      r.cd = 1 / st.spd;
+      r.cd = (1 / st.spd) * (r.inkT > 0 ? 1.4 : 1);
       r.atk = 0.2;
       const crit = this.rng() * 100 < st.crit;
       const dmg = st.atk * (crit ? st.critD : 1) * (st.typeMult[st.type] || 1) * (0.9 + this.rng() * 0.2);
@@ -608,7 +612,13 @@ export class Game {
   }
 
   makeEnemy(kind, st, boss, slot, x) {
-    return { kind, boss, slot, x, hp: st.hp, maxHp: st.hp, atk: st.atk, gold: st.gold, xp: st.xp, cd: 0.4, walk: boss ? 28 : 38, hit: 0, atkAnim: 0, swing: 0, swingWho: -1, swingDmg: 0, slow: 0, stun: 0, stunKind: null, hold: false, age: 0 };
+    const e = { kind, boss, slot, x, hp: st.hp, maxHp: st.hp, atk: st.atk, gold: st.gold, xp: st.xp, cd: 0.4, walk: boss ? 28 : 38, hit: 0, atkAnim: 0, swing: 0, swingWho: -1, swingDmg: 0, slow: 0, stun: 0, stunKind: null, hold: false, age: 0 };
+    // los nuevos de cada acto, con algo propio
+    if (kind === 'scarecrow') { e.walk = 6; e.hp = e.maxHp = st.hp * 1.1; }          // quieto como un espantapájaros: llega solo con el avance y salta encima
+    if (kind === 'mimic') { e.gold = st.gold * 3; e.hp = e.maxHp = st.hp * 1.3; e.walk = 30; }   // parece un cofre: más duro y deja mucho oro
+    if (kind === 'scorpion') { e.walk = 70; e.burrow = true; }                        // va enterrado en la lava y sale al lado del grupo
+    if (kind === 'echo') { e.atk = st.atk * 1.15; e.hp = e.maxHp = st.hp * 0.85; }    // copia oscura: pega más, aguanta menos
+    return e;
   }
 
   // Textos flotantes: se limita la cantidad para que no se amontonen (siempre se muestran críticos, curas y oro)

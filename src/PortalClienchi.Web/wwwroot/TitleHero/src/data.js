@@ -47,7 +47,7 @@ export const SELL_K = 0.3;
 export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al terminar un stage
 // Medio ancho de cada enemigo en la pantalla (px, medido de su dibujo): se frena a esa distancia del héroe del frente
 // para no quedar encimado, y los que vienen atrás hacen fila en vez de amontonarse.
-export const ENEMY_HALF = {"slime": 7, "goblin": 9, "wolf": 16, "mushroom": 8, "beetle": 14, "skeleton": 8, "bat": 9, "ghost": 7, "spider": 12, "imp": 9, "salamander": 8, "golem": 10, "hellhound": 17, "cultist": 11, "shadow": 15, "voideye": 8, "voiddemon": 9, "crab": 8, "stonewolf": 12, "gull": 11, "jelly": 7, "drowned": 5, "treant": 12, "lich": 9, "dragon": 25, "titan": 13, "leviathan": 19};
+export const ENEMY_HALF = {"slime": 7, "goblin": 9, "wolf": 16, "mushroom": 8, "beetle": 14, "skeleton": 8, "bat": 9, "ghost": 7, "spider": 12, "imp": 9, "salamander": 8, "golem": 10, "hellhound": 17, "cultist": 11, "shadow": 15, "voideye": 8, "voiddemon": 9, "crab": 8, "stonewolf": 12, "gull": 11, "jelly": 7, "drowned": 5, "scarecrow": 9, "octopus": 11, "mimic": 11, "scorpion": 14, "echo": 9, "treant": 12, "lich": 9, "dragon": 25, "titan": 13, "leviathan": 19};
 // Enemigos que pegan a distancia (alcance desde su posición hacia el frente)
 export const ENEMY_RANGE = {
   skeleton: 78, bat: 86, ghost: 82, cultist: 90, shadow: 84, imp: 72, voideye: 88,
@@ -86,13 +86,16 @@ export const ENEMY_RES = {
   salamander:{ fire: 0.55, cold: -0.25 },
   golem:     { phys: 0.3, light: -0.25 },
   hellhound: { fire: 0.7, cold: -0.2 },
+  scorpion:  { fire: 0.8, phys: 0.2, cold: -0.25 },
   dragon:    { fire: 0.9, cold: -0.25, phys: 0.1 },
   cultist:   { chaos: 0.5, light: -0.25 },
   shadow:    { phys: 0.3, chaos: 0.4, light: -0.2 },
   voideye:   { chaos: 0.45, phys: 0.2, light: -0.2 },
   voiddemon: { chaos: 0.7, fire: 0.2, light: -0.3, cold: -0.1 },
+  echo:      { chaos: 0.5, light: -0.2 },
   titan:     { chaos: 0.6, phys: 0.2, cold: 0.2, light: -0.2 },
   // Acto 2 (Mar del Silver): algo de resistencia al frío y un poco a lo físico; el rayo los castiga
+  octopus:   { cold: 0.25, phys: 0.1, light: -0.25 },
   crab:      { phys: 0.15, cold: 0.2, light: -0.25 },
   stonewolf: { phys: 0.15, cold: 0.15, fire: -0.1, light: -0.15 },
   gull:      { cold: 0.15, phys: -0.1, light: -0.2 },
@@ -293,15 +296,15 @@ export const CLASS_LOOT = {
 };
 
 export const ACTS = [
-  { name: 'Los Campos de Saint Catalina', art: 0, sky: ['#16324a', '#2f6b4f'], ground: '#2b4a2e', enemies: ['slime', 'goblin', 'wolf', 'mushroom', 'beetle'], boss: 'treant', terrain: 'grass',
+  { name: 'Los Campos de Saint Catalina', art: 0, sky: ['#16324a', '#2f6b4f'], ground: '#2b4a2e', enemies: ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'scarecrow'], boss: 'treant', terrain: 'grass',
     zones: ['La Pradera de Finky', 'El Bosque de los Susurros', 'El Claro Sagrado'] },
-  { name: 'Mar del Silver', art: 4, sky: ['#1a2a5a', '#ff8a5a'], ground: '#a89060', enemies: ['stonewolf', 'gull', 'crab', 'drowned', 'jelly'], boss: 'leviathan', terrain: 'sea',
+  { name: 'Mar del Silver', art: 4, sky: ['#1a2a5a', '#ff8a5a'], ground: '#a89060', enemies: ['stonewolf', 'gull', 'crab', 'drowned', 'jelly', 'octopus'], boss: 'leviathan', terrain: 'sea',
     zones: ['La Rambla de los Lobos', 'El Puerto Oxidado', 'El Filo del Acantilado'] },
-  { name: 'La Mazmora Roiters', art: 1, sky: ['#1b1b2f', '#3a2f55'], ground: '#34304a', enemies: ['skeleton', 'bat', 'ghost', 'spider'],  boss: 'lich',   terrain: 'dungeon',
+  { name: 'La Mazmora Roiters', art: 1, sky: ['#1b1b2f', '#3a2f55'], ground: '#34304a', enemies: ['skeleton', 'bat', 'ghost', 'spider', 'mimic'],  boss: 'lich',   terrain: 'dungeon',
     zones: ['La Cripta Olvidada', 'Los Pasillos del Eco', 'La Cámara del Liche'] },
-  { name: 'Tierras del Fuego', art: 2,     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander'], boss: 'dragon', terrain: 'lava',
+  { name: 'Tierras del Fuego', art: 2,     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander', 'scorpion'], boss: 'dragon', terrain: 'lava',
     zones: ['Las Llanuras de Ceniza', 'Los Ríos de Lava', 'El Nido del Dragón'] },
-  { name: 'El Vacío Final', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye'], boss: 'titan', terrain: 'void', secret: true,
+  { name: 'El Vacío Final', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye', 'echo'], boss: 'titan', terrain: 'void', secret: true,
     zones: ['La Grieta del Abismo', 'Las Islas Flotantes', 'El Núcleo del Caos'] },
 ];
 
@@ -313,6 +316,7 @@ export const ENEMY_NAMES = {
   skeleton: 'Esqueleto', bat: 'Murciélago', ghost: 'Fantasma', spider: 'Araña de cripta', lich: 'Liche',
   imp: 'Diablillo', salamander: 'Salamandra', golem: 'Gólem', hellhound: 'Perro Infernal', dragon: 'Dragón Rojo',
   cultist: 'Cultista del caos', shadow: 'Caballero de las sombras', voideye: 'Ojo del vacío', voiddemon: 'Demonio del vacío', titan: 'Titán del caos',
+  scarecrow: 'Espantapájaros embrujado', octopus: 'Pulpo del puerto', mimic: 'Mímico', scorpion: 'Escorpión de magma', echo: 'Eco del vacío',
   stonewolf: 'Lobo de piedra', gull: 'Gaviota gigante', crab: 'Cangrejo del puerto', jelly: 'Aguaviva', drowned: 'Ahogado', leviathan: 'Leviatán',
 };
 
@@ -321,6 +325,7 @@ export const ENEMY_LOOK = {
   skeleton: '#e6e6d6', bat: '#6a4a8a', ghost: '#b8d8ff', spider: '#7a3a9a', lich: '#5a3a9a',
   imp: '#e05a3a', salamander: '#ff6a2a', golem: '#8a7a6a', hellhound: '#c03a2a', dragon: '#d03030',
   cultist: '#6a3aa0', shadow: '#2a2438', voideye: '#c06bff', voiddemon: '#7a2a8a', titan: '#4a2a6a',
+  scarecrow: '#c08a3a', octopus: '#c0405a', mimic: '#d0a040', scorpion: '#ff6a2a', echo: '#a050ff',
   crab: '#e0553a', stonewolf: '#9a948a', gull: '#f0f0f0', jelly: '#ff7ae6', drowned: '#5affd0', leviathan: '#2a8aff',
 };
 
