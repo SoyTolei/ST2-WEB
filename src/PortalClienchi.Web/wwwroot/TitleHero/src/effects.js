@@ -5,6 +5,43 @@ import { drawDigits } from './digits.js';
 import { loadImage, fetchJson } from './loader.js';
 import { snap } from './px.js';
 
+// Texto pixel nítido en la grilla del juego: la fuente TBHPixel tiene 12 px por em (grilla de 85 en 1020), así que a 12px
+// cada punto de la letra es un píxel exacto. Se binariza (sin suavizado) y se le pone contorno negro; queda en caché.
+const TXT = new Map();
+const rgbOf = (() => { let g; return (col) => { g ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, 1, 1); g.fillStyle = col; g.fillRect(0, 0, 1, 1); return g.getImageData(0, 0, 1, 1).data; }; })();
+export function textSprite(text, color = '#ffffff', outline = '#000000') {
+  const key = `${text}|${color}|${outline}`;
+  let cv = TXT.get(key);
+  if (cv) return cv;
+  const font = '12px TBHPixel, monospace';
+  const probe = document.createElement('canvas').getContext('2d'); probe.font = font;
+  const w = Math.ceil(probe.measureText(text).width) + 4, h = 17;
+  cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.font = font; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.fillText(text, 2, 12);
+  const src = g.getImageData(0, 0, w, h).data, on = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) on[i] = src[i * 4 + 3] >= 110 ? 1 : 0;
+  const out = g.createImageData(w, h), d = out.data, c = rgbOf(color), o = rgbOf(outline);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    let col = null;
+    if (on[i]) col = c;
+    else if ((x > 0 && on[i - 1]) || (x < w - 1 && on[i + 1]) || (y > 0 && on[i - w]) || (y < h - 1 && on[i + w]) || (x > 0 && y > 0 && on[i - w - 1])) col = o;
+    if (col) { d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = 255; }
+  }
+  g.clearRect(0, 0, w, h); g.putImageData(out, 0, 0);
+  if (!document.fonts || document.fonts.check(font)) { TXT.set(key, cv); if (TXT.size > 160) TXT.delete(TXT.keys().next().value); }
+  return cv;
+}
+// dibuja el texto centrado en x, con la línea base aproximada en y (centro vertical de las mayúsculas)
+export function pixelText(ctx, text, x, y, color, alpha = 1, outline) {
+  const cv = textSprite(String(text), color, outline);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alpha;
+  ctx.drawImage(cv, Math.round(x - cv.width / 2), Math.round(y - 8));
+  ctx.restore();
+  return cv.width;
+}
+
 const MAX_PARTICLES = 900;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -362,15 +399,7 @@ export class Fx {
       // pops cortos (¡NIVEL!, oro): dígitos pixel; si hay letras raras, fallback a fuente
       const plain = /^[0-9+\-!.KM]+$/.test(String(q.text));
       if (plain) drawDigits(ctx, q.text, px, py, q.color, 1, fade);
-      else if (fade >= 0.55) {
-        ctx.globalAlpha = 1;
-        ctx.font = '11px TBHPixel, monospace';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#000';
-        ctx.fillText(q.text, px + 1, py + 1);
-        ctx.fillStyle = q.color;
-        ctx.fillText(q.text, px, py);
-      }
+      else if (fade >= 0.55) pixelText(ctx, q.text, Math.round(q.x), Math.round(q.y - k * 10), q.color);
       ctx.restore();
     }
   }

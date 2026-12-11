@@ -6,7 +6,7 @@
 import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS, ACTS } from './data.js';
 const PET_INFO = Object.fromEntries(PETS.map((p) => [p.kind, { bonus: Object.keys(p.bonus)[0], text: p.text }]));
 import { drawDigits } from './digits.js';
-import { Fx, Ambient } from './effects.js';
+import { Fx, Ambient, pixelText, textSprite } from './effects.js';
 import { Backdrop } from './backdrop.js';
 import { sfx } from './sfx.js';
 import { loadImage, fetchJson } from './loader.js';
@@ -474,8 +474,7 @@ export class Renderer {
     const { ctx } = this, k = b.t / b.life, slide = Math.min(1, b.t / 0.25), fade = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.font = '12px TBHPixel, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    const w = Math.round(ctx.measureText(b.text).width) + 12;
+    const w = textSprite(b.text, '#ffe27a').width + 8;
     const x = snap(W / 2 - w / 2);
     const y = snap(-16 + slide * 30);   // debajo del cartel de arriba (ubicación, oro, piedras)
     if (fade < 0.45) { ctx.restore(); return; }
@@ -483,8 +482,7 @@ export class Renderer {
     ctx.fillStyle = '#05081c'; ctx.fillRect(x - 2, y - 2, w + 4, 16);
     ctx.fillStyle = '#d0b070'; ctx.fillRect(x - 1, y - 1, w + 2, 14);
     ctx.fillStyle = '#0a1230'; ctx.fillRect(x, y, w, 12);
-    ctx.fillStyle = '#000'; ctx.fillText(b.text, snap(W / 2) + 1, y + 1);
-    ctx.fillStyle = '#ffe27a'; ctx.fillText(b.text, snap(W / 2), y);
+    pixelText(ctx, b.text, Math.round(W / 2), y + 6, '#ffe27a');
     ctx.restore();
   }
 
@@ -928,10 +926,7 @@ export class Renderer {
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#fff';
-      ctx.font = '12px TBHPixel, monospace';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#000'; ctx.fillText('El grupo cayó...', W / 2 + 1, H / 2 + 1);
-      ctx.fillStyle = '#ffd0b0'; ctx.fillText('El grupo cayó...', W / 2, H / 2);
+      pixelText(ctx, '¡El grupo cayó!', Math.round(W / 2), Math.round(H / 2), '#ffd0b0');
     }
   }
 

@@ -400,9 +400,9 @@ main { position: relative; z-index: 1; }
 .tbh-root button.tbh-mapnode.done { background: #2a4a28; border-color: #6fd36f; }
 .tbh-root button.tbh-mapnode.here,
 .tbh-root button.tbh-mapnode.here:disabled { opacity: 1; filter: none; background: #4a5bd0; border-color: #ffe27a; box-shadow: 0 0 0 2px #ffe27a, 0 0 10px rgba(255,210,80,.5); animation: tbhherenode 0.7s steps(2) infinite; }
-.tbh-root button.tbh-mapnode.trail { animation: tbhtrail 1.6s steps(2) infinite; animation-delay: calc(var(--i) * 0.1s); }
+.tbh-root button.tbh-mapnode.trail { animation: none; }
 .tbh-march { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; transition: left .6s linear, top .6s linear; }
-.tbh-march i { position: absolute; left: -5px; top: -24px; width: 10px; height: 10px; background: #ffb423; border: 2px solid #3a2200; box-shadow: 1px 1px 0 #000; transform: rotate(45deg); animation: tbhmarch 0.55s steps(2) infinite; }
+.tbh-march i { position: absolute; left: -8px; top: -32px; width: 16px; height: 16px; background: #ffb423; border: 2px solid #3a2200; box-shadow: 0 0 0 2px #000, 0 0 10px rgba(255,200,60,.8); transform: rotate(45deg); animation: tbhmarch 0.55s steps(2) infinite; }
 .tbh-march span { position: absolute; left: 50%; top: -42px; transform: translateX(-50%); padding: 0 4px; font-size: 10px; line-height: 13px; white-space: nowrap; color: #fff3d0; background: rgba(6,8,16,.85); border: 1px solid #d0b070; text-shadow: 1px 1px 0 #000; }
 @keyframes tbhtrail { 40% { filter: brightness(1.7); } }
 @keyframes tbhmarch { 50% { margin-top: -5px; background: #fff6c8; } }
@@ -776,22 +776,28 @@ html.tbh-intro-on main { visibility: hidden; }
 .tbh-optrow input[type=range] + b { min-width: 42px; text-align: right; color: #ffe9a8; font-weight: normal; }
 .tbh-optstats { display: flex; justify-content: center; gap: 18px; font-size: 11px; opacity: .85; }
 .tbh-optstats b { color: #ffe9a8; font-weight: normal; }
-/* Cartel de arriba del juego: ubicación con barra de avance, oro, piedras del alma y runas */
-.tbh-hudinfo { position: absolute; left: 6px; top: 4px; display: flex; gap: 4px; align-items: stretch; pointer-events: none; font-family: 'TBHPixel', monospace; }
-.tbh-hudinfo > div { display: flex; align-items: center; gap: 5px; padding: 2px 7px 3px; background: rgba(5, 8, 20, .78); border: 2px solid #5a4520; box-shadow: inset 0 0 0 1px #000, 2px 2px 0 rgba(0,0,0,.45); line-height: 1.05; }
-.tbh-hudinfo > div[hidden] { display: none; }
-.tbh-loc { flex-direction: column; align-items: flex-start !important; gap: 1px !important; min-width: 120px; }
-.tbh-loc b { font-weight: normal; font-size: 11px; color: #fff3d0; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
-.tbh-loc span { font-size: 9px; color: #c9b88a; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
-.tbh-locbar { display: block; width: 100%; height: 4px; margin-top: 2px; background: #05070f; border: 1px solid #3a2f14; }
-.tbh-locbar i { display: block; height: 100%; width: 0; background: linear-gradient(#ffe27a, #d08a1a); transition: width .4s steps(4); }
-.tbh-locbar.boss i { background: linear-gradient(#ff8a6a, #c0282a); }
-.tbh-chip span { display: flex; flex-direction: column; }
-.tbh-chip b { font-weight: normal; font-size: 12px; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
-.tbh-chip small { font-size: 8px; opacity: .75; letter-spacing: .04em; white-space: nowrap; text-shadow: 1px 1px 0 #000; }
-.tbh-chip.gold b { color: #ffd34a; } .tbh-chip.stone b { color: #ff9ab0; } .tbh-chip.rune b { color: #d39bff; }
-.tbh-chip.stone { border-color: #6a2a3a; } .tbh-chip.rune { border-color: #4a2a6a; }
-html.tbh-mobile .tbh-chip small, html.tbh-short .tbh-chip small { display: none; }
+/* Cartel de arriba del juego, estilo RPG: escudo con el acto, placa con etapa y zona, rombos de las 10 fases y placa de oro */
+.tbh-hudinfo { position: absolute; left: 6px; top: 5px; display: flex; gap: 5px; align-items: flex-start; pointer-events: none; font-family: 'TBHPixel', monospace; }
+.tbh-hudinfo > [hidden] { display: none !important; }
+.tbh-plate { display: flex; align-items: stretch; background: linear-gradient(#1a2348, #0b1026); border: 2px solid #c9a24a; box-shadow: 0 0 0 2px #000, inset 0 0 0 1px #5a4520, 3px 3px 0 rgba(0,0,0,.45); }
+.tbh-crest { display: grid; place-items: center; width: 30px; background: linear-gradient(#7a1e22, #3e0c10); border-right: 2px solid #c9a24a; box-shadow: inset 0 0 0 1px #000;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 100%, 0 100%); }
+.tbh-crest b { font-weight: normal; font-size: 13px; color: #ffe9a8; text-shadow: 1px 1px 0 #000, 0 0 6px rgba(255,200,90,.6); }
+.tbh-platebody { display: flex; flex-direction: column; gap: 2px; padding: 3px 8px 4px 7px; }
+.tbh-platetop { display: flex; flex-direction: column; line-height: 1.05; }
+.tbh-platetop b { font-weight: normal; font-size: 11px; color: #fff3d0; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+.tbh-platetop span { font-size: 9px; color: #c9b88a; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+.tbh-pips { display: flex; gap: 3px; align-items: center; margin-top: 1px; }
+.tbh-pips i { position: relative; width: 6px; height: 6px; transform: rotate(45deg); background: #141a33; border: 1px solid #4a4a6a; overflow: hidden; }
+.tbh-pips i.done { background: #e9b545; border-color: #ffe9a8; }
+.tbh-pips i.cur { border-color: #fff; background: #141a33; box-shadow: 0 0 4px rgba(255,255,255,.7); }
+.tbh-pips i.cur::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); background: #ffe27a; }
+.tbh-pips i.boss { width: 8px; height: 8px; border-color: #ff6a5a; background: #3a0c10; margin-left: 2px; }
+.tbh-pips i.boss.cur { border-color: #fff; background: #c0282a; animation: tbhorbpulse 0.8s steps(2) infinite; }
+.tbh-coins { display: flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; background: linear-gradient(#2a1f08, #120c02); border: 2px solid #c9a24a; box-shadow: 0 0 0 2px #000, inset 0 0 0 1px #5a4520, 3px 3px 0 rgba(0,0,0,.45); }
+.tbh-coins b { font-weight: normal; font-size: 12px; color: #ffd34a; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+.tbh-coins.rune { background: linear-gradient(#2a1240, #120620); border-color: #b07bff; }
+.tbh-coins.rune b { color: #e0b0ff; }
 /* Adelanto del acto nuevo tras vencer al jefe */
 .tbh-actpv { position: absolute; z-index: 5; overflow: hidden; pointer-events: none; }
 .tbh-actpv-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 62% 50%, rgba(10,20,50,.25), rgba(2,4,14,.85)); animation: tbhpvfade 3.1s ease-out forwards; }
@@ -817,3 +823,9 @@ html.tbh-mobile .tbh-chip small, html.tbh-short .tbh-chip small { display: none;
 .tbh-tip { max-width: 360px; }
 .tbh-runepts { text-align: center; font-size: 12px; color: #e9d9a8; }
 .tbh-runepts b { color: #ffe27a; font-weight: normal; }
+/* vida (con corazón) arriba de la experiencia */
+.tbh-barrow { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 170px; }
+.tbh-barrow .tbh-hpbar, .tbh-barrow .tbh-xp { flex: 1; max-width: none; width: auto; }
+.tbh-barrow > .tbh-ico { flex: none; filter: drop-shadow(1px 1px 0 #000); }
+.tbh-barlbl { flex: none; width: 14px; font-size: 7px; text-align: center; color: #7ec0ff; text-shadow: 1px 1px 0 #000; }
+.tbh-eqmid .tbh-barrow .tbh-xp { width: auto; max-width: none; }

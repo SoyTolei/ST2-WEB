@@ -119,9 +119,15 @@ export class UI {
       <div class="tbh-panel" hidden></div>
       <div class="tbh-stage"><canvas class="tbh-canvas"></canvas>
         <div class="tbh-hudinfo">
-          <div class="tbh-loc"><b data-k="locd"></b><span data-k="locz"></span><i class="tbh-locbar"><i data-k="locp"></i></i></div>
-          <div class="tbh-chip gold">${this.ico('gold', 14)}<span><b data-k="gold"></b><small>oro</small></span></div>
-          <div class="tbh-chip rune" data-k="runechip" hidden>${this.ico('runept', 14)}<span><b data-k="runes"></b><small>puntos de runa</small></span></div>
+          <div class="tbh-plate">
+            <div class="tbh-crest"><b data-k="actn"></b></div>
+            <div class="tbh-platebody">
+              <div class="tbh-platetop"><b data-k="locd"></b><span data-k="locz"></span></div>
+              <div class="tbh-pips" data-k="pips">${Array.from({ length: 10 }, (_, k) => `<i class="${k === 9 ? 'boss' : ''}"></i>`).join('')}</div>
+            </div>
+          </div>
+          <div class="tbh-coins">${this.ico('gold', 16)}<b data-k="gold"></b></div>
+          <div class="tbh-coins rune" data-k="runechip" hidden>${this.ico('runept', 16)}<b data-k="runes"></b></div>
         </div>
         <div class="tbh-toast" hidden></div></div>
       <div class="tbh-hud">
@@ -400,10 +406,18 @@ export class UI {
     const boss = l.s === BOSS_STAGE;
     const zi = g.stageInfo();
     // cartel de arriba: dónde estás (con lo que falta para la próxima fase), oro, piedras del alma y puntos de runa
-    this.setText('locd', `${g.locLabel()}${s.farm ? ' · farmeando' : ''}${boss ? (g.isHolding() ? ' · JEFE (entrenando)' : ' · JEFE') : ''}`);
+    this.setText('actn', ['I', 'II', 'III', 'IV', 'V'][l.a] || String(l.a + 1));
+    this.setText('locd', `Etapa ${DIFFICULTIES[l.d]} · ${l.a + 1}-${l.s}${s.farm ? ' ⟲' : ''}${boss && g.isHolding() ? ' · entrenando' : ''}`);
     this.setText('locz', zi.zoneName || '');
-    const lp = this.root.querySelector('[data-k="locp"]');
-    if (lp) { const p = boss ? 1 : Math.min(1, (s.kills || 0) / KILLS_PER_STAGE); const w = `${Math.round(p * 100)}%`; if (lp.style.width !== w) lp.style.width = w; lp.parentElement.classList.toggle('boss', boss); }
+    // fila de rombos: fases superadas, la actual (se va llenando con los monstruos) y el jefe al final
+    const pips = this.root.querySelector('[data-k="pips"]');
+    if (pips) {
+      const p = boss ? 1 : Math.min(1, (s.kills || 0) / KILLS_PER_STAGE), key = `${l.s}|${Math.round(p * 8)}`;
+      if (pips.dataset.k2 !== key) {
+        pips.dataset.k2 = key;
+        [...pips.children].forEach((el, k) => { el.className = `${k === 9 ? 'boss ' : ''}${k + 1 < l.s ? 'done' : k + 1 === l.s ? 'cur' : ''}`; if (k + 1 === l.s) el.style.setProperty('--p', p); });
+      }
+    }
     this.setText('gold', fmt(s.gold));
     const rp = g.runesUnlocked() ? g.runeAvail() : 0;
     this.setText('runes', String(rp));
@@ -644,7 +658,7 @@ export class UI {
         <div class="tbh-eqmid"><div class="tbh-facewrap">${this.skillOrb(i, 0)}<div class="tbh-facecol"><div class="tbh-facebox" data-loop="forward">${this.faceFrames(h.cls)}</div>
         <div class="tbh-eqname" style="color:${cc.color}">${cc.name}</div>
         <div class="tbh-eqlvl">Nv. ${h.level}</div>
-        <div class="tbh-xp" title="Experiencia"><i style="width:${h.level >= MAX_LEVEL ? 100 : Math.min(100, (h.xp / need) * 100)}%"></i></div>${this.hpBar(i)}</div>${this.skillOrb(i, 1)}</div></div>
+        ${this.hpBar(i)}<div class="tbh-barrow"><span class="tbh-barlbl xp">EXP</span><div class="tbh-xp" title="Experiencia"><i style="width:${h.level >= MAX_LEVEL ? 100 : Math.min(100, (h.xp / need) * 100)}%"></i></div></div></div>${this.skillOrb(i, 1)}</div></div>
       <div class="tbh-eqcol">${Rr}</div></div>
       <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · CRIT <b>${st.crit.toFixed(0)}%</b> · VEL <b>${st.spd.toFixed(1)}</b> · <span title="Esquiva: sale de la velocidad">ESQ <b>${st.dodge.toFixed(0)}%</b></span> · ${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span> ${arrows}</div>`;
 
@@ -660,7 +674,7 @@ export class UI {
   // Vida actual del héroe (se actualiza en vivo en tickOrbs)
   hpBar(i) {
     const st = this.g.heroStats(i), r = this.g.rt[i], max = st?.maxHp || 1, cur = r?.dead ? 0 : Math.max(0, Math.min(max, r?.hp ?? max));
-    return `<div class="tbh-hpbar" data-hp="${i}" title="Vida"><i style="width:${(cur / max) * 100}%"></i><span>${fmt(Math.ceil(cur))} / ${fmt(max)}</span></div>`;
+    return `<div class="tbh-barrow" title="Vida">${this.ico('up_hp', 14)}<div class="tbh-hpbar" data-hp="${i}"><i style="width:${(cur / max) * 100}%"></i><span>${fmt(Math.ceil(cur))} / ${fmt(max)}</span></div></div>`;
   }
 
   // Esferas de carga: Poder (1ª skill) y Ulti (2ª, se abre por nivel del héroe).
