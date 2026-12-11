@@ -3,7 +3,7 @@ export const GAME_TITLE = 'ST2 Bejermancia';
 
 export const W = 292;          // ancho lógico del canvas (un poco más de recorrido del mapa)
 export const H = 60;           // alto lógico del canvas (franja baja, como una barra de tareas)
-export const ASSET_V = 51;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const ASSET_V = 52;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -27,10 +27,10 @@ export const CLASSES = {
               desc: 'Arquero ágil: ataque muy rápido a distancia.' },
   sorcerer: { name: 'Hechicera', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 95,  atk: 13, spd: 0.7, reach: 100, color: '#b07bff', aoe: 0.6, dr: 0.15,
               desc: 'Magia en área: 60% de daño a los enemigos vecinos. Escudo arcano: -15% de daño recibido.' },
-  priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 40, kills: 150 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
-              desc: 'Cura al aliado más herido, da +12% de ATK al grupo y revive caídos más rápido.' },
+  priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 131, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
+              desc: 'Cura al aliado más herido, da +12% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
   hunter:   { name: 'Cazador', rank: 'S', unlock: { stage: 81, gold: 45000 }, hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#e07a5f', crit: 6, slow: true,
-              desc: 'Ballesta y trampas: ralentiza a los enemigos y golpea fuerte con más crítico. Disponible desde Infierno.' },
+              desc: 'Ballesta y trampas: ralentiza a los enemigos y golpea fuerte con más crítico. Se desbloquea en Pesadilla.' },
   chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 12, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
               dr: 0.15, aggro: 2, party: { goldP: 0.12, atkP: 0.05 },
               desc: 'Cocina para el grupo: sartenazos que aturden y un banquete que cura. Su grupo gana +12% de oro y +5% de ATK.' },
@@ -113,43 +113,43 @@ export const SKILLS = {
   knight: [
     { id: 'shield_charge', name: 'Carga de escudo', kind: 'cd', cd: 9, dmg: 300, type: 'phys', area: 'single', stun: 0.14, unlock: 1,
       text: 'Embiste al enemigo del frente: 300% de daño físico y lo aturde un instante.' },
-    { id: 'aegis', name: 'Campo Égida', kind: 'cd', cd: 80, area: 'party', shield: 0.25, dur: 6, unlock: 20,
+    { id: 'aegis', name: 'Campo Égida', kind: 'cd', cd: 120, area: 'party', shield: 0.25, dur: 6, unlock: 20,
       text: 'Escudo para todo el grupo: absorbe 25% de la vida máx. durante 6 s.' },
   ],
   ranger: [
     { id: 'rapid_fire', name: 'Fuego rápido', kind: 'count', n: 4, dmg: 115, hits: 3, type: 'phys', area: 'single', unlock: 1,
       text: 'Cada 4 ataques dispara 3 flechas de 115%.' },
-    { id: 'arrow_rain', name: 'Lluvia de flechas', kind: 'cd', cd: 75, dmg: 170, type: 'phys', area: 'all', unlock: 20,
+    { id: 'arrow_rain', name: 'Lluvia de flechas', kind: 'cd', cd: 120, dmg: 170, type: 'phys', area: 'all', unlock: 20,
       text: 'Una lluvia de flechas golpea a todos los enemigos (170%).' },
   ],
   sorcerer: [
     { id: 'fireball', name: 'Bola de fuego', kind: 'cd', cd: 6, dmg: 400, type: 'fire', area: 'cleave', unlock: 1,
       text: 'Explota al impactar: 400% de daño de fuego en área.' },
-    { id: 'ice_orb', name: 'Orbe de hielo', kind: 'cd', cd: 80, dmg: 320, type: 'cold', area: 'all', slow: 0.9, unlock: 20,
+    { id: 'ice_orb', name: 'Orbe de hielo', kind: 'cd', cd: 120, dmg: 320, type: 'cold', area: 'all', slow: 0.9, unlock: 20,
       text: 'Orbe gélido: 320% de frío a todos y los ralentiza un instante.' },
   ],
   priest: [
     { id: 'blessing', name: 'Bendición de poder', kind: 'cd', cd: 16, area: 'party', buff: 0.4, dur: 8, unlock: 10,
       text: 'El grupo gana +40% de ATK durante 8 s.' },
-    { id: 'wrath', name: 'Ira del cielo', kind: 'cd', cd: 80, dmg: 380, type: 'light', area: 'all', unlock: 20,
+    { id: 'wrath', name: 'Ira del cielo', kind: 'cd', cd: 120, dmg: 380, type: 'light', area: 'all', unlock: 20,
       text: 'Rayos del cielo golpean a todos los enemigos (380%).' },
   ],
   hunter: [
     { id: 'frost_bolt', name: 'Virote de escarcha', kind: 'cd', cd: 5, dmg: 480, type: 'cold', area: 'single', stun: 0.12, stunKind: 'ice', unlock: 1,
       text: '480% de frío y congela al objetivo un instante.' },
-    { id: 'trap', name: 'Trampa explosiva', kind: 'cd', cd: 85, dmg: 900, type: 'phys', area: 'cleave', unlock: 20,
+    { id: 'trap', name: 'Trampa explosiva', kind: 'cd', cd: 120, dmg: 900, type: 'phys', area: 'cleave', unlock: 20,
       text: 'Coloca una trampa que explota en área (900%).' },
   ],
   chef: [
     { id: 'frying_pan', name: 'Sartenazo', kind: 'cd', cd: 8, dmg: 380, type: 'phys', area: 'single', stun: 0.12, unlock: 1,
       text: 'Un sartenazo: 380% de daño físico y aturde al objetivo un instante.' },
-    { id: 'feast', name: 'Banquete', kind: 'cd', cd: 90, area: 'party', heal: 0.4, buff: 0.25, dur: 7, unlock: 20,
+    { id: 'feast', name: 'Banquete', kind: 'cd', cd: 120, area: 'party', heal: 0.4, buff: 0.25, dur: 7, unlock: 20,
       text: 'Cura 40% de la vida de todo el grupo y da +25% de ATK durante 7 s.' },
   ],
   fisher: [
     { id: 'hook', name: 'Anzuelo', kind: 'cd', cd: 7, dmg: 340, type: 'phys', area: 'single', slow: 1.2, unlock: 1,
       text: 'Lanza el anzuelo: 340% de daño y ralentiza al objetivo un momento.' },
-    { id: 'net', name: 'Red de pesca', kind: 'cd', cd: 75, dmg: 230, type: 'cold', area: 'all', slow: 1.6, unlock: 20,
+    { id: 'net', name: 'Red de pesca', kind: 'cd', cd: 120, dmg: 230, type: 'cold', area: 'all', slow: 1.6, unlock: 20,
       text: 'Una red cae sobre todos los enemigos: 230% de frío y los ralentiza.' },
   ],
 };

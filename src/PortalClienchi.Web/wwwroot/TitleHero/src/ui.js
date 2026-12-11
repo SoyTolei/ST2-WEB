@@ -121,7 +121,6 @@ export class UI {
         <div class="tbh-hudinfo">
           <div class="tbh-loc"><b data-k="locd"></b><span data-k="locz"></span><i class="tbh-locbar"><i data-k="locp"></i></i></div>
           <div class="tbh-chip gold">${this.ico('gold', 14)}<span><b data-k="gold"></b><small>oro</small></span></div>
-          <div class="tbh-chip stone">${this.ico('stone', 14)}<span><b data-k="stones"></b><small>piedras del alma</small></span></div>
           <div class="tbh-chip rune" data-k="runechip" hidden>${this.ico('runept', 14)}<span><b data-k="runes"></b><small>puntos de runa</small></span></div>
         </div>
         <div class="tbh-toast" hidden></div></div>
@@ -313,7 +312,7 @@ export class UI {
       : !g.fitsClass(it, hero.cls) ? `<span class="down">Es equipo de ${esc(CLASSES[it.cls].name)}</span>`
       : !can ? `<span class="down">${esc(CLASSES[hero.cls].name)} necesita nivel ${it.req} (tiene ${hero.level})</span>`
       : !cur ? '<span class="up">Casillero libre: equiparlo mejora a tu héroe</span>' : g.itemScore(it) >= g.itemScore(cur) ? `<span class="up">Mejor que ${esc(cur.name)}</span>` : `<span class="down">Peor que ${esc(cur.name)}</span>`;
-    return `<div class="tbh-tipname" style="color:${r.color}">${esc(it.name)}</div><div class="tbh-small">${r.name} · ${SLOTS[it.slot].name}${forCls} · pide nivel ${it.req}</div>${lines.join('')}<div class="tbh-tipfoot">${foot}${equipped ? '' : '<br>Doble click: equipar'}</div>`;
+    return `<div class="tbh-tiphead"><div class="tbh-tipimg" style="--c:${r.color}">${this.itemIco(it, 56)}</div><div><div class="tbh-tipname" style="color:${r.color}">${esc(it.name)}</div><div class="tbh-small">${r.name} · ${SLOTS[it.slot].name}${forCls} · pide nivel ${it.req}</div></div></div>${lines.join('')}<div class="tbh-tipfoot">${foot}${equipped ? '' : '<br>Doble click: equipar'}</div>`;
   }
   onTip(e) {
     if (this.dragging) { this.tip.hidden = true; return; }
@@ -401,12 +400,11 @@ export class UI {
     const boss = l.s === BOSS_STAGE;
     const zi = g.stageInfo();
     // cartel de arriba: dónde estás (con lo que falta para la próxima fase), oro, piedras del alma y puntos de runa
-    this.setText('locd', `${g.locLabel()}${s.farm ? ' · farmeando' : ''}${boss ? (g.isHolding() ? (s.bossWait ? ' · JEFE (entrenando)' : ' · JEFE (sin piedra)') : ' · JEFE') : ''}`);
+    this.setText('locd', `${g.locLabel()}${s.farm ? ' · farmeando' : ''}${boss ? (g.isHolding() ? ' · JEFE (entrenando)' : ' · JEFE') : ''}`);
     this.setText('locz', zi.zoneName || '');
     const lp = this.root.querySelector('[data-k="locp"]');
     if (lp) { const p = boss ? 1 : Math.min(1, (s.kills || 0) / KILLS_PER_STAGE); const w = `${Math.round(p * 100)}%`; if (lp.style.width !== w) lp.style.width = w; lp.parentElement.classList.toggle('boss', boss); }
     this.setText('gold', fmt(s.gold));
-    this.setText('stones', String(s.stones));
     const rp = g.runesUnlocked() ? g.runeAvail() : 0;
     this.setText('runes', String(rp));
     const rc = this.root.querySelector('[data-k="runechip"]');
@@ -644,7 +642,7 @@ export class UI {
     const equipBox = `<div class="tbh-eqbox" data-drop="hero" data-hero="${i}">
       <div class="tbh-eqcol">${L}</div>
         <div class="tbh-eqmid"><div class="tbh-facewrap">${this.skillOrb(i, 0)}<div class="tbh-facecol"><div class="tbh-facebox" data-loop="forward">${this.faceFrames(h.cls)}</div>
-        <div class="tbh-eqname" style="color:${cc.color}">${cc.name} <span class="tbh-rank tbh-rank-${cc.rank}">${cc.rank}</span></div>
+        <div class="tbh-eqname" style="color:${cc.color}">${cc.name}</div>
         <div class="tbh-eqlvl">Nv. ${h.level}</div>
         <div class="tbh-xp" title="Experiencia"><i style="width:${h.level >= MAX_LEVEL ? 100 : Math.min(100, (h.xp / need) * 100)}%"></i></div>${this.hpBar(i)}</div>${this.skillOrb(i, 1)}</div></div>
       <div class="tbh-eqcol">${Rr}</div></div>
@@ -794,7 +792,7 @@ ${one}
           <button data-act="unlock" data-cls="${id}" ${u.can ? '' : 'disabled'}>Desbloquear ${this.coin(u.cost)}</button>`;
       }
       return `<div class="tbh-card tbh-rcard ${s.unlocked[id] ? '' : 'tbh-dim'}">
-        <div class="tbh-hrow">${this.port(id, 2)}<div><b style="color:${c.color}">${c.name}</b> <span class="tbh-rank tbh-rank-${c.rank}">${c.rank}</span><div class="tbh-small">${esc(firstSentence(c.desc))}</div></div></div>
+        <div class="tbh-hrow">${this.port(id, 2)}<div><b style="color:${c.color}">${c.name}</b><div class="tbh-small">${esc(firstSentence(c.desc))}</div></div></div>
         <div>${status}</div><div class="tbh-row">${btns}</div></div>`;
     }).join('');
     const free = slots < 3 ? `<div class="tbh-step">Slots: <b>${slots}/3</b>. ${slots < 2 ? this.slotNote(1) : this.slotNote(2)}</div>` : '';
@@ -817,7 +815,8 @@ ${one}
 
   rCamp() {
     const g = this.g, s = g.s, loc = s.loc;
-    const diffTabs = DIFFICULTIES.map((n, d) => `<button class="${d === this.campD ? 'on' : ''}" data-act="diff" data-d="${d}">${n}</button>`).join('');
+    const maxD = Math.min(DIFFICULTIES.length - 1, Math.floor(s.cleared / STAGES_PER_DIFF));   // hasta dónde llegaste
+    const diffTabs = DIFFICULTIES.map((n, d) => `<button class="${d === this.campD ? 'on' : ''}" data-act="diff" data-d="${d}" ${d > maxD ? 'disabled title="Todavía no llegaste a esta etapa"' : ''}>Etapa ${n}</button>`).join('');
     const acts = ACTS.map((a, ai) => ({ a, ai }));
     const sel = this.campA ?? loc.a;
     this.campA = Math.min(Math.max(0, sel), ACTS.length - 1);
@@ -842,7 +841,7 @@ ${one}
       const z = stageZone(st);
       const cls = `tbh-mapnode z${z} ${cleared ? 'done' : 'locked'} ${here ? 'here' : ''} ${farming ? 'farming' : ''} ${st === BOSS_STAGE ? 'boss' : ''} ${st === 9 ? 'star' : ''}`;
       const tip = farming ? 'Estás farmeando esta fase' : here ? 'Estás aquí' : cleared ? (st === BOSS_STAGE ? 'Jefe · una vez por EXP en esta dificultad' : st === 9 ? 'Doble EXP · se puede repetir' : 'Superada · click para farmear') : 'Aún no llegaste';
-      const label = st === BOSS_STAGE ? this.ico('stone', 14) : st === 9 ? '★' : '';
+      const label = st === BOSS_STAGE ? '☠' : st === 9 ? '★' : '';
       const [left, top] = route[k];
       const trail = cleared ? ' trail' : '';
       return `<button class="${cls}${trail}" style="left:${left}%;top:${top}%;--i:${k}" data-act="portal" data-d="${this.campD}" data-a="${ai}" data-s="${st}" ${cleared && !lockedAct ? '' : 'disabled'} data-tip="stage" data-g="${G}" title="${lockedAct ? 'Se abre al vencer al jefe del acto 4' : tip}"><i>${label}</i></button>`;
@@ -858,7 +857,7 @@ ${one}
       return `<span class="tbh-zonechip z${zi}${zi === hereZone ? ' on' : ''}">${esc(label)}</span>`;
     }).join('');
     return `<div class="tbh-step">Estás en <b>${g.locLabel()}</b>${s.farm ? ' (farmeando)' : ''} · ${s.cleared}/${TOTAL_STAGES}</div>
-      <div class="tbh-row"><span class="tbh-small">Dificultad:</span>${diffTabs}</div>
+      <div class="tbh-row">${diffTabs}</div>
       <div class="tbh-acttabs">${actTabs}</div>
       <div class="tbh-mapcard">
         <img class="tbh-mapart" src="${this.assets}maps/act_${a.art ?? ai}.png?v=${ASSET_V}" alt="" onerror="this.classList.add('miss')">
@@ -925,7 +924,7 @@ ${one}
   rRunes() {
     const g = this.g;
     if (!g.runesUnlocked()) return `<div class="tbh-step">Las runas se abren cuando un héroe llega al nivel ${RUNE_UNLOCK_LEVEL}. 1 punto cada 2 niveles y 1 por jefe.</div>`;
-    const arms = RUNE_ARMS.map((name, arm) => {
+    const arms = [2, 3, 1, 0].map((arm) => { const name = RUNE_ARMS[arm];
       const col = ARM_COLORS[arm];
       const rows = RUNES.filter((n) => n.arm === arm).sort((a, b) => a.depth - b.depth).map((n) => {
         const st = g.runeState(n.id), lvl = g.runeLvl(n.id);
@@ -938,14 +937,13 @@ ${one}
       }).join('');
       return `<div class="tbh-rarm"><b style="color:${col}">${this.ico(this.runeIco({ arm, fx: {} }), 14)} ${name}</b>${rows}</div>`;
     }).join('');
-    return `<div class="tbh-step"><b>${this.ico('runept', 16)} ${g.runeAvail()} pts</b> · cada fila se abre de arriba hacia abajo · el que brilla se puede subir</div>
-      <div class="tbh-rarms">${arms}</div>`;
+    return `<div class="tbh-runepts">${this.ico('runept', 16)} <b>${g.runeAvail()}</b> puntos para gastar</div><div class="tbh-rarms">${arms}</div>`;
   }
 
   rPets() {
     const s = this.g.s;
     const g = this.g, act = g.activePets(), slots = g.petSlots();
-    return `<div class="tbh-step">Mascotas que acompañan al grupo: <b>${act.length}/${slots}</b> (una por héroe). Solo las que llevás dan su bono y aparecen volando detrás de tus héroes. Se consiguen derrotando muchos monstruos de su tipo.</div>` +
+    return `<div class="tbh-runepts">Llevás <b>${act.length}/${slots}</b></div>` +
       PETS.map((p) => {
         const k = s.petKills[p.kind] || 0, ok = !!s.pets[p.kind], need = p.need, on = act.includes(p.kind);
         const btn = ok ? `<button data-act="pet" data-k="${p.kind}" class="${on ? 'on' : ''}">${on ? 'Llevando ✓' : act.length < slots ? 'Llevar' : 'Cambiar'}</button>` : '';
@@ -956,7 +954,7 @@ ${one}
 
   rUp() {
     const g = this.g;
-    return `<div class="tbh-step">Mejoras permanentes que se pagan con oro. Valen para todo tu grupo.</div>` + Object.entries(UPGRADES).map(([id, u]) => {
+    return Object.entries(UPGRADES).map(([id, u]) => {
       const lvl = g.upLevel(id);
       const maxed = u.max && lvl >= u.max;
       const cost = upgradeCost(id, lvl);
@@ -995,6 +993,7 @@ ${one}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
         ${row('La historia', '<button data-act="lore">📜 Verla de nuevo</button>')}
+        ${row('Borrar progreso <small>empieza de cero</small>', '<button data-act="reset" class="danger">Borrar todo</button>')}
       </div>
       <div class="tbh-optstats"><span>Mejor fase <b>${s.bestG}/${TOTAL_STAGES}</b></span><span>Monstruos derrotados <b>${fmt(s.totalKills)}</b></span></div>`;
   }

@@ -215,7 +215,7 @@ export class Campfire {
       ? `<button data-camp="choose" class="tbh-cc-go">¡Empezar con ${esc(c.name)}!</button>`
       : `<div class="tbh-cc-lock"><img src="${this.assets}ui/icons/lock.png" width="16" height="16" alt=""> ${esc(this.lockText(h.cls))}</div>`;
     this.card.innerHTML = `<div class="tbh-cc-art">${art}</div><div class="tbh-cc-info">
-      <div class="tbh-cc-name" style="color:${c.color}">${esc(c.name)} <span class="tbh-rank tbh-rank-${c.rank}">${c.rank}</span></div>
+      <div class="tbh-cc-name" style="color:${c.color}">${esc(c.name)}</div>
       <div class="tbh-cc-desc">${esc(c.desc)}</div>${stats}<div class="tbh-cc-sub">Habilidades</div>${skills}
       <div class="tbh-cc-foot">${foot}<button data-camp="back">Volver</button></div></div>`;
     this.card.hidden = false;

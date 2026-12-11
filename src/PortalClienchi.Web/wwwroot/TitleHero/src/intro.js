@@ -17,7 +17,7 @@ const CARDS = [
   ['tab_heroes', 'Tu equipo pelea solo', 'Elige a tus héroes y míralos combatir, recoger botín y subir de nivel.'],
   ['tab_inv', 'Equipa y mejora', 'Arrastra el botín a tus héroes. Gasta oro en habilidades y mejoras.'],
   ['tab_runes', 'Runas y mascotas', 'Un árbol de runas, mascotas y hasta 3 héroes en el grupo.'],
-  ['tab_camp', '5 actos, 4 dificultades', 'Jefes, piedras del alma y un acto final secreto esperándote.'],
+  ['tab_camp', '5 actos, 4 dificultades', 'Jefes enormes, mascotas y un acto final secreto esperándote.'],
 ];
 
 export class Intro {

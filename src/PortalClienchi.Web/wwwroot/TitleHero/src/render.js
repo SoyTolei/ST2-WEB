@@ -173,6 +173,7 @@ const GROUND_PAL = [
 const BOSS_BACK = { treant: 10 };
 // Pies de cada animación al mismo nivel: algunos cuadros del atlas tienen más aire abajo (medido en los PNG)
 const FOOT_FIX = { ranger: { walk: 3, run: 1, attack: 1, shoot: 1, hit: 1, death: 1, dead: 1, dodge: 1, victory: 1 }, hunter: { run: 1 }, knight: { attack: -1, death: -1, dead: -1 }, priest: { walk: -1, death: -1, dead: -1 }, fisher: { death: -1, dead: -1 } };
+const DRIFT = -1;   // hacia dónde se va quedando atrás el caído con el avance
 const ULTIS = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net'];
 const SKILLS_BY_CLASS = { knight: ['aegis'], ranger: ['arrow_rain'], sorcerer: ['ice_orb'], priest: ['wrath'], hunter: ['trap'], chef: ['feast'], fisher: ['net'] };
 // colores de lo que queda en el piso al morir
@@ -235,6 +236,7 @@ export class Renderer {
     this.hpShown = new Map();
     this.as = new WeakMap();      // estado de animación por héroe/enemigo
     this.dash = new WeakMap();    // embestida (Carga de escudo)
+    this.fallen = new WeakMap();  // caídos que quedan atrás
     this.side = new WeakMap();    // esquiva: paso atrás rápido
     this.hop = new WeakMap();     // saltito (sube de nivel, pasa de fase, vence a un jefe)
     this.knock = new WeakMap();   // retroceso al recibir un golpe
@@ -321,6 +323,13 @@ export class Renderer {
     g.on('emerge', ({ x }) => { const sx = mx(x); fx.burst(sx, GROUND_Y, 14, { speed: 55, angle: -Math.PI / 2, spread: 1.3, colors: ['#ffd34a', '#ff8a2a', '#5a3a2a', '#ffffff'], life: 0.6, gravity: 110, glow: true, size: 1 }); fx.ring(sx, GROUND_Y + 1, { r1: 16, color: '#ff8a2a', life: 0.35, width: 2 }); fx.shake(0.8); sfx.play('boom'); });
     g.on('pounce', ({ x }) => { const sx = mx(x); fx.burst(sx, GROUND_Y - 10, 10, { speed: 40, spread: Math.PI * 2, colors: ['#e8c060', '#c08a3a', '#8a6a2a'], life: 0.5, gravity: 80, size: 1 }); fx.pop('¡!', sx, GROUND_Y - 34, '#ffb02e'); });
     g.on('ink', ({ x }) => { const sx = mx(x); fx.burst(sx, HERO_MID, 9, { speed: 35, spread: Math.PI * 2, colors: ['#14101c', '#2a1a3a', '#4a2a5a'], life: 0.7, gravity: 60, size: 2 }); fx.pop('¡Tinta!', sx, GROUND_Y - 44, '#b08aff'); });
+    g.on('revive', ({ i }) => {   // vuelve el caído al pasar de fase: baja una luz sobre él
+      const sx = mx(g.heroX(i));
+      fx.ring(sx, GROUND_Y + 1, { r1: 16, color: '#fff7b0', life: 0.5, width: 2 });
+      fx.sparkle(sx, HERO_MID, ['#ffffff', '#fff7b0', '#7fd0ff'], 12, 24);
+      for (let k = 0; k < 8; k++) fx.later(k * 0.03, () => fx.add({ x: sx + rnd(-4, 4), y: GROUND_Y - 40, vy: 120, life: 0.3, color: '#fff7b0', glow: true, size: 1 }));
+      sfx.play('heal');
+    });
     g.on('dodgeHero', ({ i, x }) => {   // paso al costado con estela, sin daño
       const h = g.s.heroes[i];
       if (!h || g.rt[i]?.dead) return;
@@ -673,24 +682,33 @@ export class Renderer {
           } });
         }
         break;
-      case 'ice_orb':
-        if (T.length) {
-          fx.aura(sx, GROUND_Y - 14, ['#7fd0ff', '#cfeeff', '#ffffff']);
-          fx.projectile({ kind: 'ice', r: 5, arc: 8, x0: sx - 6, y0: sy - 4, x1: T[0].x, y1: T[0].y, dur: Math.max(0.12, Math.hypot(T[0].x - sx, T[0].y - sy) / 190), onHit: () => {
-            T.forEach((t, i) => fx.later(i * 0.05, () => {
-              fx.play('mage_ice', t.x, GROUND_Y + 2, { scale: 0.55 });
-              fx.ring(t.x, GROUND_Y + 1, { r1: 26, color: '#7fd0ff', life: 0.5, width: 2 });
-              fx.later(0.08, () => fx.ring(t.x, GROUND_Y + 1, { r1: 16, color: '#cfeeff', life: 0.35, width: 1 }));
-              spark(t, ['#cfeeff', '#7fd0ff', '#ffffff', '#b06bff'], 14, 70);
-              fx.sparkle(t.x, t.y, ['#cfeeff', '#ffffff'], 7, 18);
-              fx.starburst(t.x, t.y, { n: 8, len: 14, colors: ['#7fd0ff', '#ffffff'], life: 0.2 });
+      case 'ice_orb': {
+        // el orbe nace sobre la Hechicera, sube, vuela al centro del frente enemigo, crece y estalla en una lluvia de esquirlas
+        const cx = T.length ? T.reduce((a, t) => a + t.x, 0) / T.length : (AX0 + AX1) / 2, cy = GROUND_Y - 30;
+        fx.aura(sx, GROUND_Y - 14, ['#7fd0ff', '#cfeeff', '#ffffff']);
+        for (let k = 0; k < 10; k++) fx.later(k * 0.03, () => fx.add({ x: sx + rnd(-8, 8), y: GROUND_Y - rnd(0, 6), vx: rnd(-4, 4), vy: -rnd(30, 50), life: 0.4, color: k % 2 ? '#cfeeff' : '#7fd0ff', glow: true, size: 1 }));
+        fx.projectile({ kind: 'ice', r: 7, arc: 26, x0: sx - 4, y0: sy - 14, x1: cx, y1: cy, dur: 0.55, onHit: () => {
+          // se carga un instante en el aire
+          fx.ring(cx, cy, { r1: 22, color: '#cfeeff', life: 0.35, width: 2 });
+          fx.sparkle(cx, cy, ['#ffffff', '#cfeeff', '#7fd0ff'], 12, 16);
+          fx.later(0.22, () => {
+            fx.play('pl_explosion', cx, cy, { scale: 0.45 });
+            fx.starburst(cx, cy, { n: 18, len: 34, colors: ['#7fd0ff', '#ffffff', '#cfeeff'], life: 0.35 });
+            fx.flash('#bfe6ff', 0.22); fx.shake(1.6); fx.chroma(cx, GROUND_Y + 1, 40, 0.4); sfx.play('boom');
+            // esquirlas que caen en abanico sobre todo el frente
+            across(22, (ix, k) => fx.later(0.03 + (k % 6) * 0.04 + Math.random() * 0.06, () => {
+              const iy = GROUND_Y - rnd(0, 3);
+              fx.projectile({ kind: 'ice', r: 2, x0: cx + (ix - cx) * 0.2, y0: cy - 4, x1: ix, y1: iy, dur: 0.18 + Math.abs(ix - cx) / 900, onHit: () => {
+                fx.add({ x: ix, y: GROUND_Y - 2, vy: -22, life: 0.4, color: k % 2 ? '#cfeeff' : '#ffffff', glow: true, size: 2, shape: 'star', drag: 3 });
+                fx.burst(ix, GROUND_Y, 3, { speed: 18, angle: -Math.PI / 2, spread: 1.2, colors: ['#7fd0ff', '#cfeeff'], life: 0.4, size: 1 });
+              } });
             }));
-            fx.shake(1.1); fx.flash('#bfe6ff', 0.14); fx.chroma(T[0].x, GROUND_Y + 1, 28, 0.35);
-            // onda helada que recorre todo el frente con púas de hielo
-            across(16, (ix, k) => fx.later(Math.abs(ix - T[0].x) / 400, () => { fx.add({ x: ix, y: GROUND_Y - 2, vy: -26, life: 0.35, color: k % 2 ? '#cfeeff' : '#ffffff', glow: true, size: 2, shape: 'star', drag: 3 }); fx.burst(ix, GROUND_Y, 2, { speed: 16, angle: -Math.PI / 2, spread: 1, colors: ['#7fd0ff', '#cfeeff'], life: 0.4, size: 1 }); }));
-          } });
-        }
+            T.forEach((t, k) => fx.later(0.12 + k * 0.04, () => { fx.play('mage_ice', t.x, GROUND_Y + 2, { scale: 0.55 }); spark(t, ['#cfeeff', '#7fd0ff', '#ffffff'], 10, 60); }));
+            fx.later(0.15, () => fx.ring((AX0 + AX1) / 2, GROUND_Y + 1, { r1: (AX1 - AX0) / 2, color: '#7fd0ff', life: 0.55, width: 2 }));
+          });
+        } });
         break;
+      }
       case 'blessing':
         party.forEach((px) => {
           fx.play('holy', px, GROUND_Y - 2, { scale: 0.45 }); fx.play('pl_glint', px, HERO_MID - 8, { scale: 0.45 });
@@ -910,9 +928,10 @@ export class Renderer {
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#fff';
-      ctx.font = '10px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('El grupo cayó...', W / 2, H / 2);
+      ctx.font = '12px TBHPixel, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#000'; ctx.fillText('El grupo cayó...', W / 2 + 1, H / 2 + 1);
+      ctx.fillStyle = '#ffd0b0'; ctx.fillText('El grupo cayó...', W / 2, H / 2);
     }
   }
 
@@ -1079,7 +1098,7 @@ export class Renderer {
       fx.chroma(outX, GROUND_Y, 50, 0.6);
       fx.starburst(outX, outY, { n: 16, len: 24, colors: ['#9fe0ff', '#ffffff', '#c08aff'], life: 0.5 });
       for (let k = 0; k < 3; k++) fx.later(k * 0.06, () => fx.ring(outX, GROUND_Y + 1, { r1: 14 + k * 12, color: k === 1 ? '#ffffff' : '#7fc8ff', life: 0.4, width: 2 }));
-      this.banner = { text: (this.portalStyle === 'beam' ? '¡Nuevo acto! ' : 'Fase ') + g.locLabel(), t: 0, life: 2.4 };
+      this.banner = { text: (this.portalStyle === 'beam' ? '¡Nuevo acto! ' : '') + g.locLabel(), t: 0, life: 2.4 };
       sfx.play('win');
     }
   }
@@ -1467,6 +1486,11 @@ export class Renderer {
     } else if (hopY < -2) { sqx = 0.94; sqy = 1.06; }
     else if (an.name === 'hit') { sqx = 1.06; sqy = 0.95; }
     if (r.dead) {
+      // el caído queda tendido donde cayó y el paisaje se lo lleva mientras el grupo sigue (vuelve al pasar de fase)
+      if (!this.fallen.has(h)) this.fallen.set(h, { s: this.scroll, x });
+      const fl = this.fallen.get(h);
+      x = fl.x + DRIFT * (this.scroll - fl.s);
+      if (x < -30 || x > W + 30) { this.hpShown.set(h, 0); return; }
       // con atlas: animación de caída y quedar tendido. Sin atlas: giro exacto de 90° (no rompe la grilla)
       if (hasAtlas) this.sprites.draw(ctx, h.cls, x, GROUND_Y + 1, g.time, { anim: an.name, t: g.time - an.t0 });
       else if (!this.sprites.draw(ctx, h.cls, x, GROUND_Y + 1, 0, { rot: -Math.PI / 2, alpha: 0.6 })) {
@@ -1475,6 +1499,7 @@ export class Renderer {
       this.hpShown.set(h, 0);
       return;
     }
+    if (this.fallen.has(h)) { this.fallen.delete(h); this.entryOne?.set(h, g.time); }
     this.shadow(x, 13, -(hopY + Math.min(0, pose?.y || 0)));
     // sin silueta blanca: el atlas ya tiene anim "hit"; fallback solo aclara el color del stub
     const looping = an.name === 'idle' || an.name === 'walk' || an.name === 'run';

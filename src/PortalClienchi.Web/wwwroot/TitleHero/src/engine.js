@@ -115,8 +115,8 @@ export class Game {
     const zone = stageZone(l.s);
     return { act, actIndex: act.art ?? l.a, actPos: l.a, zone, zoneName: act.zones?.[zone] || act.name, leaving: !!leaving };
   }
-  isHolding() { const l = this.cur(); return l.s === BOSS_STAGE && (this.s.stones < 1 || this.s.bossWait); }
-  locLabel(l = this.cur()) { return `${DIFFICULTIES[l.d]} ${l.a + 1}-${l.s}`; }
+  isHolding() { const l = this.cur(); return l.s === BOSS_STAGE && !!this.s.bossWait; }   // (las piedras del alma ya no existen: el jefe sale siempre)
+  locLabel(l = this.cur()) { return `Etapa ${DIFFICULTIES[l.d]} ${l.a + 1}-${l.s}`; }
 
   setFarm(l) {
     if (globalStage(l) > this.s.cleared) return false;
@@ -142,7 +142,14 @@ export class Game {
   }
   challengeBoss() { this.s.bossWait = false; this.s.bossTrain = null; this.emit('dirty'); }
 
+  // al pasar de fase vuelven los caídos (con la Sacerdotisa viva, con toda la vida; si no, con 60%)
+  reviveFallen() {
+    const full = this.priestAlive();
+    this.rt.forEach((r, i) => { if (r.dead) { r.dead = false; r.hp = this.heroStats(i).maxHp * (full ? 1 : 0.6); this.emit('revive', { i }); } });
+  }
+
   completeStage() {
+    this.reviveFallen();
     const s = this.s, l = this.cur();
     const before = s.cleared;
     s.cleared = Math.max(s.cleared, globalStage(l));
@@ -399,10 +406,7 @@ export class Game {
       r.hit = Math.max(0, r.hit - dt);
       r.atk = Math.max(0, r.atk - dt);
       if (r.shieldT > 0) { r.shieldT -= dt; if (r.shieldT <= 0) r.shield = 0; }
-      if (r.dead) {
-        r.reviveT -= dt * (this.priestAlive() ? 2.5 : 1);
-        if (r.reviveT <= 0) { r.dead = false; r.hp = this.heroStats(i).maxHp; }
-      }
+      // el caído se queda atrás: no revive solo, vuelve al pasar de fase (ver reviveFallen)
     }
 
     if (!this.rt.some((r) => !r.dead)) {
@@ -540,7 +544,7 @@ export class Game {
     if (wasBoss && !s.farm) {
       const name = ENEMY_NAMES[ACTS[this.cur().a].boss];
       s.bossWait = true; s.bossTrain = { lvl: this.topLevel(), t: 0 };
-      this.say(`${name} te ganó. Entrenás en la fase 9 (doble EXP) hasta subir de nivel y después, revancha. La piedra no se gasta.`, '#ff5555');
+      this.say(`${name} te ganó. Entrenás en la fase 9 (doble EXP) hasta subir de nivel y después, revancha.`, '#ff5555');
       this.emit('hint', { text: `<b>${name} te ganó.</b> Entrenás en la fase 9 hasta subir de nivel y vas a la revancha solo.` + (this.wipeTip() ? '<br>' + this.wipeTip() : '') });
     } else {
       // retrocede UNA fase; si vuelve a caer en la fase a la que retrocedió, se queda ahí
@@ -682,7 +686,6 @@ export class Game {
       }
     }
     // Piedra del alma
-    if (!e.boss && this.rng() < STONE_DROP) { s.stones++; this.say('Encontraste una Piedra del Alma.', '#c06bff'); }
 
     // Botín (la rareza no depende del progreso)
     const dropChance = Math.min(0.9, DROP_BASE * this.dropMult());
@@ -693,10 +696,9 @@ export class Game {
     this.hitstop(e.boss ? 0.04 : 0.008);
 
     if (e.boss) {
-      s.stones = Math.max(0, s.stones - 1);        // solo se consume si ganás
       s.runePts += 1;
       this.pingRunes();
-      this.say('¡Jefe derrotado! Piedra del alma consumida (+1 punto de runa).', '#ffb02e');
+      this.say('¡Jefe derrotado! +1 punto de runa.', '#ffb02e');
       this.completeStage();
     } else if (!e.hold) {
       s.kills++;
@@ -1043,7 +1045,6 @@ export class Game {
     const nDrops = Math.min(60, Math.round(kills * dropChance));
     const found = [];
     for (let i = 0; i < nDrops; i++) { const it = this.rollItem(this.curG()); this.addItem(it); found.push(it); }
-    s.stones += Math.floor(kills * STONE_DROP * 0.5);
     s.lastSeen = now;
     this.rt.forEach((_, i) => this.clampHp(i));
     this.emit('dirty');
