@@ -763,6 +763,9 @@ html.tbh-intro-on main { visibility: hidden; }
 @keyframes tbhultihero { 0% { left: 110%; opacity: 0; filter: brightness(4); } 12% { left: 60%; opacity: 1; filter: brightness(2.2) drop-shadow(0 0 10px var(--c)); } 22% { filter: drop-shadow(4px 0 0 rgba(0,0,0,.7)) drop-shadow(0 0 10px var(--c)); } 80% { left: 53%; opacity: 1; } 100% { left: 38%; opacity: 0; } }
 .tbh-ulti-name { position: absolute; left: 5%; top: 50%; transform: translateY(-50%); font-family: 'TBHPixel', monospace; color: #fff; white-space: nowrap; line-height: 1;
   font-size: min(64px, max(14px, 4vw)); text-shadow: 3px 3px 0 #000, 0 0 16px var(--c); animation: tbhultiname 1.7s ease-out forwards; }
+.tbh-ulti-name.jp { font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'MS Mincho', serif; font-weight: 900; font-style: italic; letter-spacing: .02em; font-size: min(60px, max(16px, 3.8vw));
+  -webkit-text-stroke: 2px #000; paint-order: stroke fill; text-shadow: 4px 4px 0 #000, 0 0 18px var(--c), 0 0 4px var(--c); }
+.tbh-ulti-name.jp small { font-size: .5em; letter-spacing: .4em; -webkit-text-stroke: 1px #000; }
 .tbh-ulti-name small { display: block; margin-bottom: .2em; font-size: .38em; letter-spacing: .3em; color: var(--c); text-shadow: 2px 2px 0 #000; }
 @keyframes tbhultiname { 0% { opacity: 0; transform: translate(-30%, -50%) scale(1.8); } 16% { opacity: 1; transform: translate(0, -50%) scale(1); } 20% { transform: translate(0, -50%) scale(1.06); } 26% { transform: translate(0, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(4%, -50%); } }
 .tbh-ulti-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: tbhultiflash 1.7s linear forwards; }

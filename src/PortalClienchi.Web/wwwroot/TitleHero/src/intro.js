@@ -93,7 +93,11 @@ export class Intro {
     const swapParty = () => { party = (party + 1) % order.length; applyParty(order[party]); this.pickDown(); };
     this.pickDown = () => {
       this.down = null; this.downAt = Math.random() < 0.12 ? 3 + Math.random() * 3 : null;   // cae alguien solo de vez en cuando, para que se entienda
-      this.ultAt = Math.random() < 0.45 ? 3.5 + Math.random() * 4 : null;                    // y en casi la mitad de las escenas alguien tira su ulti (con el corte de anime)
+      // la ulti (con su corte de anime) es un condimento: más o menos 1 de cada 6 escenas y nunca en dos seguidas cercanas,
+      // así la demo muestra de todo (pelea, esquivas, portal, mascotas, el fantasmita…) y no solo poderes
+      this.sinceUlt = (this.sinceUlt ?? 3) + 1;
+      this.ultAt = this.sinceUlt >= 3 && Math.random() < 0.3 ? 4 + Math.random() * 4 : null;
+      if (this.ultAt != null) this.sinceUlt = 0;
     };
     this.pickDown();
     this.tr = null; this.fade = null; this.portals = 0;

@@ -556,14 +556,16 @@ export class Renderer {
     if (!host) return false;
     this.lastCut = now;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-    const name = { aegis: 'Campo Égida', arrow_rain: 'Lluvia de flechas', ice_orb: 'Orbe de hielo', wrath: 'Ira del cielo', trap: 'Trampa explosiva', feast: 'Banquete', net: 'Red de pesca' }[id] || '';
+    // el nombre del poder en japonés, gritado a lo anime (y la clase en kanji, como en la historia)
+    const name = { aegis: '絶対防御・聖盾陣！！', arrow_rain: '千本矢・流星雨！！', ice_orb: '氷獄の宝珠！！', wrath: '天罰・神雷！！', trap: '爆裂罠・地獄門！！', feast: '究極の饗宴！！', net: '大海網・捕縛陣！！' }[id] || '';
+    const cls = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師' }[hero.cls] || '';
     const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
     const src = (f) => `${base}ui/pose/${hero.cls}/${f}.png?v=${ASSET_V}h2`;
     const el = document.createElement('div');
     el.className = 'tbh-ulti';
     el.style.setProperty('--c', color);
     el.innerHTML = `<div class="tbh-ulti-dim"></div><div class="tbh-ulti-lines"></div><div class="tbh-ulti-band"></div>
-      <img class="tbh-ulti-hero" alt="" src="${src(1)}"><div class="tbh-ulti-name"><small>${CLASSES[hero.cls].name}</small>${name}</div><div class="tbh-ulti-flash"></div>`;
+      <img class="tbh-ulti-hero" alt="" src="${src(1)}"><div class="tbh-ulti-name jp"><small>${cls}</small>${name}</div><div class="tbh-ulti-flash"></div>`;
     const c = this.c;
     Object.assign(el.style, { left: c.offsetLeft + 'px', top: c.offsetTop + 'px', width: c.offsetWidth + 'px', height: c.offsetHeight + 'px' });
     host.appendChild(el);
