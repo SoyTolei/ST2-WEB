@@ -764,14 +764,15 @@ html.tbh-intro-on main { visibility: hidden; }
 .tbh-ulti-name { position: absolute; left: 5%; top: 50%; transform: translateY(-50%); font-family: 'TBHPixel', monospace; color: #fff; white-space: nowrap; line-height: 1;
   font-size: min(64px, max(14px, 4vw)); text-shadow: 3px 3px 0 #000, 0 0 16px var(--c); animation: tbhultiname 1.7s ease-out forwards; }
 /* el grito ocupa el centro de la franja, enorme, encima del héroe */
-.tbh-ulti-name.jp { left: 50%; z-index: 2; text-align: center; animation-name: tbhultinamec;
+.tbh-ulti-name.jp { left: 50%; z-index: 6; text-align: center; animation-name: tbhultinamec;
   font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'MS Mincho', serif; font-weight: 900; font-style: italic; letter-spacing: .02em; font-size: min(120px, max(26px, 8vw));
   -webkit-text-stroke: 2px #000; paint-order: stroke fill; text-shadow: 4px 4px 0 #000, 0 0 18px var(--c), 0 0 4px var(--c); }
 .tbh-ulti-name.jp small { font-size: .38em; letter-spacing: .4em; -webkit-text-stroke: 1px #000; }
 .tbh-ulti-name small { display: block; margin-bottom: .2em; font-size: .38em; letter-spacing: .3em; color: var(--c); text-shadow: 2px 2px 0 #000; }
 @keyframes tbhultiname { 0% { opacity: 0; transform: translate(-30%, -50%) scale(1.8); } 16% { opacity: 1; transform: translate(0, -50%) scale(1); } 20% { transform: translate(0, -50%) scale(1.06); } 26% { transform: translate(0, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(4%, -50%); } }
 @keyframes tbhultinamec { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } 16% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 20% { transform: translate(-50%, -50%) scale(1.08); } 26% { transform: translate(-50%, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-48%, -50%) scale(1.03); } }
-.tbh-ulti.win, .tbh-ulti.win * { animation-duration: 2.2s !important; }   /* el festejo dura un poco más que la ulti */
+.tbh-ulti.win, .tbh-ulti.win * { animation-duration: 2.2s !important; }
+.tbh-ulti.win.n2 .tbh-ulti-hero, .tbh-ulti.win.n3 .tbh-ulti-hero { height: 150%; bottom: -48%; }   /* en grupo, un poco más chicos para que entren los tres */   /* el festejo dura un poco más que la ulti */
 .tbh-ulti-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: tbhultiflash 1.7s linear forwards; }
 @keyframes tbhultiflash { 0%, 76% { opacity: 0; } 82% { opacity: .9; } 100% { opacity: 0; } }
 
@@ -872,6 +873,8 @@ html.tbh-intro-on main { visibility: hidden; }
 @keyframes tbhkanji { from { opacity: 0; transform: scale(2.2); filter: blur(6px); } to { opacity: .92; transform: scale(1); filter: none; } }
 .tbh-root.tbh-prestart .tbh-hudinfo { display: none; }
 .tbh-root.tbh-prestart .tbh-intro-demo .tbh-hudinfo { display: flex; }   /* la demo sí muestra su cartel y su oro */
+/* el cartel de arriba ahora se dibuja en pixel art dentro del lienzo (render.drawHud); el HTML queda oculto */
+.tbh-hudinfo, .tbh-root.tbh-prestart .tbh-intro-demo .tbh-hudinfo { display: none !important; }
 .tbh-lore-scene.boss.r .tbh-lore-kanji, .tbh-lore-scene.titan .tbh-lore-kanji { right: 3vw; }
 .tbh-lore-scene.boss.l .tbh-lore-kanji, .tbh-lore-scene.storm .tbh-lore-kanji { left: 3vw; }   /* Leviatán: el cartel va a la derecha, el kanji a la izquierda */
 .tbh-lore-scene.storm .tbh-lore-kanji, .tbh-lore-scene.titan .tbh-lore-kanji, .tbh-lore-scene.boss .tbh-lore-kanji { font-size: clamp(34px, 6.5vw, 90px); -webkit-text-stroke-color: #4a1070; text-shadow: 4px 4px 0 #4a1070, 0 0 18px rgba(170,80,255,.55); }

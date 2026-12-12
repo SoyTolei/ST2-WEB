@@ -38,7 +38,7 @@ export const CLASSES = {
               party: { dropP: 0.1, atkP: 0.03 }, mend: { every: 8, pct: 0.06 },
               desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +10% de botín y +3% de ATK. Filet de merluza: cada 8 s cura 6% al compañero más herido.' },
 };
-export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher'];   // héroes iniciales: eliges 1 al empezar; los otros 3 están disponibles gratis para el 2º slot
+export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
 export const THIRD_SLOT_STAGE = 50;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
 // Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.

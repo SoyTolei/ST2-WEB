@@ -148,6 +148,7 @@ export class Intro {
       set('dzone', zi.zoneName || '');
       set('dgold', fmtN(g.s.gold));
       set('drunes', String(this.runes));
+      this.renderer.hudRunes = this.runes;
       const pips = host.querySelector('[data-k=dpips]');
       if (pips) {
         const p = Math.min(1, (s.kills || 0) / KILLS_PER_STAGE), key = `${l.s}|${Math.round(p * 8)}`;

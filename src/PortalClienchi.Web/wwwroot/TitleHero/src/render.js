@@ -3,7 +3,7 @@
 // Incluye: máquina de animaciones, movimiento suavizado, destello blanco al golpear, partículas, proyectiles,
 // visuales de habilidades, muertes animadas, haces de luz de botín, ambiente por acto, viñeta y sacudida de cámara.
 // Nunca escala ni rota sprites en ángulos arbitrarios (se respeta la grilla de píxeles).
-import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS, ACTS } from './data.js';
+import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS, ACTS, DIFFICULTIES, KILLS_PER_STAGE } from './data.js';
 const PET_INFO = Object.fromEntries(PETS.map((p) => [p.kind, { bonus: Object.keys(p.bonus)[0], text: p.text }]));
 import { drawDigits } from './digits.js';
 import { Fx, Ambient, pixelText, textSprite } from './effects.js';
@@ -281,7 +281,10 @@ export class Renderer {
       this.petsOnAttack(a);
       const h = g.s.heroes[a.hero];
       if (h) {
-        this.setAnim(h, 'attack', g.time);
+        // el Cocinero alterna golpe y sartenazo (con el Caballero al lado se veían iguales)
+        let an = 'attack';
+        if (a.cls === 'chef' && this.sprites.hasAnim('chef', 'attack2')) { this.chefAlt = !this.chefAlt; if (this.chefAlt) an = 'attack2'; }
+        this.setAnim(h, an, g.time);
         if (CLASSES[a.cls].reach >= 60) this.recoil.set(h, g.time);
         else if (!this.dash.get(h) && a.tx - a.x > 16) this.dash.set(h, { t0: g.time, dist: Math.min(30, a.tx - a.x - 12), wind: 0.1 });   // se arrima al enemigo y vuelve
       }
@@ -484,18 +487,17 @@ export class Renderer {
     const b = this.banner; if (!b) return;
     b.t += dt;
     if (b.t > b.life) { this.banner = null; return; }
-    const { ctx } = this, k = b.t / b.life, slide = Math.min(1, b.t / 0.25), fade = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
+    // letra chica (6 px) en una cinta fina pegada al borde de arriba, que baja apenas y se va desvaneciendo
+    const { ctx } = this, k = b.t / b.life, slide = Math.min(1, b.t / 0.2), fade = k > 0.45 ? Math.max(0, 1 - (k - 0.45) / 0.55) : 1;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    // letra chica (6 px): con la grande el cartel tapaba media pantalla
-    const w = tinySprite(b.text, '#ffe27a').width + 4;
+    const w = tinySprite(b.text, '#ffe27a').width + 2;
     const x = snap(W / 2 - w / 2);
-    const y = snap(-12 + slide * 22);
-    if (fade < 0.45) { ctx.restore(); return; }
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#05081c'; ctx.fillRect(x - 2, y - 2, w + 4, 14);
-    ctx.fillStyle = '#d0b070'; ctx.fillRect(x - 1, y - 1, w + 2, 12);
-    ctx.fillStyle = '#0a1230'; ctx.fillRect(x, y, w, 10);
+    const y = snap(-9 + slide * 10);
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = '#05081c'; ctx.fillRect(x - 2, y - 1, w + 4, 11);
+    ctx.fillStyle = '#d0b070'; ctx.fillRect(x - 1, y + 9, w + 2, 1);
+    ctx.fillStyle = '#0a1230'; ctx.fillRect(x - 1, y, w + 2, 9);
     tinyText(ctx, b.text, Math.round(W / 2), y + 5, '#ffe27a');
     ctx.restore();
   }
@@ -584,32 +586,37 @@ export class Renderer {
     return true;
   }
 
-  // Festejo tras vencer al jefe: el mismo corte de anime que la ulti, con la frase de victoria del héroe en japonés.
+  // Festejo tras vencer al jefe: el mismo corte de anime que la ulti. Festejan juntos los que quedaron en pie:
+  // uno solo dice su frase; dos o tres aparecen en la misma franja y gritan «¡勝利だーっ!» a la vez, cada uno con su voz.
   victoryCut() {
     const g = this.g;
     if (!this.fx.on) return;
     const alive = g.s.heroes.filter((h, i) => !g.rt[i]?.dead);
-    const hero = alive[Math.floor(Math.random() * alive.length)];
     const host = this.c.parentElement;
-    if (!hero || !host) return;
-    const line = VICTORY_JP[hero.cls] || '勝利だ！！';
-    const cls = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師' }[hero.cls] || '';
+    if (!alive.length || !host) return;
+    const KJ = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師' };
+    const solo = alive.length === 1;
+    const line = solo ? (VICTORY_JP[alive[0].cls] || '勝利だ！！') : '勝利だーっ！！';
+    const label = alive.map((h) => KJ[h.cls] || '').join(' · ') + ' · 勝利';
     const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
-    const src = (f) => `${base}ui/pose/${hero.cls}/${f}.png?v=${ASSET_V}h2`;
+    const src = (cls, f) => `${base}ui/pose/${cls}/${f}.png?v=${ASSET_V}h2`;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     const el = document.createElement('div');
-    el.className = 'tbh-ulti win';
-    el.style.setProperty('--c', CLASSES[hero.cls].color);
+    el.className = `tbh-ulti win n${alive.length}`;
+    el.style.setProperty('--c', CLASSES[alive[0].cls].color);
+    // los héroes en fila, un poco escalonados (el primero adelante)
+    const imgs = alive.map((h, k) => `<img class="tbh-ulti-hero" alt="" style="margin-left:${-k * 17}%;animation-delay:${k * 0.07}s;z-index:${3 - k}" src="${src(h.cls, 1)}">`).join('');
     el.innerHTML = `<div class="tbh-ulti-dim"></div><div class="tbh-ulti-lines"></div><div class="tbh-ulti-band"></div>
-      <img class="tbh-ulti-hero" alt="" src="${src(1)}"><div class="tbh-ulti-name jp"><small>${cls} · 勝利</small>${line}</div><div class="tbh-ulti-flash"></div>`;
+      ${imgs}<div class="tbh-ulti-name jp"><small>${label}</small>${line}</div><div class="tbh-ulti-flash"></div>`;
     const c = this.c;
     Object.assign(el.style, { left: c.offsetLeft + 'px', top: c.offsetTop + 'px', width: c.offsetWidth + 'px', height: c.offsetHeight + 'px' });
     host.appendChild(el);
-    const img = el.querySelector('.tbh-ulti-hero');
+    const els = [...el.querySelectorAll('.tbh-ulti-hero')];
     let f = 1;
-    const anim = setInterval(() => { f = Math.min(9, f + 1); img.src = src(f); }, 95);
+    const anim = setInterval(() => { f = Math.min(9, f + 1); els.forEach((im, k) => { im.src = src(alive[k].cls, f); }); }, 95);
     sfx.play('win');
-    sayLine(base, 'w_' + hero.cls);
+    if (solo) sayLine(base, 'w_' + alive[0].cls);
+    else alive.forEach((h) => sayLine(base, 'wg_' + h.cls));
     setTimeout(() => { clearInterval(anim); el.remove(); }, 2200);
   }
 
@@ -972,6 +979,74 @@ export class Renderer {
       ctx.fillStyle = '#fff';
       pixelText(ctx, '¡El grupo cayó!', Math.round(W / 2), Math.round(H / 2), '#ffd0b0');
     }
+    this.drawHud();
+  }
+
+  // Cartel de arriba (acto, etapa, zona, rombos de fases, oro y runas) dibujado en pixel art dentro del lienzo,
+  // con píxel de medio píxel de juego: en HTML se veía "en HD" al lado del resto. Lo pidió el usuario (12/12).
+  drawHud() {
+    const g = this.g, s = g.s;
+    if (!s.started || !s.heroes.length || this.hudOff) return;
+    const R = PX, hs = Math.max(1, Math.floor(R / 2)), ctx = this.ctx;
+    const l = g.cur(), zi = g.stageInfo(), boss = l.s === 10;
+    ctx.save();
+    ctx.setTransform(hs, 0, 0, hs, 0, 0);
+    ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    const line1 = `${DIFFICULTIES[l.d]} ${l.a + 1}-${l.s}${boss && g.isHolding() ? ' ENTRENANDO' : ''}`;
+    const t1 = tinySprite(line1, s.farm ? '#9fe0ff' : '#fff3d0'), t2 = tinySprite(zi.zoneName || '', '#c9b88a');
+    const pipsW = 9 * 7 + 9, bodyW = Math.max(t1.width, t2.width, pipsW) + 6, crestW = 15, hgt = 30;
+    const x0 = 3, y0 = 3, pw = crestW + bodyW + 4;
+    // marco: negro, dorado y fondo azul noche en dos tonos
+    ctx.fillStyle = '#000'; ctx.fillRect(x0 - 1, y0 - 1, pw + 2, hgt + 2);
+    ctx.fillStyle = '#c9a24a'; ctx.fillRect(x0, y0, pw, hgt);
+    ctx.fillStyle = '#1a2348'; ctx.fillRect(x0 + 1, y0 + 1, pw - 2, hgt - 2);
+    ctx.fillStyle = '#0f1530'; ctx.fillRect(x0 + 1, y0 + Math.round(hgt / 2), pw - 2, hgt - 2 - Math.round(hgt / 2) + 1);
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x0 + pw + 1, y0 + 1, 2, hgt + 1); ctx.fillRect(x0 + 1, y0 + hgt + 1, pw + 2, 2);
+    // escudo rojo con el acto en romanos
+    ctx.fillStyle = '#7a1e22'; ctx.fillRect(x0 + 1, y0 + 1, crestW, hgt - 2);
+    ctx.fillStyle = '#4e1014'; ctx.fillRect(x0 + 1, y0 + Math.round(hgt / 2), crestW, hgt - 1 - Math.round(hgt / 2));
+    ctx.fillStyle = '#c9a24a'; ctx.fillRect(x0 + 1 + crestW, y0 + 1, 1, hgt - 2);
+    tinyText(ctx, ['I', 'II', 'III', 'IV', 'V'][l.a] || String(l.a + 1), x0 + 1 + Math.round(crestW / 2), y0 + Math.round(hgt / 2), '#ffe9a8');
+    // textos y rombos
+    const bx = x0 + crestW + 5;
+    ctx.drawImage(t1, bx - 1, y0 + 2 - 3);
+    ctx.drawImage(t2, bx - 1, y0 + 10 - 3);
+    const p = boss ? 1 : Math.min(1, (s.kills || 0) / KILLS_PER_STAGE);
+    for (let k = 0; k < 10; k++) {
+      const isBoss = k === 9, r = isBoss ? 3 : 2, cx = bx + 2 + k * 7 + (isBoss ? 2 : 0), cy = y0 + 23;
+      const done = k + 1 < l.s, cur = k + 1 === l.s;
+      const edge = cur ? '#ffffff' : isBoss ? '#ff6a5a' : done ? '#ffe9a8' : '#4a4a6a';
+      const fill = done ? '#e9b545' : isBoss && cur ? (Math.floor(g.time * 2.5) % 2 ? '#c0282a' : '#7a1418') : isBoss ? '#3a0c10' : '#141a33';
+      for (let dy = -r; dy <= r; dy++) {
+        const w = r - Math.abs(dy);
+        ctx.fillStyle = edge; ctx.fillRect(cx - w, cy + dy, w * 2 + 1, 1);
+        if (w > 0) {
+          const filled = cur && !isBoss && (r - dy) / (2 * r) <= p;   // la actual se llena de abajo hacia arriba
+          ctx.fillStyle = filled ? '#ffe27a' : fill; ctx.fillRect(cx - w + 1, cy + dy, w * 2 - 1, 1);
+        }
+      }
+    }
+    // oro y runas, uno abajo del otro, sin fondo
+    const cxp = x0 + pw + 6;
+    const ico = (name) => {
+      const key = '_hudico_' + name;
+      if (this[key]) return this[key].ready ? this[key].cv : null;
+      const o = this[key] = { ready: false, cv: document.createElement('canvas') };
+      const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
+      const img = loadImage(`${base}ui/icons/${name}.png?v=${ASSET_V}`);
+      const done = () => { o.cv.width = o.cv.height = 10; const c = o.cv.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, 10, 10); o.ready = true; };
+      if (img.complete && img.naturalWidth) done(); else img.addEventListener('load', done, { once: true });
+      return null;
+    };
+    const gold = s.gold >= 1e9 ? (s.gold / 1e9).toFixed(1) + 'B' : s.gold >= 1e6 ? (s.gold / 1e6).toFixed(1) + 'M' : s.gold >= 1e4 ? (s.gold / 1e3).toFixed(1) + 'K' : String(Math.floor(s.gold));
+    const c1 = ico('coin'); if (c1) ctx.drawImage(c1, cxp, y0 + 1);
+    ctx.drawImage(tinySprite(gold, '#ffd34a'), cxp + 11, y0 + 3 - 3);
+    const rp = this.hudRunes ?? (g.runesUnlocked() ? g.runeAvail() : 0);
+    if (rp > 0) {
+      const c2 = ico('rune'); if (c2) ctx.drawImage(c2, cxp, y0 + 13);
+      ctx.drawImage(tinySprite(String(rp), '#e0b0ff'), cxp + 11, y0 + 15 - 3);
+    }
+    ctx.restore();
   }
 
   drawScenery(bg, act, actIndex, zone = 0) {

@@ -534,7 +534,7 @@ export class Game {
       const st = this.heroStats(i);
       const target = this.enemies.find((e) => e.x - FRONT_X <= st.reach && e.hp > 0);
       if (!target) { r.cd = 0; continue; }
-      r.cd = (1 / st.spd) * (r.inkT > 0 ? 1.4 : 1);
+      r.cd = (1 / st.spd) * (r.inkT > 0 ? 1.4 : 1) * (0.88 + this.rng() * 0.24);   // ±12 %: los que tienen la misma velocidad no pegan sincronizados (mismo promedio)
       r.atk = 0.2;
       const crit = this.rng() * 100 < st.crit;
       const dmg = st.atk * (crit ? st.critD : 1) * (st.typeMult[st.type] || 1) * (0.9 + this.rng() * 0.2);
