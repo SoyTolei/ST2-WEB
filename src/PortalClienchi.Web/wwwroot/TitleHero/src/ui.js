@@ -126,8 +126,8 @@ export class UI {
               <div class="tbh-pips" data-k="pips">${Array.from({ length: 10 }, (_, k) => `<i class="${k === 9 ? 'boss' : ''}"></i>`).join('')}</div>
             </div>
           </div>
-          <div class="tbh-coins">${this.ico('gold', 16)}<b data-k="gold"></b></div>
-          <div class="tbh-coins rune" data-k="runechip" hidden>${this.ico('runept', 16)}<b data-k="runes"></b></div>
+          <div class="tbh-purse"><div class="tbh-coins">${this.ico('coin', 16)}<b data-k="gold"></b></div>
+          <div class="tbh-coins rune" data-k="runechip" hidden>${this.ico('rune', 16)}<b data-k="runes"></b></div></div>
         </div>
         <div class="tbh-toast" hidden></div></div>
       <div class="tbh-hud">
@@ -508,7 +508,7 @@ export class UI {
 
   // Íconos pixel art (assets/ui/icons/<nombre>.png). Si falta alguno, simplemente no se muestra.
   ico(name, px = 16) { return `<img class="tbh-ico" src="${this.iconBase}${name}.png" width="${px}" height="${px}" alt="" onerror="this.style.display='none'">`; }
-  coin(n) { return this.ico('gold', 14) + fmt(n); }
+  coin(n) { return this.ico('coin', 14) + fmt(n); }
   slotIco(type, px = 18) { return this.ico('eq_' + type, px); }
   itemIco(it, px = 18) {
     const slug = it.name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -920,7 +920,7 @@ ${one}
   }
 
   runeIco(n) {
-    if (n.arm < 0) return 'runept';
+    if (n.arm < 0) return 'rune';
     if (n.max === 1 || !n.fx) { /* piedra angular: ícono de la rama */ }
     else if (n.fx.critAdd) return 'up_critd';
     else if (n.fx.dropP) return 'up_drop';
@@ -977,7 +977,7 @@ ${one}
       }).join('');
       return `<div class="tbh-rarm"><b style="color:${col}">${this.ico(this.runeIco({ arm, fx: {} }), 14)} ${name}</b>${rows}</div>`;
     }).join('');
-    return `<div class="tbh-runepts">${this.ico('runept', 16)} <b>${g.runeAvail()}</b> puntos para gastar</div><div class="tbh-rarms">${arms}</div>`;
+    return `<div class="tbh-runepts">${this.ico('rune', 16)} <b>${g.runeAvail()}</b> puntos para gastar</div><div class="tbh-rarms">${arms}</div>`;
   }
 
   rPets() {
@@ -988,7 +988,7 @@ ${one}
         const k = s.petKills[p.kind] || 0, ok = !!s.pets[p.kind], need = p.need, on = act.includes(p.kind);
         const btn = ok ? `<button data-act="pet" data-k="${p.kind}" class="${on ? 'on' : ''}">${on ? 'Llevando ✓' : act.length < slots ? 'Llevar' : 'Cambiar'}</button>` : '';
         return `<div class="tbh-up ${ok ? '' : 'tbh-dim'}">${this.ico('pet_' + p.kind, 28)}<div style="flex:1"><b>${p.name}</b> ${on ? '<span class="tbh-ok">ACTIVA</span>' : ''} <small>${p.text}</small>
-          ${ok ? '' : `<div class="tbh-small">${Math.min(k, need)}/${need}</div><div class="tbh-xp"><i style="width:${Math.min(100, (k / need) * 100)}%"></i></div>`}</div>${btn}</div>`;
+          ${ok ? '' : `<div class="tbh-small">${Math.min(k, need)}/${need}${g.petOpen(p) ? '' : ` · se gana desde ${DIFFICULTIES[p.d]}`}</div><div class="tbh-xp"><i style="width:${Math.min(100, (k / need) * 100)}%"></i></div>`}</div>${btn}</div>`;
       }).join('');
   }
 
@@ -1031,6 +1031,7 @@ ${one}
         ${row('Sonido', `<button data-act="sound" class="${st.sound ? 'on' : ''}">${st.sound ? 'Activado' : 'Apagado'}</button>`)}
         ${row('Volumen', `<input type="range" min="0" max="100" step="5" value="${vol}" data-chg="vol" ${st.sound ? '' : 'disabled'}><b>${vol}%</b>`)}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
+        ${row('Vender basura <small>lo que cae y no le sirve a nadie</small>', `<select data-chg="autosell">${['Nunca', 'Comunes', 'Hasta poco comunes', 'Hasta raros'].map((t, v) => `<option value="${v}" ${(st.autoSellBelow || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
         ${row('La historia', '<button data-act="lore">📜 Verla de nuevo</button>')}
         ${row('Borrar progreso <small>empieza de cero</small>', '<button data-act="reset" class="danger">Borrar todo</button>')}

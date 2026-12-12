@@ -40,7 +40,7 @@ const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene
 // Silenciar no corta los audios: siguen corriendo mudos, así los tiempos de la historia no cambian y al
 // volver a prender suena justo donde va. Si el navegador no deja sonar sin un toque, el primer toque lo destraba.
 // En las presentaciones de jefe del juego la voz suena solo si el sonido del juego está prendido.
-const VOICE_V = 5;   // subir al regenerar las voces o la música (se cachean un año)
+const VOICE_V = 6;   // subir al regenerar las voces o la música (se cachean un año)
 const LEVEL = () => Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
 function makeSound(assets) {
   const cache = new Map();

@@ -42,7 +42,7 @@ export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher'];   // hé
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
 export const THIRD_SLOT_STAGE = 50;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
 // Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.
-export const DROP_BASE = 0.11;   // antes 0.14 y los objetos se vendían a 0.6: sobraba oro
+export const DROP_BASE = 0.09;   // antes 0.11: para el acto 3 caía más de un objeto por minuto y el bolso no daba abasto
 export const SELL_K = 0.3;
 export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al terminar un stage
 // Medio ancho de cada enemigo en la pantalla (px, medido de su dibujo): se frena a esa distancia del héroe del frente
@@ -222,16 +222,18 @@ export const XP9_MULT = 2;        // los stages terminados en 9 dan más XP
 export const START_STONES = 3;
 export const STONE_DROP = 0.035;   // probabilidad de piedra del alma por kill
 export const PETS = [
-  // need = kills online de ese monstruo. Las primeras salen en Normal; al entrar a Pesadilla ya deberías tener alguna.
-  { kind: 'slime',     name: 'Slimey',    need: 100,  bonus: { goldP: 0.06 },  text: '+6% oro' },
-  { kind: 'goblin',    name: 'Gobbo',     need: 200,  bonus: { xpP: 0.06 },    text: '+6% EXP' },
-  { kind: 'wolf',      name: 'Fenrir Jr', need: 340,  bonus: { speedP: 0.04 }, text: '+4% vel. de ataque' },
-  { kind: 'skeleton',  name: 'Bonito',    need: 520,  bonus: { atkP: 0.05 },   text: '+5% ATK' },
-  { kind: 'bat',       name: 'Murci',     need: 760,  bonus: { dropP: 0.06 },  text: '+6% botín' },
-  { kind: 'ghost',     name: 'Boo',       need: 1100, bonus: { hpP: 0.05 },    text: '+5% vida' },
-  { kind: 'imp',       name: 'Chispa',    need: 1500, bonus: { critAdd: 3 },   text: '+3% crítico' },
-  { kind: 'golem',     name: 'Rocky',     need: 2000, bonus: { hpP: 0.08 },    text: '+8% vida' },
-  { kind: 'hellhound', name: 'Cerbi',     need: 2800, bonus: { atkP: 0.08 },   text: '+8% ATK' },
+  // need = kills online de ese monstruo; d = dificultad desde la que se puede ganar (0 Normal … 3 Tormento).
+  // Salen tres por dificultad desde Pesadilla, una por cada acto con mascotas: el grupo las va sumando en orden
+  // (antes con quedarse quieto en un jefe se juntaban todas en Normal).
+  { kind: 'slime',     name: 'Slimey',    d: 1, need: 300, bonus: { goldP: 0.06 },  text: '+6% oro' },
+  { kind: 'skeleton',  name: 'Bonito',    d: 1, need: 600, bonus: { atkP: 0.05 },   text: '+5% ATK' },
+  { kind: 'imp',       name: 'Chispa',    d: 1, need: 600, bonus: { critAdd: 3 },   text: '+3% crítico' },
+  { kind: 'goblin',    name: 'Gobbo',     d: 2, need: 420, bonus: { xpP: 0.06 },    text: '+6% EXP' },
+  { kind: 'bat',       name: 'Murci',     d: 2, need: 680, bonus: { dropP: 0.06 },  text: '+6% botín' },
+  { kind: 'golem',     name: 'Rocky',     d: 2, need: 780, bonus: { hpP: 0.08 },    text: '+8% vida' },
+  { kind: 'wolf',      name: 'Fenrir Jr', d: 3, need: 500, bonus: { speedP: 0.04 }, text: '+4% vel. de ataque' },
+  { kind: 'ghost',     name: 'Boo',       d: 3, need: 780, bonus: { hpP: 0.05 },    text: '+5% vida' },
+  { kind: 'hellhound', name: 'Cerbi',     d: 3, need: 940, bonus: { atkP: 0.08 },   text: '+8% ATK' },
 ];
 
 // Árbol de runas: 4 ramas × 12 nodos + 1 piedra angular por rama. Cada 3er nodo trae un extra de la rama y cada 4º es grande.
@@ -334,7 +336,7 @@ export const UPGRADES = {
   hp:    { name: 'Vitalidad',     desc: '+10% de vida por nivel',       base: 40,  growth: 1.55, per: 0.10 },
   speed: { name: 'Celeridad',     desc: '+4% vel. de ataque por nivel', base: 80,  growth: 1.6,  per: 0.04, max: 40 },
   gold:  { name: 'Avaricia',      desc: '+10% de oro por nivel',        base: 60,  growth: 1.55, per: 0.10 },
-  drop:  { name: 'Suerte',        desc: '+5% prob. de botín por nivel', base: 100, growth: 1.65, per: 0.05, max: 40 },
+  drop:  { name: 'Suerte',        desc: '+4% prob. de botín por nivel', base: 100, growth: 1.65, per: 0.04, max: 30 },
   xp:    { name: 'Sabiduría',     desc: '+10% de EXP por nivel',        base: 60,  growth: 1.55, per: 0.10 },
   critd: { name: 'Brutalidad',    desc: '+5% de daño crítico por nivel',  base: 90, growth: 1.55, per: 0.05, max: 60 },
   bag:   { name: 'Bolso',         desc: '+1 página de inventario (28 casilleros)', base: 1500, growth: 8, per: 1, max: 2 },

@@ -13,10 +13,11 @@ const PARTIES = [
   ['chef', 'priest', 'fisher'],
 ];
 
+// Portada: solo el título de cada idea; el detalle sale en un cartel al pasar el mouse.
 const CARDS = [
-  ['tab_heroes', 'Se juega solo', 'Tus héroes pelean, juntan botín y suben de nivel sin que toques nada. Vos mirás cómo avanzan.'],
-  ['tab_inv', 'Mejorá tu equipo', 'Equipales lo mejor que encuentren y gastá el oro en habilidades y mejoras para que lleguen más lejos.'],
-  ['tab_camp', '5 actos, 4 dificultades', 'Cuanto más fuerte tu equipo, más lejos llega.'],
+  ['tab_heroes', 'Se juega solo', 'Es un <b>RPG idle</b>: tus héroes pelean, juntan botín y suben de nivel solos mientras tengas el juego abierto. Vos mirás cómo avanzan y decidís cómo mejorarlos.'],
+  ['tab_inv', 'Mejorá tu equipo', 'Equipales lo mejor que encuentren y gastá el oro en <b>habilidades y mejoras</b>. Más adelante se suman <b>runas</b>, <b>mascotas</b> y hasta <b>3 héroes</b> en el grupo.'],
+  ['tab_camp', '5 actos, 4 dificultades', 'Cada acto tiene 10 fases y termina con un <b>jefe</b>. Al pasar los actos se abre la dificultad siguiente: <b>Normal, Pesadilla, Infierno y Tormento</b>.'],
 ]
 
 export class Intro {
@@ -40,10 +41,10 @@ export class Intro {
               <div class="tbh-pips" data-k="dpips">${Array.from({ length: 10 }, (_, k) => `<i class="${k === 9 ? 'boss' : ''}"></i>`).join('')}</div>
             </div>
           </div>
-          <div class="tbh-coins"><img class="tbh-ico" src="${iconBase}gold.png" width="16" height="16" alt=""><b data-k="dgold"></b></div>
+          <div class="tbh-purse"><div class="tbh-coins"><img class="tbh-ico" src="${iconBase}coin.png" width="16" height="16" alt=""><b data-k="dgold"></b></div></div>
         </div>
         <div class="tbh-intro-tag">DEMO</div></div>
-      <div class="tbh-intro-cards">${CARDS.map(([ic, h, p]) => `<div class="tbh-intro-card"><img src="${iconBase}${ic}.png" width="24" height="24" alt="" onerror="this.style.display='none'"><b>${h}</b><span>${p}</span></div>`).join('')}</div>
+      <div class="tbh-intro-cards">${CARDS.map(([ic, h, p]) => `<div class="tbh-intro-card" tabindex="0"><img src="${iconBase}${ic}.png" width="24" height="24" alt="" onerror="this.style.display='none'"><b>${h}</b><div class="tbh-intro-cardtip" role="tooltip"><div class="tbh-tipname">${h}</div>${p}</div></div>`).join('')}</div>
       <div class="tbh-intro-btns"><button class="tbh-intro-play" data-intro="play">¡Jugar!</button>${onLore ? '<button class="tbh-intro-lore" data-intro="lore">📜 La historia</button>' : ''}</div></div>`;
     host.querySelector('[data-intro=play]').addEventListener('click', () => onPlay());
     host.querySelector('[data-intro=lore]')?.addEventListener('click', () => onLore());

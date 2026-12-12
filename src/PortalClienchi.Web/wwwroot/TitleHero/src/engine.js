@@ -44,7 +44,7 @@ export function newState() {
     bench: {},
     inventory: [],
     upgrades: {},
-    settings: { autoSellBelow: 0, fx: 'high', sound: false, vol: 0.7, calm: false, nums: true },
+    settings: { autoSellBelow: 1, sellV: 1, fx: 'high', sound: false, vol: 0.7, calm: false, nums: true },
     runes: {},
     runePts: 0,
     petKills: {},
@@ -153,6 +153,7 @@ export class Game {
     const before = s.cleared;
     s.cleared = Math.max(s.cleared, globalStage(l));
     if (before < SECOND_SLOT_STAGE && s.cleared >= SECOND_SLOT_STAGE) { this.say('¡Acto 2 superado! Se abrió el slot 2: suma un segundo héroe.', '#ffb02e'); this.emit('slotopen'); }
+    if (s.cleared > before) PETS.forEach((p) => this.checkPet(p));   // al abrir una dificultad, las que ya tenían los kills
     if (before < THIRD_SLOT_STAGE && s.cleared >= THIRD_SLOT_STAGE) { this.say('¡Normal superado! Se abrió el slot 3: suma un tercer héroe para Pesadilla.', '#ffb02e'); this.emit('slotopen'); }
     s.bestG = Math.max(s.bestG, s.cleared);
     s.kills = 0;
@@ -211,6 +212,16 @@ export class Game {
   slotsMax() { return Math.min(3, 1 + (this.slot2Open() ? 1 : 0) + (this.slot3Open() ? 1 : 0)); }
   // ---------- Mascotas activas ----------
   petSlots() { return Math.max(1, this.s.heroes.length); }
+  petOpen(p) { return this.s.cleared >= (p.d || 0) * STAGES_PER_DIFF; }   // ya llegaste a la dificultad de esa mascota
+  checkPet(p) {
+    const s = this.s;
+    if (s.pets[p.kind] || !this.petOpen(p) || (s.petKills[p.kind] || 0) < p.need) return;
+    s.pets[p.kind] = true;
+    if (this.activePets().length < this.petSlots()) s.petActive = [...this.activePets(), p.kind];   // si hay lugar, se suma sola
+    this.invalidate();
+    this.say(`¡Mascota desbloqueada: ${p.name}! (${p.text})`, '#ff7ae6');
+    this.emit('pet', p);
+  }
   activePets() { return (this.s.petActive || []).filter((k) => this.s.pets[k]).slice(0, this.petSlots()); }
   togglePet(kind) {
     const s = this.s; if (!s.pets[kind]) return false;
@@ -692,13 +703,7 @@ export class Game {
     if (!e.boss && PETS.some((p) => p.kind === e.kind)) {
       s.petKills[e.kind] = (s.petKills[e.kind] || 0) + 1;
       const pet = PETS.find((p) => p.kind === e.kind);
-      if (s.petKills[e.kind] >= pet.need && !s.pets[e.kind]) {
-        s.pets[e.kind] = true;
-        if (this.activePets().length < this.petSlots()) s.petActive = [...this.activePets(), e.kind];   // si hay lugar, se suma sola
-        this.invalidate();
-        this.say(`¡Mascota desbloqueada: ${pet.name}! (${pet.text})`, '#ff7ae6');
-        this.emit('pet', pet);
-      }
+      this.checkPet(pet);
     }
     // Piedra del alma
 
@@ -1121,6 +1126,8 @@ export class Game {
       loc: { ...base.loc, ...(st.loc || {}) },
       settings: { ...base.settings, ...(st.settings || {}) },
     };
+    // venta automática de comunes que no mejoran a nadie: viene prendida (las partidas viejas la reciben una vez)
+    if (!st.settings?.sellV) merged.settings = { ...merged.settings, autoSellBelow: Math.max(1, st.settings?.autoSellBelow || 0), sellV: 1 };
     const fix = (h) => ({ ...newHero(h.cls), ...h, skills: { ...(h.skills || {}) }, equip: { ...newHero(h.cls).equip, ...(h.equip || {}) } });
     merged.heroes = (Array.isArray(st.heroes) ? st.heroes : []).filter((h) => h && CLASSES[h.cls]).map(fix);
     merged.bench = {};
