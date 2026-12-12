@@ -26,6 +26,11 @@ const stageName = (G) => { const d = Math.floor((G - 1) / STAGES_PER_DIFF), r = 
 const firstSentence = (s) => s.split('. ')[0].replace(/\.$/, '');
 
 const FACE_ANIM = { knight: 5, ranger: 5, priest: 5, sorcerer: 5, hunter: 5, chef: 5, fisher: 5 };
+// resumen de una línea de cada héroe para «Formación y héroes» (las descripciones largas no entraban)
+const PARTY_LINE = {
+  knight: 'Tanque cuerpo a cuerpo', ranger: 'Ataque rápido a distancia', sorcerer: 'Magia en área',
+  priest: 'Cura y potencia al grupo', hunter: 'Ballesta, trampas y crítico', chef: 'Tanque que aturde y cura', fisher: 'Ralentiza y pesca más botín',
+};
 const TABS = [
   // orden pedido por el usuario: Héroe, Mejoras, Runas, Mascotas, Campaña, Ajustes
   ['heroes', 'Héroe'], ['up', 'Mejoras'], ['runes', 'Runas'],
@@ -862,12 +867,12 @@ ${one}
         btns = `<div class="tbh-small">Requisito: llegar a la fase <b>${stageName(u.stage)}</b> ${u.reached ? '✔' : ''}</div>
           <button data-act="unlock" data-cls="${id}" ${u.can ? '' : 'disabled'}>Desbloquear ${this.coin(u.cost)}</button>`;
       }
-      return `<div class="tbh-card tbh-rcard ${s.unlocked[id] ? '' : 'tbh-dim'}">
-        <div class="tbh-hrow">${this.port(id, 2)}<div><b style="color:${c.color}">${c.name}</b><div class="tbh-small">${esc(firstSentence(c.desc))}</div></div></div>
+      const sel = s.heroes[this.selHero]?.cls === id;   // el que estás mirando en la ficha queda marcado
+      return `<div class="tbh-card tbh-rcard ${s.unlocked[id] ? '' : 'tbh-dim'}${sel ? ' sel' : ''}" style="--c:${c.color}">
+        <div class="tbh-hrow">${this.port(id, 2)}<div><b style="color:${c.color}">${c.name}</b>${sel ? ' <span class="tbh-rsel">VIENDO</span>' : ''}<div class="tbh-small">${esc(PARTY_LINE[id] || firstSentence(c.desc))}</div></div></div>
         <div>${status}</div><div class="tbh-row">${btns}</div></div>`;
     }).join('');
-    const free = slots < 3 ? `<div class="tbh-step">Slots: <b>${slots}/3</b>. ${slots < 2 ? this.slotNote(1) : this.slotNote(2)}</div>` : '';
-    return `${free}<div class="tbh-heroes">${roster}</div>`;
+    return `<div class="tbh-heroes">${roster}</div>`;
   }
 
   // Habilidades activas del héroe: nivel, efecto y botón para subirlas con oro

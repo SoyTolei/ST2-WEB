@@ -932,3 +932,5 @@ html.tbh-mobile .tbh-hud button { font-size: 0; gap: 0; }
 .tbh-rarm { gap: 3px !important; padding: 5px !important; }
 .tbh-rarm > b { font-size: 15px !important; }
 .tbh-runepts { font-size: 14px; }
+.tbh-rcard.sel { border-image: none; border: 2px solid var(--c, #ffd34a); box-shadow: inset 4px 0 0 var(--c, #ffd34a), 0 0 8px rgba(255, 211, 74, .25); background: #141c34; }
+.tbh-rsel { font-size: 9px; letter-spacing: .08em; padding: 0 4px; color: #1a1208; background: var(--c, #ffd34a); border: 1px solid #000; vertical-align: 1px; }
