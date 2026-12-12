@@ -324,7 +324,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     // presentado como los demás jefes: grito en japonés + kanji, nombre y su cartel (una sola escena)
     const showLevi = async () => {
       el = scene('kb storm', `<div class="tbh-lore-kb">${LEVI.map((p, f) => `<img class="tbh-lore-bg${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`
-        + `<div class="tbh-lore-bname l">LEVIATÁN<small>${LEVI_LINE}</small></div><div class="tbh-lore-kanji">${BOSS_JP.leviathan}</div>`);
+        + `<div class="tbh-lore-bname l"><span class="tbh-kj">${BOSS_JP.leviathan}</span>LEVIATÁN<small>${LEVI_LINE}</small></div>`);
       animate(el, 110);
       flash('#9fe0ff', 900); shake(true); play('boss');
       const vl = sayAll(['bj_leviathan', 'b_leviathan']);
@@ -336,7 +336,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       if (k === 1) { await showLevi(); if (over) return; }
       const [kind, sc, name, line] = BOSSES[k], side = k % 2 ? 'r' : 'l';
       const b = scene(`kb boss ${side}`, still(sc, 1) + `<div class="tbh-lore-boss ${side}" style="aspect-ratio:${BOSS_AR[kind] || '128 / 160'}">${imgs(`ui/bossanim/${BOSS_DIR[kind] || kind}`, ANIM_FRAMES)}</div>`
-        + `<div class="tbh-lore-bname ${side}">${name.toUpperCase()}<small>${line}</small></div><div class="tbh-lore-kanji">${BOSS_JP[kind]}</div>`);
+        + `<div class="tbh-lore-bname ${side}"><span class="tbh-kj">${BOSS_JP[kind]}</span>${name.toUpperCase()}<small>${line}</small></div>`);
       playFrames(b.querySelector('.tbh-lore-boss'), 130, 'pingpong', 600);
       flash('#fff', 500); shake(false); play('hit');
       setTimeout(() => { if (!over) { shake(true); play('boss'); } }, 1100);   // ruge
@@ -359,7 +359,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     setTimeout(() => { if (!over) { shake(true); play('boom'); } }, 1300);
     await wait(1400);
     cap.classList.add('fadeout');   // el relato deja lugar al cartel
-    el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-bname r">${TITAN[1].toUpperCase()}<small>${TITAN[2]}</small></div><div class="tbh-lore-kanji">${BOSS_JP.titan}</div>`);
+    el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-bname r"><span class="tbh-kj">${BOSS_JP.titan}</span>${TITAN[1].toUpperCase()}<small>${TITAN[2]}</small></div>`);
     const vt = sayAll(['bj_titan', 'b_titan']);
     await wait(4200);
     await hold(vt);
@@ -383,9 +383,9 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
         <div class="tbh-lore-band" style="--c:${c.color}"></div>
         <div class="tbh-lore-ghost">${c.name.toUpperCase()} ${c.name.toUpperCase()} ${c.name.toUpperCase()}</div>
         <div class="tbh-lore-hero">${imgs(`ui/pose/${cls}`, ANIM_FRAMES)}</div>
-        <div class="tbh-lore-name" style="--c:${c.color}"><small>${art}</small>${c.name.toUpperCase()}</div>
+        <div class="tbh-lore-name" style="--c:${c.color}"><small>${art}</small><span class="tbh-kj">${HERO_JP[cls] || ''}</span>${c.name.toUpperCase()}</div>
         <div class="tbh-lore-epi"><b>${title}</b>${epi}</div>
-        <div class="tbh-lore-kanji">${HERO_JP[cls] || ''}</div>`);
+`);
       playFrames(el.querySelector('.tbh-lore-hero'), 110, 'once', 900);   // hace su pose y queda así
       flash('#fff', 550); play('shoot');
       setTimeout(() => { if (!over) { shake(false); play('hit'); } }, 520);
@@ -443,7 +443,7 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', 
   const boss = B.levi ? '' : `<div class="tbh-lore-boss ${B.big ? 'big in' : 'l'}" style="aspect-ratio:${B.ar}">${frames(`ui/bossanim/${B.dir}`, 9).map((p, f) => `<img class="tbh-lore-face${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`;
   root.innerHTML = `<div class="tbh-lore-stage"><div class="tbh-lore-scene kb ${B.levi ? 'storm' : B.big ? 'titan' : 'boss l'}">${bg}${boss}
       <div class="tbh-bossshow-act">${B.act} · JEFE</div>
-      <div class="tbh-lore-bname ${B.big ? 'r' : 'l'}">${B.name.toUpperCase()}<small>${B.line}</small></div><div class="tbh-lore-kanji">${BOSS_JP[kind] || ''}</div>
+      <div class="tbh-lore-bname ${B.big ? 'r' : 'l'}"><span class="tbh-kj">${BOSS_JP[kind] || ''}</span>${B.name.toUpperCase()}<small>${B.line}</small></div>
       ${warn ? `<div class="tbh-bossshow-warn">${warn}</div>` : ''}</div></div>
     <div class="tbh-lore-bar top"></div><div class="tbh-lore-bar bot"></div><div class="tbh-lore-flash on" style="background:#ff4a2a;animation-duration:700ms"></div>
     <button type="button" class="tbh-lore-skip">Saltar ▸▸</button>`;
