@@ -357,7 +357,8 @@ export class UI {
         if (!sk) { this.tip.hidden = true; return; }
         const unlocked = g.skillUnlocked(+tipEl.dataset.hero, sk);
         const trig = sk.kind === 'cd' ? `Recarga cada ${sk.cd}s` : `Cada ${sk.n} ataques básicos`;
-        this.tip.innerHTML = `<div class="tbh-tipname">${esc(sk.name)}</div><div class="tbh-small">${unlocked ? trig : `Se abre al nivel ${sk.unlock}`}</div><div>${esc(sk.text)}</div>
+        const ult = sk.unlock >= 20;
+        this.tip.innerHTML = `<div class="tbh-tipskill"><img src="${this.skillIcon(sk.id)}" width="44" height="44" alt=""><div><div class="tbh-tipname">${esc(sk.name)}</div><div class="tbh-small">${ult ? 'Ulti · ' : 'Poder · '}${unlocked ? trig : `Se abre al nivel ${sk.unlock}`}</div></div></div><div>${esc(sk.text)}</div>
           <div class="tbh-tipfoot">${unlocked ? 'Se lanza sola en combate' : 'Subí de nivel al héroe para destapar la Ulti'}</div>`;
         this.tip.hidden = false; this.moveTip(e); return;
       }
@@ -468,7 +469,9 @@ export class UI {
     if (view === 'starter') { this.showStarter(); return; }
     this.hideStarter();
     if (!view) { this.panel.hidden = true; return; }
-    this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt', 'pets', 'up'].includes(view));   // angostas; Runas mediana (las 4 ramas a la vista); Campaña ancha
+    const wideHero = view === 'heroes' && this.heroWide();
+    this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt', 'pets', 'up'].includes(view) && !wideHero);
+    this.panel.classList.toggle('tbh-wide3', wideHero);   // angostas; Runas mediana (las 4 ramas a la vista); Campaña ancha
     this.panel.classList.toggle('tbh-mid', view === 'runes');
     this.panel.hidden = false;
     const keep = ['.tbh-body', '.tbh-runewrap'].map((q) => [q, this.panel.querySelector(q)?.scrollTop || 0, this.panel.querySelector(q)?.scrollLeft || 0]);
@@ -690,6 +693,12 @@ export class UI {
       <div class="tbh-eqcol">${Rr}</div></div>
       <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · <span data-tip="crit" data-hero="${i}">CRIT <b>${st.crit.toFixed(0)}%</b> ×<b>${st.critD.toFixed(2).replace('.', ',')}</b></span> · VEL <b>${st.spd.toFixed(1)}</b> · <span data-tip="dodge" data-hero="${i}">ESQ <b>${st.dodge.toFixed(0)}%</b></span> · <span data-tip="dmg" data-hero="${i}">${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span></span> ${arrows}</div>`;
 
+    // Pantalla ancha: tres columnas (inventario a la izquierda, el héroe con sus habilidades al medio, formación a la derecha)
+    if (this.heroWide()) {
+      return `<div class="tbh-h3"><section class="tbh-h3col bag"><div class="tbh-h3title">Inventario ${s.inventory.length}/${g.invCap()}</div>${this.rBag(i)}</section>
+        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div>${equipBox}<div class="tbh-h3title">Habilidades</div>${this.rSkillsTab(i)}</section>
+        <section class="tbh-h3col party"><div class="tbh-h3title">Formación y héroes</div>${this.rParty()}</section></div>`;
+    }
     // --- pestañas de abajo
     const sub = this.sub;
     const subTabs = [['bag', `Inventario ${s.inventory.length}/${g.invCap()}`], ['skills', 'Habilidades'], ['party', 'Formación y héroes']]
@@ -780,6 +789,11 @@ export class UI {
     }
     this._skIco[id] = c.toDataURL();
     return this._skIco[id];
+  }
+
+  // ¿Entra el Héroe en tres columnas? (no en celular ni en pantallas angostas)
+  heroWide() {
+    return !document.documentElement.classList.contains('tbh-mobile') && (window.innerWidth || 0) >= 1300;
   }
 
   rSkillsTab(i) {
