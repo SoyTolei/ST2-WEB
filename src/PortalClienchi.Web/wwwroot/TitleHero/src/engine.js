@@ -4,7 +4,7 @@ import {
   TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
-  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL,
+  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
 
@@ -716,9 +716,9 @@ export class Game {
     this.hitstop(e.boss ? 0.04 : 0.008);
 
     if (e.boss) {
-      s.runePts += 1;
+      s.runePts += RUNE_BOSS;
       this.pingRunes();
-      this.say('¡Jefe derrotado! +1 punto de runa.', '#ffb02e');
+      this.say(`¡Jefe derrotado! +${RUNE_BOSS} puntos de runa.`, '#ffb02e');
       this.completeStage();
     } else if (!e.hold) {
       s.kills++;
@@ -736,7 +736,7 @@ export class Game {
         h.xp -= need;
         h.level++;
         need = xpToNext(h.level);
-        if (h.level >= RUNE_UNLOCK_LEVEL && h.level % 2 === 0) { this.s.runePts++; this.pingRunes(); }
+        if (h.level >= 2 * RUNE_EVERY && h.level % RUNE_EVERY === 0) { this.s.runePts++; this.pingRunes(); }
         const hi = this.s.heroes.indexOf(h), rr = this.rt[hi];
         if (rr && !rr.dead) {
           const m = this.heroStats(hi).maxHp;

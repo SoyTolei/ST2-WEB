@@ -905,12 +905,25 @@ ${one}
   rCamp() {
     const g = this.g, s = g.s, loc = s.loc;
     const maxD = Math.min(DIFFICULTIES.length - 1, Math.floor(s.cleared / STAGES_PER_DIFF));   // hasta dónde llegaste
-    const diffTabs = DIFFICULTIES.map((n, d) => `<button class="${d === this.campD ? 'on' : ''}" data-act="diff" data-d="${d}" ${d > maxD ? 'disabled title="Todavía no llegaste a esta etapa"' : ''}>Etapa ${n}</button>`).join('');
+    // dificultades como tarjetas con su color y cuántas fases llevás de cada una
+    const DCOL = ['#5fd35f', '#b07bff', '#ff6a4a', '#c0c8ff'];
+    const diffTabs = DIFFICULTIES.map((n, d) => {
+      const done = Math.max(0, Math.min(STAGES_PER_DIFF, s.cleared - d * STAGES_PER_DIFF)), lock = d > maxD;
+      return `<button class="tbh-dcard ${d === this.campD ? 'on' : ''}${lock ? ' lock' : ''}" style="--c:${DCOL[d]}" data-act="diff" data-d="${d}" ${lock ? 'disabled title="Todavía no llegaste a esta etapa"' : ''}>
+        <b>${lock ? this.ico('lock', 12) + ' ' : ''}${n}</b><span class="tbh-dbar"><i style="width:${(done / STAGES_PER_DIFF) * 100}%"></i></span><small>${done}/${STAGES_PER_DIFF}</small></button>`;
+    }).join('');
     const acts = ACTS.map((a, ai) => ({ a, ai }));
     const sel = this.campA ?? loc.a;
     this.campA = Math.min(Math.max(0, sel), ACTS.length - 1);
     const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
-    const actTabs = acts.map(({ a, ai }) => `<button class="tbh-acttab ${ai === this.campA ? 'on' : ''}" data-act="campact" data-a="${ai}">${ROMAN[ai] || ai + 1}<small>${esc(a.name)}</small></button>`).join('');
+    // actos como tarjetas con el arte de su mapa de fondo, el número grande y el avance de esa dificultad
+    const actTabs = acts.map(({ a, ai }) => {
+      const base = this.campD * STAGES_PER_DIFF + ai * 10, done = Math.max(0, Math.min(10, s.cleared - base));
+      const lock = (!!a.secret && !g.act4Unlocked()) || s.cleared < base;
+      const herE = !s.farm && loc.d === this.campD && loc.a === ai;
+      return `<button class="tbh-acard ${ai === this.campA ? 'on' : ''}${lock ? ' lock' : ''}" data-act="campact" data-a="${ai}" style="background-image:linear-gradient(rgba(6,9,22,.55),rgba(6,9,22,.85)),url('${this.assets}maps/act_${a.art ?? ai}.png?v=${ASSET_V}')">
+        <em>${ROMAN[ai] || ai + 1}</em><span>${esc(a.name)}</span><small>${lock ? this.ico('lock', 11) + ' cerrado' : done >= 10 ? '✓ completo' : `${done}/10${herE ? ' · estás acá' : ''}`}</small></button>`;
+    }).join('');
     const cur = acts.find((x) => x.ai === this.campA) || acts[0];
     const a = cur.a, ai = cur.ai;
     const ROUTES = [
@@ -947,9 +960,11 @@ ${one}
       const label = zn.charAt(0).toUpperCase() + zn.slice(1);
       return `<span class="tbh-zonechip z${zi}${zi === hereZone ? ' on' : ''}">${esc(label)}</span>`;
     }).join('');
-    return `<div class="tbh-step">Estás en <b>${g.locLabel()}</b>${s.farm ? ' (repasando: avanzás hasta ' + g.locLabel(loc) + ')' : ''} · ${s.cleared}/${TOTAL_STAGES}</div>
-      <div class="tbh-row">${diffTabs}</div>
-      <div class="tbh-acttabs">${actTabs}</div>
+    const zi0 = g.stageInfo();
+    return `<div class="tbh-campbar"><div><small>Estás en</small><b>${DIFFICULTIES[loc.d]} ${loc.a + 1}-${loc.s}</b><span>${esc(zi0.zoneName || '')}${s.farm ? ' · repasando hasta ' + g.locLabel(loc) : ''}</span></div>
+        <div class="tbh-campprog"><small>Avance total</small><span class="tbh-dbar big"><i style="width:${(s.cleared / TOTAL_STAGES) * 100}%"></i></span><b>${s.cleared}/${TOTAL_STAGES}</b></div></div>
+      <div class="tbh-dcards">${diffTabs}</div>
+      <div class="tbh-acards">${actTabs}</div>
       <div class="tbh-mapcard">
         <img class="tbh-mapart" src="${this.assets}maps/act_${a.art ?? ai}.png?v=${ASSET_V}" alt="" onerror="this.classList.add('miss')">
         <div class="tbh-mapbands" aria-hidden="true"><i class="z0"></i><i class="z1"></i><i class="z2"></i></div>
@@ -1014,7 +1029,7 @@ ${one}
 
   rRunes() {
     const g = this.g;
-    if (!g.runesUnlocked()) return `<div class="tbh-step">Las runas se abren cuando un héroe llega al nivel ${RUNE_UNLOCK_LEVEL}. 1 punto cada 2 niveles y 1 por jefe.</div>`;
+    if (!g.runesUnlocked()) return `<div class="tbh-step">Las runas se abren cuando un héroe llega al nivel ${RUNE_UNLOCK_LEVEL}. 1 punto cada 4 niveles (desde el 8) y 3 por cada jefe.</div>`;
     const arms = [2, 3, 1, 0].map((arm) => { const name = RUNE_ARMS[arm];
       const col = ARM_COLORS[arm];
       const rows = RUNES.filter((n) => n.arm === arm).sort((a, b) => a.depth - b.depth).map((n) => {

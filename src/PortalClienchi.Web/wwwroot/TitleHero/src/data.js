@@ -238,7 +238,9 @@ export const PETS = [
 
 // Árbol de runas: 4 ramas × 12 nodos + 1 piedra angular por rama. Cada 3er nodo trae un extra de la rama y cada 4º es grande.
 //  Oro: oro + botín · Experiencia: EXP + velocidad de ataque · Ataque: ATK + crítico · Vida: solo vida (más grande).
-export const RUNE_UNLOCK_LEVEL = 3;
+export const RUNE_UNLOCK_LEVEL = 5;   // antes 3: en el acto 1 ya había muchas runas y el héroe quedaba roto
+export const RUNE_EVERY = 4;          // 1 punto cada 4 niveles de cada héroe, desde el nivel 8 (antes cada 2)
+export const RUNE_BOSS = 3;           // puntos por jefe (antes 1): el grueso llega al vencer jefes
 export const RUNE_ARMS = ['Oro', 'Experiencia', 'Ataque', 'Vida'];
 export const RUNE_DEPTH = 12;
 export function genRunes() {
