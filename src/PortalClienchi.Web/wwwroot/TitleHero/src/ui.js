@@ -58,6 +58,9 @@ export class UI {
     this._faceTimer = setInterval(() => this.stepFaces(), 200);
     for (const ev of ['dirty', 'drop', 'levelup', 'stage', 'pet', 'secret', 'slotopen']) game.on(ev, () => { this.dirty = true; });
     game.on('drop', (p) => this.lootPing(p?.it || p));
+    // qué le tocó a cada héroe desde la última vez que miraste su bolso (aviso «+N» en el selector de arriba)
+    this.newFor = {};
+    game.on('drop', (p) => { const it = p?.it || p; if (it?.cls) this.newFor[it.cls] = (this.newFor[it.cls] || 0) + 1; });
     game.on('runeready', () => this.syncPins());
     game.on('slotopen', () => {
       const n = this.g.slotsMax();
@@ -132,7 +135,7 @@ export class UI {
         </div>
         <div class="tbh-toast" hidden></div></div>
       <div class="tbh-hud">
-        ${TABS.map(([id, label]) => `<button data-tab="${id}" title="${label}">${this.ico('tab_' + id, 18)}${label}${id === 'heroes' ? '<i data-k="invc"></i>' : ''}</button>`).join('')}
+        ${TABS.map(([id, label]) => `<button data-tab="${id}" title="${label}">${this.ico('tab_' + id, 18)}<span>${label}${id === 'heroes' ? '<i data-k="invc"></i>' : ''}</span></button>`).join('')}
       </div>`);
     this.panel = this.root.querySelector('.tbh-panel');
     this.canvas = this.root.querySelector('.tbh-canvas');
@@ -663,12 +666,14 @@ export class UI {
     const g = this.g, s = g.s, slots = g.slotsMax();
     if (this.selHero >= s.heroes.length) this.selHero = 0;
     const i = this.selHero, h = s.heroes[i], st = g.heroStats(i), cc = CLASSES[h.cls], need = xpToNext(h.level);
+    if (this.newFor) this.newFor[h.cls] = 0;   // lo nuevo de este héroe ya se ve en su bolso
 
     // --- selector de héroe del grupo (arriba)
     const tabs = [0, 1, 2].map((k) => {
       if (k < s.heroes.length) {
         const hk = s.heroes[k];
-        return `<div class="tbh-hsel ${k === i ? 'on' : ''}" data-act="selhero" data-i="${k}" data-drop="hero" data-hero="${k}">${this.port(hk.cls, 1)}<span><b>${CLASSES[hk.cls].name}</b><br>Nv. ${hk.level}</span></div>`;
+        const nw = k !== i ? (this.newFor?.[hk.cls] || 0) : 0;
+        return `<div class="tbh-hsel ${k === i ? 'on' : ''}" data-act="selhero" data-i="${k}" data-drop="hero" data-hero="${k}">${this.port(hk.cls, 1)}<span><b>${CLASSES[hk.cls].name}</b><br>Nv. ${hk.level}</span>${nw ? `<i class="tbh-newb" title="Cayeron cosas para este héroe">+${nw}</i>` : ''}</div>`;
       }
       if (k < slots) return `<div class="tbh-hsel free" data-act="subtab" data-t="party"><span class="tbh-plus">+</span><span><b>Slot libre</b><br>Elige un héroe</span></div>`;
       return `<div class="tbh-hsel locked" data-tip="slot" data-slot="${k}">${this.ico('lock', 18)}<span><b>Slot ${k + 1}</b><br>${k === 1 ? 'Jefe del acto II' : 'Terminar Normal'}</span></div>`;

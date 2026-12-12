@@ -778,7 +778,9 @@ export class Game {
     // Equipo de clase: cae para uno de los héroes del grupo, con un nombre que le corresponde (el Pescador encuentra cañas).
     let cls = null, pool = ITEM_NAMES[slot];
     if (CLASS_SLOTS.includes(slot) && this.s.heroes.length) {
-      cls = this.s.heroes[Math.floor(this.rng() * this.s.heroes.length)].cls;
+      // por turnos entre los héroes del grupo: si son dos o tres, se reparten parejo (antes era al azar)
+      this.lootTurn = ((this.lootTurn ?? Math.floor(this.rng() * 3)) + 1) % this.s.heroes.length;
+      cls = this.s.heroes[this.lootTurn].cls;
       pool = CLASS_LOOT[cls]?.[slot] || pool;
     }
     return {
