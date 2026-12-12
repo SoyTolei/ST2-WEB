@@ -33,7 +33,9 @@ const BOSS_AR = { dragon: '208 / 160', treant: '104 / 108' };
 const BOSS_DIR = { treant: 'treant2' };   // el Ent nuevo (gorila de madera), rugiendo y golpeándose el pecho   // el dragón tiene lienzo más ancho (alas abiertas)
 const ANIM_FRAMES = 9;    // poses de héroes (ui/pose) y jefes animados (ui/bossanim), hechos con PixelLab
 const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
-const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene/levi/
+// escena animada del Leviatán (PixelLab) en ui/scene/levi/: los cuadros 1 y 2 tienen otro encuadre (saltaba la imagen), van del 3 al 17
+const LEVI = Array.from({ length: 15 }, (_, f) => `ui/scene/levi/${f + 3}.png`);
+const LEVI_LINE = 'Despertó en el Mar del Silver. Cada ola que levanta es otro cliente esperando en la línea.';
 
 // ---------- Voz del narrador y música (ElevenLabs, ver scripts/bejermancia_voz.py) ----------
 // La historia arranca SIEMPRE con sonido; el botón lo silencia solo mientras se mira (no se guarda).
@@ -140,7 +142,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     + '<div class="tbh-lore-flash"></div><button type="button" class="tbh-lore-voice"></button><button type="button" class="tbh-lore-skip">Saltar ▸▸</button>';
   document.body.appendChild(root);
   const voice = makeSound(assets);
-  voice.prefetch(['l01', 'l02', 'l03', 'l04', 'l05', 'bj_leviathan', 'l06', 'l07', ...BOSSES.map(([k]) => ['bj_' + k, 'b_' + k]).flat(), 'l08', 'bj_titan', 'b_titan', 'l09', 'l10',
+  voice.prefetch(['l01', 'l02', 'l03', 'l04', 'l05', 'bj_treant', 'b_treant', 'bj_leviathan', 'b_leviathan', ...BOSSES.map(([k]) => ['bj_' + k, 'b_' + k]).flat(), 'l08', 'bj_titan', 'b_titan', 'l09', 'l10',
     ...HEROES.map(([cls]) => ['hj_' + cls, 'h_' + cls]).flat(), 'l11', 'l12', 'l13']);
   voice.music('m_lore');   // una sola pieza orquestal que acompaña toda la historia (crece con el relato)
   const voiceBtn = root.querySelector('.tbh-lore-voice');
@@ -160,7 +162,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   const sayAll = (ids) => { const p = voice.sayAll(ids); setTimeout(paintVoice, 120); return p; };
   // precarga en orden de aparición (con la cola del juego, para no chocar con el límite de Cloudflare)
   const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, ...frames(`ui/bossanim/${BOSS_DIR[k] || k}`, ANIM_FRAMES)]).flat(),
-    ...frames('ui/scene/levi', LEVI_FRAMES), ...frames(`ui/bossanim/${TITAN[0]}`, ANIM_FRAMES),
+    ...LEVI, ...frames(`ui/bossanim/${TITAN[0]}`, ANIM_FRAMES),
     ...HEROES.map(([cls]) => frames(`ui/pose/${cls}`, ANIM_FRAMES)).flat(),
     ...HEROES.map(([cls]) => `ui/lineup/${cls}.png`)];
   pre.forEach((p) => loadImage(A(p)));
@@ -319,19 +321,16 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     if (over) return;
 
     // 3. Los jefes en el orden de los actos: Ent (I), Leviatán (II, escena animada), Liche (III), Dragón (IV)
+    // presentado como los demás jefes: grito en japonés + kanji, nombre y su cartel (una sola escena)
     const showLevi = async () => {
-      el = scene('kb storm', still('levi', LEVI_FRAMES));
+      el = scene('kb storm', `<div class="tbh-lore-kb">${LEVI.map((p, f) => `<img class="tbh-lore-bg${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`
+        + `<div class="tbh-lore-bname l">LEVIATÁN<small>${LEVI_LINE}</small></div><div class="tbh-lore-kanji">${BOSS_JP.leviathan}</div>`);
       animate(el, 110);
-      cap = caption(el);
       flash('#9fe0ff', 900); shake(true); play('boss');
-      el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-kanji">${BOSS_JP.leviathan}</div>`);
-      await wait(500);
-      await hold(say('bj_leviathan'));
-      await wait(300);
-      await type(cap, 'En el <b>Mar del Silver</b> se despertó <b>el Leviatán de la Cola Infinita</b>.', 40, 'l06');
-      await wait(1000);
-      await type(cap, 'Cada ola que levanta es un cliente más esperando en la línea.', 40, 'l07');
-      await wait(2400);
+      const vl = sayAll(['bj_leviathan', 'b_leviathan']);
+      await wait(4000);
+      await hold(vl);
+      await wait(400);
     };
     for (let k = 0; k < BOSSES.length && !over; k++) {
       if (k === 1) { await showLevi(); if (over) return; }
@@ -426,7 +425,7 @@ const BOSS_INTRO = {
   treant: { voice: ['bj_treant', 'b_treant'], act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
   lich: { voice: ['bj_lich', 'b_lich'], act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
   dragon: { voice: ['bj_dragon', 'b_dragon'], act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
-  leviathan: { voice: ['bj_leviathan', 'l07'], act: 'ACTO II', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en la línea.' },
+  leviathan: { voice: ['bj_leviathan', 'b_leviathan'], act: 'ACTO II', levi: true, name: 'Leviatán', line: LEVI_LINE },
   titan: { voice: ['bj_titan', 'b_titan'], act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
 };
 
@@ -439,7 +438,7 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', 
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', B.name);
   const bg = B.levi
-    ? `<div class="tbh-lore-kb">${frames('ui/scene/levi', LEVI_FRAMES).map((p, f) => `<img class="tbh-lore-bg${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`
+    ? `<div class="tbh-lore-kb">${LEVI.map((p, f) => `<img class="tbh-lore-bg${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`
     : `<div class="tbh-lore-kb">${frames(`ui/scene/${B.scene}`, B.frames).map((p, f) => `<img class="tbh-lore-bg${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`;
   const boss = B.levi ? '' : `<div class="tbh-lore-boss ${B.big ? 'big in' : 'l'}" style="aspect-ratio:${B.ar}">${frames(`ui/bossanim/${B.dir}`, 9).map((p, f) => `<img class="tbh-lore-face${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`;
   root.innerHTML = `<div class="tbh-lore-stage"><div class="tbh-lore-scene kb ${B.levi ? 'storm' : B.big ? 'titan' : 'boss l'}">${bg}${boss}

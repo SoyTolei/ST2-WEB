@@ -1570,15 +1570,13 @@ export class Renderer {
     ctx.restore();
     if (inPortal) return;                       // mientras cruza el portal no se dibujan barra ni auras
     // burbuja de Égida y aura de Bendición
-    if (r.shield > 0) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(g.time * 6 + i); ctx.strokeStyle = '#7fd0ff'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(x, y - 14, 12, 17, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.globalAlpha *= 0.3; ctx.fillStyle = '#7fd0ff'; ctx.fill(); ctx.restore();
-    }
+    // (en pixel art, como las sombras: contorno escalonado en la grilla, sin óvalos suaves ni brillos que manchen)
+    if (r.shield > 0) this.pixelOval(x, y - 14, 11, 16, '#7fd0ff', '#cfeeff', 0.5 + 0.2 * Math.sin(g.time * 6 + i), g.time * 6 + i);
     if (g.buff.t > 0) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(g.time * 5 + i);
-      ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.ellipse(x, GROUND_Y + 1, 12, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      this.pixelOval(x, GROUND_Y + 1, 11, 2, '#ffd34a', '#fff3b0', 0.55 + 0.15 * Math.sin(g.time * 5 + i), g.time * 4 + i);
+      // chispitas doradas que suben de a una (el bono de ATK activo)
+      const ph = (g.time * 0.9 + i * 0.37) % 1, sx = Math.round(x - 8 + ((i * 7 + Math.floor(g.time * 0.9)) * 5) % 17);
+      ctx.save(); ctx.globalAlpha = 0.8 * (1 - ph); ctx.fillStyle = '#ffe27a'; ctx.fillRect(sx, Math.round(GROUND_Y - 2 - ph * 14), 1, 1); ctx.restore();
     }
     const shown = smooth(this.hpShown.get(h) ?? r.hp, r.hp, dt, 10);
     this.hpShown.set(h, shown);
@@ -1837,6 +1835,21 @@ export class Renderer {
     ctx.globalAlpha = 0.38 * k; ctx.fillStyle = '#000';
     ctx.fillRect(cx - core, y, core * 2, 1);
     if (big) ctx.fillRect(cx - Math.round(core * 0.7), y + 1, Math.round(core * 1.4), 1);
+    ctx.restore();
+  }
+
+  // Óvalo de contorno en pixel art: puntos enteros (sin suavizado) en dos tonos; un brillo recorre el borde.
+  pixelOval(cx, cy, rx, ry, col, hi, alpha, spin = 0) {
+    const { ctx } = this, n = Math.max(16, Math.round((rx + ry) * 3)), seen = new Set();
+    cx = Math.round(cx); cy = Math.round(cy);
+    ctx.save();
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, px = cx + Math.round(Math.cos(a) * rx), py = cy + Math.round(Math.sin(a) * ry), key = px * 1000 + py;
+      if (seen.has(key)) continue; seen.add(key);
+      const lit = Math.cos(a - spin) > 0.75;
+      ctx.globalAlpha = alpha * (lit ? 1 : k % 2 ? 0.55 : 0.8);
+      ctx.fillStyle = lit ? hi : col; ctx.fillRect(px, py, 1, 1);
+    }
     ctx.restore();
   }
 
