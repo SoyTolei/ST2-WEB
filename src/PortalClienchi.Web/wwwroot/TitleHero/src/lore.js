@@ -126,6 +126,19 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   };
   // texto que se escribe solo (si se toca, se completa de una)
   const type = async (el, html, cps = 40) => {
+    // antes del primer texto de cada escena, esperar (hasta 3 s) a que carguen sus imágenes: si Cloudflare corta
+    // alguna, el reintento la trae y la historia no avanza con la pantalla vacía
+    const sc = el.closest('.tbh-lore-scene');
+    if (sc && !sc.dataset.ready) {
+      sc.dataset.ready = '1';
+      const pend = [...sc.querySelectorAll('img')].filter((i) => !i.complete || !i.naturalWidth);
+      if (pend.length) {
+        await Promise.race([
+          Promise.all(pend.map((i) => new Promise((r) => { const ok = () => { if (i.naturalWidth) r(); }; i.addEventListener('load', ok); ok(); }))),
+          new Promise((r) => setTimeout(r, 3000)),
+        ]);
+      }
+    }
     el.innerHTML = '';
     const tmp = document.createElement('div'); tmp.innerHTML = html;
     const chars = [];

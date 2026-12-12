@@ -53,7 +53,7 @@ export async function fetchJson(url) {
 export function installImgRetry(root = document) {
   root.addEventListener('error', (e) => {
     const img = e.target;
-    if (!(img instanceof HTMLImageElement) || !img.closest('.tbh-root, .tbh-camp, .tbh-bossintro, .tbh-dock')) return;
+    if (!(img instanceof HTMLImageElement) || !img.closest('.tbh-root, .tbh-camp, .tbh-bossintro, .tbh-dock, .tbh-lore')) return;
     const n = +(img.dataset.retry || 0);
     if (n >= MAX_TRIES - 1 || img.src.startsWith('data:')) return;      // se rindió: que actúe su onerror
     e.stopImmediatePropagation();
