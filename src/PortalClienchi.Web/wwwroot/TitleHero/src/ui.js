@@ -179,7 +179,10 @@ export class UI {
       if (!z || !d) return;
       e.preventDefault(); z.classList.remove('dropping');
       this.dragging = false; this.dirty = true; this.force = true;
-      if (d.kind === 'item' && z.dataset.drop === 'hero') this.tryEquip(d.id, +z.dataset.hero);
+      if (d.kind === 'hsel' && z.dataset.drop === 'hero') {   // reordenar el grupo arrastrando un héroe sobre otro
+        const to = +z.dataset.hero, from = d.hero, cls = this.g.s.heroes[from]?.cls;
+        if (cls && to !== from && this.g.setClass(to, cls)) this.selHero = to;
+      } else if (d.kind === 'item' && z.dataset.drop === 'hero') this.tryEquip(d.id, +z.dataset.hero);
       else if (d.kind === 'eq' && z.dataset.drop === 'bag') this.g.unequip(d.hero, d.slot);
       this._drag = null;
     });
@@ -264,8 +267,10 @@ export class UI {
     }
     switch (d.act) {
       case 'pin': this.tab = d.go; if (d.go === 'heroes') this.sub = 'bag'; break;
-      case 'selhero': this.selHero = +d.i; break;
-      case 'subtab': this.sub = d.t; break;
+      // tocar el héroe que ya está elegido abre/cierra «Formación y héroes» (en pantalla ancha va al costado)
+      case 'selhero': if (this.selHero === +d.i && this.heroWide()) this.partyOpen = !this.partyOpen; this.selHero = +d.i; break;
+      case 'subtab': this.sub = d.t; if (d.t === 'party') this.partyOpen = true; break;
+      case 'partyclose': this.partyOpen = false; break;
       case 'selitem': this.selItem = this.selItem === +d.id ? null : +d.id; break;
       case 'slot': g.setClass(+d.slot, d.cls); break;
       case 'unlock': g.unlockClass(d.cls); break;
@@ -474,7 +479,8 @@ export class UI {
     if (!view) { this.panel.hidden = true; return; }
     const wideHero = view === 'heroes' && this.heroWide();
     this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt', 'pets', 'up'].includes(view) && !wideHero);
-    this.panel.classList.toggle('tbh-wide3', wideHero);   // angostas; Runas mediana (las 4 ramas a la vista); Campaña ancha
+    this.panel.classList.toggle('tbh-wide3', wideHero);
+    this.panel.classList.toggle('tbh-partyopen', wideHero && !!this.partyOpen);   // angostas; Runas mediana (las 4 ramas a la vista); Campaña ancha
     this.panel.classList.toggle('tbh-mid', view === 'runes');
     this.panel.hidden = false;
     const keep = ['.tbh-body', '.tbh-runewrap'].map((q) => [q, this.panel.querySelector(q)?.scrollTop || 0, this.panel.querySelector(q)?.scrollLeft || 0]);
@@ -673,7 +679,7 @@ export class UI {
       if (k < s.heroes.length) {
         const hk = s.heroes[k];
         const nw = k !== i ? (this.newFor?.[hk.cls] || 0) : 0;
-        return `<div class="tbh-hsel ${k === i ? 'on' : ''}" data-act="selhero" data-i="${k}" data-drop="hero" data-hero="${k}">${this.port(hk.cls, 1)}<span><b>${CLASSES[hk.cls].name}</b><br>Nv. ${hk.level}</span>${nw ? `<i class="tbh-newb" title="Cayeron cosas para este héroe">+${nw}</i>` : ''}</div>`;
+        return `<div class="tbh-hsel ${k === i ? 'on' : ''}" data-act="selhero" data-i="${k}" data-drop="hero" data-hero="${k}" ${s.heroes.length > 1 ? 'draggable="true" data-drag="hsel"' : ''} title="${k === i ? 'Tocalo de nuevo para ver Formación y héroes' : 'Elegir'}${s.heroes.length > 1 ? ' · arrastralo sobre otro para cambiarlos de lugar' : ''}">${this.port(hk.cls, 1)}<span><b>${CLASSES[hk.cls].name}</b><br>Nv. ${hk.level}</span>${nw ? `<i class="tbh-newb" title="Cayeron cosas para este héroe">+${nw}</i>` : ''}</div>`;
       }
       if (k < slots) return `<div class="tbh-hsel free" data-act="subtab" data-t="party"><span class="tbh-plus">+</span><span><b>Slot libre</b><br>Elige un héroe</span></div>`;
       return `<div class="tbh-hsel locked" data-tip="slot" data-slot="${k}">${this.ico('lock', 18)}<span><b>Slot ${k + 1}</b><br>${k === 1 ? 'Jefe del acto II' : 'Terminar Normal'}</span></div>`;
@@ -699,10 +705,12 @@ export class UI {
       <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · <span data-tip="crit" data-hero="${i}">CRIT <b>${st.crit.toFixed(0)}%</b> ×<b>${st.critD.toFixed(2).replace('.', ',')}</b></span> · VEL <b>${st.spd.toFixed(1)}</b> · <span data-tip="dodge" data-hero="${i}">ESQ <b>${st.dodge.toFixed(0)}%</b></span> · <span data-tip="dmg" data-hero="${i}">${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span></span> ${arrows}</div>`;
 
     // Pantalla ancha: tres columnas (inventario a la izquierda, el héroe con sus habilidades al medio, formación a la derecha)
+    // «Formación y héroes» no ocupa lugar fijo: se abre al tocar el héroe elegido o un slot libre (deformaba todo y obligaba a scrollear)
     if (this.heroWide()) {
-      return `<div class="tbh-h3"><section class="tbh-h3col bag"><div class="tbh-h3title">Inventario ${s.inventory.length}/${g.invCap()}</div>${this.rBag(i)}</section>
-        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div>${equipBox}<div class="tbh-h3title">Habilidades</div>${this.rSkillsTab(i)}</section>
-        <section class="tbh-h3col party"><div class="tbh-h3title">Formación y héroes</div>${this.rParty()}</section></div>`;
+      const party = this.partyOpen ? `<section class="tbh-h3col party"><div class="tbh-h3title">Formación y héroes <button class="tbh-h3x" data-act="partyclose" title="Cerrar">✕</button></div>${this.rParty()}</section>` : '';
+      const hint = s.heroes.length > 1 ? 'Tocá el elegido: formación · Arrastrá uno sobre otro: cambian de lugar' : 'Tocá el héroe: formación y héroes';
+      return `<div class="tbh-h3 ${this.partyOpen ? 'open' : ''}"><section class="tbh-h3col bag"><div class="tbh-h3title">Inventario ${s.inventory.length}/${g.invCap()}</div>${this.rBag(i)}</section>
+        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div><div class="tbh-h3hint">${hint}</div>${equipBox}<div class="tbh-h3title">Habilidades</div>${this.rSkillsTab(i)}</section>${party}</div>`;
     }
     // --- pestañas de abajo
     const sub = this.sub;

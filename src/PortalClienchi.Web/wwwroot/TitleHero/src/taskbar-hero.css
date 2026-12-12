@@ -896,8 +896,16 @@ html.tbh-intro-on main { visibility: hidden; }
 html.tbh-mobile .tbh-hud button { font-size: 0; gap: 0; }
 
 /* Héroe en pantalla ancha: inventario | héroe + habilidades | formación (pedido del usuario: aprovechar los costados) */
-.tbh-panel.tbh-wide3 { width: min(var(--tbh-w, 100%), 1240px); }
-.tbh-h3 { display: grid; grid-template-columns: minmax(370px, 1fr) minmax(470px, 520px) minmax(270px, 1fr); gap: 10px; align-items: start; }
+.tbh-panel.tbh-wide3 { width: min(var(--tbh-w, 100%), 960px); }
+.tbh-panel.tbh-wide3.tbh-partyopen { width: min(var(--tbh-w, 100%), 1240px); }
+.tbh-h3 { display: grid; grid-template-columns: minmax(370px, 1fr) minmax(470px, 540px); gap: 10px; align-items: start; justify-content: center; }
+.tbh-h3.open { grid-template-columns: minmax(370px, 1fr) minmax(470px, 520px) minmax(270px, 1fr); }
+.tbh-h3col.party { max-height: 430px; overflow-y: auto; }
+.tbh-h3title { display: flex; align-items: center; justify-content: space-between; }
+.tbh-root button.tbh-h3x { min-height: 0; padding: 0 6px; font-size: 11px; line-height: 16px; }
+.tbh-h3hint { font-size: 10px; color: #9a8f70; text-align: center; margin-top: -2px; }
+.tbh-hsel[draggable="true"] { cursor: grab; }
+.tbh-hsel.dropping { outline: 2px dashed #ffd34a; outline-offset: -2px; }
 .tbh-h3col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tbh-h3col.bag, .tbh-h3col.party { padding: 6px; background: rgba(5, 8, 20, .55); border: 2px solid #3a2f14; }
 .tbh-h3title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #f1d68a; text-shadow: 1px 1px 0 #000; padding: 2px 2px 4px; border-bottom: 2px solid #3a2f14; }
@@ -907,3 +915,7 @@ html.tbh-mobile .tbh-hud button { font-size: 0; gap: 0; }
 .tbh-tipskill img { image-rendering: pixelated; flex: none; padding: 3px; background: #0a0e1e; border: 2px solid #5a4520; box-shadow: inset 0 0 0 1px #000; }
 .tbh-hsel { position: relative; }
 .tbh-newb { position: absolute; top: -6px; right: -4px; font-style: normal; font-size: 10px; line-height: 14px; padding: 0 4px; color: #1a1208; background: #ffb423; border: 2px solid #3a2200; box-shadow: 1px 1px 0 #000; animation: tbhblink 1.6s steps(2) infinite; }
+.tbh-h3hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbh-h3col.mid { gap: 4px; }
+.tbh-h3col.mid .tbh-skill { padding: 2px 6px; font-size: 11px; line-height: 1.25; }
+.tbh-h3col.mid .tbh-skill button { min-height: 0; padding: 0 4px; font-size: 10px; }
