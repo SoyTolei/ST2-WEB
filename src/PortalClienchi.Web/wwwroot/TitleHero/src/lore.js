@@ -35,38 +35,44 @@ const ANIM_FRAMES = 9;    // poses de héroes (ui/pose) y jefes animados (ui/bos
 const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
 const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene/levi/
 
-// ---------- Voz del narrador (ElevenLabs, ver scripts/bejermancia_voz.py) ----------
-// En la historia está prendida salvo que se apague con el botón (queda guardado). En las presentaciones de jefe
-// del juego solo suena si además el sonido del juego está prendido (es un juego de oficina: nada de voces sorpresa).
-const VOICE_KEY = 'tbh-lore-voice';
-export const voiceOn = () => { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; } };
-const setVoiceOn = (on) => { try { localStorage.setItem(VOICE_KEY, on ? '1' : '0'); } catch { /* */ } };
-const VOICE_V = 4;   // subir al regenerar las voces (se cachean un año)
-function makeVoice(assets) {
+// ---------- Voz del narrador y música (ElevenLabs, ver scripts/bejermancia_voz.py) ----------
+// La historia arranca SIEMPRE con sonido; el botón lo silencia solo mientras se mira (no se guarda).
+// Silenciar no corta los audios: siguen corriendo mudos, así los tiempos de la historia no cambian y al
+// volver a prender suena justo donde va. Si el navegador no deja sonar sin un toque, el primer toque lo destraba.
+// En las presentaciones de jefe del juego la voz suena solo si el sonido del juego está prendido.
+const VOICE_V = 5;   // subir al regenerar las voces o la música (se cachean un año)
+const LEVEL = () => Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
+function makeSound(assets) {
   const cache = new Map();
-  let cur = null, blocked = false, gen = 0;
+  let cur = null, gen = 0, muted = false, blocked = false, music = null;
+  const src = (id, retry) => `${assets}voice/${id}.mp3?v=${VOICE_V}${retry ? '&r=' + retry : ''}`;
   const get = (id) => {
     let a = cache.get(id);
-    if (!a) { a = new Audio(`${assets}voice/${id}.mp3?v=${VOICE_V}`); a.preload = 'auto'; cache.set(id, a); }
+    if (!a) {
+      a = new Audio(src(id)); a.preload = 'auto'; cache.set(id, a);
+      // si el servidor corta (429) o falla la red, se vuelve a pedir una vez
+      a.addEventListener('error', () => setTimeout(() => { a.src = src(id, 1); a.load(); }, 900), { once: true });
+    }
     return a;
   };
-  const vol = () => 0.9 * Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
+  const tryPlay = (a) => a.play().then(() => { blocked = false; return true; }, (e) => { if (e?.name === 'NotAllowedError') blocked = true; return false; });
   return {
     get blocked() { return blocked; },
-    // de a una y espaciadas (Cloudflare corta si llegan muchos pedidos juntos)
+    get muted() { return muted; },
+    // de a uno y espaciados (Cloudflare corta si llegan muchos pedidos juntos)
     prefetch(ids) { ids.forEach((id, k) => setTimeout(() => get(id), 300 + k * 450)); },
     duration(id) { const d = cache.get(id)?.duration; return Number.isFinite(d) ? d : 0; },
-    // reproduce y devuelve una promesa que se cumple cuando termina (al toque si está apagada o no puede sonar)
+    // reproduce y devuelve una promesa que se cumple cuando termina (al toque si no puede sonar)
     say(id, keep = false) {
       this.stop(keep);
-      if (!voiceOn() || !id) return Promise.resolve();
+      if (!id) return Promise.resolve();
       const a = get(id); cur = a;
       try { a.currentTime = 0; } catch { /* */ }
-      a.volume = vol();
+      a.volume = 0.9 * LEVEL(); a.muted = muted;
       return new Promise((res) => {
-        const done = () => { a.removeEventListener('ended', done); a.removeEventListener('error', done); a.removeEventListener('pause', done); res(); };
-        a.addEventListener('ended', done); a.addEventListener('error', done); a.addEventListener('pause', done);
-        a.play().then(() => { blocked = false; }, () => { blocked = true; done(); });
+        const done = () => { a.removeEventListener('ended', done); a.removeEventListener('pause', done); res(); };
+        a.addEventListener('ended', done); a.addEventListener('pause', done);
+        tryPlay(a).then((ok) => { if (!ok) done(); });
       });
     },
     // varias frases seguidas (el grito en japonés y después el narrador); si se corta, no sigue con la próxima
@@ -75,32 +81,25 @@ function makeVoice(assets) {
       for (const id of ids) { if (g !== gen) return; await this.say(id, true); }
     },
     stop(keep) { if (!keep) gen++; if (cur) { const a = cur; cur = null; a.pause(); } },
-  };
-}
-
-// Música de la historia (ElevenLabs Music): misterio y épica oscura para el relato, heroica a lo anime para los héroes.
-function makeMusic(assets) {
-  let cur = null;
-  const level = () => 0.42 * Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
-  const fade = (a, to, ms, then) => {
-    const from = a.volume, t0 = performance.now();
-    const step = () => {
-      const k = Math.min(1, (performance.now() - t0) / ms);
-      a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
-      if (k < 1) requestAnimationFrame(step); else then?.();
-    };
-    requestAnimationFrame(step);
-  };
-  return {
-    play(id, ms = 1500) {
-      if (!voiceOn()) return;
-      const old = cur;
-      if (old) fade(old, 0, ms, () => old.pause());
-      const a = new Audio(`${assets}voice/${id}.mp3?v=${VOICE_V}`);
-      a.loop = true; a.volume = 0; cur = a;
-      a.play().then(() => fade(a, level(), ms), () => { /* bloqueado: suena cuando se toque el botón */ });
+    music(id) {
+      const a = new Audio(src(id)); a.volume = 0; a.muted = muted; music = a;
+      tryPlay(a).then((ok) => { if (ok) this.fade(a, 0.42 * LEVEL(), 2500); });
     },
-    stop(ms = 600) { const a = cur; cur = null; if (a) fade(a, 0, ms, () => a.pause()); },
+    fade(a, to, ms, then) {
+      const from = a.volume, t0 = performance.now();
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / ms);
+        a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+        if (k < 1) requestAnimationFrame(step); else then?.();
+      };
+      requestAnimationFrame(step);
+    },
+    // con un toque del usuario: si el navegador había bloqueado el sonido, arranca la música (la voz sigue en la próxima frase)
+    unlock() {
+      if (music && music.paused && !music.ended) tryPlay(music).then((ok) => { if (ok) this.fade(music, 0.42 * LEVEL(), 1200); });
+    },
+    setMuted(m) { muted = m; if (cur) cur.muted = m; if (music) music.muted = m; },
+    end() { this.stop(); const a = music; music = null; if (a) this.fade(a, 0, 500, () => a.pause()); },
   };
 }
 
@@ -113,27 +112,25 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   root.innerHTML = '<div class="tbh-lore-stage"></div><div class="tbh-lore-bar top"></div><div class="tbh-lore-bar bot"></div>'
     + '<div class="tbh-lore-flash"></div><button type="button" class="tbh-lore-voice"></button><button type="button" class="tbh-lore-skip">Saltar ▸▸</button>';
   document.body.appendChild(root);
-  const voice = makeVoice(assets), music = makeMusic(assets);
+  const voice = makeSound(assets);
   voice.prefetch(['l01', 'l02', 'l03', 'l04', 'l05', 'bj_leviathan', 'l06', 'l07', ...BOSSES.map(([k]) => ['bj_' + k, 'b_' + k]).flat(), 'l08', 'bj_titan', 'b_titan', 'l09', 'l10',
     ...HEROES.map(([cls]) => ['hj_' + cls, 'h_' + cls]).flat(), 'l11', 'l12', 'l13']);
-  let track = 'm_lore_a';
-  music.play(track, 2500);
-  let lastLine = null;   // la última línea pedida (para repetirla si la voz se prende a mitad de escena)
+  voice.music('m_lore');   // una sola pieza orquestal que acompaña toda la historia (crece con el relato)
   const voiceBtn = root.querySelector('.tbh-lore-voice');
   const paintVoice = () => {
-    const on = voiceOn() && !voice.blocked;
-    voiceBtn.textContent = voiceOn() && voice.blocked ? '🔈 Tocá para escuchar' : on ? '🔊 Sonido' : '🔇 Sonido';
-    voiceBtn.classList.toggle('off', !on);
+    voiceBtn.textContent = voice.muted ? '🔇 Sonido' : voice.blocked ? '🔈 Tocá para escuchar' : '🔊 Sonido';
+    voiceBtn.classList.toggle('off', voice.muted || voice.blocked);
   };
   voiceBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (voiceOn() && !voice.blocked) { setVoiceOn(false); voice.stop(); music.stop(); }
-    else { setVoiceOn(true); music.play(track, 800); if (lastLine) voice.say(lastLine).then(paintVoice); }
-    setTimeout(paintVoice, 60);
+    if (voice.blocked) { voice.setMuted(false); voice.unlock(); }   // el toque destraba el sonido
+    else voice.setMuted(!voice.muted);
+    setTimeout(paintVoice, 80);
   });
+  root.addEventListener('pointerdown', () => { if (voice.blocked) { voice.unlock(); setTimeout(paintVoice, 120); } });
   paintVoice();
-  const say = (id) => { lastLine = id; const p = voice.say(id); setTimeout(paintVoice, 120); return p; };
-  const sayAll = (ids) => { lastLine = ids[ids.length - 1]; const p = voice.sayAll(ids); setTimeout(paintVoice, 120); return p; };
+  const say = (id) => { const p = voice.say(id); setTimeout(paintVoice, 120); return p; };
+  const sayAll = (ids) => { const p = voice.sayAll(ids); setTimeout(paintVoice, 120); return p; };
   // precarga en orden de aparición (con la cola del juego, para no chocar con el límite de Cloudflare)
   const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, ...frames(`ui/bossanim/${BOSS_DIR[k] || k}`, ANIM_FRAMES)]).flat(),
     ...frames('ui/scene/levi', LEVI_FRAMES), ...frames(`ui/bossanim/${TITAN[0]}`, ANIM_FRAMES),
@@ -164,7 +161,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
 
   const finish = () => {
     if (over) return;
-    over = true; markLoreSeen(); voice.stop(); music.stop(400);
+    over = true; markLoreSeen(); voice.end();
     timers.forEach((t) => { clearTimeout(t); clearInterval(t); });
     wake?.();
     document.removeEventListener('keydown', onKey, true);
@@ -253,7 +250,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     if (vid && !sceneSkip && !over) {
       spoken = say(vid);
       const d = voice.duration(vid);
-      if (d > 0.5 && voiceOn()) cps = Math.max(12, Math.min(60, chars.length / (d * 0.82)));   // el texto acompaña a la voz
+      if (d > 0.5) cps = Math.max(12, Math.min(60, chars.length / (d * 0.82)));   // el texto acompaña a la voz
     }
     for (const s of chars) {
       if (over) return;
@@ -353,7 +350,6 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     if (over) return;
 
     // 6. Presentación de cada héroe, a lo anime (grito en japonés + el narrador en castellano)
-    track = 'm_lore_b'; music.play(track, 1200);
     for (let k = 0; k < HEROES.length && !over; k++) {
       const [cls, art, title, epi] = HEROES[k], c = CLASSES[cls];
       el = scene(`cut ${k % 2 ? 'r' : 'l'}`, `
@@ -444,9 +440,9 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', 
   root.classList.add('shake2');
   let over = false;
   // con el sonido del juego prendido, el narrador dice el nombre del jefe (y la presentación dura lo que la frase)
-  const voice = makeVoice(assets);
+  const voice = makeSound(assets);
   let talking = false;
-  if (sfx.enabled && voiceOn() && B.voice) {
+  if (sfx.enabled && B.voice) {
     talking = true;
     setTimeout(() => { if (!over) voice.sayAll(B.voice).then(() => { talking = false; if (!over && Date.now() - t0 >= 6800) setTimeout(finish, 500); }); }, 500);
   }
