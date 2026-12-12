@@ -1093,7 +1093,8 @@ export class Renderer {
       fx.chroma(outX, GROUND_Y, 50, 0.6);
       fx.starburst(outX, outY, { n: 16, len: 24, colors: ['#9fe0ff', '#ffffff', '#c08aff'], life: 0.5 });
       for (let k = 0; k < 3; k++) fx.later(k * 0.06, () => fx.ring(outX, GROUND_Y + 1, { r1: 14 + k * 12, color: k === 1 ? '#ffffff' : '#7fc8ff', life: 0.4, width: 2 }));
-      this.banner = { text: (this.portalStyle === 'beam' ? '¡Nuevo acto! ' : '') + g.locLabel(), t: 0, life: 2.4 };
+      const l = g.cur(), zn = g.stageInfo().zoneName;   // el nombre del lugar al que llegan, con su número: "La Cripta Olvidada 3-2"
+      this.banner = { text: (this.portalStyle === 'beam' ? '¡Nuevo acto! ' : '') + `${zn} ${l.a + 1}-${l.s}`, t: 0, life: 2.4 };
       sfx.play('win');
     }
   }

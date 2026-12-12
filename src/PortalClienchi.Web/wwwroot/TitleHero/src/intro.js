@@ -1,7 +1,7 @@
 // Intro del juego: título animado + una demo REAL del juego corriendo (un grupo de ejemplo peleando por los 5 actos) + resumen de cómo se juega.
 import { Game, newState } from './engine.js';
 import { Renderer } from './render.js';
-import { GAME_TITLE, ACTS, PETS, TRANSIT_SEC } from './data.js';
+import { GAME_TITLE, ACTS, PETS, TRANSIT_SEC, KILLS_PER_STAGE } from './data.js';
 
 // Grupos de 3 con un cuerpo a cuerpo adelante y apoyo o distancia atrás. El cazador, el cocinero y el pescador entran en varios.
 const PARTIES = [
@@ -24,6 +24,7 @@ export class Intro {
   // host: contenedor · sprites: instancia de Sprites · opts: { iconBase, onPlay }
   constructor(host, sprites, { iconBase = 'assets/ui/icons/', onPlay = () => {}, onLore = null } = {}) {
     this.host = host;
+    host.tbhIntro = this;   // para las pruebas automáticas
     const letters = [...GAME_TITLE.toUpperCase()].map((c, i) => {
       const sup = c === '2';
       const ch = sup ? '²' : (c === ' ' ? '&nbsp;' : c);
@@ -32,10 +33,15 @@ export class Intro {
     host.innerHTML = `<div class="tbh-intro">
       <div class="tbh-intro-title">${letters}</div>
       <div class="tbh-intro-demo"><canvas class="tbh-intro-cv"></canvas>
-        <div class="tbh-info">
-          <span class="tbh-stat" data-k="dstage"></span>
-          <span class="tbh-stat tbh-gold" data-k="dgold"></span>
-          <span class="tbh-stat" data-k="dstones"></span>
+        <div class="tbh-hudinfo">
+          <div class="tbh-plate">
+            <div class="tbh-crest"><b data-k="dact"></b></div>
+            <div class="tbh-platebody">
+              <div class="tbh-platetop"><b data-k="dstage"></b><span data-k="dzone"></span></div>
+              <div class="tbh-pips" data-k="dpips">${Array.from({ length: 10 }, (_, k) => `<i class="${k === 9 ? 'boss' : ''}"></i>`).join('')}</div>
+            </div>
+          </div>
+          <div class="tbh-coins"><img class="tbh-ico" src="${iconBase}gold.png" width="16" height="16" alt=""><b data-k="dgold"></b></div>
         </div>
         <div class="tbh-intro-tag">DEMO</div></div>
       <div class="tbh-intro-cards">${CARDS.map(([ic, h, p]) => `<div class="tbh-intro-card"><img src="${iconBase}${ic}.png" width="24" height="24" alt="" onerror="this.style.display='none'"><b>${h}</b><span>${p}</span></div>`).join('')}</div>
@@ -47,7 +53,7 @@ export class Intro {
     // partida de demostración: un trío al azar, con vida infinita, que rota de grupo y de acto
     const g = new Game(newState());
     const s = g.s;
-    s.started = true; s.stones = 3; s.gold = 0; s.cleared = 50;
+    s.started = true; s.gold = 0; s.cleared = 50;
     const order = PARTIES.slice();
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -81,7 +87,9 @@ export class Intro {
     const demoEl = host.querySelector('.tbh-intro-demo');
     this.last = performance.now(); this.acc = 0;
     // Cambio de escena: casi siempre con un fundido corto; de vez en cuando por el portal (como en el juego).
-    const swapParty = () => { party = (party + 1) % order.length; applyParty(order[party]); };
+    const swapParty = () => { party = (party + 1) % order.length; applyParty(order[party]); this.pickDown(); };
+    this.pickDown = () => { this.down = null; this.downAt = Math.random() < 0.35 ? 3 + Math.random() * 3 : null; };
+    this.pickDown();
     this.tr = null; this.fade = null; this.portals = 0;
     const change = () => {
       const next = nextScreen();
@@ -104,16 +112,31 @@ export class Intro {
       this.acc += dt;
       while (this.acc >= 1 / 30) {
         g.update(1 / 30); this.acc -= 1 / 30;
-        g.rt.forEach((r, i) => { if (g.heroStats(i)) { r.hp = g.heroStats(i).maxHp; r.dead = false; } });
+        // vida infinita, salvo el héroe que en esta escena "cae" para mostrar el cuerpo y su fantasmita
+        g.rt.forEach((r, i) => { if (i !== this.down && g.heroStats(i)) { r.hp = g.heroStats(i).maxHp; r.dead = false; } });
       }
       this.sceneT += dt;
-      const zi = g.stageInfo();
-      const stageEl = host.querySelector('[data-k=dstage]');
-      if (stageEl) stageEl.textContent = `${g.locLabel()} · ${zi.zoneName || ''}`;   // igual que la barra del juego
-      const goldEl = host.querySelector('[data-k=dgold]');
-      if (goldEl) goldEl.innerHTML = `<img class="tbh-ico" src="${iconBase}gold.png" width="14" height="14" alt=""> ${g.s.gold}`;
-      const stoneEl = host.querySelector('[data-k=dstones]');
-      if (stoneEl) stoneEl.innerHTML = `<img class="tbh-ico" src="${iconBase}stone.png" width="14" height="14" alt=""> ${g.s.stones}`;
+      // en algunas escenas (más o menos 1 de cada 3) cae uno de los de atrás a los pocos segundos
+      if (this.downAt != null && this.down == null && this.sceneT > this.downAt && !this.tr && !this.fade) {
+        const i = 1 + Math.floor(Math.random() * Math.max(1, g.rt.length - 1));
+        const r = g.rt[i];
+        if (r && g.enemies.length) { this.down = i; r.hp = 0; r.dead = true; g.emit('hitHero', { i, x: g.heroX(i), dmg: 1 }); } else this.downAt += 1;
+      }
+      // el mismo cartel de arriba que en el juego (acto, etapa, zona, rombos de las fases y oro)
+      const zi = g.stageInfo(), l = g.cur();
+      const set = (k, v) => { const el = host.querySelector(`[data-k=${k}]`); if (el && el.textContent !== v) el.textContent = v; };
+      set('dact', ['I', 'II', 'III', 'IV', 'V'][l.a] || String(l.a + 1));
+      set('dstage', g.locLabel());
+      set('dzone', zi.zoneName || '');
+      set('dgold', String(g.s.gold));
+      const pips = host.querySelector('[data-k=dpips]');
+      if (pips) {
+        const p = Math.min(1, (s.kills || 0) / KILLS_PER_STAGE), key = `${l.s}|${Math.round(p * 8)}`;
+        if (pips.dataset.k2 !== key) {
+          pips.dataset.k2 = key;
+          [...pips.children].forEach((el, k) => { el.className = `${k === 9 ? 'boss ' : ''}${k + 1 < l.s ? 'done' : k + 1 === l.s ? 'cur' : ''}`; if (k + 1 === l.s) el.style.setProperty('--p', p); });
+        }
+      }
       if (this.tr) {
         // el grupo nuevo aparece mientras todos están adentro del portal (salen ellos del otro lado)
         if (!this.tr.swapped && g.transit < TRANSIT_SEC * 0.25) { this.tr.swapped = true; swapParty(); }

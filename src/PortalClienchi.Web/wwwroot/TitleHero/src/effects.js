@@ -2,6 +2,7 @@
 // sacudida de cámara y destello. Todas las coordenadas son de pantalla (ya espejadas).
 import { W, H, GROUND_Y } from './data.js';
 import { drawDigits } from './digits.js';
+import { tinyText } from './tinyfont.js';
 import { loadImage, fetchJson } from './loader.js';
 import { snap } from './px.js';
 
@@ -399,7 +400,7 @@ export class Fx {
       // pops cortos (¡NIVEL!, oro): dígitos pixel; si hay letras raras, fallback a fuente
       const plain = /^[0-9+\-!.KM]+$/.test(String(q.text));
       if (plain) drawDigits(ctx, q.text, px, py, q.color, 1, fade);
-      else if (fade >= 0.55) pixelText(ctx, q.text, Math.round(q.x), Math.round(q.y - k * 10), q.color);
+      else if (fade >= 0.55) tinyText(ctx, q.text, Math.round(q.x), Math.round(q.y - k * 10), q.color);
       ctx.restore();
     }
   }
