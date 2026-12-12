@@ -21,9 +21,9 @@ const HEROES = [
 ];
 // [jefe, escena, nombre, lo que es en el reino]
 const BOSSES = [
-  ['treant', '0-2', 'Ent Anciano', 'El ticket abierto hace tanto tiempo que echó raíces.'],
-  ['lich', '1-2', 'Lich', 'Guardián de los backups que nadie probó restaurar.'],
-  ['dragon', '2-1', 'Dragón Rojo', 'Todo lo que pide es urgente. Y lo quiere para ayer.'],
+  ['treant', '0-2', 'Ent Anciano', 'Ese ticket abierto hace tanto tiempo que echó raíces.'],
+  ['lich', '1-2', 'Lich', 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.'],
+  ['dragon', '2-1', 'Dragón Rojo', 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.'],
 ];
 const TITAN = ['titan', 'Titán del Caos', 'Nació de una actualización instalada un viernes a las seis de la tarde.'];
 const BOSS_AR = { dragon: '208 / 160', treant: '104 / 108' };
@@ -151,9 +151,9 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     animate(el);
     let cap = caption(el);
     await wait(700);
-    await type(cap, 'En el reino de ST², miles de clientes trabajan cada día con una magia antigua…');
+    await type(cap, 'En el reino de ST², miles y miles de clientes trabajan cada día con una magia antigua…');
     await wait(1600);
-    await type(cap, 'Con ella llevan sus cuentas, sus sueldos y sus stocks. Y cuando algo falla, llaman a <b>la Mesa</b>.');
+    await type(cap, 'Con ella llevan sus cuentas, sus sueldos y sus stocks… Y cuando algo falla, llaman a <b>la Mesa</b>.');
     await wait(2600);
     if (over) return;
 
@@ -167,14 +167,10 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     await wait(700);
     flash('#c08aff', 800); shake(true); play('boom');
     el.classList.add('glitch');
-    await type(cap, '<span class="red">…y empezaron a salir los llamados que nadie quería atender.</span>', 34);
-    await wait(1300);
-    await type(cap, 'Y algo mucho peor…', 26);
-    await wait(500);
-    el.insertAdjacentHTML('beforeend', '<div class="tbh-lore-word red">RELLAMADOS</div>');
-    flash('#ff2a2a', 900); shake(true); play('boss');
-    await wait(1200);
-    await type(cap, 'Los mismos clientes, con el mismo problema. <span class="red">Otra vez.</span>', 34);
+    await type(cap, '<span class="red">…y empezaron a salir los llamados que nadie nunca quiso atender.</span>', 34);
+    await wait(1600);
+    flash('#ff2a2a', 700); shake(true); play('boss');
+    await type(cap, 'Los peores clientes, con el mismo problema. <span class="red">Una y otra vez.</span>', 34);
     await wait(2600);
     if (over) return;
 
@@ -185,9 +181,9 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       cap = caption(el);
       flash('#9fe0ff', 900); shake(true); play('boss');
       await wait(1200);
-      await type(cap, 'En el <b>Mar del Silver</b> despertó <b>el Leviatán de la Cola Infinita</b>.');
+      await type(cap, 'En el <b>Mar del Silver</b> se despertó <b>el Leviatán de la Cola Infinita</b>.');
       await wait(1000);
-      await type(cap, 'Cada ola que levanta es un cliente más esperando en línea.');
+      await type(cap, 'Cada ola que levanta es un cliente más esperando en la línea.');
       await wait(2400);
     };
     for (let k = 0; k < BOSSES.length && !over; k++) {
@@ -268,10 +264,10 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
 
 // ---------- Presentación del jefe al llegar a su fase (a lo anime, como en la historia) ----------
 const BOSS_INTRO = {
-  treant: { act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'El ticket abierto hace tanto tiempo que echó raíces.' },
-  lich: { act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'Guardián de los backups que nadie probó restaurar.' },
-  dragon: { act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Todo lo que pide es urgente. Y lo quiere para ayer.' },
-  leviathan: { act: 'ACTO II', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en línea.' },
+  treant: { act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
+  lich: { act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
+  dragon: { act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
+  leviathan: { act: 'ACTO II', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en la línea.' },
   titan: { act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
 };
 
