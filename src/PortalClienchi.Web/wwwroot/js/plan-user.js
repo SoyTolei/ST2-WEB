@@ -311,7 +311,7 @@ function mountSessionBranchedMenu() {
         children: [
           { value: "descargas", label: "Descargas", icon: MENU_ICONS.downloads },
           { value: "about", label: "Acerca de", icon: MENU_ICONS.about },
-          { value: "titlehero", label: "Jugar ST² Bejermancia", icon: MENU_ICONS.game },
+          { value: "titlehero", label: "Jugar Bejermancia", icon: MENU_ICONS.game },
         ],
       },
       {

@@ -235,7 +235,7 @@
 .st2-session-menu.st2-session-menu--branched {
   /* Ancho para que entre la etiqueta "Nuevo" al lado de Novedades. */
   min-width: 252px;
-  /* Crece con la etiqueta más larga ("Jugar ST² Bejermancia"): con otra fuente o zoom no se corta. */
+  /* Crece con la etiqueta más larga ("Jugar Bejermancia"): con otra fuente o zoom no se corta. */
   width: max-content;
   max-width: calc(100vw - 24px);
   padding: 10px 14px 10px 12px;

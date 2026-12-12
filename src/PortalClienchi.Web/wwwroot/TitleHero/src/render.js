@@ -1481,15 +1481,28 @@ export class Renderer {
     } else if (hopY < -2) { sqx = 0.94; sqy = 1.06; }
     else if (an.name === 'hit') { sqx = 1.06; sqy = 0.95; }
     if (r.dead) {
-      // el caído queda tendido donde cayó y el paisaje se lo lleva mientras el grupo sigue (vuelve al pasar de fase)
-      if (!this.fallen.has(h)) this.fallen.set(h, { s: this.scroll, x });
-      const fl = this.fallen.get(h);
+      // el caído queda tendido donde cayó y el paisaje se lo lleva; su espíritu (un fantasmita) sale del cuerpo
+      // y sigue al grupo flotando en su puesto, sin pegar, hasta que pasan de fase y revive
+      if (!this.fallen.has(h)) this.fallen.set(h, { s: this.scroll, x, t: g.time });
+      const fl = this.fallen.get(h), slotX = x;
       x = fl.x + DRIFT * (this.scroll - fl.s);
-      if (x < -30 || x > W + 30) { this.hpShown.set(h, 0); return; }
-      // con atlas: animación de caída y quedar tendido. Sin atlas: giro exacto de 90° (no rompe la grilla)
-      if (hasAtlas) this.sprites.draw(ctx, h.cls, x, GROUND_Y + 1, g.time, { anim: an.name, t: g.time - an.t0 });
-      else if (!this.sprites.draw(ctx, h.cls, x, GROUND_Y + 1, 0, { rot: -Math.PI / 2, alpha: 0.6 })) {
-        ctx.globalAlpha = 0.5; ctx.fillStyle = c.color; ctx.fillRect(x - 8, GROUND_Y - 4, 16, 4); ctx.globalAlpha = 1;
+      if (x > -30 && x < W + 30) {
+        // con atlas: animación de caída y quedar tendido. Sin atlas: giro exacto de 90° (no rompe la grilla)
+        if (hasAtlas) this.sprites.draw(ctx, h.cls, x, GROUND_Y + 1, g.time, { anim: an.name, t: g.time - an.t0 });
+        else if (!this.sprites.draw(ctx, h.cls, x, GROUND_Y + 1, 0, { rot: -Math.PI / 2, alpha: 0.6 })) {
+          ctx.globalAlpha = 0.5; ctx.fillStyle = c.color; ctx.fillRect(x - 8, GROUND_Y - 4, 16, 4); ctx.globalAlpha = 1;
+        }
+      }
+      const gt = g.time - fl.t;
+      if (gt > 0.9) {
+        const u = Math.min(1, (gt - 0.9) / 0.8), e = u * u * (3 - 2 * u);   // sale del cuerpo y va a su puesto
+        const gx = fl.x + (slotX - fl.x) * e + Math.sin(g.time * 1.3 + i) * 2;
+        const gy = GROUND_Y - 4 - e * 8 + Math.sin(g.time * 2.4 + i * 1.7) * 2.5;
+        ctx.save();
+        this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.28 * u, white: true });
+        this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.3 * u });
+        ctx.restore();
+        if (this.fx.on && Math.random() < dt * 6 * u) this.fx.add({ x: mx(gx) + rnd(-4, 4), y: gy - rnd(4, 18), vx: rnd(-3, 3), vy: -rnd(4, 10), life: 0.7, color: Math.random() < 0.5 ? '#cfe8ff' : '#ffffff', glow: true, size: 1, drag: 1 });
       }
       this.hpShown.set(h, 0);
       return;

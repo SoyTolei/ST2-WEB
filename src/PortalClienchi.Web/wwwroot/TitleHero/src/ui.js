@@ -266,8 +266,8 @@ export class UI {
       case 'sell': g.sell(+d.id); this.selItem = null; break;
       case 'sellunused': g.sellUnused(); this.selItem = null; break;
       case 'autoequip': {
-        const n = g.autoEquip(this.selHero);
-        if (!n) this.toast('Nada para equipar (o falta nivel)', 1800);
+        const n = g.autoEquip(this.selHero, true);   // solo al héroe que estás mirando
+        if (!n) this.toast(`Nada mejor para ${CLASSES[g.s.heroes[this.selHero]?.cls]?.name || 'este héroe'} (o le falta nivel)`, 2000);
         break;
       }
       case 'sellbelow': g.sellBelow(+d.r); break;
@@ -782,7 +782,8 @@ export class UI {
   // Inventario: casilleros de colores por rareza. Doble click o arrastrar sobre el héroe = equipar.
   rBag(hi) {
     const g = this.g, s = g.s, hero = s.heroes[hi];
-    const inv = [...s.inventory].sort((a, b) => b.rarity - a.rarity || g.itemScore(b) - g.itemScore(a));
+    // el bolso muestra lo que le sirve al héroe elegido (su equipo de clase y las joyas, que son de todos)
+    const inv = s.inventory.filter((it) => g.fitsClass(it, hero.cls)).sort((a, b) => b.rarity - a.rarity || g.itemScore(b) - g.itemScore(a));
     // Bolso en páginas de 28: la 2 y la 3 se compran en Mejoras (Bolso)
     const cap = g.invCap(), pages = Math.max(1, Math.ceil(cap / BAG_PAGE));
     this.bagPage = Math.min(this.bagPage || 0, pages - 1);
@@ -801,9 +802,10 @@ export class UI {
     const unused = g.unusedItems(), gold = unused.reduce((a, x) => a + g.sellValue(x), 0);
     const it = s.inventory.find((x) => x.id === this.selItem);
     const one = it ? `<div class="tbh-selbar"><span style="color:${RARITIES[it.rarity].color}">${esc(it.name)}</span><button data-act="equip" data-id="${it.id}" data-hero="${hi}" ${g.canEquip(it, hi) ? '' : 'disabled'}>Equipar</button><button data-act="sell" data-id="${it.id}">Vender ${this.coin(g.sellValue(it))}</button></div>` : '';
-    return `${pageTabs}<div class="tbh-grid7" data-drop="bag">${cells}</div>
+    const others = s.inventory.length - inv.length;
+    return `${pageTabs}<div class="tbh-baginfo">Lo que le sirve al <b>${esc(CLASSES[hero.cls].name)}</b>: ${inv.length}${others ? ` · ${others} de otros héroes (elegilos arriba para verlos)` : ''}</div><div class="tbh-grid7" data-drop="bag">${cells}</div>
 ${one}
-      <div class="tbh-row tbh-center"><button data-act="autoequip">Equipar lo mejor</button><button data-act="sellunused" ${unused.length ? '' : 'disabled'} title="Vende los objetos que no mejoran a ningún héroe de tu grupo">Vender lo que no uso (${unused.length}) ${unused.length ? this.coin(gold) : ''}</button></div>`;
+      <div class="tbh-row tbh-center"><button data-act="autoequip">Equipar lo mejor al ${esc(CLASSES[hero.cls].name)}</button><button data-act="sellunused" ${unused.length ? '' : 'disabled'} title="Vende los objetos que no mejoran a ningún héroe de tu grupo">Vender lo que no uso (${unused.length}) ${unused.length ? this.coin(gold) : ''}</button></div>`;
   }
 
   // Grupo: quién va en cada slot y todos los héroes con sus requisitos

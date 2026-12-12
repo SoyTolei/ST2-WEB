@@ -888,8 +888,9 @@ export class Game {
     for (const it of [...this.s.inventory]) if (it.rarity <= rarity) total += this.sell(it.id);
     return total;
   }
-  autoEquip(prefer = 0) {
-    const order = this.s.heroes.map((_, i) => i).sort((a, b) => (a === prefer ? -1 : b === prefer ? 1 : a - b));
+  // only = true: equipa solo al héroe `prefer` (el que estás mirando), sin tocar a los demás
+  autoEquip(prefer = 0, only = false) {
+    const order = only ? [prefer] : this.s.heroes.map((_, i) => i).sort((a, b) => (a === prefer ? -1 : b === prefer ? 1 : a - b));
     const fits = (it, key) => it && it.slot === (String(key).startsWith('ring') ? 'ring' : key);
     let placed = 0;
     // 1) Hueco vacío: entra el mejor objeto de ese tipo, aunque no “gane” por puntaje contra otra pieza.

@@ -835,3 +835,5 @@ html.tbh-intro-on main { visibility: hidden; }
 .tbh-tipcmp > div { min-width: 0; }
 .tbh-tipcmp > .cur { padding-left: 10px; border-left: 2px solid #3a3220; opacity: .92; }
 .tbh-tiptag { font-size: 10px; letter-spacing: .12em; color: #c9b88a; margin-bottom: 3px; text-transform: uppercase; }
+.tbh-baginfo { text-align: center; font-size: 11px; opacity: .85; }
+.tbh-baginfo b { color: #ffe9a8; font-weight: normal; }
