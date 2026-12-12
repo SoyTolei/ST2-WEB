@@ -829,3 +829,9 @@ html.tbh-intro-on main { visibility: hidden; }
 .tbh-barrow > .tbh-ico { flex: none; filter: drop-shadow(1px 1px 0 #000); }
 .tbh-barlbl { flex: none; width: 14px; font-size: 7px; text-align: center; color: #7ec0ff; text-shadow: 1px 1px 0 #000; }
 .tbh-eqmid .tbh-barrow .tbh-xp { width: auto; max-width: none; }
+/* comparación lado a lado en el tooltip del bolso */
+.tbh-tip:has(.tbh-tipcmp) { max-width: 640px; }
+.tbh-tipcmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tbh-tipcmp > div { min-width: 0; }
+.tbh-tipcmp > .cur { padding-left: 10px; border-left: 2px solid #3a3220; opacity: .92; }
+.tbh-tiptag { font-size: 10px; letter-spacing: .12em; color: #c9b88a; margin-bottom: 3px; text-transform: uppercase; }

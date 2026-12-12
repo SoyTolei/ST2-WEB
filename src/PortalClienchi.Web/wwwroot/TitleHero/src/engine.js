@@ -23,6 +23,7 @@ const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3
 const emptyEquip = () => Object.fromEntries(EQUIP_KEYS.map((k) => [k, null]));
 const newHero = (cls, level = 1) => ({ cls, level, xp: 0, equip: emptyEquip(), skills: {} });
 const newRt = () => ({ hp: 0, cd: 0, dead: false, reviveT: 0, hit: 0, atk: 0, healCd: 2, shield: 0, shieldT: 0, cds: {}, cnt: {} });
+const LATE_ENEMIES = new Set(['scarecrow', 'octopus', 'mimic', 'scorpion', 'echo']);   // enemigos que suman variedad desde Pesadilla
 export const globalStage = (l) => l.d * STAGES_PER_DIFF + l.a * 10 + l.s;     // 1..200
 
 export function newState() {
@@ -120,17 +121,15 @@ export class Game {
 
   setFarm(l) {
     if (globalStage(l) > this.s.cleared) return false;
-    this.s.bossReplay = this.s.bossReplay || {};
-    if (l.s === BOSS_STAGE && this.s.bossReplay[`${l.d}-${l.a}`]) {
-      this.say('Ese jefe ya lo repetiste en esta dificultad. Al cambiar de dificultad se puede otra vez.', '#ff5555');
+    if (l.s === BOSS_STAGE) {   // los jefes vencidos no se repiten
+      this.say('Ese jefe ya lo venciste: no se repite.', '#ff5555');
       this.emit('dirty');
       return false;
     }
+    if (globalStage(l) >= globalStage(this.s.loc)) { this.leaveFarm(); return true; }   // es donde ya estás: sigue la campaña
     this.s.farm = { d: l.d, a: l.a, s: l.s };
     this.s.kills = 0; this.enemies = [];
-    this.say(l.s === BOSS_STAGE
-      ? `Jefe ${this.locLabel()}: una sola vez por EXP. Después volvés a la campaña.`
-      : `Farmeando ${this.locLabel()}. La EXP baja si esta fase te queda corta.`, '#4aa3ff');
+    this.say(`Volvés a ${this.locLabel()}: desde acá avanzás fase por fase hasta alcanzar tu campaña.`, '#4aa3ff');
     this.emit('dirty');
     return true;
   }
@@ -182,14 +181,16 @@ export class Game {
       this.transitTotal = this.depart.s === BOSS_STAGE ? TRANSIT_SEC * 1.8 : TRANSIT_SEC;
       this.transit = this.transitTotal;
       this.emit('portal', { label: this.locLabel() });
-    } else if (l.s === BOSS_STAGE) {
-      s.bossReplay = s.bossReplay || {};
-      s.bossReplay[`${l.d}-${l.a}`] = true;
-      this.say('Jefe repetido. En esta dificultad no da más EXP. Volvés a la campaña.', '#5fd35f');
-      s.farm = null;
-      this.enemies = [];
     } else {
-      this.say(`Seguís en ${this.locLabel()}.`, '#5fd35f');
+      // repasando una fase vieja: pasa a la siguiente (salteando el jefe, que no se repite) hasta alcanzar la campaña
+      this.depart = { d: l.d, a: l.a, s: l.s };
+      let n = { d: l.d, a: l.a, s: l.s + 1 };
+      if (n.s >= BOSS_STAGE) { n = { d: l.d, a: l.a + 1, s: 1 }; if (n.a >= ACTS_PER_DIFF) n = { d: l.d + 1, a: 0, s: 1 }; }
+      if (globalStage(n) >= globalStage(s.loc)) { s.farm = null; this.say(`¡Alcanzaste tu campaña: ${this.locLabel()}!`, '#5fd35f'); }
+      else { s.farm = n; this.say(`¡Avanzas a ${this.locLabel()}!`, '#5fd35f'); }
+      this.enemies = [];
+      this.transitTotal = TRANSIT_SEC; this.transit = TRANSIT_SEC;
+      this.emit('portal', { label: this.locLabel() });
     }
     this.emit('stage');
   }
@@ -247,7 +248,7 @@ export class Game {
     const A = this.acc();
     const mods = this.itemMods()[i];
     const lm = 1 + TUNING.lvlPow * (h.level - 1);
-    let atk = c.atk * lm, hp = c.hp * lm, crit = 5 + (c.crit || 0) + A.critAdd + mods.crit, spd = c.spd;
+    let atk = c.atk * lm, hp = c.hp * lm, crit = 7 + (c.crit || 0) + A.critAdd + mods.crit, spd = c.spd;
     for (const it of Object.values(h.equip)) {
       if (!it) continue;
       atk += it.stats.atk || 0;
@@ -304,10 +305,11 @@ export class Game {
     const onScreen = this.enemies.filter((e) => e.hp > 0 && e.x - FRONT_X <= W - FRONT_X);
     let targets = [];
     if (sk.area === 'single') targets = primary ? [primary] : [];
-    else if (sk.area === 'cleave') targets = primary ? this.enemies.filter((e) => e.hp > 0 && Math.abs(e.x - primary.x) < 46) : [];
+    else if (sk.area === 'cleave') targets = primary ? this.enemies.filter((e) => e.hp > 0 && Math.abs(e.x - primary.x) < 38) : [];
     else if (sk.area === 'all') targets = sk.id === 'axe_spin' ? inReach : onScreen;
     for (const e of targets) {
-      const mult = sk.area === 'cleave' && e !== primary ? 0.6 : 1;
+      // área: el objetivo recibe todo; los demás, menos (50 % en las explosiones, 70 % en los poderes que cubren todo el frente)
+      const mult = e === primary || !primary ? 1 : sk.area === 'cleave' ? 0.5 : sk.area === 'all' ? 0.7 : 1;
       if (base) for (let k = 0; k < (sk.hits || 1); k++) this.hitEnemy(e, base * mult * (0.95 + this.rng() * 0.1), crit && e === primary, sk.type);
       if (sk.stun) {
         // Resistencia a aturdimiento en cadena: si ya está aturdido, el nuevo golpe apenas lo prolonga
@@ -515,7 +517,7 @@ export class Game {
       this.hitEnemy(target, dmg, crit, st.type);
       if (st.aoe) {
         for (const e of this.enemies) {
-          if (e !== target && Math.abs(e.x - target.x) < 40 && e.hp > 0) this.hitEnemy(e, dmg * st.aoe, false, st.type);
+          if (e !== target && Math.abs(e.x - target.x) < 30 && e.hp > 0) this.hitEnemy(e, dmg * st.aoe, false, st.type);
         }
       }
       if (CLASSES[heroes[i].cls].slow) target.slow = 1.5;
@@ -563,8 +565,7 @@ export class Game {
     const s = this.s;
     const better = s.inventory.some((it) => s.heroes.some((h, i) => {
       if (!this.canEquip(it, i)) return false;
-      const cur = h.equip[this.equipKeyFor(it, i)];
-      return !cur || this.itemScore(it) > this.itemScore(cur);
+      return this.itemGain(it, i) > 0.002;
     }));
     if (better) return 'Tenés objetos mejores en el bolso: abrí <b>Héroe</b> y equipalos.';
     const cheap = ['atk', 'hp'].map((id) => upgradeCost(id, this.upLevel(id))).some((c) => s.gold >= c);
@@ -607,7 +608,8 @@ export class Game {
     const st = this.enemyStats(hold ? G - 1 : G, false);
     let x = SPAWN_X;
     for (let i = 0; i < n; i++) {
-      const kind = act.enemies[Math.floor(this.rng() * act.enemies.length)];   // cada uno de un tipo al azar (mezcla)
+      const pool = l.d === 0 ? act.enemies.filter((k) => !LATE_ENEMIES.has(k)) : act.enemies;   // los nuevos aparecen desde Pesadilla
+      const kind = pool[Math.floor(this.rng() * pool.length)];   // cada uno de un tipo al azar (mezcla)
       const e = this.makeEnemy(kind, st, false, i, x);
       e.hold = hold;
       this.enemies.push(e);
@@ -778,13 +780,31 @@ export class Game {
     const mods = (it.sockets || []).reduce((a, m) => a + (m && m.v ? m.v : 0), 0);
     return (it.stats.atk || 0) * 4 + (it.stats.hp || 0) * 0.5 + (it.stats.crit || 0) * 3 + mods * 4;
   }
+  // ---------- Valor real de un objeto para un héroe ----------
+  // Poder del héroe = daño por segundo esperado (con crítico, su tipo de daño y velocidad de habilidades) combinado con su vida.
+  // Así un engarce de FUEGO % vale solo si el héroe pega fuego, y un +ATK % se compara bien contra un +ATK plano.
+  heroPower(i) {
+    const st = this.heroStats(i), c = CLASSES[this.s.heroes[i].cls], m = this.itemMods()[i];
+    const dps = st.atk * st.spd * (1 + (Math.min(st.crit, 75) / 100) * (st.critD - 1)) * (st.typeMult[st.type] || 1) * (1 + (st.castSpd - 1) * 0.35);
+    const w = c.aggro >= 2 || c.heal ? 0.55 : 0.4;   // tanques y sanadora valoran más la vida
+    return Math.pow(Math.max(1, dps), 1 - w) * Math.pow(Math.max(1, st.maxHp), w) * (1 + (m.goldp + m.xpp) * 0.0015);
+  }
+  powerWith(i, key, it) { const eq = this.s.heroes[i].equip, prev = eq[key]; eq[key] = it; const p = this.heroPower(i); eq[key] = prev; return p; }
+  // cuánto mejora (0.12 = +12 %) al héroe i ponerle este objeto, en el casillero donde más rinde
+  itemGain(it, i) {
+    const h = this.s.heroes[i];
+    if (!h || !it || !this.fitsClass(it, h.cls)) return -1;
+    const base = this.heroPower(i);
+    const keys = it.slot === 'ring' ? ['ring1', 'ring2'] : [it.slot];
+    return Math.max(...keys.map((k) => this.powerWith(i, k, it) / base - 1));
+  }
   sellValue(it) { return Math.max(1, Math.round(this.itemScore(it) * SELL_K + it.ilvl * 0.5)); }
 
   // ¿Mejora a algún héroe del grupo? (aunque todavía no tenga el nivel)
   // (también cuenta a los héroes en el banco: su equipo no se vende si los sacaste un rato del grupo)
   improvesSomeone(it) {
     const s = this.s;
-    if (s.heroes.some((h, i) => this.fitsClass(it, h.cls) && this.itemScore(it) > this.itemScore(h.equip[this.equipKeyFor(it, i)]))) return true;
+    if (s.heroes.some((h, i) => this.itemGain(it, i) > 0.002)) return true;
     // Del banco solo se guarda su propio equipo de clase (las joyas ya las evalúa el grupo).
     return !!it.cls && Object.values(s.bench).some((h) => h.cls === it.cls && this.itemScore(it) > this.itemScore(h.equip[it.slot]));
   }
@@ -816,7 +836,7 @@ export class Game {
     if (it.slot !== 'ring') return it.slot;
     if (!eq.ring1) return 'ring1';
     if (!eq.ring2) return 'ring2';
-    return this.itemScore(eq.ring1) <= this.itemScore(eq.ring2) ? 'ring1' : 'ring2';
+    return this.powerWith(heroIdx, 'ring1', it) >= this.powerWith(heroIdx, 'ring2', it) ? 'ring1' : 'ring2';   // reemplaza el anillo que menos aporta
   }
   fitsClass(it, cls) { return !it.cls || it.cls === cls; }
   canEquip(it, heroIdx) { const h = this.s.heroes[heroIdx]; return !!h && this.fitsClass(it, h.cls) && h.level >= (it.req || 1); }
@@ -879,8 +899,8 @@ export class Game {
         let best = null, sc = -1;
         for (const it of this.s.inventory) {
           if (!fits(it, key) || !this.canEquip(it, i)) continue;
-          const s = this.itemScore(it);
-          if (!best || s >= sc) { best = it; sc = s; }
+          const s = this.itemGain(it, i);
+          if (!best || s > sc) { best = it; sc = s; }
         }
         if (best && this.equip(best.id, i)) placed++;
       }
@@ -891,13 +911,12 @@ export class Game {
       for (const it of this.s.inventory) {
         for (const i of order) {
           if (!this.canEquip(it, i)) continue;
-          const cur = this.s.heroes[i].equip[this.equipKeyFor(it, i)];
-          if (!cur) continue;
-          const g = this.itemScore(it) - this.itemScore(cur);
+          if (!this.s.heroes[i].equip[this.equipKeyFor(it, i)]) continue;
+          const g = this.itemGain(it, i);   // mejora real del héroe (no solo el número más grande)
           if (g > gain) { gain = g; pick = { id: it.id, hero: i }; }
         }
       }
-      if (!pick || gain <= 0 || !this.equip(pick.id, pick.hero)) break;
+      if (!pick || gain <= 0.003 || !this.equip(pick.id, pick.hero)) break;
       placed++;
     }
     return placed;

@@ -25,8 +25,8 @@ export const CLASSES = {
               desc: 'Tanque cuerpo a cuerpo. Escudo: -25% de daño recibido, atrae a los enemigos y se cura 4% al matar.' },
   ranger:   { name: 'Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 80,  atk: 10, spd: 1.5, reach: 120, color: '#6fd36f',
               desc: 'Arquero ágil: ataque muy rápido a distancia.' },
-  sorcerer: { name: 'Hechicera', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 95,  atk: 13, spd: 0.7, reach: 100, color: '#b07bff', aoe: 0.6, dr: 0.15,
-              desc: 'Magia en área: 60% de daño a los enemigos vecinos. Escudo arcano: -15% de daño recibido.' },
+  sorcerer: { name: 'Hechicera', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 95,  atk: 13, spd: 0.7, reach: 100, color: '#b07bff', aoe: 0.4, dr: 0.15,
+              desc: 'Magia en área: 40% de daño a los enemigos pegados al objetivo. Escudo arcano: -15% de daño recibido.' },
   priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 131, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
               desc: 'Cura al aliado más herido, da +12% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
   hunter:   { name: 'Cazador', rank: 'S', unlock: { stage: 81, gold: 45000 }, hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#e07a5f', crit: 6, slow: true,
@@ -34,9 +34,9 @@ export const CLASSES = {
   chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 12, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
               dr: 0.15, aggro: 2, party: { goldP: 0.12, atkP: 0.05 },
               desc: 'Cocina para el grupo: sartenazos que aturden y un banquete que cura. Su grupo gana +12% de oro y +5% de ATK.' },
-  fisher:   { name: 'Pescador', rank: 'A', hp: 115, atk: 15, spd: 1.05, reach: 110, color: '#f2c14e', unlock: { stage: 1, kills: 12 },
-              party: { dropP: 0.15, atkP: 0.05 }, mend: { every: 6, pct: 0.08 },
-              desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +15% de botín y +5% de ATK. Filet de merluza: cada 6 s cura 8% al compañero más herido.' },
+  fisher:   { name: 'Pescador', rank: 'A', hp: 110, atk: 13, spd: 1.0, reach: 110, color: '#f2c14e', unlock: { stage: 1, kills: 12 },
+              party: { dropP: 0.1, atkP: 0.03 }, mend: { every: 8, pct: 0.06 },
+              desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +10% de botín y +3% de ATK. Filet de merluza: cada 8 s cura 6% al compañero más herido.' },
 };
 export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher'];   // héroes iniciales: eliges 1 al empezar; los otros 3 están disponibles gratis para el 2º slot
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
@@ -65,9 +65,9 @@ export const DMG_TYPES = {
 };
 // Daño base de cada clase: tipo del ataque básico y multiplicador de crítico (base 150%)
 export const CLASS_DMG = {
-  knight: { type: 'phys', critD: 1.5 }, ranger: { type: 'phys', critD: 1.5 }, sorcerer: { type: 'fire', critD: 1.5 },
-  priest: { type: 'light', critD: 1.5 }, hunter: { type: 'phys', critD: 1.6 },
-  chef: { type: 'phys', critD: 1.5 }, fisher: { type: 'cold', critD: 1.5 },
+  knight: { type: 'phys', critD: 1.6 }, ranger: { type: 'phys', critD: 1.6 }, sorcerer: { type: 'fire', critD: 1.6 },
+  priest: { type: 'light', critD: 1.6 }, hunter: { type: 'phys', critD: 1.8 },
+  chef: { type: 'phys', critD: 1.6 }, fisher: { type: 'cold', critD: 1.6 },
 };
 // Resistencia por tipo de monstruo (0.5 = recibe 50% menos; negativo = débil). Fomenta variar de clases.
 export const ENEMY_RES = {
@@ -107,18 +107,18 @@ export const ENEMY_RES = {
 // ---------- Habilidades activas ----------
 // kind 'cd' = por enfriamiento (s), 'count' = cada N ataques básicos. dmg en % del ATK. area: single | cleave | all | party.
 export const SKILL_MAX = 10;
-export const skillCost = (lvl) => Math.floor(120 * Math.pow(1.6, lvl - 1));
-export const skillMult = (lvl) => 1 + 0.09 * (lvl - 1);       // +9% por nivel (como el original: 270% -> 495% en nv. 10)
+export const skillCost = (lvl) => Math.floor(150 * Math.pow(1.85, lvl - 1));   // nv. 10 ≈ 38 mil de oro (antes 8 mil: se maxeaba enseguida)
+export const skillMult = (lvl) => 1 + 0.07 * (lvl - 1);       // +9% por nivel (como el original: 270% -> 495% en nv. 10)
 export const SKILLS = {
   knight: [
-    { id: 'shield_charge', name: 'Carga de escudo', kind: 'cd', cd: 9, dmg: 300, type: 'phys', area: 'single', stun: 0.14, unlock: 1,
-      text: 'Embiste al enemigo del frente: 300% de daño físico y lo aturde un instante.' },
+    { id: 'shield_charge', name: 'Carga de escudo', kind: 'cd', cd: 8, dmg: 340, type: 'phys', area: 'single', stun: 0.14, unlock: 1,
+      text: 'Embiste al enemigo del frente: 340% de daño físico y lo aturde un instante.' },
     { id: 'aegis', name: 'Campo Égida', kind: 'cd', cd: 120, area: 'party', shield: 0.25, dur: 6, unlock: 20,
       text: 'Escudo para todo el grupo: absorbe 25% de la vida máx. durante 6 s.' },
   ],
   ranger: [
-    { id: 'rapid_fire', name: 'Fuego rápido', kind: 'count', n: 4, dmg: 115, hits: 3, type: 'phys', area: 'single', unlock: 1,
-      text: 'Cada 4 ataques dispara 3 flechas de 115%.' },
+    { id: 'rapid_fire', name: 'Fuego rápido', kind: 'count', n: 4, dmg: 95, hits: 3, type: 'phys', area: 'single', unlock: 1,
+      text: 'Cada 4 ataques dispara 3 flechas de 95%.' },
     { id: 'arrow_rain', name: 'Lluvia de flechas', kind: 'cd', cd: 120, dmg: 170, type: 'phys', area: 'all', unlock: 20,
       text: 'Una lluvia de flechas golpea a todos los enemigos (170%).' },
   ],
@@ -147,8 +147,8 @@ export const SKILLS = {
       text: 'Cura 40% de la vida de todo el grupo y da +25% de ATK durante 7 s.' },
   ],
   fisher: [
-    { id: 'hook', name: 'Anzuelo', kind: 'cd', cd: 7, dmg: 340, type: 'phys', area: 'single', slow: 1.2, unlock: 1,
-      text: 'Lanza el anzuelo: 340% de daño y ralentiza al objetivo un momento.' },
+    { id: 'hook', name: 'Anzuelo', kind: 'cd', cd: 8, dmg: 280, type: 'phys', area: 'single', slow: 1.2, unlock: 1,
+      text: 'Lanza el anzuelo: 280% de daño y ralentiza al objetivo un momento.' },
     { id: 'net', name: 'Red de pesca', kind: 'cd', cd: 120, dmg: 230, type: 'cold', area: 'all', slow: 1.6, unlock: 20,
       text: 'Una red cae sobre todos los enemigos: 230% de frío y los ralentiza.' },
   ],
@@ -258,12 +258,12 @@ export function genRunes() {
       switch (arm) {
         case 0: if (extra) mk(arm, d, { dropP: 0.05 }, '+5% botín'); else { const v = big ? 0.15 : 0.06; mk(arm, d, { goldP: v }, '+' + pct(v) + '% oro'); } break;
         case 1: if (extra) mk(arm, d, { speedP: 0.03 }, '+3% vel. ataque'); else { const v = big ? 0.15 : 0.06; mk(arm, d, { xpP: v }, '+' + pct(v) + '% EXP'); } break;
-        case 2: if (extra) mk(arm, d, { critAdd: 2 }, '+2% crítico'); else { const v = big ? 0.1 : 0.04; mk(arm, d, { atkP: v }, '+' + pct(v) + '% ATK'); } break;
+        case 2: if (extra) mk(arm, d, { critAdd: 3 }, '+3% crítico'); else { const v = big ? 0.1 : 0.04; mk(arm, d, { atkP: v }, '+' + pct(v) + '% ATK'); } break;
         default: { const v = big ? 0.12 : extra ? 0.07 : 0.04; mk(arm, d, { hpP: v }, '+' + pct(v) + '% vida'); }
       }
     }
   }
-  [[0, { goldP: 0.35, dropP: 0.1 }, '+35% oro / +10% botín'], [1, { xpP: 0.35, speedP: 0.06 }, '+35% EXP / +6% vel.'], [2, { atkP: 0.3, critAdd: 5 }, '+30% ATK / +5% crítico'], [3, { hpP: 0.4 }, '+40% vida']]
+  [[0, { goldP: 0.35, dropP: 0.1 }, '+35% oro / +10% botín'], [1, { xpP: 0.35, speedP: 0.06 }, '+35% EXP / +6% vel.'], [2, { atkP: 0.3, critAdd: 8 }, '+30% ATK / +8% crítico'], [3, { hpP: 0.4 }, '+40% vida']]
     .forEach(([arm, fx, label]) => mk(arm, RUNE_DEPTH + 1, fx, '★ ' + label, 5, 1));
   return nodes;
 }

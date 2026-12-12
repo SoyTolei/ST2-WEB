@@ -189,8 +189,7 @@ export class UI {
     const g = this.g;
     return g.s.inventory.some((it) => g.s.heroes.some((h, i) => {
       if (!g.canEquip(it, i)) return false;
-      const cur = h.equip[g.equipKeyFor(it, i)];
-      return !cur || g.itemScore(it) > g.itemScore(cur);
+      return g.itemGain(it, i) > 0.002;
     }));
   }
 
@@ -201,6 +200,9 @@ export class UI {
   }
 
   syncPins() {
+    const now = performance.now();
+    if (now - (this._pinT || 0) < 1000) return;   // calcular el poder de cada objeto es caro: una vez por segundo alcanza
+    this._pinT = now;
     this.hud?.querySelector('[data-tab="heroes"]')?.classList.toggle('tbh-notice', this.hasBetterLoot());
     this.hud?.querySelector('[data-tab="runes"]')?.classList.toggle('tbh-notice', this.hasRuneReady());
     if (this.pins) { this.pins.hidden = true; this.pins.innerHTML = ''; this._pins = ''; }
@@ -302,23 +304,31 @@ export class UI {
 
   // Ficha flotante de un objeto: qué hace, qué pide y cómo se compara con lo equipado
   itemTipHtml(it, hi, equipped) {
-    const g = this.g, r = RARITIES[it.rarity], hero = g.s.heroes[hi];
-    const cur = equipped ? null : hero?.equip[g.equipKeyFor(it, hi)];
-    const lines = [];
-    const row = (label, v, cv) => {
-      if (!v && !cv) return;
-      const d = (v || 0) - (cv || 0);
-      lines.push(`<div>+${fmt(v || 0)} ${label}${!equipped && cur !== undefined && cur !== null || (!equipped && cur === null && false) ? '' : ''}${!equipped && d ? ` <b class="${d > 0 ? 'up' : 'down'}">(${d > 0 ? '+' : ''}${fmt(d)})</b>` : ''}</div>`);
+    const g = this.g, hero = g.s.heroes[hi];
+    const cur = equipped || !hero || !g.fitsClass(it, hero.cls) ? null : hero.equip[g.equipKeyFor(it, hi)];
+    const block = (x, vs, tag = '') => {
+      const r = RARITIES[x.rarity], lines = [];
+      const row = (label, v, cv) => {
+        if (!v && !cv) return;
+        const d = vs ? (v || 0) - (cv || 0) : 0;
+        lines.push(`<div>+${fmt(v || 0)} ${label}${d ? ` <b class="${d > 0 ? 'up' : 'down'}">(${d > 0 ? '+' : ''}${fmt(d)})</b>` : ''}</div>`);
+      };
+      row('ATK', x.stats.atk, vs?.stats.atk); row('HP', x.stats.hp, vs?.stats.hp); row('CRIT %', x.stats.crit, vs?.stats.crit);
+      for (const m of x.sockets || []) if (m) lines.push(`<div class="tbh-aff">${this.modText(m)}</div>`);
+      const forCls = x.cls && CLASSES[x.cls] ? ` · <b>de ${esc(CLASSES[x.cls].name)}</b>` : '';
+      return `${tag}<div class="tbh-tiphead"><div class="tbh-tipimg" style="--c:${r.color}">${this.itemIco(x, 56)}</div><div><div class="tbh-tipname" style="color:${r.color}">${esc(x.name)}</div><div class="tbh-small">${r.name} · ${SLOTS[x.slot].name}${forCls} · pide nivel ${x.req}</div></div></div>${lines.join('')}`;
     };
-    row('ATK', it.stats.atk, cur?.stats.atk); row('HP', it.stats.hp, cur?.stats.hp); row('CRIT %', it.stats.crit, cur?.stats.crit);
-    for (const m of it.sockets || []) if (m) lines.push(`<div class="tbh-aff">${this.modText(m)}</div>`);
-    const can = equipped || g.canEquip(it, hi);
-    const forCls = it.cls && CLASSES[it.cls] ? ` · <b>de ${esc(CLASSES[it.cls].name)}</b>` : '';
-    const foot = equipped ? 'Doble click o arrastra al inventario: quitar'
-      : !g.fitsClass(it, hero.cls) ? `<span class="down">Es equipo de ${esc(CLASSES[it.cls].name)}</span>`
+    if (equipped) return `${block(it, null, '<div class="tbh-tiptag">Equipado</div>')}<div class="tbh-tipfoot">Doble click o arrastra al inventario: quitar</div>`;
+    const can = g.canEquip(it, hi), gain = hero && g.fitsClass(it, hero.cls) ? g.itemGain(it, hi) : null;
+    const pct = gain === null ? '' : `${gain >= 0 ? '+' : ''}${(gain * 100).toFixed(1).replace('.', ',')}%`;
+    const verdict = !hero || !g.fitsClass(it, hero.cls) ? `<span class="down">Es equipo de ${esc(CLASSES[it.cls].name)}</span>`
       : !can ? `<span class="down">${esc(CLASSES[hero.cls].name)} necesita nivel ${it.req} (tiene ${hero.level})</span>`
-      : !cur ? '<span class="up">Casillero libre: equiparlo mejora a tu héroe</span>' : g.itemScore(it) >= g.itemScore(cur) ? `<span class="up">Mejor que ${esc(cur.name)}</span>` : `<span class="down">Peor que ${esc(cur.name)}</span>`;
-    return `<div class="tbh-tiphead"><div class="tbh-tipimg" style="--c:${r.color}">${this.itemIco(it, 56)}</div><div><div class="tbh-tipname" style="color:${r.color}">${esc(it.name)}</div><div class="tbh-small">${r.name} · ${SLOTS[it.slot].name}${forCls} · pide nivel ${it.req}</div></div></div>${lines.join('')}<div class="tbh-tipfoot">${foot}${equipped ? '' : '<br>Doble click: equipar'}</div>`;
+      : gain > 0.002 ? `<span class="up">▲ ${esc(CLASSES[hero.cls].name)} queda ${pct} más fuerte</span>`
+      : gain < -0.002 ? `<span class="down">▼ ${esc(CLASSES[hero.cls].name)} queda ${pct.replace('-', '−')} más débil</span>` : '<span>Prácticamente igual</span>';
+    const foot = `<div class="tbh-tipfoot">${verdict}<br>Doble click: equipar</div>`;
+    if (!cur) return `${block(it, null, '<div class="tbh-tiptag">En el bolso</div>')}${foot}`;
+    // comparación lado a lado: lo que vas a poner y lo que tenés puesto
+    return `<div class="tbh-tipcmp"><div>${block(it, cur, '<div class="tbh-tiptag">En el bolso</div>')}</div><div class="cur">${block(cur, null, '<div class="tbh-tiptag">Equipado ahora</div>')}</div></div>${foot}`;
   }
   onTip(e) {
     if (this.dragging) { this.tip.hidden = true; return; }
@@ -345,6 +355,17 @@ export class UI {
           <div class="tbh-tipfoot">${unlocked ? 'Se lanza sola en combate' : 'Subí de nivel al héroe para destapar la Ulti'}</div>`;
         this.tip.hidden = false; this.moveTip(e); return;
       }
+      if (t === 'crit' || t === 'dodge' || t === 'dmg') {   // explicación de las estadísticas del héroe
+        const st = g.heroStats(+tipEl.dataset.hero), D = DMG_TYPES[st.type];
+        this.tip.innerHTML = t === 'crit'
+          ? `<div class="tbh-tipname">Golpe crítico</div><div><b>${st.crit.toFixed(0)}%</b> de probabilidad en cada ataque y habilidad. Cuando sale, pega <b>×${st.critD.toFixed(2).replace('.', ',')}</b> (número amarillo con "!").</div>
+             <div class="tbh-tipfoot">Más probabilidad: guantes, botas y joyas con CRIT, runas de Ataque y la mascota Chispa. Más daño: engarces DAÑO CRIT % y la mejora Brutalidad.</div>`
+          : t === 'dodge'
+            ? `<div class="tbh-tipname">Esquiva</div><div><b>${st.dodge.toFixed(0)}%</b> de no recibir un golpe. Sale de la velocidad (VEL): los rápidos esquivan más, hasta 15%.</div>`
+            : `<div class="tbh-tipname" style="color:${D.color}">Daño de ${esc(D.name)}</div><div>Es el tipo de daño de este héroe. Cada monstruo resiste algunos tipos y es débil a otros: si lo resiste, el número sale <b style="color:#9aa0ac">gris</b> y pega menos; si es débil, pega más.</div>
+               <div class="tbh-tipfoot">Los engarces del mismo tipo (por ejemplo ${esc(D.name.toUpperCase())} %) suben este daño. Los de otro tipo no le sirven a este héroe.</div>`;
+        this.tip.hidden = false; this.moveTip(e); return;
+      }
       if (t === 'stage') {
         const G = +tipEl.dataset.g;
         const st = ((G - 1) % 10) + 1;
@@ -353,7 +374,7 @@ export class UI {
         const zName = ACTS[ai]?.zones?.[z] || '';
         this.tip.innerHTML = `<div class="tbh-tipname">Fase ${stageName(G)}</div>
           <div class="tbh-small">${zName ? `Zona: <b>${esc(zName)}</b> · ` : ''}${esc(tipEl.title || '')}</div>
-          <div class="tbh-tipfoot">Apretá una fase verde: entra al toque. La 9 da doble EXP. El jefe, una vez por dificultad.</div>`;
+          <div class="tbh-tipfoot">Apretá una fase superada para repasar desde ahí: avanzás fase por fase hasta volver a tu campaña. Los jefes vencidos no se repiten.</div>`;
         this.tip.hidden = false; this.moveTip(e); return;
       }
     }
@@ -660,7 +681,7 @@ export class UI {
         <div class="tbh-eqlvl">Nv. ${h.level}</div>
         ${this.hpBar(i)}<div class="tbh-barrow"><span class="tbh-barlbl xp">EXP</span><div class="tbh-xp" title="Experiencia"><i style="width:${h.level >= MAX_LEVEL ? 100 : Math.min(100, (h.xp / need) * 100)}%"></i></div></div></div>${this.skillOrb(i, 1)}</div></div>
       <div class="tbh-eqcol">${Rr}</div></div>
-      <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · CRIT <b>${st.crit.toFixed(0)}%</b> · VEL <b>${st.spd.toFixed(1)}</b> · <span title="Esquiva: sale de la velocidad">ESQ <b>${st.dodge.toFixed(0)}%</b></span> · ${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span> ${arrows}</div>`;
+      <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · <span data-tip="crit" data-hero="${i}">CRIT <b>${st.crit.toFixed(0)}%</b> ×<b>${st.critD.toFixed(2).replace('.', ',')}</b></span> · VEL <b>${st.spd.toFixed(1)}</b> · <span data-tip="dodge" data-hero="${i}">ESQ <b>${st.dodge.toFixed(0)}%</b></span> · <span data-tip="dmg" data-hero="${i}">${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span></span> ${arrows}</div>`;
 
     // --- pestañas de abajo
     const sub = this.sub;
@@ -773,7 +794,7 @@ export class UI {
       const it = inv[p0 + j];
       if (!it) return '<div class="tbh-cell"></div>';
       const r = RARITIES[it.rarity], can = g.canEquip(it, hi);
-      const better = can && g.itemScore(it) > g.itemScore(hero.equip[g.equipKeyFor(it, hi)]);
+      const better = can && g.itemGain(it, hi) > 0.002;
       return `<div class="tbh-cell item ${this.selItem === it.id ? 'sel' : ''}" style="--c:${r.color}" draggable="true" data-drag="item" data-id="${it.id}" data-act="selitem">${this.itemIco(it, 28)}${can ? '' : '<b class="tbh-x">✕</b>'}${better ? '<b class="tbh-up2">▲</b>' : ''}<i>${it.req > 1 ? it.req : ''}</i></div>`;
     }).join('');
 
@@ -854,14 +875,16 @@ ${one}
       const farming = s.farm && s.farm.d === this.campD && s.farm.a === ai && s.farm.s === st;
       const z = stageZone(st);
       const cls = `tbh-mapnode z${z} ${cleared ? 'done' : 'locked'} ${here ? 'here' : ''} ${farming ? 'farming' : ''} ${st === BOSS_STAGE ? 'boss' : ''} ${st === 9 ? 'star' : ''}`;
-      const tip = farming ? 'Estás farmeando esta fase' : here ? 'Estás aquí' : cleared ? (st === BOSS_STAGE ? 'Jefe · una vez por EXP en esta dificultad' : st === 9 ? 'Doble EXP · se puede repetir' : 'Superada · click para farmear') : 'Aún no llegaste';
+      const bossDone = st === BOSS_STAGE && cleared;   // los jefes vencidos no se repiten
+      const tip = farming ? 'Estás repasando esta fase' : here ? 'Estás aquí' : bossDone ? 'Jefe vencido' : cleared ? (st === 9 ? 'Doble EXP' : 'Superada · click para repasar desde acá') : 'Aún no llegaste';
       const label = st === BOSS_STAGE ? '☠' : st === 9 ? '★' : '';
       const [left, top] = route[k];
       const trail = cleared ? ' trail' : '';
-      return `<button class="${cls}${trail}" style="left:${left}%;top:${top}%;--i:${k}" data-act="portal" data-d="${this.campD}" data-a="${ai}" data-s="${st}" ${cleared && !lockedAct ? '' : 'disabled'} data-tip="stage" data-g="${G}" title="${lockedAct ? 'Se abre al vencer al jefe del acto 4' : tip}"><i>${label}</i></button>`;
+      return `<button class="${cls}${trail}" style="left:${left}%;top:${top}%;--i:${k}" data-act="portal" data-d="${this.campD}" data-a="${ai}" data-s="${st}" ${cleared && !lockedAct && !bossDone ? '' : 'disabled'} data-tip="stage" data-g="${G}" title="${lockedAct ? 'Se abre al vencer al jefe del acto 4' : tip}"><i>${label}</i></button>`;
     }).join('');
     const pathD = route.map(([x, y], k) => `${k ? 'L' : 'M'} ${x} ${y}`).join(' ');
-    const hereK = (!s.farm && loc.d === this.campD && loc.a === ai) ? loc.s - 1 : -1;
+    const at = s.farm || loc;   // repasando una fase vieja, el marcador va con el grupo
+    const hereK = (at.d === this.campD && at.a === ai) ? at.s - 1 : -1;
     // marcador del grupo: avanza en vivo por el camino según los monstruos que faltan para la próxima fase
     this.campRoute = hereK >= 0 ? { route, k: hereK } : null;
     const march = hereK >= 0 ? `<div class="tbh-march" style="${this.marchPos()}"><i></i></div>` : '';
@@ -870,7 +893,7 @@ ${one}
       const label = zn.charAt(0).toUpperCase() + zn.slice(1);
       return `<span class="tbh-zonechip z${zi}${zi === hereZone ? ' on' : ''}">${esc(label)}</span>`;
     }).join('');
-    return `<div class="tbh-step">Estás en <b>${g.locLabel()}</b>${s.farm ? ' (farmeando)' : ''} · ${s.cleared}/${TOTAL_STAGES}</div>
+    return `<div class="tbh-step">Estás en <b>${g.locLabel()}</b>${s.farm ? ' (repasando: avanzás hasta ' + g.locLabel(loc) + ')' : ''} · ${s.cleared}/${TOTAL_STAGES}</div>
       <div class="tbh-row">${diffTabs}</div>
       <div class="tbh-acttabs">${actTabs}</div>
       <div class="tbh-mapcard">
@@ -886,7 +909,7 @@ ${one}
         <div class="tbh-mapnodes">${nodes}${march}</div>
       </div>
       <div class="tbh-row">
-        ${s.farm ? '<button data-act="leavefarm">Volver a la campaña</button>' : ''}
+        ${s.farm ? '<button data-act="leavefarm">Saltar a mi campaña</button>' : ''}
         ${s.bossWait ? '<button data-act="boss">Desafiar al jefe ahora</button>' : ''}
       </div>
       ${s.bossWait ? '<div class="tbh-small">Entrenando en la fase 9 para la revancha: al subir de nivel (o en 4 min) vuelve a desafiar al jefe solo.</div>' : ''}
