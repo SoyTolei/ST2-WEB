@@ -148,7 +148,7 @@ export class Game {
   }
 
   completeStage() {
-    this.reviveFallen();
+    this.pendingRevive = true;   // los caídos vuelven al llegar a la fase nueva (su fantasmita cruza el portal con el grupo)
     const s = this.s, l = this.cur();
     const before = s.cleared;
     s.cleared = Math.max(s.cleared, globalStage(l));
@@ -427,7 +427,10 @@ export class Game {
       return;
     }
 
-    if (this.transit > 0) this.transit -= dt;
+    if (this.transit > 0) {
+      this.transit -= dt;
+      if (this.transit <= 0 && this.pendingRevive) { this.pendingRevive = false; this.reviveFallen(); }
+    } else if (this.pendingRevive) { this.pendingRevive = false; this.reviveFallen(); }
     else {
       this.depart = null;
       if (this.enemies.length === 0) this.spawnWave();

@@ -36,6 +36,8 @@ export class Campfire {
       return loadImage(assets + `ui/fire/f${n}.png?v=` + ASSET_V, new Image(), { first: true });
     });
     this.lock = loadImage(assets + 'ui/icons/lock.png?v=' + ASSET_V, new Image(), { first: true });
+    // retratos de la ficha precargados: si se pedían al abrirla, la ficha se reacomodaba cuando llegaba la imagen
+    this.portraits = Object.fromEntries(LAYOUT.map(([cls]) => [cls, loadImage(`${assets}portraits/${cls}.png?v=${ASSET_V}`)]));
     this.heroes = LAYOUT.map(([cls, x, y]) => ({
       cls, hx: x, hy: y, x, y,
       walking: false, standing: false, rising: 0,
@@ -98,7 +100,7 @@ export class Campfire {
 
   pick(h) {
     if (this.sel === h || this.leaving) return;
-    this.card.hidden = true;
+    this.card.hidden = true; this.cardFor = null;
     if (this.sel) this.seat(this.sel);
     this.sel = h;
     this.hint.hidden = true;
@@ -148,7 +150,7 @@ export class Campfire {
   back() {
     if (this.leaving) return;
     if (this.sel) this.seat(this.sel);
-    this.sel = null; this.card.hidden = true; this.hint.hidden = false;
+    this.sel = null; this.card.hidden = true; this.cardFor = null; this.hint.hidden = false;
   }
 
   step(dt) {
@@ -189,10 +191,10 @@ export class Campfire {
     }
 
     // ficha al llegar caminando
-    if (this.sel && this.sel.free && this.sel.target && !this.sel.walking && !this.sel.path && this.sel.rising <= 0 && this.card.hidden && !this.leaving) {
+    if (this.sel && this.sel.free && this.sel.target && !this.sel.walking && !this.sel.path && this.sel.rising <= 0 && this.card.hidden && !this.leaving && this.cardFor !== this.sel) {
       this.showCard(this.sel);
     }
-    if (this.sel && !this.sel.free && this.card.hidden && this.t >= this.cardAt) this.showCard(this.sel);
+    if (this.sel && !this.sel.free && this.card.hidden && this.t >= this.cardAt && this.cardFor !== this.sel) this.showCard(this.sel);
 
     if (this.leaving) {
       this.leaving.t += dt;
@@ -207,8 +209,10 @@ export class Campfire {
   }
 
   showCard(h) {
+    this.cardFor = h;
     const c = CLASSES[h.cls], sk = SKILLS[h.cls] || [];
-    const art = `<img class="tbh-cc-img ${h.free ? '' : 'locked'}" src="${this.assets}portraits/${h.cls}.png?v=${ASSET_V}" alt="${esc(c.name)}">`;
+    const pi = this.portraits[h.cls], ar = pi?.naturalWidth ? `${pi.naturalWidth} / ${pi.naturalHeight}` : (['knight', 'priest', 'ranger'].includes(h.cls) ? '160 / 256' : '128 / 160');
+    const art = `<img class="tbh-cc-img ${h.free ? '' : 'locked'}" style="aspect-ratio:${ar}" src="${this.assets}portraits/${h.cls}.png?v=${ASSET_V}" alt="${esc(c.name)}">`;
     const stats = `<div class="tbh-cc-stats"><span>HP <b>${c.hp}</b></span><span>ATK <b>${c.atk}</b></span><span>VEL <b>${c.spd}</b></span><span>${c.reach >= 60 ? 'Distancia' : 'Cuerpo a cuerpo'}</span></div>`;
     const skills = sk.map((s) => `<div class="tbh-cc-sk"><b>${esc(s.name)}</b> <span>${esc(s.text)}</span></div>`).join('');
     const foot = h.free
@@ -218,7 +222,11 @@ export class Campfire {
       <div class="tbh-cc-name" style="color:${c.color}">${esc(c.name)}</div>
       <div class="tbh-cc-desc">${esc(c.desc)}</div>${stats}<div class="tbh-cc-sub">Habilidades</div>${skills}
       <div class="tbh-cc-foot">${foot}<button data-camp="back">Volver</button></div></div>`;
-    this.card.hidden = false;
+    // se muestra recién con el retrato listo (máx. medio segundo), así aparece armada de una
+    const img = this.card.querySelector('.tbh-cc-img'), sel = h;
+    const show = () => { if (this.sel === sel && !this.leaving) this.card.hidden = false; };
+    if (img.complete && img.naturalWidth) show();
+    else { let done = false; const once = () => { if (!done) { done = true; show(); } }; img.addEventListener('load', once); img.addEventListener('error', once); setTimeout(once, 500); }
   }
 
   draw() {

@@ -440,6 +440,7 @@ export class UI {
       }
     }
     this.setText('gold', fmt(s.gold));
+    this.root.classList.toggle('tbh-prestart', !s.started);   // portada y fogata: sin cartel de etapa ni oro abajo
     const rp = g.runesUnlocked() ? g.runeAvail() : 0;
     this.setText('runes', String(rp));
     const rc = this.root.querySelector('[data-k="runechip"]');

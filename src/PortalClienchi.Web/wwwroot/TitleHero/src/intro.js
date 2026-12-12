@@ -14,11 +14,10 @@ const PARTIES = [
 ];
 
 const CARDS = [
-  ['tab_heroes', 'Tu equipo pelea solo', 'Elige a tus héroes y míralos combatir, recoger botín y subir de nivel.'],
-  ['tab_inv', 'Equipa y mejora', 'Arrastra el botín a tus héroes. Gasta oro en habilidades y mejoras.'],
-  ['tab_runes', 'Runas y mascotas', 'Un árbol de runas, mascotas y hasta 3 héroes en el grupo.'],
-  ['tab_camp', '5 actos, 4 dificultades', 'Jefes enormes, mascotas y un acto final secreto esperándote.'],
-];
+  ['tab_heroes', 'Se juega solo', 'Tus héroes pelean, juntan botín y suben de nivel sin que toques nada. Vos mirás cómo avanzan.'],
+  ['tab_inv', 'Mejorá tu equipo', 'Equipales lo mejor que encuentren y gastá el oro en habilidades y mejoras para que lleguen más lejos.'],
+  ['tab_camp', '5 actos, 4 dificultades', 'Cuanto más fuerte tu equipo, más lejos llega.'],
+]
 
 export class Intro {
   // host: contenedor · sprites: instancia de Sprites · opts: { iconBase, onPlay }
@@ -88,7 +87,7 @@ export class Intro {
     this.last = performance.now(); this.acc = 0;
     // Cambio de escena: casi siempre con un fundido corto; de vez en cuando por el portal (como en el juego).
     const swapParty = () => { party = (party + 1) % order.length; applyParty(order[party]); this.pickDown(); };
-    this.pickDown = () => { this.down = null; this.downAt = Math.random() < 0.35 ? 3 + Math.random() * 3 : null; };
+    this.pickDown = () => { this.down = null; this.downAt = Math.random() < 0.12 ? 3 + Math.random() * 3 : null; };   // cae alguien solo de vez en cuando, para que se entienda
     this.pickDown();
     this.tr = null; this.fade = null; this.portals = 0;
     const change = () => {

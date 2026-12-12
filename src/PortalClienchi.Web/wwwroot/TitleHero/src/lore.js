@@ -20,6 +20,7 @@ const HEROES = [
   ['fisher', 'El', 'Pescador de tickets', 'Del mar de pendientes saca justo el que importa. Y tiene un filet de merluza a mano.'],
 ];
 // el nombre en japonés que grita la presentación (騎士、見参! = «¡el Caballero ha llegado!»)
+const BOSS_JP = { treant: 'エント長老', leviathan: 'リヴァイアサン', lich: 'リッチ', dragon: '赤竜', titan: '混沌の巨人' };   // «降臨» = desciende
 const HERO_JP = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師' };
 // [jefe, escena, nombre, lo que es en el reino]
 const BOSSES = [
@@ -40,7 +41,7 @@ const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene
 const VOICE_KEY = 'tbh-lore-voice';
 export const voiceOn = () => { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; } };
 const setVoiceOn = (on) => { try { localStorage.setItem(VOICE_KEY, on ? '1' : '0'); } catch { /* */ } };
-const VOICE_V = 3;   // subir al regenerar las voces (se cachean un año)
+const VOICE_V = 4;   // subir al regenerar las voces (se cachean un año)
 function makeVoice(assets) {
   const cache = new Map();
   let cur = null, blocked = false, gen = 0;
@@ -49,7 +50,7 @@ function makeVoice(assets) {
     if (!a) { a = new Audio(`${assets}voice/${id}.mp3?v=${VOICE_V}`); a.preload = 'auto'; cache.set(id, a); }
     return a;
   };
-  const vol = () => Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
+  const vol = () => 0.9 * Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
   return {
     get blocked() { return blocked; },
     // de a una y espaciadas (Cloudflare corta si llegan muchos pedidos juntos)
@@ -80,7 +81,7 @@ function makeVoice(assets) {
 // Música de la historia (ElevenLabs Music): misterio y épica oscura para el relato, heroica a lo anime para los héroes.
 function makeMusic(assets) {
   let cur = null;
-  const level = () => 0.32 * Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
+  const level = () => 0.42 * Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
   const fade = (a, to, ms, then) => {
     const from = a.volume, t0 = performance.now();
     const step = () => {
@@ -113,7 +114,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     + '<div class="tbh-lore-flash"></div><button type="button" class="tbh-lore-voice"></button><button type="button" class="tbh-lore-skip">Saltar ▸▸</button>';
   document.body.appendChild(root);
   const voice = makeVoice(assets), music = makeMusic(assets);
-  voice.prefetch(['l01', 'l02', 'l03', 'l04', 'l05', 'l06', 'l07', ...BOSSES.map(([k]) => 'b_' + k), 'l08', 'b_titan', 'l09', 'l10',
+  voice.prefetch(['l01', 'l02', 'l03', 'l04', 'l05', 'bj_leviathan', 'l06', 'l07', ...BOSSES.map(([k]) => ['bj_' + k, 'b_' + k]).flat(), 'l08', 'bj_titan', 'b_titan', 'l09', 'l10',
     ...HEROES.map(([cls]) => ['hj_' + cls, 'h_' + cls]).flat(), 'l11', 'l12', 'l13']);
   let track = 'm_lore_a';
   music.play(track, 2500);
@@ -299,7 +300,10 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       animate(el, 110);
       cap = caption(el);
       flash('#9fe0ff', 900); shake(true); play('boss');
-      await wait(1200);
+      el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-kanji">${BOSS_JP.leviathan}</div>`);
+      await wait(500);
+      await hold(say('bj_leviathan'));
+      await wait(300);
       await type(cap, 'En el <b>Mar del Silver</b> se despertó <b>el Leviatán de la Cola Infinita</b>.', 40, 'l06');
       await wait(1000);
       await type(cap, 'Cada ola que levanta es un cliente más esperando en la línea.', 40, 'l07');
@@ -309,11 +313,11 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       if (k === 1) { await showLevi(); if (over) return; }
       const [kind, sc, name, line] = BOSSES[k], side = k % 2 ? 'r' : 'l';
       const b = scene(`kb boss ${side}`, still(sc, 1) + `<div class="tbh-lore-boss ${side}" style="aspect-ratio:${BOSS_AR[kind] || '128 / 160'}">${imgs(`ui/bossanim/${BOSS_DIR[kind] || kind}`, ANIM_FRAMES)}</div>`
-        + `<div class="tbh-lore-bname ${side}">${name.toUpperCase()}<small>${line}</small></div>`);
+        + `<div class="tbh-lore-bname ${side}">${name.toUpperCase()}<small>${line}</small></div><div class="tbh-lore-kanji">${BOSS_JP[kind]}</div>`);
       playFrames(b.querySelector('.tbh-lore-boss'), 130, 'pingpong', 600);
       flash('#fff', 500); shake(false); play('hit');
       setTimeout(() => { if (!over) { shake(true); play('boss'); } }, 1100);   // ruge
-      const vb = say('b_' + kind);   // el narrador grita su nombre y lo que es
+      const vb = sayAll(['bj_' + kind, 'b_' + kind]);   // «¡赤竜、降臨!» y el narrador lo presenta, como a los héroes
       await wait(4000);
       await hold(vb);
       await wait(400);
@@ -332,8 +336,8 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     setTimeout(() => { if (!over) { shake(true); play('boom'); } }, 1300);
     await wait(1400);
     cap.classList.add('fadeout');   // el relato deja lugar al cartel
-    el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-bname r">${TITAN[1].toUpperCase()}<small>${TITAN[2]}</small></div>`);
-    const vt = say('b_titan');
+    el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-bname r">${TITAN[1].toUpperCase()}<small>${TITAN[2]}</small></div><div class="tbh-lore-kanji">${BOSS_JP.titan}</div>`);
+    const vt = sayAll(['bj_titan', 'b_titan']);
     await wait(4200);
     await hold(vt);
     await wait(400);
@@ -396,11 +400,11 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
 
 // ---------- Presentación del jefe al llegar a su fase (a lo anime, como en la historia) ----------
 const BOSS_INTRO = {
-  treant: { voice: 'b_treant', act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
-  lich: { voice: 'b_lich', act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
-  dragon: { voice: 'b_dragon', act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
-  leviathan: { voice: 'l07', act: 'ACTO II', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en la línea.' },
-  titan: { voice: 'b_titan', act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
+  treant: { voice: ['bj_treant', 'b_treant'], act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
+  lich: { voice: ['bj_lich', 'b_lich'], act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
+  dragon: { voice: ['bj_dragon', 'b_dragon'], act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
+  leviathan: { voice: ['bj_leviathan', 'l07'], act: 'ACTO II', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en la línea.' },
+  titan: { voice: ['bj_titan', 'b_titan'], act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
 };
 
 export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', onDone = () => {} } = {}) {
@@ -417,7 +421,7 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', 
   const boss = B.levi ? '' : `<div class="tbh-lore-boss ${B.big ? 'big in' : 'l'}" style="aspect-ratio:${B.ar}">${frames(`ui/bossanim/${B.dir}`, 9).map((p, f) => `<img class="tbh-lore-face${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`;
   root.innerHTML = `<div class="tbh-lore-stage"><div class="tbh-lore-scene kb ${B.levi ? 'storm' : B.big ? 'titan' : 'boss l'}">${bg}${boss}
       <div class="tbh-bossshow-act">${B.act} · JEFE</div>
-      <div class="tbh-lore-bname ${B.big ? 'r' : 'l'}">${B.name.toUpperCase()}<small>${B.line}</small></div>
+      <div class="tbh-lore-bname ${B.big ? 'r' : 'l'}">${B.name.toUpperCase()}<small>${B.line}</small></div><div class="tbh-lore-kanji">${BOSS_JP[kind] || ''}</div>
       ${warn ? `<div class="tbh-bossshow-warn">${warn}</div>` : ''}</div></div>
     <div class="tbh-lore-bar top"></div><div class="tbh-lore-bar bot"></div><div class="tbh-lore-flash on" style="background:#ff4a2a;animation-duration:700ms"></div>
     <button type="button" class="tbh-lore-skip">Saltar ▸▸</button>`;
@@ -444,7 +448,7 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', 
   let talking = false;
   if (sfx.enabled && voiceOn() && B.voice) {
     talking = true;
-    setTimeout(() => { if (!over) voice.say(B.voice).then(() => { talking = false; if (!over && Date.now() - t0 >= 6800) setTimeout(finish, 500); }); }, 500);
+    setTimeout(() => { if (!over) voice.sayAll(B.voice).then(() => { talking = false; if (!over && Date.now() - t0 >= 6800) setTimeout(finish, 500); }); }, 500);
   }
   const t0 = Date.now();
   const finish = () => {

@@ -1490,7 +1490,16 @@ export class Renderer {
       // el caído queda tendido donde cayó y el paisaje se lo lleva; su espíritu (un fantasmita) sale del cuerpo
       // y sigue al grupo flotando en su puesto, sin pegar, hasta que pasan de fase y revive
       if (!this.fallen.has(h)) this.fallen.set(h, { s: this.scroll, x, t: g.time });
-      const fl = this.fallen.get(h), slotX = x;
+      const fl = this.fallen.get(h);
+      // en el portal el fantasmita hace el mismo recorrido que su grupo: corre, se mete y sale del otro lado
+      let slotX = x, gA = 1;
+      if (g.transit > 0) {
+        const ps = this.portalPose(i, x);
+        slotX = ps.x;
+        if (ps.hide || (ps.dive || 0) > 0.6) { gA = 0; fl.gx = ps.x; fl.vx = 0; }
+        else if (ps.dive > 0) gA = 1 - ps.dive / 0.6;
+        else if (ps.roll > 0) { gA = ps.roll; if (fl.gx < ps.x - 20) fl.gx = ps.x; }
+      }
       x = fl.x + DRIFT * (this.scroll - fl.s);
       if (x > -30 && x < W + 30) {
         // con atlas: animación de caída y quedar tendido. Sin atlas: giro exacto de 90° (no rompe la grilla)
@@ -1517,13 +1526,13 @@ export class Renderer {
         if (u < 1) { fl.gx = fl.x + (tx - fl.x) * u * u; fl.gy = GROUND_Y - 4 + (ty - GROUND_Y + 4) * u; fl.vx = 0; fl.vy = 0; }   // sale del cuerpo
         else { fl.gx += fl.vx * sd; fl.gy += fl.vy * sd; }
         const gx = Math.round(fl.gx), gy = Math.round(fl.gy);
-        const fade = 0.85 + Math.sin(g.time * 3.1 + i) * 0.15;   // titila apenas, como una llama fría
+        const fade = (0.85 + Math.sin(g.time * 3.1 + i) * 0.15) * gA;   // titila apenas, como una llama fría
         ctx.save();
         this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.26 * u * fade, white: true });
         this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.3 * u * fade });
         ctx.restore();
         // estela: chispitas frías que quedan atrás (más largas al caminar)
-        if (this.fx.on && Math.random() < dt * (this.moving ? 14 : 6) * u) this.fx.add({ x: mx(gx) + rnd(-3, 3), y: gy - rnd(4, 16), vx: (this.moving ? 1 : 0) * rnd(10, 22) + rnd(-3, 3), vy: -rnd(2, 8), life: 0.8, color: Math.random() < 0.5 ? '#cfe8ff' : '#ffffff', glow: true, size: 1, drag: 1 });
+        if (this.fx.on && gA > 0.5 && Math.random() < dt * (this.moving ? 14 : 6) * u) this.fx.add({ x: mx(gx) + rnd(-3, 3), y: gy - rnd(4, 16), vx: (this.moving ? 1 : 0) * rnd(10, 22) + rnd(-3, 3), vy: -rnd(2, 8), life: 0.8, color: Math.random() < 0.5 ? '#cfe8ff' : '#ffffff', glow: true, size: 1, drag: 1 });
       }
       this.hpShown.set(h, 0);
       return;
