@@ -1002,11 +1002,13 @@ ${one}
       const rows = RUNES.filter((n) => n.arm === arm).sort((a, b) => a.depth - b.depth).map((n) => {
         const st = g.runeState(n.id), lvl = g.runeLvl(n.id);
         const can = (st === 'buyable' || st === 'owned') && g.runeAvail() >= g.runeCost(n.id);
-        const cost = st === 'maxed' ? '' : `${g.runeCost(n.id)}`;
         const mine = lvl > 0 || st === 'maxed';
         const dim = !mine && !can;
-        return `<button class="tbh-rtile ${st}${can ? ' can' : ''}${dim ? ' locked' : ''}${n.max === 1 ? ' key' : ''}" style="--c:${col}" ${can ? `data-act="rune" data-id="${n.id}"` : 'disabled'}>
-          ${this.ico(this.runeIco(n), 16)}<span>${mine ? '✓ ' : ''}${esc(n.label)}</span><i>${lvl}/${n.max}${cost ? ' · ' + cost : ''}</i></button>`;
+        // ficha simple: ícono, el bono y el nivel en puntitos; el costo solo si se puede comprar; el detalle, en el cartel
+        const pips = n.max > 1 ? `<em>${'●'.repeat(lvl)}${'○'.repeat(n.max - lvl)}</em>` : `<em>${lvl ? '★' : '☆'}</em>`;
+        const label = n.max === 1 ? 'Piedra angular' : esc(n.label);
+        return `<div class="tbh-rt${mine ? ' mine' : ''}${can ? ' can' : ''}${dim ? ' dim' : ''}${n.max === 1 ? ' key' : ''}" style="--c:${col}" data-tip="rune" data-id="${n.id}" ${can ? `data-act="rune"` : ''}>
+          ${this.ico(this.runeIco(n), 20)}<span>${label}</span>${pips}${can ? `<b>${g.runeCost(n.id)}</b>` : ''}</div>`;
       }).join('');
       return `<div class="tbh-rarm"><b style="color:${col}">${this.ico(this.runeIco({ arm, fx: {} }), 14)} ${name}</b>${rows}</div>`;
     }).join('');

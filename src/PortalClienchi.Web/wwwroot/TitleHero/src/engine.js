@@ -1033,8 +1033,8 @@ export class Game {
   // ---------- Runas ----------
   runesUnlocked() { return this.maxHeroLevel() >= RUNE_UNLOCK_LEVEL; }
   runeLvl(id) { return id === 0 ? 1 : (this.s.runes[id] || 0); }
-  runeCost(id) { return RUNES[id].cost * (this.runeLvl(id) + 1); }     // costo del siguiente nivel
-  runeSpent() { return Object.entries(this.s.runes).reduce((a, [id, l]) => a + RUNES[+id].cost * (l * (l + 1)) / 2, 0); }
+  runeCost(id) { return RUNES[id].cost; }     // costo fijo por nivel (antes subía 1-2-3: el árbol pedía 308 puntos y se juntan ~140)
+  runeSpent() { return Object.entries(this.s.runes).reduce((a, [id, l]) => a + RUNES[+id].cost * l, 0); }   // al cambiar a costo fijo, las partidas viejas recuperan la diferencia
   runeAvail() { return this.s.runePts - this.runeSpent(); }
   pingRunes() {
     if (!this.runesUnlocked() || this.runeAvail() < 1) return;
