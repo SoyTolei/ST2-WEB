@@ -489,7 +489,8 @@ export class UI {
     this.panel.classList.toggle('tbh-partyopen', wideHero && !!this.partyOpen);   // angostas; Runas mediana (las 4 ramas a la vista); Campaña ancha
     this.panel.classList.toggle('tbh-mid', view === 'runes');
     this.panel.hidden = false;
-    const keep = ['.tbh-body', '.tbh-runewrap'].map((q) => [q, this.panel.querySelector(q)?.scrollTop || 0, this.panel.querySelector(q)?.scrollLeft || 0]);
+    // al redibujar (cada medio segundo con cosas nuevas) se conserva dónde estabas scrolleando, también en la columna de Formación
+    const keep = ['.tbh-body', '.tbh-runewrap', '.tbh-h3col.party', '.tbh-h3col.bag'].map((q) => [q, this.panel.querySelector(q)?.scrollTop || 0, this.panel.querySelector(q)?.scrollLeft || 0]);
     const ta = this.panel.querySelector('.tbh-save')?.value;
     this.panel.innerHTML = this.renderPanel(view);
     for (const [q, top, left] of keep) { const el = this.panel.querySelector(q); if (el) { el.scrollTop = top; el.scrollLeft = left; } }
@@ -1029,7 +1030,7 @@ ${one}
 
   rRunes() {
     const g = this.g;
-    if (!g.runesUnlocked()) return `<div class="tbh-step">Las runas se abren cuando un héroe llega al nivel ${RUNE_UNLOCK_LEVEL}. 1 punto cada 4 niveles (desde el 8) y 3 por cada jefe.</div>`;
+    if (!g.runesUnlocked()) return `<div class="tbh-step">Las runas se abren cuando un héroe llega al nivel ${RUNE_UNLOCK_LEVEL}. 1 punto cada 4 niveles (desde el 8) y 4 por cada jefe.</div>`;
     const arms = [2, 3, 1, 0].map((arm) => { const name = RUNE_ARMS[arm];
       const col = ARM_COLORS[arm];
       const rows = RUNES.filter((n) => n.arm === arm).sort((a, b) => a.depth - b.depth).map((n) => {
