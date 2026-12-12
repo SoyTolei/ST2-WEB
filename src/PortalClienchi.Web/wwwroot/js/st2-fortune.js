@@ -287,10 +287,8 @@ const DOSTOIEVSKI = [
   "Se necesita algo más que inteligencia para actuar inteligentemente.",
   "Dar un nuevo paso, pronunciar una nueva palabra, es lo que más teme la gente.",
   "Mucha infelicidad ha llegado al mundo debido al desconcierto y a las cosas que no se dicen.",
-  "Correcto o incorrecto, es muy agradable romper algo de vez en cuando.",
   "¿Pero cómo podrías vivir y no tener una historia que contar?",
   "En la mayoría de los casos, las personas son mucho más ingenuas y sencillas de lo que uno generalmente supone. Y nosotros también.",
-  "Hoy en día, casi todas las personas capaces tienen mucho miedo de ser ridículas, y son miserables por eso.",
   "El hombre es infeliz porque no sabe que es feliz; solo por eso.",
   "La belleza salvará al mundo.",
 ];
@@ -301,7 +299,6 @@ const NIETZSCHE = [
   "No hay hechos, solo interpretaciones.",
   "Hay que tener un caos dentro de sí para dar a luz una estrella danzarina.",
   "La ventaja de tener mala memoria es que se goza muchas veces de las mismas cosas por primera vez.",
-  "El que no tiene dos terceras partes de su jornada para sí mismo es un esclavo.",
   "Las convicciones son enemigos de la verdad más peligrosos que las mentiras.",
   "El camino a todas las cosas grandes pasa por el silencio.",
   "La madurez del hombre es haber vuelto a encontrar la seriedad con la que jugaba cuando era niño.",

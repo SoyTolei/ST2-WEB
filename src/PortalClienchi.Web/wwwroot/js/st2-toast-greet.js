@@ -195,10 +195,13 @@ function holidayLine(info, country) {
     ? info.seguidos.map((h) => ({ fecha: h.fecha, nombre: h.nombre, puente: !!h.puente }))
     : [{ fecha: info.fecha, nombre: info.nombre, puente: isBridge(info.nombre, info.tipo) }];
 
-  // Lejos (más de una semana): solo cuánto falta y la fecha. El detalle aparece la semana previa.
+  // Lejos (más de una semana): cuánto falta, qué feriado es y la fecha. "Faltan 13 días para Navidad (viernes 25/12)."
   if (info.dias > 7) {
     const [, m, d] = String(info.fecha).split("-").map(Number);
-    return `📅 Faltan ${info.dias} días para el próximo feriado${where} (${WEEKDAYS[isoWeekday(info.fecha)]} ${d}/${m}).`;
+    const first = run[0];
+    const name = first.puente ? "el puente turístico" : String(first.nombre || "").trim();
+    const what = name ? (/^d[ií]a/i.test(name) ? `el ${name}` : name) : "el próximo feriado";
+    return `📅 Faltan ${info.dias} días para ${what}${where} (${WEEKDAYS[isoWeekday(info.fecha)]} ${d}/${m}).`;
   }
 
   // Varios días seguidos: "El lunes 7 y el martes 8 son feriado (puente turístico y Día de …)."

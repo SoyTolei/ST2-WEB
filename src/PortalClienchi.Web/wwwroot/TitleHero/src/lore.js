@@ -46,33 +46,55 @@ function makeSound(assets) {
   const cache = new Map();
   let cur = null, gen = 0, muted = false, blocked = false, music = null;
   const src = (id, retry) => `${assets}voice/${id}.mp3?v=${VOICE_V}${retry ? '&r=' + retry : ''}`;
-  const get = (id) => {
-    let a = cache.get(id);
-    if (!a) {
-      a = new Audio(src(id)); a.preload = 'auto'; cache.set(id, a);
-      // si el servidor corta (429) o falla la red, se vuelve a pedir una vez
-      a.addEventListener('error', () => setTimeout(() => { a.src = src(id, 1); a.load(); }, 900), { once: true });
-    }
+  // Si el servidor corta (Cloudflare 429) o falla la red, se vuelve a pedir hasta 4 veces, cada vez más espaciado.
+  const retrying = (a, id) => {
+    let n = 0;
+    a.addEventListener('error', () => {
+      if (++n > 4) return;
+      setTimeout(() => { a.src = src(id, n); a.load(); }, 700 * n);
+    });
     return a;
   };
-  const tryPlay = (a) => a.play().then(() => { blocked = false; return true; }, (e) => { if (e?.name === 'NotAllowedError') blocked = true; return false; });
+  const get = (id) => {
+    let a = cache.get(id);
+    if (!a) { a = retrying(new Audio(src(id)), id); a.preload = 'auto'; cache.set(id, a); }
+    return a;
+  };
+  // espera a que el audio esté listo para sonar (o se rinda tras los reintentos)
+  const ready = (a, ms) => new Promise((res) => {
+    if (a.readyState >= 3) return res(true);
+    const ok = () => { clearTimeout(t); a.removeEventListener('canplay', ok); res(true); };
+    const t = setTimeout(() => { a.removeEventListener('canplay', ok); res(false); }, ms);
+    a.addEventListener('canplay', ok);
+  });
+  const tryPlay = (a) => a.play().then(() => { blocked = false; return true; }, (e) => { if (e?.name === 'NotAllowedError') blocked = true; return e?.name === 'NotAllowedError' ? false : null; });
   return {
     get blocked() { return blocked; },
     get muted() { return muted; },
-    // de a uno y espaciados (Cloudflare corta si llegan muchos pedidos juntos)
-    prefetch(ids) { ids.forEach((id, k) => setTimeout(() => get(id), 300 + k * 450)); },
+    // Precarga de a poco: solo las próximas frases (pedir las 30 juntas hacía que Cloudflare cortara las primeras
+    // y la historia arrancaba muda hasta la 4ª frase).
+    order: [],
+    prefetch(ids) { this.order = ids; ids.slice(0, 3).forEach((id, k) => setTimeout(() => get(id), k * 250)); },
+    ahead(id) { const k = this.order.indexOf(id); if (k >= 0) this.order.slice(k + 1, k + 4).forEach((n, j) => setTimeout(() => get(n), 200 + j * 300)); },
     duration(id) { const d = cache.get(id)?.duration; return Number.isFinite(d) ? d : 0; },
     // reproduce y devuelve una promesa que se cumple cuando termina (al toque si no puede sonar)
     say(id, keep = false) {
       this.stop(keep);
       if (!id) return Promise.resolve();
-      const a = get(id); cur = a;
+      const a = get(id); cur = a; this.ahead(id);
       try { a.currentTime = 0; } catch { /* */ }
       a.volume = 0.9 * LEVEL(); a.muted = muted;
       return new Promise((res) => {
-        const done = () => { a.removeEventListener('ended', done); a.removeEventListener('pause', done); res(); };
+        let fin = false;
+        const done = () => { if (fin) return; fin = true; a.removeEventListener('ended', done); a.removeEventListener('pause', done); res(); };
         a.addEventListener('ended', done); a.addEventListener('pause', done);
-        tryPlay(a).then((ok) => { if (!ok) done(); });
+        // si todavía no llegó (o el servidor la cortó), espera los reintentos en vez de saltear la frase muda
+        const go = (left) => tryPlay(a).then((ok) => {
+          if (ok || fin || cur !== a) return;
+          if (ok === false || left <= 0) return done();
+          ready(a, 2500).then(() => { if (!fin && cur === a) go(left - 1); });
+        });
+        if (a.readyState >= 2) go(3); else ready(a, 4000).then(() => { if (!fin && cur === a) go(3); });
       });
     },
     // varias frases seguidas (el grito en japonés y después el narrador); si se corta, no sigue con la próxima
@@ -82,8 +104,13 @@ function makeSound(assets) {
     },
     stop(keep) { if (!keep) gen++; if (cur) { const a = cur; cur = null; a.pause(); } },
     music(id) {
-      const a = new Audio(src(id)); a.volume = 0; a.muted = muted; music = a;
-      tryPlay(a).then((ok) => { if (ok) this.fade(a, 0.42 * LEVEL(), 2500); });
+      const a = retrying(new Audio(src(id)), id); a.volume = 0; a.muted = muted; music = a;
+      const go = (left) => tryPlay(a).then((ok) => {
+        if (music !== a) return;
+        if (ok) return this.fade(a, 0.42 * LEVEL(), 2500);
+        if (ok === null && left > 0) ready(a, 3000).then(() => go(left - 1));   // falló la carga: reintenta
+      });
+      go(4);
     },
     fade(a, to, ms, then) {
       const from = a.volume, t0 = performance.now();

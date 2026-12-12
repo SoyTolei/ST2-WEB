@@ -7,6 +7,7 @@ import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK
 const PET_INFO = Object.fromEntries(PETS.map((p) => [p.kind, { bonus: Object.keys(p.bonus)[0], text: p.text }]));
 import { drawDigits } from './digits.js';
 import { Fx, Ambient, pixelText, textSprite } from './effects.js';
+import { tinyText, tinySprite } from './tinyfont.js';
 import { Backdrop } from './backdrop.js';
 import { sfx } from './sfx.js';
 import { loadImage, fetchJson } from './loader.js';
@@ -481,15 +482,16 @@ export class Renderer {
     const { ctx } = this, k = b.t / b.life, slide = Math.min(1, b.t / 0.25), fade = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    const w = textSprite(b.text, '#ffe27a').width + 8;
+    // letra chica (6 px): con la grande el cartel tapaba media pantalla
+    const w = tinySprite(b.text, '#ffe27a').width + 4;
     const x = snap(W / 2 - w / 2);
-    const y = snap(-16 + slide * 30);   // debajo del cartel de arriba (ubicación, oro, piedras)
+    const y = snap(-12 + slide * 22);
     if (fade < 0.45) { ctx.restore(); return; }
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#05081c'; ctx.fillRect(x - 2, y - 2, w + 4, 16);
-    ctx.fillStyle = '#d0b070'; ctx.fillRect(x - 1, y - 1, w + 2, 14);
-    ctx.fillStyle = '#0a1230'; ctx.fillRect(x, y, w, 12);
-    pixelText(ctx, b.text, Math.round(W / 2), y + 6, '#ffe27a');
+    ctx.fillStyle = '#05081c'; ctx.fillRect(x - 2, y - 2, w + 4, 14);
+    ctx.fillStyle = '#d0b070'; ctx.fillRect(x - 1, y - 1, w + 2, 12);
+    ctx.fillStyle = '#0a1230'; ctx.fillRect(x, y, w, 10);
+    tinyText(ctx, b.text, Math.round(W / 2), y + 5, '#ffe27a');
     ctx.restore();
   }
 
