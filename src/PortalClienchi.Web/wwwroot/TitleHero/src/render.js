@@ -987,10 +987,15 @@ export class Renderer {
   drawHud() {
     const g = this.g, s = g.s;
     if (!s.started || !s.heroes.length || this.hudOff) return;
-    const R = PX, hs = Math.max(1, Math.floor(R / 2)), ctx = this.ctx;
+    // se arma en una capa propia (1 unidad = 1 píxel) y se pega ampliada: ~0,42 píxeles de juego por unidad
+    // (antes 0,5: el usuario lo veía un poco grande)
+    const R = PX, sc = Math.max(1, Math.round(R * 0.42 * 2) / 2), main = this.ctx;
+    const hc = this._hudCv ||= document.createElement('canvas');
+    if (hc.width !== 280) { hc.width = 280; hc.height = 40; }
+    const ctx = hc.getContext('2d');
     const l = g.cur(), zi = g.stageInfo(), boss = l.s === 10;
     ctx.save();
-    ctx.setTransform(hs, 0, 0, hs, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, hc.width, hc.height);
     ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     const line1 = `${DIFFICULTIES[l.d]} ${l.a + 1}-${l.s}${boss && g.isHolding() ? ' ENTRENANDO' : ''}`;
     const t1 = tinySprite(line1, s.farm ? '#9fe0ff' : '#fff3d0'), t2 = tinySprite(zi.zoneName || '', '#c9b88a');
@@ -1047,6 +1052,10 @@ export class Renderer {
       ctx.drawImage(tinySprite(String(rp), '#e0b0ff'), cxp + 11, y0 + 15 - 3);
     }
     ctx.restore();
+    main.save();
+    main.setTransform(1, 0, 0, 1, 0, 0); main.imageSmoothingEnabled = false; main.globalAlpha = 1; main.globalCompositeOperation = 'source-over';
+    main.drawImage(hc, 0, 0, Math.round(hc.width * sc), Math.round(hc.height * sc));
+    main.restore();
   }
 
   drawScenery(bg, act, actIndex, zone = 0) {
