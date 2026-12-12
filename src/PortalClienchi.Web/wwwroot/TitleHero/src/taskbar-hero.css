@@ -584,6 +584,10 @@ html.tbh-intro-on main { visibility: hidden; }
 .tbh-lore-skip { position: absolute; right: 14px; bottom: calc(7vh + 10px); z-index: 8; font: inherit; font-size: 13px; color: #fff3d0; background: rgba(0,0,0,.55);
   border: 2px solid rgba(255,243,208,.5); padding: 4px 10px; cursor: pointer; }
 .tbh-lore-skip:hover { background: rgba(80,40,10,.8); }
+.tbh-lore-voice { position: absolute; left: 14px; bottom: calc(7vh + 10px); z-index: 8; font: inherit; font-size: 13px; color: #fff3d0; background: rgba(0,0,0,.55);
+  border: 2px solid rgba(255,243,208,.5); padding: 4px 10px; cursor: pointer; }
+.tbh-lore-voice:hover { background: rgba(80,40,10,.8); }
+.tbh-lore-voice.off { opacity: .6; }
 
 .tbh-lore-scene { position: absolute; inset: 0; overflow: hidden; animation: tbhlorein .6s ease-out; }
 .tbh-lore-scene.gone { animation: tbhloreout .5s ease-in forwards; z-index: 0; }

@@ -32,6 +32,44 @@ const ANIM_FRAMES = 9;    // poses de héroes (ui/pose) y jefes animados (ui/bos
 const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
 const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene/levi/
 
+// ---------- Voz del narrador (ElevenLabs, ver scripts/bejermancia_voz.py) ----------
+// En la historia está prendida salvo que se apague con el botón (queda guardado). En las presentaciones de jefe
+// del juego solo suena si además el sonido del juego está prendido (es un juego de oficina: nada de voces sorpresa).
+const VOICE_KEY = 'tbh-lore-voice';
+export const voiceOn = () => { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; } };
+const setVoiceOn = (on) => { try { localStorage.setItem(VOICE_KEY, on ? '1' : '0'); } catch { /* */ } };
+const VOICE_V = 1;
+function makeVoice(assets) {
+  const cache = new Map();
+  let cur = null, blocked = false;
+  const get = (id) => {
+    let a = cache.get(id);
+    if (!a) { a = new Audio(`${assets}voice/${id}.mp3?v=${VOICE_V}`); a.preload = 'auto'; cache.set(id, a); }
+    return a;
+  };
+  const vol = () => Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
+  return {
+    get blocked() { return blocked; },
+    // de a una y espaciadas (Cloudflare corta si llegan muchos pedidos juntos)
+    prefetch(ids) { ids.forEach((id, k) => setTimeout(() => get(id), 300 + k * 450)); },
+    duration(id) { const d = cache.get(id)?.duration; return Number.isFinite(d) ? d : 0; },
+    // reproduce y devuelve una promesa que se cumple cuando termina (al toque si está apagada o no puede sonar)
+    say(id) {
+      this.stop();
+      if (!voiceOn() || !id) return Promise.resolve();
+      const a = get(id); cur = a;
+      try { a.currentTime = 0; } catch { /* */ }
+      a.volume = vol();
+      return new Promise((res) => {
+        const done = () => { a.removeEventListener('ended', done); a.removeEventListener('error', done); a.removeEventListener('pause', done); res(); };
+        a.addEventListener('ended', done); a.addEventListener('error', done); a.addEventListener('pause', done);
+        a.play().then(() => { blocked = false; }, () => { blocked = true; done(); });
+      });
+    },
+    stop() { if (cur) { const a = cur; cur = null; a.pause(); } },
+  };
+}
+
 export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   const A = (p) => `${assets}${p}?v=${ASSET_V}h2`;   // h2: arte de la historia renovado (dragón y Hechicera)
   const root = document.createElement('div');
@@ -39,8 +77,26 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', 'La historia de ST² Bejermancia');
   root.innerHTML = '<div class="tbh-lore-stage"></div><div class="tbh-lore-bar top"></div><div class="tbh-lore-bar bot"></div>'
-    + '<div class="tbh-lore-flash"></div><button type="button" class="tbh-lore-skip">Saltar ▸▸</button>';
+    + '<div class="tbh-lore-flash"></div><button type="button" class="tbh-lore-voice"></button><button type="button" class="tbh-lore-skip">Saltar ▸▸</button>';
   document.body.appendChild(root);
+  const voice = makeVoice(assets);
+  voice.prefetch(['l01', 'l02', 'l03', 'l04', 'l05', 'l06', 'l07', ...BOSSES.map(([k]) => 'b_' + k), 'l08', 'b_titan', 'l09', 'l10',
+    ...HEROES.map(([cls]) => 'h_' + cls), 'l11', 'l12', 'l13']);
+  let lastLine = null;   // la última línea pedida (para repetirla si la voz se prende a mitad de escena)
+  const voiceBtn = root.querySelector('.tbh-lore-voice');
+  const paintVoice = () => {
+    const on = voiceOn() && !voice.blocked;
+    voiceBtn.textContent = voiceOn() && voice.blocked ? '🔈 Tocá para escuchar' : on ? '🔊 Voz' : '🔇 Voz';
+    voiceBtn.classList.toggle('off', !on);
+  };
+  voiceBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (voiceOn() && !voice.blocked) { setVoiceOn(false); voice.stop(); }
+    else { setVoiceOn(true); if (lastLine) voice.say(lastLine).then(paintVoice); }
+    setTimeout(paintVoice, 60);
+  });
+  paintVoice();
+  const say = (id) => { lastLine = id; const p = voice.say(id); setTimeout(paintVoice, 120); return p; };
   // precarga en orden de aparición (con la cola del juego, para no chocar con el límite de Cloudflare)
   const pre = [...BOSSES.map(([k, sc]) => [`ui/scene/${sc}/1.png`, ...frames(`ui/bossanim/${BOSS_DIR[k] || k}`, ANIM_FRAMES)]).flat(),
     ...frames('ui/scene/levi', LEVI_FRAMES), ...frames(`ui/bossanim/${TITAN[0]}`, ANIM_FRAMES),
@@ -49,7 +105,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   pre.forEach((p) => loadImage(A(p)));
   const stage = root.querySelector('.tbh-lore-stage'), flashEl = root.querySelector('.tbh-lore-flash');
 
-  let over = false, wake = null;
+  let over = false, wake = null, sceneSkip = false;
   const timers = new Set();
   // espera cortable: tocar la pantalla la termina antes (avanza)
   const wait = (ms) => new Promise((res) => {
@@ -58,12 +114,20 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     timers.add(t);
     wake = () => { clearTimeout(t); timers.delete(t); wake = null; res(); };
   });
+  // espera a que el narrador termine la frase; tocar la pantalla (o saltar la escena) la corta
+  const hold = (p) => new Promise((res) => {
+    if (over || sceneSkip) { voice.stop(); return res(); }
+    let fin = false;
+    const end = (tap) => { if (fin) return; fin = true; if (wake === end) wake = null; if (tap) voice.stop(); res(); };
+    wake = () => end(true);
+    p.then(() => end(false));
+  });
   const every = (ms, fn) => { const t = setInterval(fn, ms); timers.add(t); return t; };
   const play = (n) => { try { sfx.play(n); } catch { /* sin sonido */ } };
 
   const finish = () => {
     if (over) return;
-    over = true; markLoreSeen();
+    over = true; markLoreSeen(); voice.stop();
     timers.forEach((t) => { clearTimeout(t); clearInterval(t); });
     wake?.();
     document.removeEventListener('keydown', onKey, true);
@@ -74,7 +138,6 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     if (e.key === 'Escape') { e.preventDefault(); finish(); }
     else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); skipScene(); }
   };
-  let sceneSkip = false;
   const skipScene = () => { sceneSkip = true; wake?.(); };
   document.addEventListener('keydown', onKey, true);
   root.querySelector('.tbh-lore-skip').addEventListener('click', (e) => { e.stopPropagation(); finish(); });
@@ -125,7 +188,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     timers.add(t);
   };
   // texto que se escribe solo (si se toca, se completa de una)
-  const type = async (el, html, cps = 40) => {
+  const type = async (el, html, cps = 40, vid = null) => {
     // antes del primer texto de cada escena, esperar (hasta 3 s) a que carguen sus imágenes: si Cloudflare corta
     // alguna, el reintento la trae y la historia no avanza con la pantalla vacía
     const sc = el.closest('.tbh-lore-scene');
@@ -149,12 +212,19 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       }
     };
     walk(tmp, el);
+    let spoken = null;
+    if (vid && !sceneSkip && !over) {
+      spoken = say(vid);
+      const d = voice.duration(vid);
+      if (d > 0.5 && voiceOn()) cps = Math.max(12, Math.min(60, chars.length / (d * 0.82)));   // el texto acompaña a la voz
+    }
     for (const s of chars) {
       if (over) return;
-      if (sceneSkip) { chars.forEach((x) => x.classList.add('on')); return; }
+      if (sceneSkip) { chars.forEach((x) => x.classList.add('on')); voice.stop(); return; }
       s.classList.add('on');
       if (s.textContent.trim()) await wait(1000 / cps); else await wait(10);
     }
+    if (spoken) await hold(spoken);
   };
   const caption = (el) => { const c = document.createElement('div'); c.className = 'tbh-lore-cap'; el.appendChild(c); return c; };
 
@@ -164,9 +234,9 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     animate(el);
     let cap = caption(el);
     await wait(700);
-    await type(cap, 'En el reino de ST², miles y miles de clientes trabajan cada día con una magia antigua…');
+    await type(cap, 'En el reino de ST², miles y miles de clientes trabajan cada día con una magia antigua…', 40, 'l01');
     await wait(1600);
-    await type(cap, 'Con ella llevan sus cuentas, sus sueldos y sus stocks… Y cuando algo falla, llaman a <b>la Mesa</b>.');
+    await type(cap, 'Con ella llevan sus cuentas, sus sueldos y sus stocks… Y cuando algo falla, llaman a <b>la Mesa</b>.', 40, 'l02');
     await wait(2600);
     if (over) return;
 
@@ -174,16 +244,16 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     el = scene('kb grieta', still('3-2', 3));
     animate(el);
     cap = caption(el);
-    await type(cap, 'Hasta que un <b>lunes a las 9:00</b>, alguien abrió la Grieta del Abismo…');
+    await type(cap, 'Hasta que un <b>lunes a las 9:00</b>, alguien abrió la Grieta del Abismo…', 40, 'l03');
     await wait(700);
     el.insertAdjacentHTML('beforeend', '<svg class="tbh-lore-crack" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="48,0 53,14 45,27 56,41 47,55 58,68 49,83 54,100"/></svg>');
     await wait(700);
     flash('#c08aff', 800); shake(true); play('boom');
     el.classList.add('glitch');
-    await type(cap, '<span class="red">…y empezaron a salir los llamados que nadie nunca quiso atender.</span>', 34);
+    await type(cap, '<span class="red">…y empezaron a salir los llamados que nadie nunca quiso atender.</span>', 34, 'l04');
     await wait(1600);
     flash('#ff2a2a', 700); shake(true); play('boss');
-    await type(cap, 'Los peores clientes, con el mismo problema. <span class="red">Una y otra vez.</span>', 34);
+    await type(cap, 'Los peores clientes, con el mismo problema. <span class="red">Una y otra vez.</span>', 34, 'l05');
     await wait(2600);
     if (over) return;
 
@@ -194,9 +264,9 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       cap = caption(el);
       flash('#9fe0ff', 900); shake(true); play('boss');
       await wait(1200);
-      await type(cap, 'En el <b>Mar del Silver</b> se despertó <b>el Leviatán de la Cola Infinita</b>.');
+      await type(cap, 'En el <b>Mar del Silver</b> se despertó <b>el Leviatán de la Cola Infinita</b>.', 40, 'l06');
       await wait(1000);
-      await type(cap, 'Cada ola que levanta es un cliente más esperando en la línea.');
+      await type(cap, 'Cada ola que levanta es un cliente más esperando en la línea.', 40, 'l07');
       await wait(2400);
     };
     for (let k = 0; k < BOSSES.length && !over; k++) {
@@ -207,7 +277,10 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       playFrames(b.querySelector('.tbh-lore-boss'), 130, 'pingpong', 600);
       flash('#fff', 500); shake(false); play('hit');
       setTimeout(() => { if (!over) { shake(true); play('boss'); } }, 1100);   // ruge
+      const vb = say('b_' + kind);   // el narrador grita su nombre y lo que es
       await wait(4000);
+      await hold(vb);
+      await wait(400);
     }
     if (over) return;
 
@@ -215,7 +288,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     el = scene('kb titan', still('3-2', 3) + `<div class="tbh-lore-boss big">${imgs(`ui/bossanim/${TITAN[0]}`, ANIM_FRAMES)}</div>`);
     animate(el);
     cap = caption(el);
-    await type(cap, 'Y más allá de todo, en el <b>Vacío Final</b>, espera el peor de todos…', 34);
+    await type(cap, 'Y más allá de todo, en el <b>Vacío Final</b>, espera el peor de todos…', 34, 'l08');
     await wait(500);
     el.querySelector('.tbh-lore-boss').classList.add('in');
     playFrames(el.querySelector('.tbh-lore-boss'), 130, 'pingpong', 700);
@@ -224,15 +297,18 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     await wait(1400);
     cap.classList.add('fadeout');   // el relato deja lugar al cartel
     el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-bname r">${TITAN[1].toUpperCase()}<small>${TITAN[2]}</small></div>`);
+    const vt = say('b_titan');
     await wait(4200);
+    await hold(vt);
+    await wait(400);
     if (over) return;
 
     // 5. Quién atiende
     el = scene('black', '');
     cap = caption(el); cap.classList.add('mid');
-    await type(cap, 'El reino necesitaba a alguien que atendiera.', 32);
+    await type(cap, 'El reino necesitaba a alguien que atendiera.', 32, 'l09');
     await wait(1200);
-    await type(cap, 'Y atendió <b>la Mesa</b>.', 22);
+    await type(cap, 'Y atendió <b>la Mesa</b>.', 22, 'l10');
     await wait(1400);
     if (over) return;
 
@@ -249,7 +325,10 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       playFrames(el.querySelector('.tbh-lore-hero'), 110, 'once', 900);   // hace su pose y queda así
       flash('#fff', 550); play('shoot');
       setTimeout(() => { if (!over) { shake(false); play('hit'); } }, 520);
+      const vh = say('h_' + cls);   // presentación a lo anime
       await wait(4400);
+      await hold(vh);
+      await wait(350);
     }
     if (over) return;
 
@@ -257,10 +336,10 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     el = scene('final', `<div class="tbh-lore-lines slow"></div><div class="tbh-lore-lineup">${HEROES.map(([cls], k) => `${k === 4 ? '<i class="br"></i>' : ''}<img class="${k > 3 ? 'flip' : ''}" style="--i:${k}" alt="" src="${A(`ui/lineup/${cls}.png`)}">`).join('')}</div>`);
     cap = caption(el); cap.classList.add('mid', 'top');
     await wait(1400);
-    await type(cap, 'Siete héroes. Una Mesa.', 22);
+    await type(cap, 'Siete héroes. Una Mesa.', 22, 'l11');
     await wait(900);
     const cap2 = caption(el); cap2.classList.add('mid', 'top', 'second');
-    await type(cap2, 'Ningún cliente se queda sin respuesta.', 34);
+    await type(cap2, 'Ningún cliente se queda sin respuesta.', 34, 'l12');
     await wait(1200);
     const word = 'BEJERMANCIA';
     el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-logo"><div class="tbh-lore-logo-ray"></div><div class="tbh-lore-logo-w">${[...word].map((c, k) => `<span style="--k:${k}">${c}</span>`).join('')}</div><div class="tbh-lore-logo-line"></div></div>`);
@@ -268,7 +347,9 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     await wait(200 + word.length * 90 + 350);
     flash('#ffe27a', 1000); shake(true); play('win');
     el.querySelector('.tbh-lore-logo')?.classList.add('lit');
+    const vl = say('l13');
     await wait(4200);
+    await hold(vl);
     finish();
   }
   run();
@@ -277,11 +358,11 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
 
 // ---------- Presentación del jefe al llegar a su fase (a lo anime, como en la historia) ----------
 const BOSS_INTRO = {
-  treant: { act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
-  lich: { act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
-  dragon: { act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
-  leviathan: { act: 'ACTO II', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en la línea.' },
-  titan: { act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
+  treant: { voice: 'b_treant', act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
+  lich: { voice: 'b_lich', act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
+  dragon: { voice: 'b_dragon', act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
+  leviathan: { voice: 'l07', act: 'ACTO II', levi: true, name: 'Leviatán', line: 'Cada ola que levanta es un cliente más esperando en la línea.' },
+  titan: { voice: 'b_titan', act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
 };
 
 export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', onDone = () => {} } = {}) {
@@ -320,9 +401,18 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', 
   try { sfx.play('boss'); } catch { /* sin sonido */ }
   root.classList.add('shake2');
   let over = false;
+  // con el sonido del juego prendido, el narrador dice el nombre del jefe (y la presentación dura lo que la frase)
+  const voice = makeVoice(assets);
+  let talking = false;
+  if (sfx.enabled && voiceOn() && B.voice) {
+    talking = true;
+    setTimeout(() => { if (!over) voice.say(B.voice).then(() => { talking = false; if (!over && Date.now() - t0 >= 6800) setTimeout(finish, 500); }); }, 500);
+  }
+  const t0 = Date.now();
   const finish = () => {
     if (over) return;
     over = true;
+    voice.stop();
     timers.forEach(clearInterval);
     document.removeEventListener('keydown', onKey, true);
     root.classList.add('out');
@@ -332,5 +422,6 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', 
   document.addEventListener('keydown', onKey, true);
   root.addEventListener('click', finish);
   timers.push(setTimeout(() => { try { sfx.play('boom'); } catch { /* */ } root.classList.remove('shake2'); void root.offsetWidth; root.classList.add('shake2'); }, 2300));   // el aviso llega con otro temblor
-  timers.push(setTimeout(finish, 6800));
+  timers.push(setTimeout(() => { if (!talking) finish(); }, 6800));
+  timers.push(setTimeout(finish, 14000));   // por las dudas
 }
