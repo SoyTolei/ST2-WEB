@@ -107,7 +107,7 @@ export const ENEMY_RES = {
 // ---------- Habilidades activas ----------
 // kind 'cd' = por enfriamiento (s), 'count' = cada N ataques básicos. dmg en % del ATK. area: single | cleave | all | party.
 export const SKILL_MAX = 10;
-export const skillCost = (lvl) => Math.floor(150 * Math.pow(1.85, lvl - 1));   // nv. 10 ≈ 38 mil de oro (antes 8 mil: se maxeaba enseguida)
+export const skillCost = (lvl) => Math.floor(500 * Math.pow(2.2, lvl - 1));   // subir al nv. 10 ≈ 270 mil de oro (antes 38 mil: el usuario la quiere cara, sin exagerar)
 export const skillMult = (lvl) => 1 + 0.07 * (lvl - 1);       // +9% por nivel (como el original: 270% -> 495% en nv. 10)
 export const SKILLS = {
   knight: [

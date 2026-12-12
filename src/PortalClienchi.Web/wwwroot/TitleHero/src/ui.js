@@ -714,9 +714,8 @@ export class UI {
     // «Formación y héroes» no ocupa lugar fijo: se abre al tocar el héroe elegido o un slot libre (deformaba todo y obligaba a scrollear)
     if (this.heroWide()) {
       const party = this.partyOpen ? `<section class="tbh-h3col party"><div class="tbh-h3title">Formación y héroes <button class="tbh-h3x" data-act="partyclose" title="Cerrar">✕</button></div>${this.rParty()}</section>` : '';
-      const hint = s.heroes.length > 1 ? 'Tocá el elegido: formación · Arrastrá uno sobre otro: cambian de lugar' : 'Tocá el héroe: formación y héroes';
       return `<div class="tbh-h3 ${this.partyOpen ? 'open' : ''}"><section class="tbh-h3col bag"><div class="tbh-h3title">Inventario ${s.inventory.length}/${g.invCap()}</div>${this.rBag(i)}</section>
-        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div><div class="tbh-h3hint">${hint}</div>${equipBox}<div class="tbh-h3title">Habilidades</div>${this.rSkillsTab(i)}</section>${party}</div>`;
+        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div>${equipBox}<div class="tbh-h3title">Habilidades</div>${this.rSkillsTab(i)}</section>${party}</div>`;
     }
     // --- pestañas de abajo
     const sub = this.sub;
@@ -879,13 +878,26 @@ ${one}
   // Habilidades activas del héroe: nivel, efecto y botón para subirlas con oro
   skillRows(i) {
     const g = this.g;
-    const rows = g.skillList(i).map((sk) => {
+    // fila corta: ícono, nombre con nivel, lo que hace hoy en una línea y el botón de subir (el texto largo va en el cartel)
+    const short = (sk, lvl) => {
+      const m = skillMult(lvl), p = [];
+      if (sk.dmg) p.push(`${Math.round(sk.dmg * m)}%${sk.hits ? ' ×' + sk.hits : ''} ${DMG_TYPES[sk.type].name.toLowerCase()}`);
+      if (sk.area === 'all') p.push('a todos'); else if (sk.area === 'cleave') p.push('en área');
+      if (sk.stun) p.push(sk.stunKind === 'ice' ? 'congela' : 'aturde');
+      if (sk.slow) p.push('ralentiza');
+      if (sk.heal) p.push(`cura ${Math.round(sk.heal * 100)}%`);
+      if (sk.shield) p.push(`escudo ${Math.round(sk.shield * 100)}%`);
+      if (sk.buff) p.push(`+${Math.round(sk.buff * 100)}% ATK`);
+      p.push(sk.kind === 'cd' ? `cada ${sk.cd} s` : `cada ${sk.n} golpes`);
+      return p.join(' · ');
+    };
+    const rows = g.skillList(i).map((sk, k) => {
       const unlocked = g.skillUnlocked(i, sk), lvl = g.skillLvl(i, sk.id), max = lvl >= SKILL_MAX, cost = skillCost(lvl);
-      const trig = sk.kind === 'cd' ? `cada ${sk.cd}s` : `cada ${sk.n} ataques`;
-      const dmg = sk.dmg ? ` · ${Math.round(sk.dmg * skillMult(lvl))}% ${DMG_TYPES[sk.type].name}` : '';
-      if (!unlocked) return `<div class="tbh-skill dim" title="${esc(sk.text)}">${this.ico('lock', 14)} <b>${sk.name}</b> <span class="tbh-small">(nivel ${sk.unlock} del héroe)</span></div>`;
-      return `<div class="tbh-skill" title="${esc(sk.text)}"><div><b>${sk.name}</b> <small>Nv. ${lvl}/${SKILL_MAX}</small><div class="tbh-small">${esc(sk.text)}</div></div>
-        <button data-act="skill" data-hero="${i}" data-id="${sk.id}" ${max || g.s.gold < cost ? 'disabled' : ''}>${max ? 'MAX' : 'Subir ' + this.coin(cost)}</button></div>`;
+      const ico = `<img class="tbh-skico" src="${this.skillIcon(sk.id)}" width="28" height="28" alt="">`;
+      const kind = k === 0 ? 'Poder' : 'Ulti';
+      if (!unlocked) return `<div class="tbh-sk2 dim" data-tip="skill" data-hero="${i}" data-sk="${sk.id}">${ico}<div class="tbh-sk2main"><b>${sk.name}</b> <small>${kind}</small><div class="tbh-sk2fx">Se abre al nivel ${sk.unlock} del héroe</div></div>${this.ico('lock', 16)}</div>`;
+      return `<div class="tbh-sk2" data-tip="skill" data-hero="${i}" data-sk="${sk.id}">${ico}<div class="tbh-sk2main"><b>${sk.name}</b> <small>${kind} · Nv. ${lvl}/${SKILL_MAX}</small><div class="tbh-sk2fx">${short(sk, lvl)}</div></div>
+        <button data-act="skill" data-hero="${i}" data-id="${sk.id}" ${max || g.s.gold < cost ? 'disabled' : ''} title="Cada nivel: +7% de efecto">${max ? 'MAX' : '▲ ' + this.coin(cost)}</button></div>`;
     });
     return rows.length ? `<div class="tbh-skills">${rows.join('')}</div>` : '';
   }
