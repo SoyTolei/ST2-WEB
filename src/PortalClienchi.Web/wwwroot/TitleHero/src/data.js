@@ -42,7 +42,7 @@ export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher'];   // hé
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
 export const THIRD_SLOT_STAGE = 50;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
 // Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.
-export const DROP_BASE = 0.09;   // antes 0.11: para el acto 3 caía más de un objeto por minuto y el bolso no daba abasto
+export const DROP_BASE = 0.065;   // antes 0.11 y 0.09: caían 6 cofres por fase y el bolso no daba abasto (ahora ~4, menos comunes y sin venta automática)
 export const SELL_K = 0.3;
 export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al terminar un stage
 // Medio ancho de cada enemigo en la pantalla (px, medido de su dibujo): se frena a esa distancia del héroe del frente
@@ -176,8 +176,8 @@ export const reqLevel = (G) => Math.min(MAX_LEVEL, Math.max(1, Math.floor(G * 0.
 
 // 10 rarezas. La probabilidad NO depende del progreso (hasta el primer jefe puede caer una Inmortal).
 export const RARITIES = [
-  { id: 0, name: 'Común',       color: '#b8b8b8', mult: 1.0,  weight: 60 },
-  { id: 1, name: 'Poco común',  color: '#5fd35f', mult: 1.5,  weight: 25 },
+  { id: 0, name: 'Común',       color: '#b8b8b8', mult: 1.0,  weight: 30 },   // antes 60: caen menos cofres pero mejores
+  { id: 1, name: 'Poco común',  color: '#5fd35f', mult: 1.5,  weight: 30 },
   { id: 2, name: 'Raro',        color: '#4aa3ff', mult: 2.2,  weight: 10 },
   { id: 3, name: 'Legendario',  color: '#ffb02e', mult: 3.4,  weight: 3.5 },
   { id: 4, name: 'Inmortal',    color: '#ff5a5a', mult: 5.0,  weight: 1 },

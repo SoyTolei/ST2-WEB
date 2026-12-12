@@ -10,6 +10,7 @@ import { Fx, Ambient, pixelText, textSprite } from './effects.js';
 import { tinyText, tinySprite } from './tinyfont.js';
 import { Backdrop } from './backdrop.js';
 import { sfx } from './sfx.js';
+import { sayLine } from './lore.js';
 import { loadImage, fetchJson } from './loader.js';
 import { snap, setPX, PX } from './px.js';
 
@@ -175,6 +176,8 @@ const BOSS_BACK = { treant: 10 };
 // Pies de cada animación al mismo nivel: algunos cuadros del atlas tienen más aire abajo (medido en los PNG)
 const FOOT_FIX = { ranger: { walk: 3, run: 1, attack: 1, shoot: 1, hit: 1, death: 1, dead: 1, dodge: 1, victory: 1 }, hunter: { run: 1 }, knight: { attack: -1, death: -1, dead: -1 }, priest: { walk: -1, death: -1, dead: -1 }, fisher: { death: -1, dead: -1 } };
 const DRIFT = -1;   // hacia dónde se va quedando atrás el caído con el avance
+// frase de festejo de cada héroe al vencer a un jefe (la dice su voz japonesa: scripts/bejermancia_voz.py, w_<clase>)
+const VICTORY_JP = { knight: '我らの勝利だ！！', ranger: '見たか、俺の矢を！！', sorcerer: 'ふふっ、当然の結果よ！', priest: 'みんな、よく頑張りました！', hunter: '獲物、仕留めたぜ！！', chef: '勝利の宴だぁ！！', fisher: '大物、釣り上げたぞ！！' };
 const ULTIS = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net'];
 const SKILLS_BY_CLASS = { knight: ['aegis'], ranger: ['arrow_rain'], sorcerer: ['ice_orb'], priest: ['wrath'], hunter: ['trap'], chef: ['feast'], fisher: ['net'] };
 // colores de lo que queda en el piso al morir
@@ -296,6 +299,8 @@ export class Renderer {
         this.portalStyle = 'beam';
         // festejo más largo: repiten la pose de victoria (o un saltito) un par de veces antes de irse
         [1.0, 2.0].forEach((sec) => setTimeout(() => g.s.heroes.forEach((h, i) => { if (g.rt[i]?.dead) return; if (this.sprites.hasAnim(h.cls, 'victory')) this.setAnim(h, 'victory', g.time + i * 0.08); else this.hop.set(h, { t0: g.time + i * 0.08, h: 6 }); }), sec * 1000));
+        // pantallazo de anime: uno de los héroes festeja gritando en japonés, con la voz de su presentación
+        setTimeout(() => this.victoryCut(), 900);
         g.heroOrder().forEach((i, k) => { const hx = mx(g.heroX(i)); for (let n = 0; n < 6; n++) fx.later(0.15 + k * 0.1 + n * 0.12, () => fx.burst(hx, 4, 8, { speed: 30, angle: Math.PI / 2, spread: 1.4, colors: ['#ffe27a', '#ff6a8a', '#7fd0ff', '#9cff6a', '#ffffff'], life: 1.2, gravity: 50, drag: 1.2, size: 1 })); });   // papel picado
       } else {
         const opts = PORTAL_STYLES.filter((s) => s !== this.lastStyle);
@@ -577,6 +582,35 @@ export class Renderer {
     setTimeout(() => sfx.play('level'), 350);
     setTimeout(() => { clearInterval(anim); el.remove(); }, 1700);
     return true;
+  }
+
+  // Festejo tras vencer al jefe: el mismo corte de anime que la ulti, con la frase de victoria del héroe en japonés.
+  victoryCut() {
+    const g = this.g;
+    if (!this.fx.on) return;
+    const alive = g.s.heroes.filter((h, i) => !g.rt[i]?.dead);
+    const hero = alive[Math.floor(Math.random() * alive.length)];
+    const host = this.c.parentElement;
+    if (!hero || !host) return;
+    const line = VICTORY_JP[hero.cls] || '勝利だ！！';
+    const cls = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師' }[hero.cls] || '';
+    const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
+    const src = (f) => `${base}ui/pose/${hero.cls}/${f}.png?v=${ASSET_V}h2`;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    const el = document.createElement('div');
+    el.className = 'tbh-ulti win';
+    el.style.setProperty('--c', CLASSES[hero.cls].color);
+    el.innerHTML = `<div class="tbh-ulti-dim"></div><div class="tbh-ulti-lines"></div><div class="tbh-ulti-band"></div>
+      <img class="tbh-ulti-hero" alt="" src="${src(1)}"><div class="tbh-ulti-name jp"><small>${cls} · 勝利</small>${line}</div><div class="tbh-ulti-flash"></div>`;
+    const c = this.c;
+    Object.assign(el.style, { left: c.offsetLeft + 'px', top: c.offsetTop + 'px', width: c.offsetWidth + 'px', height: c.offsetHeight + 'px' });
+    host.appendChild(el);
+    const img = el.querySelector('.tbh-ulti-hero');
+    let f = 1;
+    const anim = setInterval(() => { f = Math.min(9, f + 1); img.src = src(f); }, 95);
+    sfx.play('win');
+    sayLine(base, 'w_' + hero.cls);
+    setTimeout(() => { clearInterval(anim); el.remove(); }, 2200);
   }
 
   screenShow(id) {

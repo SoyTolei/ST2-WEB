@@ -68,7 +68,7 @@ export class UI {
     if (game.s.started && !loreSeen()) setTimeout(() => this.toast('<b>Nuevo:</b> la historia de Bejermancia y la presentación de sus héroes. <button data-act="lore">Verla</button> <button data-act="lorelater">Después</button>', 20000), 2500);
     if (game.s.runesReset) { delete game.s.runesReset; setTimeout(() => this.toast('<b>Runas nuevas:</b> el árbol ahora tiene 4 ramas más fuertes. Te devolvimos todos los puntos para que los repartas de nuevo. <button data-act="toastclose">OK</button>', 15000), 1500); }
     game.on('hint', (p) => this.toast(`${p.text} <button data-act="toastclose">OK</button>`, 12000));
-    game.on('bagfull', () => this.toast('<b>Bolso lleno.</b> Lo que cae y no sirve se vende solo. Hacé lugar con <b>Vender lo que no uso</b>, activá la venta automática en <b>Ajustes</b> o comprá otra página en <b>Mejoras → Bolso</b>. <button data-act="toastclose">OK</button>', 15000));
+    game.on('bagfull', () => this.toast('<b>Bolso lleno.</b> Lo que cae y no sirve se vende solo. Hacé lugar con <b>Vender lo que no uso</b> o comprá otra página en <b>Mejoras → Bolso</b>. <button data-act="toastclose">OK</button>', 15000));
   }
 
   // Llega el jefe. La primera vez (por dificultad y acto): presentación a lo anime, después la tarjeta y recién
@@ -158,11 +158,16 @@ export class UI {
       this.tip.hidden = true;
       const el = e.target.closest?.('[data-drag]');
       if (!el) return;
-      this.dragging = true; this._drag = { kind: el.dataset.drag, id: +el.dataset.id, slot: el.dataset.slot, hero: +el.dataset.hero };
+      this.dragging = true; this.dragT = performance.now(); this._drag = { kind: el.dataset.drag, id: +el.dataset.id, slot: el.dataset.slot, hero: +el.dataset.hero };
       e.dataTransfer.setData('text/plain', 'tbh'); e.dataTransfer.effectAllowed = 'move';
       el.classList.add('dragging');
     });
     this.root.addEventListener('dragend', () => { this.dragging = false; this._drag = null; this.dirty = true; this.force = true; });
+    // Seguro: si el navegador no avisa el fin del arrastre (soltar fuera de la ventana o sobre el juego), el panel quedaba
+    // congelado y no mostraba lo que caía de los cofres. Cualquier soltar del mouse o 1,5 s sin arrastre real lo destraba.
+    const unstick = () => { if (this.dragging) { this.dragging = false; this._drag = null; this.dirty = true; this.force = true; } };
+    document.addEventListener('dragover', () => { if (this.dragging) this.dragT = performance.now(); }, true);
+    for (const ev of ['mouseup', 'pointerup', 'drop']) document.addEventListener(ev, () => setTimeout(unstick, 0), true);
     this.root.addEventListener('dragover', (e) => { const z = e.target.closest?.('[data-drop]'); if (z && this._drag) { e.preventDefault(); z.classList.add('dropping'); } });
     this.root.addEventListener('dragleave', (e) => e.target.closest?.('[data-drop]')?.classList.remove('dropping'));
     this.root.addEventListener('drop', (e) => {
@@ -417,7 +422,6 @@ export class UI {
   onChange(e) {
     const el = e.target.closest('[data-chg]');
     if (el?.dataset.chg === 'vol') { this.g.s.settings.vol = +el.value / 100; sfx.vol = 0.17 * this.g.s.settings.vol; sfx.play('coin'); }
-    if (el?.dataset.chg === 'autosell') { this.g.s.settings.autoSellBelow = +el.value; this.dirty = true; this.force = true; }
   }
 
   // ---------- Render ----------
@@ -455,7 +459,8 @@ export class UI {
     if (!this.dirty) return;
     const now = performance.now();
     if (!this.force && now - this.lastRender < (this.tab === 'heroes' ? 280 : 600)) return;
-    if (this.dragging) return;
+    if (this.dragging && now - (this.dragT || 0) < 1500) return;
+    this.dragging = false;
     this.dirty = false; this.force = false; this.lastRender = now;
 
     const view = !s.started ? 'starter' : this.tab;
@@ -1031,7 +1036,6 @@ ${one}
         ${row('Sonido', `<button data-act="sound" class="${st.sound ? 'on' : ''}">${st.sound ? 'Activado' : 'Apagado'}</button>`)}
         ${row('Volumen', `<input type="range" min="0" max="100" step="5" value="${vol}" data-chg="vol" ${st.sound ? '' : 'disabled'}><b>${vol}%</b>`)}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
-        ${row('Vender basura <small>lo que cae y no le sirve a nadie</small>', `<select data-chg="autosell">${['Nunca', 'Comunes', 'Hasta poco comunes', 'Hasta raros'].map((t, v) => `<option value="${v}" ${(st.autoSellBelow || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
         ${row('La historia', '<button data-act="lore">📜 Verla de nuevo</button>')}
         ${row('Borrar progreso <small>empieza de cero</small>', '<button data-act="reset" class="danger">Borrar todo</button>')}

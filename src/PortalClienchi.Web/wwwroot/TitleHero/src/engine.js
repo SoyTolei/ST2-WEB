@@ -44,7 +44,7 @@ export function newState() {
     bench: {},
     inventory: [],
     upgrades: {},
-    settings: { autoSellBelow: 1, sellV: 1, fx: 'high', sound: false, vol: 0.7, calm: false, nums: true },
+    settings: { autoSellBelow: 0, sellV: 2, fx: 'high', sound: false, vol: 0.7, calm: false, nums: true },
     runes: {},
     runePts: 0,
     petKills: {},
@@ -1126,8 +1126,8 @@ export class Game {
       loc: { ...base.loc, ...(st.loc || {}) },
       settings: { ...base.settings, ...(st.settings || {}) },
     };
-    // venta automática de comunes que no mejoran a nadie: viene prendida (las partidas viejas la reciben una vez)
-    if (!st.settings?.sellV) merged.settings = { ...merged.settings, autoSellBelow: Math.max(1, st.settings?.autoSellBelow || 0), sellV: 1 };
+    // sin venta automática: vender es siempre una decisión del usuario (sellV 1 la había prendido; se apaga una vez)
+    if ((st.settings?.sellV || 0) < 2) merged.settings = { ...merged.settings, autoSellBelow: 0, sellV: 2 };
     const fix = (h) => ({ ...newHero(h.cls), ...h, skills: { ...(h.skills || {}) }, equip: { ...newHero(h.cls).equip, ...(h.equip || {}) } });
     merged.heroes = (Array.isArray(st.heroes) ? st.heroes : []).filter((h) => h && CLASSES[h.cls]).map(fix);
     merged.bench = {};

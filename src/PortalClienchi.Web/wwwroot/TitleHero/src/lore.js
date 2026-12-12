@@ -420,6 +420,12 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   return { close: finish };
 }
 
+// Una frase suelta con la voz (el festejo del héroe al vencer a un jefe). Solo con el sonido del juego prendido.
+export function sayLine(assets, id) {
+  if (!sfx.enabled) return;
+  try { makeSound(assets).say(id); } catch { /* sin sonido */ }
+}
+
 // ---------- Presentación del jefe al llegar a su fase (a lo anime, como en la historia) ----------
 const BOSS_INTRO = {
   treant: { voice: ['bj_treant', 'b_treant'], act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
