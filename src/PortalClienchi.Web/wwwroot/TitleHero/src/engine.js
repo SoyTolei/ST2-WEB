@@ -17,7 +17,7 @@ for (let x = 1, h = 1, a = 1; x <= 260; x++) {
   if (x > 30) { const [rh, ra] = LATE_GROWTH(x); h *= rh / TUNING.hpG; a *= ra / TUNING.atkG; }
   LATE[x] = { h, a };
 }
-const SAVE_VERSION = 7;   // 6: 5 actos por dificultad (antes 4). 7: runas en 4 ramas (se devuelven los puntos) y sin Canalización
+const SAVE_VERSION = 8;   // 8: temporada nueva (12/12/2026): las partidas anteriores se descartan y todos empiezan de cero.   // 6: 5 actos por dificultad (antes 4). 7: runas en 4 ramas (se devuelven los puntos) y sin Canalización
 export const BAG_PAGE = 28;
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
 const emptyEquip = () => Object.fromEntries(EQUIP_KEYS.map((k) => [k, null]));
@@ -1099,7 +1099,7 @@ export class Game {
     if (st.v === 6 || st.v === 7 && !st.petActive) st.petActive = Object.keys(st.pets || {}).filter((k) => st.pets[k]).slice(0, Math.max(1, (st.heroes || []).length));
     if (st.v === 6) {                     // runas nuevas: se reinician y vuelven todos los puntos; Canalización ya no existe
       st.runes = {}; if (st.upgrades) delete st.upgrades.cast; st.runesReset = true;
-      st.v = SAVE_VERSION;
+      st.v = 7;   // (la temporada 8 descarta todo lo anterior)
     }
     if (st.v !== SAVE_VERSION) return null;   // guardados de versiones viejas se descartan
     const base = newState();

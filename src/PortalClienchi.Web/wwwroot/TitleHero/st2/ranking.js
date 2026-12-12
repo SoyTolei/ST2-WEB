@@ -36,7 +36,7 @@ export function initRanking({ getGame, button }) {
     const snap = snapshot();
     const name = playerName();
     if (!snap || !name) return;
-    const body = JSON.stringify({ name, ...snap });
+    const body = JSON.stringify({ name, ...snap, season: 2 });   // temporada 2: reinicio de dic/2026 (el servidor ignora clientes viejos)
     if (body === lastSent) return;
     lastSent = body;
     if (beacon && navigator.sendBeacon) {

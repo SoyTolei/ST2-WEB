@@ -18,6 +18,9 @@ public sealed class TitleHeroRankingRepository
     public const int StagesPerDifficulty = 50;   // 5 actos x 10 fases (hasta dic/2026 eran 4 actos = 40)
     public const int MaxStage = StagesPerDifficulty * 4;
     public const int MaxHeroLevel = 100;
+    /// <summary>Temporada del ranking. Al subirla se borra el ranking una vez y se ignoran puntajes de clientes viejos.
+    /// 2 (12/12/2026): reinicio total pedido por el dueño del juego tras el rebalanceo.</summary>
+    public const int Season = 2;
     public const int MaxNameLength = 24;
 
     private static readonly string[] Difficulties = ["Normal", "Pesadilla", "Infierno", "Tormento"];
@@ -217,6 +220,27 @@ public sealed class TitleHeroRankingRepository
         EnsureColumn(conn, "admin_name", "TEXT NULL");
         EnsureColumn(conn, "blocked", "INTEGER NOT NULL DEFAULT 0");
         MigrateToFiveActs(conn);
+        ResetForSeason(conn);
+    }
+
+    // Temporada nueva: el ranking arranca de cero (una sola vez). Los bloqueados y los nombres puestos por el admin
+    // se conservan, con el progreso en cero.
+    private static void ResetForSeason(SqliteConnection conn)
+    {
+        using var tx = conn.BeginTransaction();
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT value FROM title_hero_meta WHERE key = 'season'";
+        if (cmd.ExecuteScalar() is string v && int.TryParse(v, out var cur) && cur >= Season)
+            return;
+        cmd.CommandText = """
+            DELETE FROM title_hero_scores WHERE blocked = 0 AND admin_name IS NULL;
+            UPDATE title_hero_scores SET cleared = 0, max_level = 0, kills = 0;
+            INSERT OR REPLACE INTO title_hero_meta (key, value) VALUES ('season', $s);
+            """;
+        cmd.Parameters.AddWithValue("$s", Season.ToString(CultureInfo.InvariantCulture));
+        cmd.ExecuteNonQuery();
+        tx.Commit();
     }
 
     // El juego pasó de 4 a 5 actos por dificultad (Mar del Silver es el 4 y El Vacío, antes 4, ahora es el 5): Pesadilla 1-1 pasó de 41 a 51. Se convierte una sola vez.
@@ -278,6 +302,8 @@ public sealed class TitleHeroScoreRequest
     public int Cleared { get; set; }
     public int MaxLevel { get; set; }
     public long Kills { get; set; }
+    /// <summary>Temporada del cliente: los juegos viejos (sin temporada o anterior) no suben puntaje.</summary>
+    public int Season { get; set; }
 }
 
 public sealed class TitleHeroAdminRequest
@@ -393,6 +419,8 @@ public static class TitleHeroEndpoints
             TitleHeroRankingRepository repo) =>
         {
             St2HttpCache.NoStore(ctx);
+            if (body.Season < TitleHeroRankingRepository.Season)
+                return Results.Ok(new { ok = false, stale = true });   // juego viejo en caché: no pisa el ranking nuevo
             var st2 = St2Player(ctx, accessRepo);
             if (st2 is not null)
             {

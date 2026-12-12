@@ -943,3 +943,13 @@ html:not(.st2-theme-dark) .st2-fuse-toast__undo {
     animation: none;
   }
 }
+
+/* "Jugar Bejermancia" en el menú del blobatar con la letra pixel del juego, para que se note que es otra cosa */
+@font-face { font-family: 'TBHPixel'; src: url('/TitleHero/assets/fonts/TaskbarHeroPixel.ttf?v=2') format('truetype'); font-display: swap; }
+.branched-menu__item[data-value="titlehero"] .branched-menu__label {
+  font-family: 'TBHPixel', 'Courier New', monospace;
+  font-size: 12px;
+  letter-spacing: .02em;
+  color: #e9b545;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .55);
+}
