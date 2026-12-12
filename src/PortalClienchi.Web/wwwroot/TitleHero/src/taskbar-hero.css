@@ -841,3 +841,10 @@ html.tbh-intro-on main { visibility: hidden; }
 .tbh-tiptag { font-size: 10px; letter-spacing: .12em; color: #c9b88a; margin-bottom: 3px; text-transform: uppercase; }
 .tbh-baginfo { text-align: center; font-size: 11px; opacity: .85; }
 .tbh-baginfo b { color: #ffe9a8; font-weight: normal; }
+/* Presentación de héroe: el nombre en japonés, vertical y gigante, entra de golpe como en un opening de anime */
+.tbh-lore-kanji { position: absolute; top: 9%; z-index: 3; writing-mode: vertical-rl; font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'MS Mincho', serif; font-weight: 900;
+  font-size: clamp(40px, 9vw, 120px); line-height: 1; letter-spacing: .08em; color: #fff; -webkit-text-stroke: 2px #b01c1c;
+  text-shadow: 4px 4px 0 #b01c1c, 0 0 18px rgba(255,60,40,.55); opacity: 0; animation: tbhkanji .5s cubic-bezier(.2,1.6,.4,1) .15s forwards; pointer-events: none; }
+.tbh-lore-scene.cut.l .tbh-lore-kanji { left: 3vw; }
+.tbh-lore-scene.cut.r .tbh-lore-kanji { right: 3vw; }
+@keyframes tbhkanji { from { opacity: 0; transform: scale(2.2); filter: blur(6px); } to { opacity: .92; transform: scale(1); filter: none; } }

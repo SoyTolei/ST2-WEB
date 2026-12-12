@@ -409,6 +409,16 @@ export class Game {
       r.atk = Math.max(0, r.atk - dt);
       if (r.shieldT > 0) { r.shieldT -= dt; if (r.shieldT <= 0) r.shield = 0; }
       // el caído se queda atrás: no revive solo, vuelve al pasar de fase (ver reviveFallen)
+      // pasiva del fantasmita (muy suave): cada 6 s le da un poquito de vida (1,5%) al compañero más golpeado
+      if (r.dead) {
+        r.ghostT = (r.ghostT || 0) + dt;
+        if (r.ghostT >= 6) {
+          r.ghostT = 0;
+          let to = -1, worst = 1;
+          this.rt.forEach((o, j) => { if (o.dead || !this.heroStats(j)) return; const k = o.hp / this.heroStats(j).maxHp; if (k < worst) { worst = k; to = j; } });
+          if (to >= 0) { const m = this.heroStats(to).maxHp; this.rt[to].hp = Math.min(m, this.rt[to].hp + m * 0.015); this.emit('ghostAid', { from: i, to }); }
+        }
+      } else r.ghostT = 0;
     }
 
     if (!this.rt.some((r) => !r.dead)) {

@@ -321,8 +321,15 @@ export class Renderer {
     });
     // los nuevos de cada acto
     g.on('emerge', ({ x }) => { const sx = mx(x); fx.burst(sx, GROUND_Y, 14, { speed: 55, angle: -Math.PI / 2, spread: 1.3, colors: ['#ffd34a', '#ff8a2a', '#5a3a2a', '#ffffff'], life: 0.6, gravity: 110, glow: true, size: 1 }); fx.ring(sx, GROUND_Y + 1, { r1: 16, color: '#ff8a2a', life: 0.35, width: 2 }); fx.shake(0.8); sfx.play('boom'); });
-    g.on('pounce', ({ x }) => { const sx = mx(x); fx.burst(sx, GROUND_Y - 10, 10, { speed: 40, spread: Math.PI * 2, colors: ['#e8c060', '#c08a3a', '#8a6a2a'], life: 0.5, gravity: 80, size: 1 }); fx.pop('¡!', sx, GROUND_Y - 34, '#ffb02e'); });
-    g.on('ink', ({ x }) => { const sx = mx(x); fx.burst(sx, HERO_MID, 9, { speed: 35, spread: Math.PI * 2, colors: ['#14101c', '#2a1a3a', '#4a2a5a'], life: 0.7, gravity: 60, size: 2 }); fx.pop('¡Tinta!', sx, GROUND_Y - 44, '#b08aff'); });
+    // pasiva del fantasmita: se acerca al compañero y le deja unas chispitas verdes
+    g.on('ghostAid', ({ from, to }) => {
+      const h = g.s.heroes[from], fl = h && this.fallen.get(h);
+      if (!fl) return;
+      fl.aid = { t: g.time, x: g.heroX(to) };
+      fx.later(0.5, () => { const sx = mx(g.heroX(to)); for (let k = 0; k < 6; k++) fx.add({ x: sx + rnd(-5, 5), y: HERO_MID + rnd(-6, 6), vx: rnd(-4, 4), vy: -rnd(8, 16), life: 0.7, color: k % 2 ? '#9affc0' : '#e8fff0', glow: true, size: 1, drag: 1 }); });
+    });
+    g.on('pounce', ({ x }) => { const sx = mx(x); fx.burst(sx, GROUND_Y - 10, 10, { speed: 40, spread: Math.PI * 2, colors: ['#e8c060', '#c08a3a', '#8a6a2a'], life: 0.5, gravity: 80, size: 1 }); });
+    g.on('ink', ({ x }) => { const sx = mx(x); fx.burst(sx, HERO_MID, 9, { speed: 35, spread: Math.PI * 2, colors: ['#14101c', '#2a1a3a', '#4a2a5a'], life: 0.7, gravity: 60, size: 2 }); });
     g.on('revive', ({ i }) => {   // vuelve el caído al pasar de fase: baja una luz sobre él
       const sx = mx(g.heroX(i));
       fx.ring(sx, GROUND_Y + 1, { r1: 16, color: '#fff7b0', life: 0.5, width: 2 });
@@ -605,7 +612,6 @@ export class Renderer {
     const P = s.primary ? { x: mx(s.primary.x), y: enemyMid(s.primary.boss) } : T[0];
     const party = s.party.map((x) => mx(x));
     const col = CLASSES[s.cls].color;
-    fx.pop(s.name, sx, GROUND_Y - 56, col);
     fx.aura(sx, GROUND_Y - 12, [col, '#ffffff', col]);
     sfx.play(SKILL_SFX[s.id] || 'hit');
     this.screenShow(s.id);
@@ -1269,9 +1275,8 @@ export class Renderer {
   // Mascotas activas: versión chiquita del monstruo, flotando detrás de su héroe (una por héroe)
   // ---- lo que hacen las mascotas, según su bono (solo visual: el bono ya se aplica en las estadísticas) ----
   petList() { return this.g.activePets().map((kind) => ({ kind, st: this.petSt?.[kind], ...PET_INFO[kind] })).filter((p) => p.st && p.st.sx != null); }
-  petAct(st, label, col) {
+  petAct(st) {   // sin cartelito: los textos flotantes son solo ¡Esquiva! y ¡NIVEL!
     st.hop = 0.35; st.cheer = 0.72;
-    if (label && this.g.time > (st.labelAt || 0)) { st.labelAt = this.g.time + 14 + Math.random() * 8; this.fx.pop(label, st.sx, st.sy - 12, col); }
   }
   petsOnKill(k) {
     const fx = this.fx; if (!fx.on) return;
@@ -1496,14 +1501,29 @@ export class Renderer {
       }
       const gt = g.time - fl.t;
       if (gt > 0.9) {
-        const u = Math.min(1, (gt - 0.9) / 0.8), e = u * u * (3 - 2 * u);   // sale del cuerpo y va a su puesto
-        const gx = fl.x + (slotX - fl.x) * e + Math.sin(g.time * 1.3 + i) * 2;
-        const gy = GROUND_Y - 4 - e * 8 + Math.sin(g.time * 2.4 + i * 1.7) * 2.5;
+        // el fantasmita sigue al grupo con un resorte: flota en ocho alrededor de su puesto, se queda un poco atrás
+        // cuando caminan (con la estela hacia atrás) y cuando da su pasiva se acerca al compañero que ayuda
+        const u = Math.min(1, (gt - 0.9) / 0.8);
+        if (fl.gx == null) { fl.gx = fl.x; fl.gy = GROUND_Y - 4; fl.vx = 0; fl.vy = 0; }
+        const tt = g.time + i * 1.9;
+        let tx = slotX - (this.moving ? 7 : 2) + Math.sin(tt * 0.8) * 6 + Math.sin(tt * 1.9) * 1.5;
+        let ty = GROUND_Y - 16 + Math.sin(tt * 1.6) * 3.5 + Math.sin(tt * 0.55) * 2;
+        if (fl.aid && g.time - fl.aid.t < 1.1) {
+          const k = Math.sin(Math.min(1, (g.time - fl.aid.t) / 1.1) * Math.PI);
+          tx += (fl.aid.x - 6 - tx) * k * 0.8; ty -= k * 4;
+        }
+        const sd = Math.min(dt, 0.05);
+        fl.vx += ((tx - fl.gx) * 9 - fl.vx * 3.2) * sd; fl.vy += ((ty - fl.gy) * 9 - fl.vy * 3.2) * sd;
+        if (u < 1) { fl.gx = fl.x + (tx - fl.x) * u * u; fl.gy = GROUND_Y - 4 + (ty - GROUND_Y + 4) * u; fl.vx = 0; fl.vy = 0; }   // sale del cuerpo
+        else { fl.gx += fl.vx * sd; fl.gy += fl.vy * sd; }
+        const gx = Math.round(fl.gx), gy = Math.round(fl.gy);
+        const fade = 0.85 + Math.sin(g.time * 3.1 + i) * 0.15;   // titila apenas, como una llama fría
         ctx.save();
-        this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.28 * u, white: true });
-        this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.3 * u });
+        this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.26 * u * fade, white: true });
+        this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.3 * u * fade });
         ctx.restore();
-        if (this.fx.on && Math.random() < dt * 6 * u) this.fx.add({ x: mx(gx) + rnd(-4, 4), y: gy - rnd(4, 18), vx: rnd(-3, 3), vy: -rnd(4, 10), life: 0.7, color: Math.random() < 0.5 ? '#cfe8ff' : '#ffffff', glow: true, size: 1, drag: 1 });
+        // estela: chispitas frías que quedan atrás (más largas al caminar)
+        if (this.fx.on && Math.random() < dt * (this.moving ? 14 : 6) * u) this.fx.add({ x: mx(gx) + rnd(-3, 3), y: gy - rnd(4, 16), vx: (this.moving ? 1 : 0) * rnd(10, 22) + rnd(-3, 3), vy: -rnd(2, 8), life: 0.8, color: Math.random() < 0.5 ? '#cfe8ff' : '#ffffff', glow: true, size: 1, drag: 1 });
       }
       this.hpShown.set(h, 0);
       return;
