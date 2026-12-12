@@ -147,7 +147,7 @@ const FORTUNES = [
 ];
 
 /**
- * Frases de autores (Julio Cortázar, Charles Bukowski, Alejandro Dolina, Indio Solari), elegidas de listas más
+ * Frases de autores (Julio Cortázar, Charles Bukowski, Alejandro Dolina, Indio Solari, Dostoievski, Nietzsche), elegidas de listas más
  * largas: afuera quedaron las de amor y sexo, muerte, alcohol, política o religión, las que pueden
  * caer mal en el trabajo y las que circulan con su nombre pero no son suyas (o están repetidas).
  */
@@ -267,6 +267,53 @@ const INDIO = [
   "Es difícil ser honesto cuando sos inteligente.",
 ];
 
+/** Dostoievski y Nietzsche (12/12/2026): mismo filtro; de sus listas quedaron afuera además las inventadas que circulan con su nombre. */
+const DOSTOIEVSKI = [
+  "Cien sospechas no son una prueba.",
+  "El más inteligente de todos, en mi opinión, es el hombre que se hace llamar tonto al menos una vez al mes.",
+  "¿Qué puede ser más inverosímil que la realidad?",
+  "Tengo un plan nuevo: volverme loco.",
+  "Yo digo que dejemos que el mundo se vaya al infierno, pero siempre debería tomar antes mi té.",
+  "¡Al decir tonterías uno llega a la verdad! Hablo tonterías, por lo tanto, soy humano.",
+  "Todo el trabajo del hombre parece consistir en demostrarse a sí mismo cada minuto que es un hombre y no una tecla de piano.",
+  "Es la vida lo que importa, nada más que la vida: el proceso de descubrir, no el descubrimiento en sí mismo.",
+  "El hombre, como un jugador de ajedrez, está más interesado en el proceso de alcanzar su objetivo que en el objetivo en sí.",
+  "¡Es increíble lo que un rayo de sol puede hacer por un hombre!",
+  "Ser demasiado consciente es una enfermedad, una verdadera y completa enfermedad.",
+  "Después de un fracaso, los planes mejor elaborados parecen absurdos.",
+  "Es mejor equivocarse a su manera que acertar a la manera de otro.",
+  "Nada en el mundo es más difícil que decir la verdad, y nada es más fácil que la adulación.",
+  "Al hombre solo le gusta contar sus problemas; no calcula su felicidad.",
+  "Se necesita algo más que inteligencia para actuar inteligentemente.",
+  "Dar un nuevo paso, pronunciar una nueva palabra, es lo que más teme la gente.",
+  "Mucha infelicidad ha llegado al mundo debido al desconcierto y a las cosas que no se dicen.",
+  "Correcto o incorrecto, es muy agradable romper algo de vez en cuando.",
+  "¿Pero cómo podrías vivir y no tener una historia que contar?",
+  "En la mayoría de los casos, las personas son mucho más ingenuas y sencillas de lo que uno generalmente supone. Y nosotros también.",
+  "Hoy en día, casi todas las personas capaces tienen mucho miedo de ser ridículas, y son miserables por eso.",
+  "El hombre es infeliz porque no sabe que es feliz; solo por eso.",
+  "La belleza salvará al mundo.",
+];
+const NIETZSCHE = [
+  "Lo que no me mata, me hace más fuerte.",
+  "Sin música, la vida sería un error.",
+  "Quien tiene un porqué para vivir puede soportar casi cualquier cómo.",
+  "No hay hechos, solo interpretaciones.",
+  "Hay que tener un caos dentro de sí para dar a luz una estrella danzarina.",
+  "La ventaja de tener mala memoria es que se goza muchas veces de las mismas cosas por primera vez.",
+  "El que no tiene dos terceras partes de su jornada para sí mismo es un esclavo.",
+  "Las convicciones son enemigos de la verdad más peligrosos que las mentiras.",
+  "El camino a todas las cosas grandes pasa por el silencio.",
+  "La madurez del hombre es haber vuelto a encontrar la seriedad con la que jugaba cuando era niño.",
+  "Nadie puede construirte el puente por el que precisamente tú tienes que cruzar el río de la vida.",
+  "La serpiente que no puede mudar de piel perece. Lo mismo ocurre con los espíritus a los que se les impide cambiar de opinión.",
+  "La mentira más común es aquella con la que las personas se engañan a sí mismas.",
+  "A veces la gente no quiere escuchar la verdad porque no quiere que sus ilusiones se vean destruidas.",
+  "Cuanto más alto volamos, más pequeños parecemos a quienes no pueden volar.",
+  "Quien con monstruos lucha cuide de no convertirse a su vez en monstruo. Cuando miras largo tiempo a un abismo, el abismo también mira dentro de ti.",
+  "El arte existe para que la realidad no nos destruya.",
+];
+
 /**
  * Todas juntas, intercaladas: los autores van turnándose (Cortázar, Bukowski, Dolina, Indio) y
  * mandan las citas: de las frases propias entra una de cada cuatro (≈ 3 citas por cada propia).
@@ -278,6 +325,8 @@ const POOL = (() => {
     BUKOWSKI.map((text) => ({ text, author: "Charles Bukowski" })),
     DOLINA.map((text) => ({ text, author: "Alejandro Dolina" })),
     INDIO.map((text) => ({ text, author: "Indio Solari" })),
+    DOSTOIEVSKI.map((text) => ({ text, author: "Fiódor Dostoievski" })),
+    NIETZSCHE.map((text) => ({ text, author: "Friedrich Nietzsche" })),
   ];
   const quotes = [];
   for (let i = 0; quotes.length < lists.reduce((n, l) => n + l.length, 0); i++) {

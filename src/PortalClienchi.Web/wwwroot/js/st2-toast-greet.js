@@ -85,7 +85,7 @@ export function toastUserEmail() {
  * - Próximo feriado en Argentina y, para quien tiene Chile, el de Chile y la hora en Santiago.
  * - Si falta el Críptico, el recordatorio (tocando el globo se abre).
  * - Los viernes, cuánto falta para el finde.
- * - En diciembre, cuánto falta para Navidad / Año Nuevo.
+ * - En diciembre, cuánto falta para Navidad / Año Nuevo y, hasta el 17, para el aguinaldo.
  * - La frase del día (una por persona, sale de la galletita animada): cerrada, se toca para abrirla.
  * - El día del cumpleaños, el saludo va primero; al resto se le avisa de quién es el cumple
  *   (los viernes, los del finde; los lunes, los del finde que pasó).
@@ -256,6 +256,17 @@ function holidaySeasonLine() {
   return `🥂 Faltan ${32 - day} días para Año Nuevo.`;
 }
 
+/** Aguinaldo de diciembre: se cobra el 17 (pedido del usuario, 12/12/2026). Cuenta los días hasta ese día. */
+const AGUINALDO_DAY = 17;
+function aguinaldoLine() {
+  const { month, day } = argentinaToday();
+  if (month !== 12 || day > AGUINALDO_DAY) return "";
+  const left = AGUINALDO_DAY - day;
+  if (left > 1) return `🤑 Faltan ${left} días para el aguinaldo.`;
+  if (left === 1) return "🤑 Mañana cobramos el aguinaldo.";
+  return "🤑 ¡Hoy cobramos el aguinaldo!";
+}
+
 async function fetchInfo(url) {
   try {
     const res = await fetch(url, { credentials: "same-origin" });
@@ -397,6 +408,7 @@ function currentGreetMessages() {
     withChile ? item("hora-cl", chileTimeLine()) : null,
     item("viernes", fridayLine()),
     item("navidad", holidaySeasonLine()),
+    item("aguinaldo", aguinaldoLine()),
   ].filter(Boolean);
   // El clima aparece más que el resto: vuelve cada tres mensajes.
   const weather = weatherLine(clima);
@@ -520,6 +532,7 @@ const GREET_TYPES = [
   [/^galletita/, "Frase del día", "fortune"],
   [/^viernes/, "Viernes", "friday"],
   [/^navidad/, "Fiestas", "season"],
+  [/^aguinaldo/, "Aguinaldo", "season"],
 ];
 
 function greetType(key) {
