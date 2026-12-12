@@ -38,7 +38,7 @@ const LEVI_FRAMES = 17;   // escena animada del Leviatán (PixelLab) en ui/scene
 const VOICE_KEY = 'tbh-lore-voice';
 export const voiceOn = () => { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; } };
 const setVoiceOn = (on) => { try { localStorage.setItem(VOICE_KEY, on ? '1' : '0'); } catch { /* */ } };
-const VOICE_V = 1;
+const VOICE_V = 2;   // subir al regenerar las voces (se cachean un año)
 function makeVoice(assets) {
   const cache = new Map();
   let cur = null, blocked = false;
