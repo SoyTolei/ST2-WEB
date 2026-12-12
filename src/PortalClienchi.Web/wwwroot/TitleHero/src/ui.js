@@ -27,8 +27,9 @@ const firstSentence = (s) => s.split('. ')[0].replace(/\.$/, '');
 
 const FACE_ANIM = { knight: 5, ranger: 5, priest: 5, sorcerer: 5, hunter: 5, chef: 5, fisher: 5 };
 const TABS = [
-  ['heroes', 'Héroe'], ['camp', 'Campaña'], ['runes', 'Runas'],
-  ['up', 'Mejoras'], ['pets', 'Mascotas'], ['opt', 'Ajustes'],
+  // orden pedido por el usuario: Héroe, Mejoras, Runas, Mascotas, Campaña, Ajustes
+  ['heroes', 'Héroe'], ['up', 'Mejoras'], ['runes', 'Runas'],
+  ['pets', 'Mascotas'], ['camp', 'Campaña'], ['opt', 'Ajustes'],
 ];
 
 const BOSS_LINE = {
