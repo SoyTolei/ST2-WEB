@@ -483,7 +483,8 @@ export class UI {
     this.hideStarter();
     if (!view) { this.panel.hidden = true; return; }
     const wideHero = view === 'heroes' && this.heroWide();
-    this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt', 'pets', 'up'].includes(view) && !wideHero);
+    this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt'].includes(view) && !wideHero);
+    this.panel.classList.toggle('tbh-wide2', ['pets', 'up'].includes(view));   // Mejoras y Mascotas: tarjetas grandes en dos columnas
     this.panel.classList.toggle('tbh-wide3', wideHero);
     this.panel.classList.toggle('tbh-partyopen', wideHero && !!this.partyOpen);   // angostas; Runas mediana (las 4 ramas a la vista); Campaña ancha
     this.panel.classList.toggle('tbh-mid', view === 'runes');
@@ -1023,24 +1024,25 @@ ${one}
   rPets() {
     const s = this.g.s;
     const g = this.g, act = g.activePets(), slots = g.petSlots();
-    return `<div class="tbh-runepts">Llevás <b>${act.length}/${slots}</b></div>` +
+    return `<div class="tbh-runepts">Llevás <b>${act.length}/${slots}</b> mascotas</div><div class="tbh-bcards">` +
       PETS.map((p) => {
         const k = s.petKills[p.kind] || 0, ok = !!s.pets[p.kind], need = p.need, on = act.includes(p.kind);
         const btn = ok ? `<button data-act="pet" data-k="${p.kind}" class="${on ? 'on' : ''}">${on ? 'Llevando ✓' : act.length < slots ? 'Llevar' : 'Cambiar'}</button>` : '';
-        return `<div class="tbh-up ${ok ? '' : 'tbh-dim'}">${this.ico('pet_' + p.kind, 28)}<div style="flex:1"><b>${p.name}</b> ${on ? '<span class="tbh-ok">ACTIVA</span>' : ''} <small>${p.text}</small>
-          ${ok ? '' : `<div class="tbh-small">${Math.min(k, need)}/${need}${g.petOpen(p) ? '' : ` · se gana desde ${DIFFICULTIES[p.d]}`}</div><div class="tbh-xp"><i style="width:${Math.min(100, (k / need) * 100)}%"></i></div>`}</div>${btn}</div>`;
-      }).join('');
+        const lock = !ok ? `<div class="tbh-bprog"><div class="tbh-xp"><i style="width:${Math.min(100, (k / need) * 100)}%"></i></div><small>${Math.min(k, need)}/${need}${g.petOpen(p) ? '' : ` · desde ${DIFFICULTIES[p.d]}`}</small></div>` : '';
+        return `<div class="tbh-bcard${ok ? '' : ' dim'}${on ? ' on' : ''}">${this.ico('pet_' + p.kind, 44)}<div class="tbh-bmain"><b>${p.name}</b>${on ? ' <span class="tbh-ok">ACTIVA</span>' : ''}<div class="tbh-bval">${p.text}</div>${lock}</div>${btn}</div>`;
+      }).join('') + '</div>';
   }
 
   rUp() {
     const g = this.g;
-    return Object.entries(UPGRADES).map(([id, u]) => {
+    return '<div class="tbh-bcards">' + Object.entries(UPGRADES).map(([id, u]) => {
       const lvl = g.upLevel(id);
       const maxed = u.max && lvl >= u.max;
       const cost = upgradeCost(id, lvl);
-      return `<div class="tbh-up">${this.ico(id === 'bag' ? 'tab_inv' : 'up_' + id, 24)}<div style="flex:1"><b>${u.name}</b> <small>Nv. ${lvl}${u.max ? '/' + u.max : ''}</small><div class="tbh-small">${u.desc}</div></div>
-        <button data-act="buy" data-id="${id}" ${maxed || g.s.gold < cost ? 'disabled' : ''}>${maxed ? 'MAX' : 'Comprar ' + this.coin(cost)}</button></div>`;
-    }).join('');
+      const total = id === 'bag' ? `${1 + lvl} página${lvl ? 's' : ''}` : `+${Math.round(lvl * u.per * 100)}% ahora`;
+      return `<div class="tbh-bcard${maxed ? ' max' : ''}">${this.ico(id === 'bag' ? 'tab_inv' : 'up_' + id, 40)}<div class="tbh-bmain"><b>${u.name}</b> <small>Nv. ${lvl}${u.max ? '/' + u.max : ''}</small><div class="tbh-bval">${u.desc}</div><div class="tbh-small">${total}</div></div>
+        <button data-act="buy" data-id="${id}" ${maxed || g.s.gold < cost ? 'disabled' : ''}>${maxed ? 'MAX' : this.coin(cost)}</button></div>`;
+    }).join('') + '</div>';
   }
 
   // posición del marcador en el mapa: entre la fase actual y la siguiente, según los monstruos derrotados

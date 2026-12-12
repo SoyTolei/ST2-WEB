@@ -934,3 +934,21 @@ html.tbh-mobile .tbh-hud button { font-size: 0; gap: 0; }
 .tbh-runepts { font-size: 14px; }
 .tbh-rcard.sel { border-image: none; border: 2px solid var(--c, #ffd34a); box-shadow: inset 4px 0 0 var(--c, #ffd34a), 0 0 8px rgba(255, 211, 74, .25); background: #141c34; }
 .tbh-rsel { font-size: 9px; letter-spacing: .08em; padding: 0 4px; color: #1a1208; background: var(--c, #ffd34a); border: 1px solid #000; vertical-align: 1px; }
+/* Mejoras y Mascotas: tarjetas grandes en dos columnas (como las runas; antes eran filas chicas) */
+.tbh-panel.tbh-wide2 { width: min(var(--tbh-w, 100%), 880px); }
+.tbh-bcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tbh-bcard { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #0f1424; border: 2px solid #2a3150; min-height: 64px; }
+.tbh-bcard > .tbh-ico { flex: none; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 #000); }
+.tbh-bmain { flex: 1; min-width: 0; }
+.tbh-bmain > b { font-size: 15px; font-weight: normal; color: #fff3d0; text-shadow: 1px 1px 0 #000; }
+.tbh-bmain small { color: #c9b88a; }
+.tbh-bval { font-size: 12px; color: #ffe27a; margin-top: 2px; }
+.tbh-bcard button { flex: none; min-width: 84px; min-height: 30px; font-size: 13px; }
+.tbh-bcard.on { border-color: #5dff8a; box-shadow: inset 4px 0 0 #5dff8a; background: #12201c; }
+.tbh-bcard.dim > .tbh-ico { filter: grayscale(1) brightness(.6) drop-shadow(2px 2px 0 #000); }
+.tbh-bcard.dim .tbh-bmain > b, .tbh-bcard.dim .tbh-bval { opacity: .6; }
+.tbh-bcard.max { border-color: #c9a24a; }
+.tbh-bprog { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.tbh-bprog .tbh-xp { flex: 1; }
+.tbh-bprog small { flex: none; font-size: 11px; }
+html.tbh-mobile .tbh-bcards { grid-template-columns: 1fr; }
