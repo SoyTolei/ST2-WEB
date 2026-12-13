@@ -32,14 +32,14 @@ LUFS = -16   # todas las frases al mismo volumen (necesita ffmpeg); la música s
 # El nombre de héroes y jefes lo dice SOLO el grito en japonés; el narrador sigue con el título y la descripción.
 N, E, B = NARRADOR, EPICO, JEFE_JP
 LINES = {
-    'l01': (N, 'es', 'En el reino de Ese Te Dos, miles y miles de clientes trabajan cada día con una magia antigua.'),
-    'l02': (N, 'es', 'Con ella llevan sus cuentas, sus sueldos y sus stocks. Y cuando algo falla, llaman a la Mesa.'),
-    'l03': (N, 'es', 'Hasta que un lunes, a las nueve en punto, alguien abrió la Grieta del Abismo…'),
+    'l01': (N, 'es', 'En el reino de Ese Te Dos, miles y miles de clientes sostienen su imperio con una magia antigua.'),
+    'l02': (N, 'es', 'Con ella llevan sus cuentas, sus sueldos y sus stocks… Hasta que…'),
+    'l03': (N, 'es', 'Un lunes, a las nueve en punto, alguien abrió la Grieta del Abismo…'),
     'l04': (N, 'es', '…y empezaron a salir los llamados que nadie nunca quiso atender.'),
     'l05': (N, 'es', 'Los peores clientes, con el mismo problema. ¡Una y otra vez!'),
     'l08': (N, 'es', '[whispers] Y más allá de todo, en el Vacío Final, espera el peor de todos.'),
     'l09': (N, 'es', 'El reino necesitaba a alguien que atendiera.'),
-    'l10': (N, 'es', '¡Y atendió la Mesa!'),
+    'l10': (N, 'es', 'Y atendió… ¡la Mesa!'),
     'bj_treant': (B, 'ja', '[shouting] エント長老、降臨！'),
     'bj_leviathan': (B, 'ja', '[shouting] リヴァイアサン、降臨！'),
     'bj_lich': (B, 'ja', '[shouting] リッチ、降臨！'),
@@ -77,7 +77,7 @@ LINES = {
     # solo el título amarillo de cada héroe (la descripción la lee el jugador en pantalla)
     'ht_knight': (E, 'es', '[epic] Primera línea de la Mesa.'),
     'ht_ranger': (E, 'es', '[epic] Especialista en acceso remoto.'),
-    'ht_sorcerer': (E, 'es', '[epic] Maga de las bases de datos.'),
+    'ht_sorcerer': (E, 'es', '[epic] Maestra y maga de las bases de datos.'),
     'ht_priest': (E, 'es', '[epic] La voz que calma.'),
     'ht_hunter': (E, 'es', '[epic] Rastreador de errores.'),
     'ht_chef': (E, 'es', '[epic] El cocinero de la Mesa.'),
@@ -89,7 +89,7 @@ LINES = {
     'h_hunter': (E, 'es', '[epic] Rastreador de errores. [intense] Sigue un error por mil líneas de log hasta encontrar su guarida.'),
     'h_chef': (E, 'es', '[epic] El cocinero de la Mesa. [confident] Resuelve con lo que haya en la heladera. Y la solución siempre sale caliente.'),
     'h_fisher': (E, 'es', '[epic] Pescador de tickets. [confident] Del mar de pendientes saca justo el que importa. Y tiene un filet de merluza a mano.'),
-    'l11': (N, 'es', 'Siete héroes. Una Mesa.'),
+    'l11': (N, 'es', 'Siete héroes para salvar la Mesa.'),
     'l12': (N, 'es', 'Ningún cliente se queda sin respuesta.'),
     'l13': (N, 'es', '[shouting] ¡Bejermancia!'),
 }

@@ -1122,3 +1122,24 @@ html:not(.tbh-mobile) .tbh-root .tbh-cc-foot button { font-size: 15px; min-heigh
 .tbh-h3col.mid .tbh-pasgrid .tbh-sk2 { padding: 2px 5px; }
 .tbh-h3col.mid .tbh-pasgrid .tbh-sk2fx { line-height: 1.15; }
 .tbh-wide3 .tbh-statline { line-height: 1.2; }
+/* Portada: tarjetas con ícono grande (PixelLab) + subtítulo a la vista, y botones con marco PixelLab */
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-cards { gap: 14px; }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-card { justify-content: flex-start; gap: 12px; padding: 10px 16px; border: 12px solid transparent; border-image: url('../assets/ui/panel.png') 36 / 12px stretch; background: rgba(8, 12, 32, .94); background-clip: padding-box; transition: transform .15s ease, filter .15s ease; }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-card:hover { transform: translateY(-2px); filter: brightness(1.15); }
+.tbh-intro-card img { image-rendering: pixelated; filter: drop-shadow(2px 2px 0 #000); flex: none; }
+.tbh-intro-cardtx { display: flex; flex-direction: column; gap: 2px; text-align: left; line-height: 1.25; }
+html:not(.tbh-mobile) .tbh-intro-cardtx b { font-size: 16px; }
+.tbh-intro-cardtx small { font-size: 12px; color: #cfc6a4; }
+html:not(.tbh-mobile) .tbh-intro-btns { display: flex; gap: 18px; align-items: center; justify-content: center; margin-top: 4px; }
+html:not(.tbh-mobile) .tbh-root button.tbh-intro-play, html:not(.tbh-mobile) .tbh-root button.tbh-intro-lore {
+  background: none; border-style: solid; border-color: transparent; border-image-slice: 14 22 fill; image-rendering: pixelated; box-shadow: none; text-shadow: 2px 2px 0 #000, 0 0 8px rgba(0, 0, 0, .8); color: #fff3d0; }
+html:not(.tbh-mobile) .tbh-root button.tbh-intro-play { border-image-source: url('../assets/ui/btn_play.png?v=1'); border-width: 28px 44px; padding: 0 18px; min-height: 80px; min-width: 330px; font-size: 26px; letter-spacing: 2px; animation: tbhplaypulse 1.6s ease-in-out infinite; }
+html:not(.tbh-mobile) .tbh-root button.tbh-intro-lore { border-image-source: url('../assets/ui/btn_lore.png?v=1'); border-width: 20px 32px; padding: 0 10px; min-height: 58px; min-width: 230px; font-size: 16px; }
+html:not(.tbh-mobile) .tbh-root button.tbh-intro-play:hover, html:not(.tbh-mobile) .tbh-root button.tbh-intro-lore:hover { filter: brightness(1.2); transform: translateY(-2px); }
+@keyframes tbhplaypulse { 50% { filter: brightness(1.18) drop-shadow(0 0 10px rgba(255, 120, 80, .55)); } }
+/* botones de la portada: marco PixelLab con el centro liso (degradé), escalado ×2 en la grilla */
+html:not(.tbh-mobile) .tbh-root button.tbh-intro-play, html:not(.tbh-mobile) .tbh-root button.tbh-intro-lore { background: none; border-image-slice: 14 18 14 18 fill; border-image-repeat: stretch; padding-top: 0; padding-bottom: 0; line-height: 1; }
+html:not(.tbh-mobile) .tbh-root button.tbh-intro-play { border-width: 28px 36px; min-height: 76px; min-width: 320px; border-image-source: url('../assets/ui/btn_play.png?v=2'); }
+html:not(.tbh-mobile) .tbh-root button.tbh-intro-lore { border-width: 21px 27px; min-height: 56px; min-width: 230px; border-image-source: url('../assets/ui/btn_lore.png?v=2'); }
+html:not(.tbh-mobile) .tbh-root button.tbh-intro-play { border-image-width: 28px 36px; }
+html:not(.tbh-mobile) .tbh-root button.tbh-intro-lore { border-image-width: 21px 27px; }

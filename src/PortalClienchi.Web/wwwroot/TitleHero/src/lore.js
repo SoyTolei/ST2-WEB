@@ -11,13 +11,13 @@ export const markLoreSeen = () => { try { localStorage.setItem(LORE_SEEN_KEY, '1
 
 // [clase, artículo, título, descripción]
 const HEROES = [
-  ['knight', 'El', 'Primera línea de la Mesa', 'Atiende antes del segundo ring. Con él, ningún cliente queda en espera.'],
-  ['ranger', 'El', 'Especialista en acceso remoto', 'Entra a la PC del cliente y resuelve antes de que termine de explicar.'],
-  ['sorcerer', 'La', 'Maga de las bases de datos', 'Restaura bases que todos daban por perdidas. No preguntes cómo.'],
-  ['priest', 'La', 'La voz que calma', 'Con una sola llamada, el cliente más furioso corta agradeciendo.'],
-  ['hunter', 'El', 'Rastreador de errores', 'Sigue un error por mil líneas de log hasta encontrar su guarida.'],
-  ['chef', 'El', 'El cocinero de la Mesa', 'Resuelve con lo que haya en la heladera. Y la solución siempre sale caliente.'],
-  ['fisher', 'El', 'Pescador de tickets', 'Del mar de pendientes saca justo el que importa. Y tiene un filet de merluza a mano.'],
+  ['knight', 'El', 'Primera línea de la Mesa', ''],
+  ['ranger', 'El', 'Especialista en acceso remoto', ''],
+  ['sorcerer', 'La', 'Maestra y maga de las bases de datos', ''],
+  ['priest', 'La', 'La voz que calma', ''],
+  ['hunter', 'El', 'Rastreador de errores', ''],
+  ['chef', 'El', 'El cocinero de la Mesa', ''],
+  ['fisher', 'El', 'Pescador de tickets', ''],
 ];
 // el nombre en japonés que grita la presentación (騎士、見参! = «¡el Caballero ha llegado!»)
 const BOSS_JP = { treant: 'エント長老', leviathan: 'リヴァイアサン', lich: 'リッチ', dragon: '赤竜', titan: '混沌の巨人', aibukowski: 'ブコウスキー' };   // «降臨» = desciende
@@ -25,25 +25,25 @@ const HERO_JP = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest
 // [jefe, escena, nombre, lo que es en el reino]
 const BOSSES = [
   ['treant', '0-2', 'Ent Anciano', 'Ese ticket abierto hace tanto tiempo que echó raíces.'],
-  ['lich', '1-2', 'Lich', 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.'],
-  ['dragon', '2-1', 'Dragón Rojo', 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.'],
+  ['lich', '1-2', 'Lich', 'El nigromante del sistema. Guardián inmortal de los backups corruptos y los scripts que nadie jamás se atrevió a probar.'],
+  ['dragon', '2-1', 'Dragón Rojo', 'Escribe siempre en MAYÚSCULAS, con copia a todos los gerentes, incendiándote en cada una.'],
   ['aibukowski', '5-2', 'BUK-0WSK1', 'Guardián del tiempo libre. Maneja el algoritmo de las tareas pendientes.'],
 ];
-const TITAN = ['titan', 'Titán del Caos', 'Nació de una actualización instalada un viernes a las seis de la tarde.'];
+const TITAN = ['titan', 'Titán del Caos', 'Nació de una actualización mal instalada.'];
 const BOSS_AR = { dragon: '208 / 160', treant: '104 / 108', aibukowski: '128 / 192' };
 const BOSS_DIR = { treant: 'treant2' };   // el Ent nuevo (gorila de madera), rugiendo y golpeándose el pecho   // el dragón tiene lienzo más ancho (alas abiertas)
 const ANIM_FRAMES = 9;    // poses de héroes (ui/pose) y jefes animados (ui/bossanim), hechos con PixelLab
 const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
 // escena animada del Leviatán (PixelLab) en ui/scene/levi/: los cuadros 1 y 2 tienen otro encuadre (saltaba la imagen), van del 3 al 17
 const LEVI = Array.from({ length: 15 }, (_, f) => `ui/scene/levi/${f + 3}.png`);
-const LEVI_LINE = 'Despertó en el Mar del Silver. Cada ola que levanta es otro cliente esperando en la línea.';
+const LEVI_LINE = 'Despertó en las aguas negras del Mar del Silver. Con cada ola levanta otro cliente esperando en la línea.';
 
 // ---------- Voz del narrador y música (ElevenLabs, ver scripts/bejermancia_voz.py) ----------
 // La historia arranca SIEMPRE con sonido; el botón lo silencia solo mientras se mira (no se guarda).
 // Silenciar no corta los audios: siguen corriendo mudos, así los tiempos de la historia no cambian y al
 // volver a prender suena justo donde va. Si el navegador no deja sonar sin un toque, el primer toque lo destraba.
 // En las presentaciones de jefe del juego la voz suena solo si el sonido del juego está prendido.
-const VOICE_V = 6;   // subir al regenerar las voces o la música (se cachean un año)
+const VOICE_V = 7;   // subir al regenerar las voces o la música (se cachean un año)
 const LEVEL = () => Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
 function makeSound(assets) {
   const cache = new Map();
@@ -144,7 +144,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
   document.body.appendChild(root);
   const voice = makeSound(assets);
   voice.prefetch(['l01', 'l02', 'l03', 'l04', 'l05', 'bj_treant', 'bj_leviathan', ...BOSSES.map(([k]) => ['bj_' + k]).flat(), 'l08', 'bj_titan', 'l09', 'l10',
-    ...HEROES.map(([cls]) => ['hj_' + cls, 'ht_' + cls]).flat(), 'l11', 'l12', 'l13']);
+    ...HEROES.map(([cls]) => ['hj_' + cls, 'ht_' + cls]).flat(), 'l11', 'l13']);
   voice.music('m_lore');   // una sola pieza orquestal que acompaña toda la historia (crece con el relato)
   const voiceBtn = root.querySelector('.tbh-lore-voice');
   const paintVoice = () => {
@@ -298,9 +298,9 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     animate(el);
     let cap = caption(el);
     await wait(700);
-    await type(cap, 'En el reino de ST², miles y miles de clientes trabajan cada día con una magia antigua…', 40, 'l01');
+    await type(cap, 'En el reino de ST², miles y miles de clientes sostienen su imperio con una magia antigua.', 40, 'l01');
     await wait(1600);
-    await type(cap, 'Con ella llevan sus cuentas, sus sueldos y sus stocks… Y cuando algo falla, llaman a <b>la Mesa</b>.', 40, 'l02');
+    await type(cap, 'Con ella llevan sus cuentas, sus sueldos y sus stocks… Hasta que…', 40, 'l02');
     await wait(2600);
     if (over) return;
 
@@ -308,7 +308,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     el = scene('kb grieta', still('3-2', 3));
     animate(el);
     cap = caption(el);
-    await type(cap, 'Hasta que un <b>lunes a las 9:00</b>, alguien abrió la Grieta del Abismo…', 40, 'l03');
+    await type(cap, 'Un <b>lunes a las 9:00</b>, alguien abrió la Grieta del Abismo…', 40, 'l03');
     await wait(700);
     el.insertAdjacentHTML('beforeend', '<svg class="tbh-lore-crack" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="48,0 53,14 45,27 56,41 47,55 58,68 49,83 54,100"/></svg>');
     await wait(700);
@@ -372,7 +372,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     cap = caption(el); cap.classList.add('mid');
     await type(cap, 'El reino necesitaba a alguien que atendiera.', 32, 'l09');
     await wait(1200);
-    await type(cap, 'Y atendió <b>la Mesa</b>.', 22, 'l10');
+    await type(cap, 'Y atendió… <b>la Mesa</b>…', 22, 'l10');
     await wait(1400);
     if (over) return;
 
@@ -401,11 +401,8 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     el = scene('final', `<div class="tbh-lore-lines slow"></div><div class="tbh-lore-lineup">${HEROES.map(([cls], k) => `${k === 4 ? '<i class="br"></i>' : ''}<img class="${k > 3 ? 'flip' : ''}" style="--i:${k}" alt="" src="${A(`ui/lineup/${cls}.png`)}">`).join('')}</div>`);
     cap = caption(el); cap.classList.add('mid', 'top');
     await wait(1400);
-    await type(cap, 'Siete héroes. Una Mesa.', 22, 'l11');
-    await wait(900);
-    const cap2 = caption(el); cap2.classList.add('mid', 'top', 'second');
-    await type(cap2, 'Ningún cliente se queda sin respuesta.', 34, 'l12');
-    await wait(1200);
+    await type(cap, 'Siete héroes para salvar <b>la Mesa</b>.', 26, 'l11');
+    await wait(1400);
     const word = 'BEJERMANCIA';
     el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-logo"><div class="tbh-lore-logo-ray"></div><div class="tbh-lore-logo-w">${[...word].map((c, k) => `<span style="--k:${k}">${c}</span>`).join('')}</div><div class="tbh-lore-logo-line"></div></div>`);
     for (let k = 0; k < word.length; k++) setTimeout(() => { if (!over) play('coin'); }, 200 + k * 90);
@@ -430,11 +427,11 @@ export function sayLine(assets, id) {
 // ---------- Presentación del jefe al llegar a su fase (a lo anime, como en la historia) ----------
 const BOSS_INTRO = {
   treant: { voice: ['bj_treant'], act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
-  lich: { voice: ['bj_lich'], act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
-  dragon: { voice: ['bj_dragon'], act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
+  lich: { voice: ['bj_lich'], act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El nigromante del sistema. Guardián inmortal de los backups corruptos y los scripts que nadie jamás se atrevió a probar.' },
+  dragon: { voice: ['bj_dragon'], act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe siempre en MAYÚSCULAS, con copia a todos los gerentes, incendiándote en cada una.' },
   leviathan: { voice: ['bj_leviathan'], act: 'ACTO II', levi: true, name: 'Leviatán', line: LEVI_LINE },
   aibukowski: { voice: ['bj_aibukowski'], act: 'ACTO V', scene: '5-2', frames: 8, dir: 'aibukowski', ar: '128 / 192', name: 'BUK-0WSK1', line: 'Guardián del tiempo libre. Maneja el algoritmo de las tareas pendientes.' },
-  titan: { voice: ['bj_titan'], act: 'ACTO VI', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
+  titan: { voice: ['bj_titan'], act: 'ACTO VI', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización mal instalada.' },
 };
 
 export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', onDone = () => {} } = {}) {
