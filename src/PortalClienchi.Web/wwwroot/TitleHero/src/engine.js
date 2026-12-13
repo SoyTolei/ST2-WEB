@@ -4,7 +4,7 @@ import {
   TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
-  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS,
+  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
 
@@ -51,6 +51,8 @@ export function newState() {
     pets: {},
     petActive: [],                        // mascotas que acompañan al grupo (una por héroe): solo estas dan su bono
     totalKills: 0,
+    stats: {},                            // contadores para los logros (élites, líderes, jefes, estados…)
+    ach: {},                              // logros conseguidos: id -> fecha
     bestG: 1,
     finished: false,
     secretSeen: false,
@@ -148,6 +150,7 @@ export class Game {
   }
 
   completeStage() {
+    this.leaderAt = null;
     this.pendingRevive = true;   // los caídos vuelven al llegar a la fase nueva (su fantasmita cruza el portal con el grupo)
     const s = this.s, l = this.cur();
     const before = s.cleared;
@@ -393,9 +396,36 @@ export class Game {
   }
 
   // ---------- Bucle ----------
+  // Logros: se revisan cada un par de segundos y dan su premio una sola vez
+  achValue(a) {
+    const s = this.s, ss = s.stats || {};
+    switch (a.stat) {
+      case 'kills': return s.totalKills || 0;
+      case 'pets': return Object.values(s.pets || {}).filter(Boolean).length;
+      case 'party': return s.heroes.length;
+      case 'diff': return Math.floor((s.cleared || 0) / STAGES_PER_DIFF);
+      default: return ss[a.stat] || 0;
+    }
+  }
+  checkAch() {
+    const s = this.s;
+    s.ach ||= {}; s.stats ||= {};
+    for (const a of ACHIEVEMENTS) {
+      if (s.ach[a.id] || this.achValue(a) < a.n) continue;
+      s.ach[a.id] = Date.now();
+      let prize = '';
+      if (a.reward.gold) { const gl = Math.round(a.reward.gold * this.enemyStats(Math.max(1, this.curG()), false).gold * this.goldMult()); s.gold += gl; prize = `+${fmtN(gl)} oro`; }
+      if (a.reward.runes) { s.runePts += a.reward.runes; this.pingRunes(); prize = `+${a.reward.runes} punto${a.reward.runes > 1 ? 's' : ''} de runa`; }
+      this.say(`¡Logro: ${a.name}! ${prize}`, '#ffd34a');
+      this.emit('achievement', { a, prize });
+    }
+  }
+
   update(dt) {
     const s = this.s, heroes = s.heroes;
     if (!heroes.length) return;
+    this.achT = (this.achT || 0) + dt;
+    if (this.achT > 2) { this.achT = 0; this.checkAch(); }
     if (this.freeze > 0) { this.freeze -= dt; return; }     // hit stop: todo se congela un instante
     this.time += dt;
     if (this.buff.t > 0) this.buff.t -= dt;
@@ -458,6 +488,14 @@ export class Game {
       e.slow = Math.max(0, e.slow - dt);
       e.age = (e.age || 0) + dt;
       e.hit = Math.max(0, (e.hit || 0) - dt);
+      // daño en el tiempo (cada medio segundo) y fin de los estados
+      for (const k of ['burn', 'bleed']) if (e[k]?.t > 0) {
+        e[k].t -= dt; e[k].acc = (e[k].acc || 0) + dt;
+        if (e[k].acc >= 0.5) { e[k].acc -= 0.5; this.hitEnemy(e, e[k].dps * 0.5, false, k === 'burn' ? 'fire' : 'phys', true); }
+      }
+      if (e.shock > 0) e.shock -= dt;
+      if (e.chill > 0) e.chill -= dt;
+      const chilled = e.chill > 0 ? 1 - STATUS.chill.slow : 1;
       if (e.stun > 0) {
         e.stun -= dt;
         e.atkAnim = Math.max(0, e.atkAnim - dt);
@@ -472,18 +510,20 @@ export class Game {
       if (e.kind === 'scarecrow' && e.walk < 100 && e.x - stopX < 46) { e.walk = 150; this.emit('pounce', { x: e.x }); }   // salta de golpe
       if (e.burrow && e.x <= stopX + 1) { e.burrow = false; this.emit('emerge', { x: e.x, kind: e.kind }); }               // sale de la lava
       if (e.x > stopX + 0.4) {
-        e.x = Math.max(stopX, e.x - (e.walk * (slowed ? 0.4 : 1) + (this.marching ? SCROLL_SPEED : 0)) * (e.x > W + 8 ? 3 : 1) * dt);
+        e.x = Math.max(stopX, e.x - (e.walk * (slowed ? 0.4 : 1) * chilled + (this.marching ? SCROLL_SPEED : 0)) * (e.x > W + 8 ? 3 : 1) * dt);
       } else if (alive.length && dist <= hitReach) {
-        e.cd -= dt * (slowed ? 0.5 : 1);
+        e.cd -= dt * (slowed ? 0.5 : 1) * chilled;
         e.atkAnim = Math.max(0, e.atkAnim - dt);
         if (e.cd <= 0) {
-          e.cd = e.boss ? 1.15 : (range ? 1.35 : 1.1);
+          e.cd = (e.boss ? 1.15 : (range ? 1.35 : 1.1)) * (e.cdMul || 1);
           e.atkAnim = 0.25;
           const weights = alive.map((k) => (CLASSES[heroes[k].cls].aggro || 1) * [1.6, 1, 0.6][this.heroOrder().indexOf(k)]);
           let roll = this.rng() * weights.reduce((a, b) => a + b, 0), target = alive[0];
           for (let k = 0; k < alive.length; k++) { roll -= weights[k]; if (roll <= 0) { target = alive[k]; break; } }
           this.emit('enemyAttack', { kind: e.kind, boss: e.boss, x: e.x, hx: this.heroX(target), hero: target, ranged: !!range });
+          const hpBefore = this.rt[target]?.hp || 0;
           this.damageHero(target, e.atk * (range ? 0.85 : 1));
+          if (e.elite === 'vampirico') e.hp = Math.min(e.maxHp, e.hp + Math.max(0, hpBefore - (this.rt[target]?.hp || 0)) * 0.6);
           if (e.kind === 'octopus' && this.rt[target]) { this.rt[target].inkT = 2.5; this.emit('ink', { i: target, x: this.heroX(target) }); }   // tinta: ataca más lento un rato
         }
       } else e.atkAnim = Math.max(0, e.atkAnim - dt);
@@ -560,6 +600,7 @@ export class Game {
 
   onWipe() {
     const s = this.s;
+    this.leaderAt = null;
     const wasBoss = this.enemies.some((e) => e.boss);
     this.wipeTimer = 0;
     this.transit = 0;
@@ -630,12 +671,16 @@ export class Game {
     let n = G <= 2 ? (r < 0.6 ? 1 : 2) : (r < 0.2 ? 1 : r < 0.6 ? 2 : 3);
     n = hold ? Math.min(n, 2) : Math.min(n, Math.max(1, KILLS_PER_STAGE - s.kills));
     const st = this.enemyStats(hold ? G - 1 : G, false);
-    let x = SPAWN_X;
+    let x = SPAWN_X, eliteDone = false;
     for (let i = 0; i < n; i++) {
       const pool = l.d === 0 ? act.enemies.filter((k) => !LATE_ENEMIES.has(k)) : act.enemies;   // los nuevos aparecen desde Pesadilla
       const kind = pool[Math.floor(this.rng() * pool.length)];   // cada uno de un tipo al azar (mezcla)
       const e = this.makeEnemy(kind, st, false, i, x);
       e.hold = hold;
+      // el último de la fase es el líder de la oleada; además, de vez en cuando, uno sale élite
+      const last = !hold && i === n - 1 && s.kills + n >= KILLS_PER_STAGE && this.leaderAt !== G;
+      if (last) { this.leaderAt = G; this.makeLeader(e); }
+      else if (G >= 3 && !eliteDone && this.rng() < ELITE_CHANCE) { eliteDone = true; this.makeElite(e); }
       this.enemies.push(e);
       x += 30 + Math.floor(this.rng() * 26);                                  // se separan: no vienen pegados
     }
@@ -651,6 +696,18 @@ export class Game {
     return e;
   }
 
+  makeElite(e) {
+    const keys = Object.keys(ELITE_AFFIXES), af = keys[Math.floor(this.rng() * keys.length)];
+    e.elite = af;
+    e.hp = e.maxHp = e.maxHp * 3; e.atk *= 1.25; e.gold *= 3; e.xp *= 2.5;
+    if (af === 'veloz') { e.walk *= 1.7; e.cdMul = 0.65; }
+    if (af === 'blindado') e.dr = 0.4;
+  }
+  makeLeader(e) {
+    e.leader = true;
+    e.hp = e.maxHp = e.maxHp * LEADER.hp; e.atk *= LEADER.atk; e.gold *= LEADER.gold; e.xp *= LEADER.xp; e.walk *= 0.85;
+  }
+
   // Textos flotantes: se limita la cantidad para que no se amontonen (siempre se muestran críticos, curas y oro)
   pushNum(o) {
     const n = this.fx.reduce((a, f) => a + (f.k === 'num' ? 1 : 0), 0);
@@ -661,13 +718,28 @@ export class Game {
   }
 
   // Aplica daño con la resistencia del monstruo al tipo (fuego, frío, rayo, caos, físico)
-  hitEnemy(e, dmg, crit, type = 'phys') {
+  hitEnemy(e, dmg, crit, type = 'phys', dot = false) {
     const res = ENEMY_RES[e.kind]?.[type] || 0;
     dmg *= 1 - res;
+    if (e.dr) dmg *= 1 - e.dr;                                                    // élite blindado
+    if (this.enemies.some((o) => o !== e && o.elite === 'escudero' && o.hp > 0 && Math.abs(o.x - e.x) < 40)) dmg *= 0.7;   // lo cubre un escudero
+    if (e.shock > 0) dmg *= 1 + STATUS.shock.amp;
+    if (!dot) this.applyStatus(e, dmg, crit, type);
     e.hp -= dmg;
     e.hit = 0.06;
     this.emit('hitEnemy', { x: e.x, kind: e.kind, boss: e.boss, crit, type, dmg });
     this.pushNum({ k: 'num', x: e.x + (this.rng() * 10 - 5), y: 52 - this.rng() * 8, text: String(Math.max(1, Math.round(dmg))), crit, type, resisted: res >= 0.4, weak: res <= -0.15, t: 0, life: 0.55 });
+  }
+
+  // Estados elementales: quemadura (fuego), descarga (rayo), sangrado (crítico físico) y escarcha (frío)
+  applyStatus(e, dmg, crit, type) {
+    const st = type === 'fire' ? 'burn' : type === 'light' ? 'shock' : type === 'cold' ? 'chill' : type === 'phys' && crit ? 'bleed' : null;
+    if (!st || this.rng() >= STATUS[st].chance) return;
+    const S = STATUS[st];
+    if (st === 'burn' || st === 'bleed') e[st] = { t: S.dur, dps: Math.max(e[st]?.t > 0 ? e[st].dps : 0, dmg * S.dot) };
+    else e[st] = S.dur;
+    const ss = this.s.stats; ss.status = (ss.status || 0) + 1;
+    this.emit('status', { x: e.x, st, boss: e.boss });
   }
 
   damageHero(i, dmg) {
@@ -707,11 +779,27 @@ export class Game {
     }
     // Piedra del alma
 
-    // Botín (la rareza no depende del progreso)
+    const ss = s.stats;
+    if (e.elite) ss.elites = (ss.elites || 0) + 1;
+    if (e.leader) ss.leaders = (ss.leaders || 0) + 1;
+    if (e.boss) { ss.bosses = (ss.bosses || 0) + 1; if (this.rt.every((r) => !r.dead)) ss.cleanBoss = (ss.cleanBoss || 0) + 1; }
+    if (e.elite === 'explosivo') {   // explota: daña a los héroes de adelante
+      this.emit('eliteBoom', { x: e.x });
+      this.heroOrder().slice(0, 2).forEach((i) => { if (!this.rt[i].dead) this.damageHero(i, e.atk * 1.6); });
+    }
+    // Botín: cofre común de los monstruos; élites y líderes dejan uno asegurado (poco común o mejor); el jefe, dos (raro o mejor)
     const dropChance = Math.min(0.9, DROP_BASE * this.dropMult());
-    const drops = e.boss ? 2 : (this.rng() < dropChance ? 1 : 0);
+    const chest = e.boss ? 'boss' : e.leader ? 'leader' : e.elite ? 'elite' : 'normal';
+    // el líder deja siempre su cofre; el élite, la mitad de las veces (si no, como cualquier monstruo)
+    const sure = e.leader || (e.elite && this.rng() < 0.5);
+    const drops = e.boss ? 2 : sure ? 1 : (this.rng() < dropChance ? 1 : 0);
     let bestRarity = -1;
-    for (let k = 0; k < drops; k++) { const it = this.rollItem(this.curG()); bestRarity = Math.max(bestRarity, it.rarity); this.addItem(it, e.x); }
+    for (let k = 0; k < drops; k++) {
+      const it = this.rollItem(this.curG(), k === 0 ? CHESTS[chest].min : 0);
+      bestRarity = Math.max(bestRarity, it.rarity);
+      if (it.rarity >= 3) ss.legend = (ss.legend || 0) + 1;
+      this.addItem(it, e.x, k === 0 ? chest : 'normal');
+    }
     this.emit('kill', { x: e.x, kind: e.kind, boss: e.boss, gold, bestRarity });
     this.hitstop(e.boss ? 0.04 : 0.008);
 
@@ -722,7 +810,8 @@ export class Game {
       this.completeStage();
     } else if (!e.hold) {
       s.kills++;
-      if (s.kills >= KILLS_PER_STAGE && l.s < BOSS_STAGE) this.completeStage();
+      // la fase termina con los kills hechos y el líder de la oleada vencido
+      if (s.kills >= KILLS_PER_STAGE && l.s < BOSS_STAGE && !this.enemies.some((o) => o.leader && o.hp > 0)) this.completeStage();
     }
     this.emit('dirty');
   }
@@ -790,9 +879,9 @@ export class Game {
     };
   }
 
-  rollItem(G) {
+  rollItem(G, minRarity = 0) {
     const slotIds = Object.keys(SLOTS);
-    return this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)], G, this.rollRarity().id);
+    return this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)], G, Math.max(minRarity, this.rollRarity().id));
   }
 
   itemScore(it) {
@@ -828,25 +917,26 @@ export class Game {
     // Del banco solo se guarda su propio equipo de clase (las joyas ya las evalúa el grupo).
     return !!it.cls && Object.values(s.bench).some((h) => h.cls === it.cls && this.itemScore(it) > this.itemScore(h.equip[it.slot]));
   }
-  addItem(it, x) {
+  addItem(it, x, chest = 'normal') {
     const s = this.s;
     // Venta automática (Ajustes): lo que cae de esa rareza o menor y no mejora a nadie se vende al instante.
     const below = s.settings.autoSellBelow || 0;
     if (below > 0 && it.rarity < below && !this.improvesSomeone(it)) { s.gold += this.sellValue(it); return; }
     if (s.inventory.length >= this.invCap()) {
       if (!this.bagFullTold) { this.bagFullTold = true; this.emit('bagfull'); }
-      const worst = s.inventory.reduce((a, b) => (this.itemScore(a) <= this.itemScore(b) ? a : b));
-      if (this.itemScore(worst) < this.itemScore(it)) {
+      const free = s.inventory.filter((x) => !x.locked);   // lo bloqueado nunca se vende solo
+      const worst = free.length ? free.reduce((a, b) => (this.itemScore(a) <= this.itemScore(b) ? a : b)) : null;
+      if (worst && this.itemScore(worst) < this.itemScore(it)) {
         s.gold += this.sellValue(worst);
         s.inventory.splice(s.inventory.indexOf(worst), 1);
         s.inventory.push(it);
-        this.emit('drop', { it, x });
+        this.emit('drop', { it, x, chest });
       } else s.gold += this.sellValue(it);
       return;
     }
     s.inventory.push(it);
     this.say(`Encontraste: ${it.name} (${RARITIES[it.rarity].name}).`, RARITIES[it.rarity].color);
-    this.emit('drop', { it, x });
+    this.emit('drop', { it, x, chest });
   }
 
   // ---------- Equipo ----------
@@ -897,7 +987,8 @@ export class Game {
     return g;
   }
   // Objetos del bolso que no mejoran a ningún héroe del grupo (aunque todavía no tenga el nivel, si sería mejor se conserva)
-  unusedItems() { return this.s.inventory.filter((it) => !this.improvesSomeone(it)); }
+  unusedItems() { return this.s.inventory.filter((it) => !it.locked && !this.improvesSomeone(it)); }
+  toggleLock(id) { const it = this.s.inventory.find((x) => x.id === id); if (it) { it.locked = !it.locked; this.emit('dirty'); } return !!it?.locked; }
   sellUnused() {
     let total = 0;
     for (const it of this.unusedItems()) total += this.sell(it.id);
@@ -905,7 +996,7 @@ export class Game {
   }
   sellBelow(rarity) {
     let total = 0;
-    for (const it of [...this.s.inventory]) if (it.rarity <= rarity) total += this.sell(it.id);
+    for (const it of [...this.s.inventory]) if (it.rarity <= rarity && !it.locked) total += this.sell(it.id);
     return total;
   }
   // only = true: equipa solo al héroe `prefer` (el que estás mirando), sin tocar a los demás

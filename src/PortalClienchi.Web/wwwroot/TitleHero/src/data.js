@@ -42,7 +42,7 @@ export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef']; 
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
 export const THIRD_SLOT_STAGE = 50;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
 // Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.
-export const DROP_BASE = 0.065;   // antes 0.11 y 0.09: caían 6 cofres por fase y el bolso no daba abasto (ahora ~4, menos comunes y sin venta automática)
+export const DROP_BASE = 0.055;   // antes 0.11 y 0.09: caían 6 cofres por fase y el bolso no daba abasto (ahora ~4, menos comunes y sin venta automática)
 export const SELL_K = 0.3;
 export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al terminar un stage
 // Medio ancho de cada enemigo en la pantalla (px, medido de su dibujo): se frena a esa distancia del héroe del frente
@@ -352,3 +352,51 @@ export function upgradeCost(id, level) {
 export function xpToNext(level) {
   return Math.floor(72 * Math.pow(TUNING.xpLvlG, level - 1));
 }
+
+// ---------- Élites, líderes, cofres, estados y logros (ideas tomadas de la guía de Task Bar Hero, 12/12) ----------
+// Élite: un enemigo común con aura y un afijo. Más vida, más oro y un cofre asegurado (poco común o mejor).
+export const ELITE_CHANCE = 0.025;   // por oleada, desde la fase 3 (≈ uno cada 1-2 fases)
+export const ELITE_AFFIXES = {
+  veloz:     { name: 'Veloz',     color: '#7fe0ff', text: 'Camina y pega mucho más rápido' },
+  blindado:  { name: 'Blindado',  color: '#c0c8d8', text: 'Recibe 40% menos de daño' },
+  vampirico: { name: 'Vampírico', color: '#ff4a6a', text: 'Se cura con cada golpe que da' },
+  explosivo: { name: 'Explosivo', color: '#ff9a2a', text: 'Al morir explota y daña al grupo' },
+  escudero:  { name: 'Escudero',  color: '#ffd34a', text: 'Los enemigos cerca de él reciben 30% menos de daño' },
+};
+// Líder de la oleada: el último de cada fase. Más grande y más duro; suelta un cofre de líder.
+export const LEADER = { hp: 5, atk: 1.4, gold: 5, xp: 4 };
+// Cofres según de dónde salen: rareza mínima y color del cofre al caer
+export const CHESTS = {
+  normal: { name: 'Cofre', min: 0, color: '#b8864a' },
+  elite:  { name: 'Cofre de élite', min: 1, color: '#7fe0ff' },
+  leader: { name: 'Cofre de líder', min: 1, color: '#d8dce8' },
+  boss:   { name: 'Cofre de jefe', min: 2, color: '#ffd34a' },
+};
+// Estados elementales (daño en el tiempo o debilidad) según el tipo del golpe
+export const STATUS = {
+  burn:  { name: 'Quemadura', color: '#ff8a2a', dur: 3, chance: 0.35, dot: 0.12 },   // fuego: daño por segundo
+  shock: { name: 'Descarga',  color: '#7fd0ff', dur: 4, chance: 0.3, amp: 0.15 },    // rayo: recibe +15% de daño
+  bleed: { name: 'Sangrado',  color: '#ff3a4a', dur: 4, chance: 1, dot: 0.1 },       // crítico físico: daño por segundo
+  chill: { name: 'Escarcha',  color: '#cfeeff', dur: 2.5, chance: 0.4, slow: 0.3 },  // frío: camina y pega 30% más lento
+};
+// Logros: se revisan solos; dan oro (en fases de la etapa actual) o puntos de runa
+export const ACHIEVEMENTS = [
+  { id: 'k100',   name: 'Primera guardia',      text: 'Derrotá 100 monstruos',            stat: 'kills',   n: 100,   reward: { gold: 20 } },
+  { id: 'k1000',  name: 'Mesa de ayuda',        text: 'Derrotá 1.000 monstruos',          stat: 'kills',   n: 1000,  reward: { runes: 2 } },
+  { id: 'k10000', name: 'Atención ininterrumpida', text: 'Derrotá 10.000 monstruos',      stat: 'kills',   n: 10000, reward: { runes: 4 } },
+  { id: 'e1',     name: 'Cliente difícil',      text: 'Derrotá a un enemigo élite',       stat: 'elites',  n: 1,     reward: { gold: 30 } },
+  { id: 'e50',    name: 'Cazaélites',           text: 'Derrotá 50 élites',                stat: 'elites',  n: 50,    reward: { runes: 2 } },
+  { id: 'l10',    name: 'Ronda cerrada',        text: 'Derrotá 10 líderes de oleada',     stat: 'leaders', n: 10,    reward: { gold: 60 } },
+  { id: 'l100',   name: 'Fin de turno',         text: 'Derrotá 100 líderes de oleada',    stat: 'leaders', n: 100,   reward: { runes: 3 } },
+  { id: 'b1',     name: 'Primer ticket cerrado', text: 'Vencé a tu primer jefe',          stat: 'bosses',  n: 1,     reward: { runes: 1 } },
+  { id: 'b5',     name: 'Escalamiento',         text: 'Vencé a 5 jefes',                  stat: 'bosses',  n: 5,     reward: { runes: 2 } },
+  { id: 'b20',    name: 'Leyenda de la Mesa',   text: 'Vencé a los 20 jefes del juego',   stat: 'bosses',  n: 20,    reward: { runes: 5 } },
+  { id: 'nd',     name: 'Sin bajas',            text: 'Vencé a un jefe sin que caiga nadie', stat: 'cleanBoss', n: 1,  reward: { runes: 2 } },
+  { id: 'leg',    name: '¡Eso es legendario!',  text: 'Encontrá un objeto legendario o mejor', stat: 'legend', n: 1,  reward: { gold: 80 } },
+  { id: 'st100',  name: 'Pirómano',             text: 'Aplicá 100 estados elementales',   stat: 'status',  n: 100,   reward: { gold: 40 } },
+  { id: 'pet1',   name: 'Compañía',             text: 'Conseguí una mascota',             stat: 'pets',    n: 1,     reward: { runes: 1 } },
+  { id: 'full',   name: 'La Mesa completa',     text: 'Jugá con 3 héroes',                stat: 'party',   n: 3,     reward: { runes: 1 } },
+  { id: 'nm',     name: 'Pesadilla',            text: 'Llegá a Pesadilla',                stat: 'diff',    n: 1,     reward: { runes: 2 } },
+  { id: 'hell',   name: 'Bajada al Infierno',   text: 'Llegá a Infierno',                 stat: 'diff',    n: 2,     reward: { runes: 3 } },
+  { id: 'torm',   name: 'Tormento',             text: 'Llegá a Tormento',                 stat: 'diff',    n: 3,     reward: { runes: 4 } },
+];

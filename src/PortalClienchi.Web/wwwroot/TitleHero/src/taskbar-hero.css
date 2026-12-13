@@ -991,3 +991,4 @@ html.tbh-mobile .tbh-bcards { grid-template-columns: 1fr; }
 .tbh-root button.tbh-acard.on { border-color: #ffd34a; box-shadow: inset 0 -3px 0 #ffd34a, 0 0 10px rgba(255, 211, 74, .35); }
 .tbh-root button.tbh-acard.lock { filter: grayscale(.85) brightness(.7); }
 html.tbh-mobile .tbh-acards { grid-template-columns: repeat(3, 1fr); } html.tbh-mobile .tbh-dcards { grid-template-columns: repeat(2, 1fr); } html.tbh-mobile .tbh-campbar { flex-wrap: wrap; }
+.tbh-cell .tbh-lk { position: absolute; left: 2px; top: 2px; line-height: 0; }

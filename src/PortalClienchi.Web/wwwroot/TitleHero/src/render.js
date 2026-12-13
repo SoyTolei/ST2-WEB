@@ -3,7 +3,7 @@
 // Incluye: máquina de animaciones, movimiento suavizado, destello blanco al golpear, partículas, proyectiles,
 // visuales de habilidades, muertes animadas, haces de luz de botín, ambiente por acto, viñeta y sacudida de cámara.
 // Nunca escala ni rota sprites en ángulos arbitrarios (se respeta la grilla de píxeles).
-import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS, ACTS, DIFFICULTIES, KILLS_PER_STAGE } from './data.js';
+import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS, ACTS, DIFFICULTIES, KILLS_PER_STAGE, ELITE_AFFIXES, CHESTS, STATUS } from './data.js';
 const PET_INFO = Object.fromEntries(PETS.map((p) => [p.kind, { bonus: Object.keys(p.bonus)[0], text: p.text }]));
 import { drawDigits } from './digits.js';
 import { Fx, Ambient, pixelText, textSprite } from './effects.js';
@@ -382,12 +382,14 @@ export class Renderer {
     g.on('drop', (p) => {
       const it = p?.it || p;
       if (p?.x == null || !it) return;
-      fx.chest(p.x, RARITIES[it.rarity || 0].color);
+      fx.chest(p.x, it.rarity >= 3 ? RARITIES[it.rarity].color : (CHESTS[p.chest] || CHESTS.normal).color);
       const act = g.activePets(), bat = act.find((k) => PET_INFO[k]?.bonus === 'dropP');
       const pet = this.petSt?.[bat || act[0]];               // Murci (botín) va a buscarlo; si no está, la primera
       if (pet && !pet.fetch) pet.fetch = { x: p.x, t0: g.time };
     });
     g.on('enemyAttack', (e) => this.onEnemyAttack(e));
+    // el élite Explosivo revienta al morir
+    g.on('eliteBoom', ({ x }) => { const sx = mx(x); fx.ring(sx, GROUND_Y + 1, { r1: 34, color: '#ff9a2a', life: 0.45, width: 3 }); fx.burst(sx, GROUND_Y - 8, 18, { speed: 70, spread: Math.PI * 2, colors: ['#ff9a2a', '#ffd34a', '#ffffff', '#5a3a2a'], life: 0.5, glow: true, drag: 2, size: 2 }); fx.flash('#ff9a2a', 0.25); fx.shake(1.6); sfx.play('boom'); });
     g.on('heal', ({ x }) => {
       const sx = mx(x);
       fx.play('pl_heal', sx, GROUND_Y + 1, { scale: 0.26 });
@@ -1856,12 +1858,14 @@ export class Renderer {
     const hk = e.hit > 0 ? e.hit / 0.06 : 0;
     const shake = hk > 0.35 ? (Math.floor(g.time * 90) % 2 ? 1 : -1) : 0;
     const jAmt = jigAmt * (walking ? 1 : 0.55);
-    const sxm = (1 - (jig - 0.5) * 0.28 * jAmt) * (1 + 0.1 * hk);
-    let sym = (1 + (jig - 0.5) * 0.36 * jAmt) * (1 - 0.1 * hk);
+    const big = e.leader ? 1.3 : e.elite ? 1.12 : 1;   // el líder de la oleada y los élites, más grandes
+    const sxm = (1 - (jig - 0.5) * 0.28 * jAmt) * (1 + 0.1 * hk) * big;
+    let sym = (1 + (jig - 0.5) * 0.36 * jAmt) * (1 - 0.1 * hk) * big;
     let sxb = 1;
     if (e.boss && !walking && e.atkAnim <= 0) { const b = Math.sin(g.time * 1.7 + (e.slot || 0)) * 0.025; sym *= 1 + b; sxb = 1 - b * 0.5; }   // respira pesado
-    const sh0 = S.height(key) || (e.boss ? 27 : 13);
+    const sh0 = (S.height(key) || (e.boss ? 27 : 13)) * (e.leader ? 1.3 : e.elite ? 1.12 : 1);
     this.enemyLife(e, ex, y, dt, walking, sh0, phase);
+    this.eliteAura(e, ex, y, sh0, dt);
     if (walking && AFTER.has(e.kind)) for (let k = 3; k >= 1; k--) S.draw(ctx, key, ex + lunge + sway + k * 4, y, g.time, { anim: an.name, t: an.t, flip: true, alpha: 0.22 * (1 - k / 4) * emerge });   // ecos de los espectrales
     const erate = an.name === 'walk' ? 2.05 : an.name === 'run' ? 2.15 : an.name === 'idle' ? 1.65 : an.name === 'attack' || an.name === 'attack2' || an.name === 'shoot' ? 1.45 : 1;
     if (!S.draw(ctx, key, ex + lunge + sway + shake + skitter, y + hover, g.time, { anim: an.name, t: an.t, flip: true, alpha: emerge, sx: sxm * sxb, sy: sym, rate: erate })) {
@@ -1881,7 +1885,8 @@ export class Renderer {
       ctx.beginPath(); ctx.ellipse(ex + lunge + sway, y - sh0 * 0.45, 10 + 4 * pulse, sh0 * 0.4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
-    const sh = S.height(key) || (e.boss ? 27 : 13);
+    const sh = (S.height(key) || (e.boss ? 27 : 13)) * (e.leader ? 1.3 : e.elite ? 1.12 : 1);
+    this.statusFx(e, ex, y, sh, dt);
     if (stunned) {                                   // estrellitas (aturdido) o cristales (congelado) girando sobre la cabeza
       const ice = e.stunKind === 'ice';
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -1894,9 +1899,38 @@ export class Renderer {
       ctx.restore();
     }
     if (e.slow > 0 && this.fx.on && Math.random() < 0.3) this.fx.add({ x: mx(ex) + (Math.random() - 0.5) * 10, y: GROUND_Y - Math.random() * 14, vy: -8, life: 0.4, color: '#7fd0ff', glow: true });
-    const bw = e.boss ? 30 : 14;
-    const top = Math.max(3, y - sh - 8);
-    this.bar(ex - bw / 2, top, bw, 2, e.hp / e.maxHp, e.boss ? '#ffb02e' : '#ff5a5a');
+    const bw = e.boss ? 30 : e.leader ? 22 : e.elite ? 18 : 14;
+    const top = Math.max(9, y - sh - 8);
+    this.bar(ex - bw / 2, top, bw, 2, e.hp / e.maxHp, e.boss ? '#ffb02e' : e.elite ? ELITE_AFFIXES[e.elite].color : e.leader ? '#ffffff' : '#ff5a5a');
+    // marca chica arriba de la barra (el texto en el mundo salía espejado y tapaba): corona del líder, rombo del élite
+    const mxp = Math.round(ex), myp = Math.round(top) - 4;
+    if (e.leader) {
+      ctx.fillStyle = '#000'; ctx.fillRect(mxp - 4, myp - 1, 9, 5);
+      ctx.fillStyle = '#ffd34a'; ctx.fillRect(mxp - 3, myp + 1, 7, 2); ctx.fillRect(mxp - 3, myp, 1, 1); ctx.fillRect(mxp, myp - 1 + 1, 1, 1); ctx.fillRect(mxp + 3, myp, 1, 1);
+      ctx.fillStyle = '#fff7b0'; ctx.fillRect(mxp, myp, 1, 1);
+    } else if (e.elite) {
+      const c = ELITE_AFFIXES[e.elite].color;
+      ctx.fillStyle = '#000'; ctx.fillRect(mxp - 2, myp - 1, 5, 5);
+      ctx.fillStyle = c; ctx.fillRect(mxp - 1, myp + 1, 3, 1); ctx.fillRect(mxp, myp, 1, 3);
+    }
+  }
+
+  // Aura de los élites (anillo pixel en el piso con su color, chispas) y corona del líder
+  eliteAura(e, ex, y, sh, dt) {
+    if (!e.elite && !e.leader) return;
+    const col = e.elite ? ELITE_AFFIXES[e.elite].color : '#ffe9a8';
+    this.pixelOval(ex, GROUND_Y + 1, e.leader ? 13 : 11, 2, col, '#ffffff', 0.7 + 0.2 * Math.sin(this.g.time * 6), this.g.time * 5);
+    if (this.fx.on && Math.random() < dt * (e.leader ? 8 : 5)) this.fx.add({ x: mx(ex) + rnd(-7, 7), y: y - rnd(2, sh), vy: -rnd(8, 16), life: 0.5, color: col, glow: true, size: 1, drag: 1 });
+  }
+
+  // Estados elementales: llamitas (quemadura), chispas (descarga), gotas (sangrado), tinte celeste (escarcha)
+  statusFx(e, ex, y, sh, dt) {
+    const ctx = this.ctx, fx = this.fx, sx = mx(ex);
+    if (!fx.on) return;
+    if (e.burn?.t > 0 && Math.random() < dt * 14) fx.add({ x: sx + rnd(-5, 5), y: y - rnd(0, sh * 0.8), vy: -rnd(14, 26), life: 0.4, color: Math.random() < 0.5 ? '#ff8a2a' : '#ffd34a', glow: true, size: 1, drag: 1 });
+    if (e.shock > 0 && Math.random() < dt * 8) fx.add({ x: sx + rnd(-6, 6), y: y - rnd(2, sh), vx: rnd(-20, 20), vy: rnd(-20, 20), life: 0.15, color: Math.random() < 0.5 ? '#7fd0ff' : '#ffffff', glow: true, size: 1, drag: 4 });
+    if (e.bleed?.t > 0 && Math.random() < dt * 7) fx.add({ x: sx + rnd(-4, 4), y: y - rnd(sh * 0.3, sh * 0.8), vy: rnd(5, 15), life: 0.5, color: '#c01828', size: 1, gravity: 80 });
+    if (e.chill > 0) { ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = '#9fd8ff'; ctx.fillRect(snap(ex - 8), snap(y - sh), 16, Math.round(sh)); ctx.restore(); }
   }
 
   // Cada tipo de enemigo tiene su propia "vida": gotas, vapor, brasas, almas, rayos... (siempre en movimiento)
