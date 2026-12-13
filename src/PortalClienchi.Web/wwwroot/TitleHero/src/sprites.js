@@ -15,8 +15,8 @@ export function defaultSprites(base = 'assets/') {
     s['enemy_' + e] = atlas('enemy_' + e, ENEMY_SCALE[e]);
   }
   // fantasmita de cada héroe (PixelLab): flota en vez de estirar el sprite del héroe
-  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s['ghost_' + h] = atlas('ghost_' + h, 0.62);   // antes 0.42: quedaban chiquitos y sin detalle
-  for (const p of ['windmill', 'deer', 'grass', 'lighthouse', 'boat', 'dockpost', 'torch', 'cage', 'column', 'geyser', 'firetree', 'obsidian', 'neon', 'holo', 'lamp', 'island', 'rift', 'crystals']) s['live_' + p] = atlas('live_' + p);   // fondos con vida (PixelLab)
+  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s['ghost_' + h] = atlas('ghost_' + h, 0.54);   // antes 0.42: quedaban chiquitos y sin detalle
+
   for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s['sit_' + h] = atlas('sit_' + h, HERO_SCALE[h]);   // sentados en la fogata (PixelLab)
   for (const b of ['treant', 'lich', 'dragon', 'titan', 'leviathan', 'aibukowski']) s['boss_' + b] = atlas('boss_' + b, BOSS_SCALE[b]);
   // mascotas (versión chibi hecha con PixelLab)
@@ -26,6 +26,7 @@ export function defaultSprites(base = 'assets/') {
   for (let i = 0; i < 6; i++) {   // 6 dibujos de acto (el 5 es La Ciudad de los Datos)
     s['bg_' + i] = { src: `${base}bg_${i}.png?v=${ASSET_V}` };
     for (let z = 1; z <= 2; z++) s[`bg_${i}_${z}`] = { src: `${base}bg_${i}_${z}.png?v=${ASSET_V}` };
+
   }
   return s;
 }

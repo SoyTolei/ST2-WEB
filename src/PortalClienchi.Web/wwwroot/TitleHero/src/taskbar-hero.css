@@ -1177,3 +1177,6 @@ html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { margin-top: 14px;
   .tbh-wide3 .tbh-grid7 { grid-template-columns: repeat(7, 38px); }
   .tbh-wide3 .tbh-grid7 .tbh-cell { width: 38px; height: 38px; }
 }
+/* cartel DEMO: más arriba (separado del marco) y titilando */
+.tbh-panel.tbh-starter .tbh-intro-tag { top: -40px; left: 0; animation: tbhblink 1.1s steps(2) infinite; }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { margin-top: 30px; }

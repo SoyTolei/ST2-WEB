@@ -184,7 +184,11 @@ const BOSS_BACK = { treant: 10 };
 const BOSS_STANDIN = {};
 // Vida de los fondos (PixelLab, animados): por arte de acto, cosas en el paisaje lejano ('back', se mueven con el fondo)
 // y en primer plano ('fore', pasan por delante más rápido y se aclaran sobre los héroes). every = cada cuántos px se repite.
-const LIVE = {
+// Fondos nuevos en capas (PixelLab): cielo lejano, paisaje medio y franja cercana, cada una a su velocidad (profundidad real).
+// [arte-zona]: { y: dónde apoya cada capa (su borde de abajo), k: velocidad respecto del avance }
+const PARALLAX = {};   // prueba del 13/12 (Pradera en 3 capas) descartada: no superaba al fondo original
+const LIVE = {};   // desactivado: al usuario le parecieron pegados (13/12). Queda el sistema por si se usa en capas nuevas
+const LIVE_OLD = {
   0: [{ k: 'windmill', layer: 'back', sc: 0.5, every: 420, off: 60, dy: 3 }, { k: 'deer', layer: 'back', sc: 0.4, every: 530, off: 300, dy: 2 }, { k: 'grass', layer: 'fore', sc: 0.62, every: 230, off: 40 }],
   4: [{ k: 'lighthouse', layer: 'back', sc: 0.55, every: 600, off: 120, dy: 3 }, { k: 'boat', layer: 'back', sc: 0.42, every: 450, off: 330, dy: 2 }, { k: 'dockpost', layer: 'fore', sc: 0.6, every: 260, off: 90 }],
   1: [{ k: 'torch', layer: 'back', sc: 0.55, every: 210, off: 50, dy: -14 }, { k: 'cage', layer: 'back', sc: 0.45, every: 470, off: 250, dy: -12 }, { k: 'column', layer: 'fore', sc: 0.7, every: 280, off: 70 }],
@@ -1113,7 +1117,15 @@ export class Renderer {
 
   drawScenery(bg, act, actIndex, zone = 0) {
     const { ctx } = this, P = GROUND_PAL[actIndex] || GROUND_PAL[0];
-    if (bg && bg.ok) {
+    const par = PARALLAX[`${actIndex}-${zone}`], S = this.sprites;
+    const pl = par && ['sky', 'far', 'near'].map((L) => [L, S.ensure(`par_${actIndex}_${zone}_${L}`)]);
+    if (pl && pl.every(([, e]) => e?.ok)) {
+      for (const [L, e] of pl) {
+        const img = e.img, w = img.width, y = par[L].bottom - img.height;
+        const off = (this.scroll * par[L].k) % w;
+        for (let x = off - w; x < W + 4; x += w) ctx.drawImage(img, snap(x), y);
+      }
+    } else if (bg && bg.ok) {
       const bw = bg.img.width, by = HZ + 8 - 70;
       const off = (this.scroll * 0.3) % bw;
       for (let x = off - bw; x < W + 4; x += bw) ctx.drawImage(bg.img, snap(x), by);
