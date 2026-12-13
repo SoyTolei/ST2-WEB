@@ -5,17 +5,19 @@ import { CLASSES, SKILLS, FREE_CLASSES, ASSET_V } from './data.js';
 import { loadImage } from './loader.js';
 
 const SW = 400, SH = 224;
-const FIRE = { x: 200, y: 172 };
-const SC = 1.15;
-// Alrededor de la fogata, con aire entre uno y otro para ver cómo se acercan.
+const FIRE = { x: 200, y: 160 };
+const SC = 1.4;
+const PORTAL = { x: 200, y: 66 };    // al confirmar se abre un portal al final del sendero del bosque y el héroe se mete
+const RISE = 0.5;                    // lo que tarda en pararse (animación «stand» de PixelLab)
+// Sentados en ronda alrededor del fuego (dejando el frente libre para ver la hoguera)
 const LAYOUT = [
   ['fisher', 200, 112],
-  ['ranger', 86, 138],
-  ['knight', 314, 138],
-  ['sorcerer', 44, 176],
-  ['chef', 356, 176],
-  ['hunter', 124, 210],
-  ['priest', 276, 210],
+  ['ranger', 128, 120],
+  ['knight', 272, 120],
+  ['sorcerer', 66, 146],
+  ['chef', 334, 146],
+  ['hunter', 132, 198],
+  ['priest', 268, 198],
 ];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,6 +38,8 @@ export class Campfire {
       return loadImage(assets + `ui/fire/f${n}.png?v=` + ASSET_V, new Image(), { first: true });
     });
     this.lock = loadImage(assets + 'ui/icons/lock.png?v=' + ASSET_V, new Image(), { first: true });
+    this.portalFrames = Array.from({ length: 16 }, (_, n) => loadImage(`${assets}ui/portal/${n + 1}.png?v=${ASSET_V}`, new Image()));
+    this.portal = null;   // { t, open } mientras el elegido se va
     // retratos de la ficha precargados: si se pedían al abrirla, la ficha se reacomodaba cuando llegaba la imagen
     this.portraits = Object.fromEntries(LAYOUT.map(([cls]) => [cls, loadImage(`${assets}portraits/${cls}.png?v=${ASSET_V}`)]));
     this.heroes = LAYOUT.map(([cls, x, y]) => ({
@@ -66,9 +70,8 @@ export class Campfire {
 
   heroH(h) {
     const sit = !h.standing && !h.walking && !h.target && h.rising <= 0;
-    const rise = h.rising > 0 ? (1 - h.rising) : 1;
-    const sy = sit ? 0.86 : lerp(0.86, 1, Math.min(1, rise));
-    return Math.max(22, (this.S.height(h.cls) || 30) * SC * sy);
+    const k = sit ? 'sit_' + h.cls : h.cls;
+    return Math.max(22, (this.S.height(k) || this.S.height(h.cls) || 30) * SC);
   }
   heroR(h) { return Math.max(12, Math.round(this.heroH(h) * 0.36)); }
 
@@ -106,7 +109,7 @@ export class Campfire {
     this.hint.hidden = true;
     if (h.free) {
       // se para un instante y luego camina con ease hasta la hoguera
-      h.rising = 0.28;
+      h.rising = RISE;
       h.standing = false;
       h.walking = false;
       h.target = null;
@@ -130,21 +133,14 @@ export class Campfire {
     h.face = dest.x >= h.x ? 1 : -1;
   }
 
+  // Al elegir: se abre un portal entre los árboles, el héroe camina hasta él y se mete (y en el juego cae desde otro portal)
   confirm(h) {
     if (!h?.free || this.leaving) return;
-    this.leaving = { cls: h.cls, t: 0 };
+    this.leaving = { cls: h.cls, t: 0, h, phase: 'open' };
     this.card.hidden = true;
     h.hide = 0;
-    h.teleport = 0.85;
-    for (let i = 0; i < 22; i++) {
-      this.fx.push({
-        x: h.x + rnd(-6, 6), y: h.y - rnd(4, 22),
-        vx: rnd(-18, 18), vy: rnd(-90, -36),
-        life: rnd(0.35, 0.6), t: 0,
-        c: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe27a' : '#9fe0ff',
-        sz: 2,
-      });
-    }
+    this.portal = { t: 0 };
+    this.burst(PORTAL.x, PORTAL.y + 10, 22, ['#9fe0ff', '#ffffff', '#c06bff', '#7fd0ff']);
   }
 
   back() {
@@ -184,7 +180,7 @@ export class Campfire {
           h.x = h.path.x1; h.y = h.path.y1;
           h.path = null; h.target = { x: h.x, y: h.y };
           h.walking = false;
-          h.face = h.x > FIRE.x ? -1 : 1;
+          if (!this.leaving) h.face = h.x > FIRE.x ? -1 : 1;
         }
       }
       if (h.shake > 0) h.shake -= dt;
@@ -196,9 +192,22 @@ export class Campfire {
     }
     if (this.sel && !this.sel.free && this.card.hidden && this.t >= this.cardAt && this.cardFor !== this.sel) this.showCard(this.sel);
 
+    if (this.portal) this.portal.t += dt;
     if (this.leaving) {
-      this.leaving.t += dt;
-      if (this.leaving.t > 0.6) { const cls = this.leaving.cls; this.leaving = null; this.onChoose(cls); return; }
+      const L = this.leaving, h = L.h;
+      L.t += dt;
+      if (L.phase === 'open' && L.t > 0.45) {   // camina hasta el portal
+        L.phase = 'walk';
+        const dist = Math.hypot(PORTAL.x - h.x, PORTAL.y + 14 - h.y);
+        h.path = { x0: h.x, y0: h.y, x1: PORTAL.x, y1: PORTAL.y + 14, t: 0, dur: Math.max(0.6, dist / 80) };
+        h.standing = true; h.walking = true; h.face = PORTAL.x >= h.x ? 1 : -1;
+      }
+      if (L.phase === 'walk' && !h.path) { L.phase = 'in'; L.t2 = 0; }
+      if (L.phase === 'in') {                   // se achica girando hacia adentro del portal
+        L.t2 += dt; h.hide = Math.min(1, L.t2 / 0.4);
+        if (L.t2 > 0.4 && !L.flash) { L.flash = true; this.burst(PORTAL.x, PORTAL.y + 12, 26, ['#ffffff', '#9fe0ff', '#ffe27a']); }
+        if (L.t2 > 0.85) { const cls = L.cls; this.leaving = null; this.onChoose(cls); return; }
+      }
     }
 
     if (Math.random() < dt * 22) this.sparks.push({ x: FIRE.x + rnd(-7, 7), y: FIRE.y - 8, vx: rnd(-10, 10), vy: rnd(-48, -22), life: rnd(0.8, 1.8), t: 0, c: Math.random() < 0.3 ? '#fff3b0' : '#ffb040' });
@@ -214,7 +223,8 @@ export class Campfire {
     const pi = this.portraits[h.cls], ar = pi?.naturalWidth ? `${pi.naturalWidth} / ${pi.naturalHeight}` : (['knight', 'priest', 'ranger'].includes(h.cls) ? '160 / 256' : '128 / 160');
     const art = `<img class="tbh-cc-img ${h.free ? '' : 'locked'}" style="aspect-ratio:${ar}" src="${this.assets}portraits/${h.cls}.png?v=${ASSET_V}" alt="${esc(c.name)}">`;
     const stats = `<div class="tbh-cc-stats"><span>HP <b>${c.hp}</b></span><span>ATK <b>${c.atk}</b></span><span>VEL <b>${c.spd}</b></span><span>${c.reach >= 60 ? 'Distancia' : 'Cuerpo a cuerpo'}</span></div>`;
-    const skills = sk.map((s) => `<div class="tbh-cc-sk"><b>${esc(s.name)}</b> <span>${esc(s.text)}</span></div>`).join('');
+    // cada habilidad con su ícono (PixelLab) y si es Poder o Ulti
+    const skills = sk.map((s, k) => `<div class="tbh-cc-sk"><img src="${this.assets}ui/skills/${s.id}.png?v=${ASSET_V}" width="36" height="36" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(s.name)}</b> <em>${k ? 'Ulti' : 'Poder'}</em><span>${esc(s.text)}</span></div></div>`).join('');
     const foot = h.free
       ? `<button data-camp="choose" class="tbh-cc-go">¡Empezar con ${esc(c.name)}!</button>`
       : `<div class="tbh-cc-lock"><img src="${this.assets}ui/icons/lock.png" width="16" height="16" alt=""> ${esc(this.lockText(h.cls))}</div>`;
@@ -240,6 +250,8 @@ export class Campfire {
     g.addColorStop(0, 'rgba(255,200,80,0.55)'); g.addColorStop(0.25, 'rgba(255,140,40,0.28)'); g.addColorStop(0.55, 'rgba(255,90,20,0.1)'); g.addColorStop(1, 'rgba(255,60,10,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, SW, SH); ctx.restore();
 
+    this.fl = fl;
+    this.drawPortal(ctx, t);
     const list = [...this.heroes].sort((a, b) => a.y - b.y);
     let firePut = false;
     for (const h of list) {
@@ -255,7 +267,7 @@ export class Campfire {
     if (h.hide >= 0.95) return;
     const S = this.S, sel = this.sel === h, hov = this.hover === h;
     const sit = !h.standing && !h.walking && !h.target && h.rising <= 0;
-    const riseK = h.rising > 0 ? 1 - h.rising / 0.28 : 1;
+    const hasSit = S.hasAnim('sit_' + h.cls, 'seated');
     const x = Math.round(h.x + (h.shake > 0 ? Math.sin(t * 60) * 2 : 0));
     const bob = h.walking ? Math.sin(t * 14) * 1.2 : (sit ? Math.sin(t * 2.2 + h.hx) * 0.4 : Math.sin(t * 3 + h.hx) * 0.6);
     const y = Math.round(h.y + bob);
@@ -264,19 +276,26 @@ export class Campfire {
     ctx.globalAlpha = alpha;
     ctx.fillStyle = 'rgba(0,0,0,.45)';
     ctx.beginPath(); ctx.ellipse(x, Math.round(h.y) + 1, sit ? 13 : 11, sit ? 3.6 : 3.2, 0, 0, Math.PI * 2); ctx.fill();
-    if (sit) {
-      ctx.fillStyle = '#2a1a10'; ctx.fillRect(x - 9, Math.round(h.y) - 1, 18, 3);
-      ctx.fillStyle = '#4a2c18'; ctx.fillRect(x - 8, Math.round(h.y) - 2, 16, 2);
+    if (sit || h.rising > 0) {   // tronco donde están sentados
+      const ly = Math.round(h.hy);
+      ctx.fillStyle = '#1e120a'; ctx.fillRect(x - 11, ly - 2, 22, 4);
+      ctx.fillStyle = '#5a3620'; ctx.fillRect(x - 10, ly - 3, 20, 3);
+      ctx.fillStyle = '#7a4a2a'; ctx.fillRect(x - 10, ly - 3, 20, 1);
+      ctx.fillStyle = '#a8784a'; ctx.fillRect(x + (h.face < 0 ? -11 : 9), ly - 3, 2, 3);
     }
-    const anim = h.walking ? 'walk' : 'idle';
+    // la luz del fuego le pega más o menos según titila (y más a los que están cerca)
+    const near = Math.max(0, 1 - Math.hypot(h.x - FIRE.x, (h.y - FIRE.y) * 1.6) / 170);
+    const light = 0.78 + near * 0.35 * (this.fl || 1);
     if (!h.free) ctx.filter = 'grayscale(0.85) brightness(0.72) contrast(1.05)';
-    else if (hov || sel) ctx.filter = 'brightness(1.22)';
-    // sentado: leve achique (sin aplastar); al levantarse interpola a 1
-    const sy = sit ? 0.86 : lerp(0.86, 1, Math.min(1, riseK));
-    const sx = sit ? 1.04 : 1;
-    const ok = S.draw(ctx, h.cls, x, y, t + h.hx * 0.01, {
-      anim, flip: h.face < 0, scale: SC, alpha, sy, sx,
-    });
+    else ctx.filter = `brightness(${(hov || sel ? 1.2 : 1) * light}) sepia(${(0.22 * near).toFixed(2)})`;
+    let ok;
+    if (hasSit && sit) ok = S.draw(ctx, 'sit_' + h.cls, x, Math.round(h.y), t + h.hx * 0.37, { anim: 'seated', flip: h.face < 0, scale: SC, alpha });
+    else if (hasSit && h.rising > 0) ok = S.draw(ctx, 'sit_' + h.cls, x, Math.round(h.y), t, { anim: 'stand', t: RISE - h.rising, flip: h.face < 0, scale: SC, alpha });
+    else {
+      // entrando al portal: se achica girando
+      const L = this.leaving, into = L && L.h === h && L.phase === 'in' ? Math.min(1, L.t2 / 0.4) : 0;
+      ok = S.draw(ctx, h.cls, x, y, t + h.hx * 0.01, { anim: h.walking ? 'walk' : 'idle', flip: h.face < 0, scale: SC * (1 - into * 0.85), alpha });
+    }
     ctx.filter = 'none';
     if (!ok) { ctx.fillStyle = CLASSES[h.cls].color; ctx.fillRect(x - 8, y - (sit ? 20 : 26), 16, sit ? 20 : 26); }
     if (!h.free && this.lock.complete) ctx.drawImage(this.lock, x - 8, Math.round(h.y) - 14, 16, 16);
@@ -303,7 +322,7 @@ export class Campfire {
     const frames = this.fireFrames || [];
     const fr = frames[Math.floor(t * 8) % (frames.length || 1)];
     if (fr && fr.complete && fr.naturalWidth) {
-      ctx.drawImage(fr, Math.round(fx - 16), Math.round(fy - 30), 32, 32);
+      ctx.drawImage(fr, Math.round(fx - 22), Math.round(fy - 40), 44, 44);
     }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -315,6 +334,22 @@ export class Campfire {
     ctx.restore();
   }
 
+  // Portal entre los árboles (anillo animado de PixelLab; el centro oscuro no suma con «lighter»)
+  drawPortal(ctx, t) {
+    if (!this.portal) return;
+    const u = Math.min(1, this.portal.t / 0.45), closing = this.leaving?.phase === 'in' ? Math.min(1, (this.leaving.t2 - 0.35) / 0.5) : 0;
+    const k = Math.max(0, u * (1 - Math.max(0, closing)));
+    if (k <= 0) return;
+    const fr = this.portalFrames[Math.floor(t * 14) % 16];
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(PORTAL.x, PORTAL.y, 2, PORTAL.x, PORTAL.y, 46 * k);
+    g.addColorStop(0, 'rgba(160,220,255,.45)'); g.addColorStop(1, 'rgba(120,80,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(PORTAL.x - 50, PORTAL.y - 50, 100, 100);
+    if (fr?.complete && fr.naturalWidth) ctx.drawImage(fr, Math.round(PORTAL.x - 24 * k), Math.round(PORTAL.y - 30 * k), Math.round(48 * k), Math.round(60 * k));
+    ctx.restore();
+    if (Math.random() < 0.5) this.fx.push({ x: PORTAL.x + rnd(-16, 16) * k, y: PORTAL.y + rnd(-20, 20) * k, vx: rnd(-10, 10), vy: rnd(-30, -6), life: rnd(0.3, 0.6), t: 0, c: Math.random() < 0.5 ? '#9fe0ff' : '#c06bff', sz: 1 });
+  }
   drawFx(ctx) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const p of this.fx) {

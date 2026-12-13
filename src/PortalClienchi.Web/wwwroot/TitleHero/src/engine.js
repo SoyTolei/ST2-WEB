@@ -365,7 +365,7 @@ export class Game {
     if (sk.heal) this.rt.forEach((r, j) => { if (!r.dead) { const m = this.heroStats(j).maxHp; r.hp = Math.min(m, r.hp + m * sk.heal); this.pushNum({ k: 'num', x: this.heroX(j), y: 46, text: '+' + Math.round(m * sk.heal), heal: true, t: 0, life: 0.8 }); } });
     if (sk.buff) this.buff = { atk: sk.buff, t: sk.dur };
     this.rt[i].atk = 0.25;
-    if (sk.kind === 'cd') { const ss = (this.s.stats ||= {}); ss.ultis = (ss.ultis || 0) + 1; }   // logro de ultis
+    if (sk.unlock >= 20) { const ss = (this.s.stats ||= {}); ss.ultis = (ss.ultis || 0) + 1; }   // logro de ultis (la 2ª habilidad de cada clase)
     this.emit('skill', {
       hero: i, cls: heroes[i].cls, id: sk.id, name: sk.name, x: this.heroX(i), crit, type: sk.type || 'phys',
       targets: targets.map((e) => ({ x: e.x, boss: e.boss })), primary: primary ? { x: primary.x, boss: primary.boss } : null,
@@ -1125,6 +1125,9 @@ export class Game {
     s.heroes = [newHero(cls)];
     FREE_CLASSES.forEach((c) => { s.unlocked[c] = true; });
     this.resetRuntime();
+    // llega a la primera fase cayendo de un portal (en la fogata se metió en uno): arranca el viaje ya adentro
+    this.depart = { ...s.loc }; this.transitTotal = TRANSIT_SEC; this.transit = TRANSIT_SEC * 0.22;
+    this.emit('arrive');
     this.say(`Tu aventura comienza con ${CLASSES[cls].name}. Slot 2 al terminar el acto 2; slot 3 al terminar Normal.`, '#ffb02e');
     this.emit('dirty');
     return true;

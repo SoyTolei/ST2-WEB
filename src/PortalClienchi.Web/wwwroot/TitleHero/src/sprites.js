@@ -16,6 +16,7 @@ export function defaultSprites(base = 'assets/') {
   }
   // fantasmita de cada héroe (PixelLab): flota en vez de estirar el sprite del héroe
   for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s['ghost_' + h] = atlas('ghost_' + h, 0.42);
+  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s['sit_' + h] = atlas('sit_' + h, HERO_SCALE[h]);   // sentados en la fogata (PixelLab)
   for (const b of ['treant', 'lich', 'dragon', 'titan', 'leviathan', 'aibukowski']) s['boss_' + b] = atlas('boss_' + b, BOSS_SCALE[b]);
   // mascotas (versión chibi hecha con PixelLab)
   for (const p of ['slime', 'goblin', 'wolf', 'skeleton', 'bat', 'ghost', 'imp', 'golem', 'hellhound']) s['pet_' + p] = atlas('pet_' + p, 0.62);

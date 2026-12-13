@@ -725,11 +725,10 @@ export class UI {
     // «Formación y héroes» no ocupa lugar fijo: se abre al tocar el héroe elegido o un slot libre (deformaba todo y obligaba a scrollear)
     if (this.heroWide()) {
       const party = this.partyOpen ? `<section class="tbh-h3col party"><div class="tbh-h3title">Formación y héroes <button class="tbh-h3x" data-act="partyclose" title="Cerrar">✕</button></div>${this.rParty()}</section>` : '';
-      // izquierda con pestañas (Inventario | Habilidades | Pasivas) y a la derecha solo el héroe: así entra todo sin tener que bajar
-      const lt = this.midTab === 'sk' || this.midTab === 'pas' ? this.midTab : 'bag';
-      const left = lt === 'sk' ? this.rSkillsTab(i) : lt === 'pas' ? this.rPassives(i) : this.rBag(i);
-      return `<div class="tbh-h3 ${this.partyOpen ? 'open' : ''}"><section class="tbh-h3col bag lt-${lt}">${this.midTabs(i)}${left}</section>
-        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div>${equipBox}</section>${party}</div>`;
+      // izquierda solo el inventario (con sus botones abajo); a la derecha el héroe y debajo Habilidades | Pasivas (pedido del usuario)
+      const lt = this.midTab === 'pas' ? 'pas' : 'sk';
+      return `<div class="tbh-h3 ${this.partyOpen ? 'open' : ''}"><section class="tbh-h3col bag"><div class="tbh-h3title">Inventario ${s.inventory.length}/${g.invCap()}</div>${this.rBag(i)}</section>
+        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div>${equipBox}${this.midTabs(i)}${lt === 'pas' ? this.rPassives(i, true) : this.rSkillsTab(i)}</section>${party}</div>`;
     }
     // --- pestañas de abajo
     const sub = this.sub;
@@ -836,13 +835,15 @@ export class UI {
 
   // pestañitas del medio en pantalla ancha: Habilidades | Pasivas (con los puntos libres)
   midTabs(i) {
-    const s = this.g.s, pp = this.g.passivePts(s.heroes[i]), t = this.midTab === 'sk' || this.midTab === 'pas' ? this.midTab : 'bag';
+    const s = this.g.s, pp = this.g.passivePts(s.heroes[i]), t = this.midTab === 'pas' ? 'pas' : 'sk';
     const b = (id, label) => `<button class="${t === id ? 'on' : ''}" data-act="midtab" data-t="${id}">${label}</button>`;
-    return `<div class="tbh-h3title tbh-midtabs">${b('bag', `Inventario ${s.inventory.length}/${this.g.invCap()}`)}${b('sk', 'Habilidades')}${b('pas', `Pasivas${pp > 0 ? ` <i>${pp}</i>` : ''}`)}</div>`;
+    // con Pasivas abierta, los puntos y «Reiniciar» van en la misma línea (ahorra una fila)
+    const h = s.heroes[i], info = t === 'pas' ? `<span class="tbh-midinfo"><b>${pp}</b> libre${pp === 1 ? '' : 's'} · 1 cada ${PASSIVE_EVERY} nv${this.g.passiveSpent(h) ? ` <button data-act="passreset" data-hero="${i}">Reiniciar</button>` : ''}</span>` : '';
+    return `<div class="tbh-h3title tbh-midtabs">${b('sk', 'Habilidades')}${b('pas', `Pasivas${pp > 0 ? ` <i>${pp}</i>` : ''}`)}${info}</div>`;
   }
 
   // Pasivas del héroe: 6 por clase, 5 niveles cada una, por escalones; 1 punto cada PASSIVE_EVERY niveles; reiniciar es gratis
-  rPassives(i) {
+  rPassives(i, compact = false) {
     const g = this.g, h = g.s.heroes[i], list = PASSIVES[h.cls] || [], pts = g.passivePts(h), spent = g.passiveSpent(h);
     const num = (x) => String(+x.toFixed(x < 1 ? 2 : 1));
     const fmtS = (p, l) => {
@@ -858,6 +859,7 @@ export class UI {
       return `<div class="tbh-sk2 ${open ? '' : 'dim'}" title="${tip}"><div class="tbh-pasnum">${k + 1}</div><div class="tbh-sk2main"><b>${p.name}</b> <small>${pips}</small><div class="tbh-sk2fx">${open ? now : `🔒 ${k * PASSIVE_MAX} puntos gastados`}</div></div>
         <button data-act="passive" data-hero="${i}" data-id="${p.id}" ${can ? '' : 'disabled'}>${max ? 'MAX' : '▲ 1'}</button></div>`;
     }).join('');
+    if (compact) return `<div class="tbh-skills tbh-pasgrid">${rows}</div>`;   // la cabecera va en la línea de las pestañas
     return `<div class="tbh-pashead"><span><b>${pts}</b> punto${pts === 1 ? '' : 's'} libre${pts === 1 ? '' : 's'} · 1 cada ${PASSIVE_EVERY} niveles</span>${spent ? `<button data-act="passreset" data-hero="${i}">Reiniciar gratis</button>` : ''}</div><div class="tbh-skills tbh-pasgrid">${rows}</div>`;
   }
 
@@ -891,7 +893,7 @@ export class UI {
     const others = s.inventory.length - inv.length;
     return `${pageTabs}<div class="tbh-baginfo">Lo que le sirve al <b>${esc(CLASSES[hero.cls].name)}</b>: ${inv.length}${others ? ` · ${others} de otros héroes (elegilos arriba para verlos)` : ''}</div><div class="tbh-grid7" data-drop="bag">${cells}</div>
 ${one}
-      <div class="tbh-row tbh-center"><button data-act="autoequip">Equipar lo mejor al ${esc(CLASSES[hero.cls].name)}</button><button data-act="sellunused" ${unused.length ? '' : 'disabled'} title="Vende los objetos que no mejoran a ningún héroe de tu grupo">Vender lo que no uso (${unused.length}) ${unused.length ? this.coin(gold) : ''}</button></div>`;
+      <div class="tbh-row tbh-center"><button data-act="autoequip" title="Equipar lo mejor al ${esc(CLASSES[hero.cls].name)}">Equipar lo mejor</button><button data-act="sellunused" ${unused.length ? '' : 'disabled'} title="Vende los objetos que no mejoran a ningún héroe de tu grupo">Vender lo que no uso (${unused.length}) ${unused.length ? this.coin(gold) : ''}</button></div>`;
   }
 
   // Grupo: quién va en cada slot y todos los héroes con sus requisitos

@@ -14,7 +14,7 @@ import { sayLine } from './lore.js';
 import { loadImage, fetchJson } from './loader.js';
 import { snap, setPX, PX } from './px.js';
 
-const LOOPING = (name) => !['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory', 'block', 'dodge', 'taunt'].includes(name);
+const LOOPING = (name) => !['sit', 'stand', 'attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory', 'block', 'dodge', 'taunt'].includes(name);
 
 // Convierte un JSON de Aseprite/LibreSprite (hash o array) en { tag: {frames:[{x,y,w,h,dur}], loop} }
 function parseAtlas(j) {
@@ -319,6 +319,7 @@ export class Renderer {
         this.portalStyle = this.lastStyle = opts[Math.floor(Math.random() * opts.length)];
       }
     });
+    g.on('arrive', () => { this.portalFlashed = false; this.portalOnce = new Set(); this.portalSt = {}; this.portalStyle = this.lastStyle = 'leap'; });   // primer héroe: cae del portal
     g.on('levelup', (h) => this.hop.set(h, { t0: g.time, h: 7 }));
     // al pasar de fase: saltito y, si el héroe tiene, su animación de festejo
     g.on('stage', () => g.s.heroes.forEach((h, i) => { if (this.sprites.hasAnim(h.cls, 'victory')) this.setAnim(h, 'victory', g.time + i * 0.08); else this.hop.set(h, { t0: g.time + i * 0.08, h: 5 }); }));

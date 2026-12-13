@@ -1024,25 +1024,30 @@ html.tbh-mobile .tbh-acards { grid-template-columns: repeat(3, 1fr); } html.tbh-
 .tbh-root .tbh-pashead button { min-height: 0; padding: 0 8px; font-size: 11px; }
 .tbh-pasnum { flex: none; width: 28px; height: 28px; display: grid; place-items: center; font-size: 13px; color: #ffe27a; background: #0a0e1e; border: 2px solid #5a4520; }
 
-/* Héroe en pantalla ancha: sin zoom (quedaba enorme). Habilidades y Pasivas van en pestañas de la columna izquierda
-   (junto al inventario) para que el panel entre entero sin tener que bajar; pasivas en grilla 2×3. */
-.tbh-dock > .tbh-panel.tbh-wide3 { max-height: min(86vh, 640px, var(--tbh-panel-max, 100vh)); }
-.tbh-h3col.bag .tbh-midtabs { justify-content: flex-start; gap: 4px; flex-wrap: wrap; }
-.tbh-root .tbh-h3col.bag .tbh-midtabs button { font-size: 12px; padding: 1px 8px; }
-.tbh-h3col.bag .tbh-sk2 { gap: 8px; padding: 6px 8px; min-width: 0; }
-.tbh-h3col.bag .tbh-pasgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-.tbh-h3col.bag .tbh-pasgrid .tbh-sk2 + .tbh-sk2 { margin-top: 0; }
-.tbh-h3col.bag .tbh-pasgrid .tbh-sk2 { gap: 6px; padding: 5px 6px; }
-.tbh-h3col.bag .tbh-pasgrid .tbh-pasnum { width: 20px; height: 20px; font-size: 11px; }
-.tbh-h3col.bag .tbh-pasgrid .tbh-sk2main > b { font-size: 12px; white-space: nowrap; }
-.tbh-h3col.bag .tbh-pasgrid .tbh-sk2main small { font-size: 9px; letter-spacing: 0; }
-.tbh-h3col.bag .tbh-pasgrid .tbh-sk2fx { font-size: 10px; }
-.tbh-h3col.bag .tbh-pasgrid .tbh-sk2 button { min-width: 34px; min-height: 22px; font-size: 10px; padding: 0 3px; }
-.tbh-root .tbh-h3col.bag .tbh-midtabs { flex-wrap: nowrap; }
-.tbh-root .tbh-h3col.bag .tbh-midtabs button { font-size: 11px; padding: 1px 6px; white-space: nowrap; }
-.tbh-h3col.bag .tbh-row.tbh-center { flex-wrap: nowrap !important; gap: 4px; }
-.tbh-root .tbh-h3col.bag .tbh-row.tbh-center button { font-size: 11px; padding: 0 5px; min-height: 26px; white-space: nowrap; }
-.tbh-h3col.bag .tbh-baginfo { margin: 0; }
+/* Héroe en pantalla ancha: izquierda solo inventario (botones abajo, sin salirse), derecha el héroe + Habilidades | Pasivas.
+   Todo compacto para que entre sin bajar (probado en 1366×768): habilidades lado a lado, pasivas en grilla 3×2. */
+.tbh-dock > .tbh-panel.tbh-wide3 { max-height: min(88vh, 660px, var(--tbh-panel-max, 100vh)); }
+.tbh-h3col.bag { align-self: stretch; }
+.tbh-h3col.bag > .tbh-row.tbh-center { margin-top: auto; flex-wrap: nowrap !important; gap: 6px; }
+.tbh-root .tbh-h3col.bag > .tbh-row.tbh-center button { flex: 1 1 0; min-width: 0; font-size: 11px; padding: 0 4px; min-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbh-h3col.mid { gap: 5px; }
+.tbh-h3col.mid .tbh-hsel { padding-top: 3px; padding-bottom: 3px; }
+.tbh-h3col.mid .tbh-midtabs { justify-content: flex-start; gap: 4px; padding-bottom: 3px; }
+.tbh-root .tbh-h3col.mid .tbh-midtabs button { font-size: 12px; padding: 1px 10px; }
+.tbh-h3col.mid .tbh-skills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tbh-h3col.mid .tbh-sk2 + .tbh-sk2 { margin-top: 0; }
+.tbh-h3col.mid .tbh-sk2 { gap: 6px; padding: 4px 6px; min-width: 0; }
+.tbh-h3col.mid .tbh-sk2main > b { font-size: 13px; }
+.tbh-h3col.mid .tbh-sk2fx { font-size: 11px; }
+.tbh-root .tbh-h3col.mid .tbh-sk2 button { min-width: 56px; min-height: 24px; font-size: 11px; padding: 0 4px; }
+.tbh-h3col.mid .tbh-pasgrid { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.tbh-h3col.mid .tbh-pasgrid .tbh-sk2 { padding: 3px 5px; gap: 4px; }
+.tbh-h3col.mid .tbh-pasgrid .tbh-pasnum { display: none; }
+.tbh-h3col.mid .tbh-pasgrid .tbh-sk2main > b { font-size: 12px; white-space: nowrap; }
+.tbh-h3col.mid .tbh-pasgrid .tbh-sk2main small { display: block; font-size: 9px; letter-spacing: 0; line-height: 1; }
+.tbh-h3col.mid .tbh-pasgrid .tbh-sk2fx { font-size: 10px; }
+.tbh-root .tbh-h3col.mid .tbh-pasgrid .tbh-sk2 button { min-width: 32px; min-height: 22px; font-size: 10px; padding: 0 3px; }
+.tbh-h3col.mid .tbh-pashead { padding-bottom: 1px; font-size: 11px; }
 .tbh-wide3 .tbh-cell, .tbh-wide3 .tbh-sk2, .tbh-wide3 .tbh-hsel, .tbh-wide3 .tbh-rcard, .tbh-wide3 button { transition: filter .18s ease, transform .18s ease, box-shadow .18s ease; }
 .tbh-wide3 .tbh-cell[data-act]:hover { filter: brightness(1.12); transform: translateY(-1px); }
 .tbh-wide3 .tbh-cell.sel { outline-width: 2px; box-shadow: inset 0 0 0 2px #000, 0 0 8px rgba(255, 255, 255, .35); }
@@ -1054,3 +1059,66 @@ html.tbh-mobile .tbh-acards { grid-template-columns: repeat(3, 1fr); } html.tbh-
 .tbh-v-up .tbh-bmain > b { font-size: 16px; }
 .tbh-v-up .tbh-bval { font-size: 13px; }
 .tbh-v-up .tbh-bcard button { min-width: 92px; min-height: 32px; font-size: 14px; }
+
+/* Portada y fogata: centradas en la pantalla (antes quedaban abajo con todo el cielo vacío arriba).
+   Portada: sin marco de ventana; el título flota arriba sobre el cielo y el marco va en la demo, un poco más grande que el juego. */
+html:not(.tbh-mobile) .tbh-dock.tbh-prestart { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
+html:not(.tbh-mobile) .tbh-dock > .tbh-panel.tbh-starter:has(.tbh-intro) { border-image: none; border-color: transparent; background: none; box-shadow: none; max-height: 100vh; overflow: visible;
+  width: min(calc(100vw - 24px), calc(var(--tbh-w, 1168px) * 1.12 + 36px), calc((100vh - 250px) * 292 / 60 + 36px)); }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro { background: none; gap: 12px; padding: 0; }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { width: 100%; border: 14px solid transparent; border-image: url('../assets/ui/panel.png') 36 / 14px stretch; box-shadow: 0 10px 40px rgba(0, 0, 0, .65); background: #000; background-clip: padding-box; }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-title { font-size: clamp(40px, 4.4vw, 72px); letter-spacing: 5px; text-shadow: 4px 4px 0 #7a1a1a, 7px 7px 0 #000, 0 0 30px rgba(0, 0, 0, .7); }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-cards { width: 100%; }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-card { background: rgba(8, 12, 32, .92); }
+/* Ficha del héroe en la fogata: una plantilla con marco, más grande y sin tanto vacío alrededor */
+.tbh-campcard { background: radial-gradient(ellipse at 50% 60%, rgba(40, 20, 8, .55), rgba(4, 6, 16, .88) 70%); }
+.tbh-campcard > .tbh-cc-art, .tbh-campcard > .tbh-cc-info { position: relative; z-index: 1; }
+html:not(.tbh-mobile) .tbh-campcard { gap: 0; padding: 3% 6%; }
+html:not(.tbh-mobile) .tbh-cc-art { padding: 18px 26px 10px; background: radial-gradient(ellipse at 50% 85%, rgba(255, 150, 60, .35), transparent 65%); }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-cc-img { height: min(66vh, 560px, calc(var(--tbh-panel-max, 9999px) - 80px)); max-width: min(36vw, 400px); }
+html:not(.tbh-mobile) .tbh-cc-info { max-width: 560px; gap: 10px; padding: 18px 22px; border: 14px solid transparent; border-image: url('../assets/ui/panel.png') 36 / 14px stretch; background: #0b1130; background-clip: padding-box; box-shadow: 0 12px 40px rgba(0, 0, 0, .6); }
+html:not(.tbh-mobile) .tbh-cc-name { font-size: 32px; letter-spacing: 1px; }
+html:not(.tbh-mobile) .tbh-cc-desc { font-size: 15px; line-height: 1.45; }
+html:not(.tbh-mobile) .tbh-cc-stats { gap: 6px; }
+html:not(.tbh-mobile) .tbh-cc-stats span { padding: 3px 9px; font-size: 13px; background: #121a3e; border: 2px solid #2a3560; }
+html:not(.tbh-mobile) .tbh-cc-sub { font-size: 15px; padding-bottom: 3px; }
+.tbh-cc-sk { display: flex; gap: 10px; align-items: flex-start; }
+.tbh-cc-sk img { flex: none; image-rendering: pixelated; padding: 2px; background: #0a0e1e; border: 2px solid #5a4520; }
+.tbh-cc-sk em { font-style: normal; font-size: 10px; padding: 0 5px; color: #1a1208; background: #e6c35a; vertical-align: 2px; }
+.tbh-cc-sk span { display: block; }
+html:not(.tbh-mobile) .tbh-cc-sk { font-size: 14px; } html:not(.tbh-mobile) .tbh-cc-sk span { font-size: 13px; opacity: .85; }
+html:not(.tbh-mobile) .tbh-cc-foot { margin-top: 10px; gap: 10px; }
+html:not(.tbh-mobile) .tbh-root .tbh-cc-foot button { font-size: 15px; min-height: 38px; padding: 2px 16px; }
+/* Caja de equipo en pantalla ancha: las esferas pegadas a los casilleros y el retrato al centro (antes quedaba un hueco a cada lado) */
+.tbh-wide3 .tbh-eqbox { grid-template-columns: auto 1fr auto; padding: 6px 10px; }
+.tbh-wide3 .tbh-eqmid { align-self: stretch; justify-content: center; }
+.tbh-wide3 .tbh-facewrap { width: 100%; justify-content: space-between; }
+.tbh-wide3 .tbh-facecol { flex: 1; }
+.tbh-wide3 .tbh-eqbox + .tbh-statline, .tbh-wide3 .tbh-statline { margin: 0; }
+/* Pantalla ancha: derecha más compacta para que Habilidades / Pasivas entren sin bajar (1366×768 incluido) */
+.tbh-wide3 .tbh-hsel { padding: 2px 6px; font-size: 11px; }
+.tbh-wide3 .tbh-hsel br { display: none; }
+.tbh-wide3 .tbh-hsel span b { margin-right: 6px; }
+.tbh-wide3 .tbh-hsel .tbh-ico, .tbh-wide3 .tbh-hsel img { max-height: 24px; width: auto; }
+.tbh-wide3 .tbh-eqcol { grid-template-columns: repeat(2, 40px); gap: 4px; }
+.tbh-wide3 .tbh-eqcol .tbh-cell.eq { width: 40px; height: 40px; }
+.tbh-wide3 .tbh-facebox { zoom: .8; }
+.tbh-wide3 .tbh-eqname { font-size: 13px; line-height: 1.1; }
+.tbh-wide3 .tbh-eqlvl { font-size: 11px; line-height: 1.1; }
+.tbh-wide3 .tbh-eqbox { padding: 4px 8px; gap: 6px; }
+.tbh-wide3 .tbh-statline { font-size: 11px; }
+.tbh-midinfo { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #c9b88a; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.tbh-midinfo b { color: #ffe27a; font-weight: normal; font-size: 13px; }
+.tbh-root .tbh-midinfo button { min-height: 0; padding: 0 6px; font-size: 10px; }
+.tbh-h3col.mid .tbh-pasgrid .tbh-sk2main small { display: inline; margin-left: 3px; }
+/* pantallas grandes: el Héroe un poco más grande (sin llegar a lo de antes, que quedaba enorme) */
+@media (min-width: 1700px) and (min-height: 950px) {
+  .tbh-panel.tbh-wide3 .tbh-h3 { zoom: 1.08; }
+  .tbh-panel.tbh-wide3 { width: min(var(--tbh-w, 100%), 1050px); }
+  .tbh-panel.tbh-wide3.tbh-partyopen { width: min(var(--tbh-w, 100%), 1360px); }
+}
+.tbh-wide3 .tbh-hsel > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tbh-wide3 .tbh-hsel { min-height: 28px; }
+.tbh-h3col.mid .tbh-pasgrid .tbh-sk2 { padding: 2px 5px; }
+.tbh-h3col.mid .tbh-pasgrid .tbh-sk2fx { line-height: 1.15; }
+.tbh-wide3 .tbh-statline { line-height: 1.2; }
