@@ -87,9 +87,15 @@ export function mount(container, opts = {}) {
       const byH = Math.floor(((vh * (window.innerHeight < 500 ? 0.24 : 0.3)) / VIEW_H) * 100) / 100;
       scale = Math.max(1, Math.min(byW, byH, opts.maxScale || 5));
     } else {
-      const byWidth = Math.floor(Math.min(avail, window.innerWidth) / W);
-      const byHeight = Math.max(2, Math.floor((vh * 0.47 - 59) / VIEW_H));   // la franja ahora es más alta (cielo extra)
-      scale = Math.max(1, Math.min(opts.maxScale || 5, byWidth, byHeight));
+      // Escala ENTERA en píxeles reales de la pantalla (no en px CSS): con Windows al 125 % el dibujo quedaba
+      // reescalado por un factor no entero y se veía borroso. Y en pantallas altas se usa la mitad del alto para la
+      // franja, así cuando aparece la barra de ST² (le quita ~75 px) el juego no salta de ×5 a ×4.
+      const dpr = window.devicePixelRatio || 1;
+      const ratio = vh >= 780 ? 0.5 : 0.47;
+      const byWidth = Math.floor((Math.min(avail, window.innerWidth) * dpr) / W);
+      const byHeight = Math.max(2, Math.floor(((vh * ratio - 59) * dpr) / VIEW_H));
+      const k = Math.max(1, Math.min(Math.floor((opts.maxScale || 5) * dpr + 0.01), byWidth, byHeight));
+      scale = k / dpr;
     }
     container.style.setProperty('--tbh-w', W * scale + 'px');
     requestAnimationFrame(() => {

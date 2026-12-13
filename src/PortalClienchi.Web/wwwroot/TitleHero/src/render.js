@@ -542,13 +542,22 @@ export class Renderer {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     const w = tinySprite(b.text, '#ffe27a').width + 2;
-    const x = snap(W / 2 - w / 2);
-    const y = snap(-9 + slide * 10);
     ctx.globalAlpha = fade;
-    ctx.fillStyle = '#05081c'; ctx.fillRect(x - 2, y - 1, w + 4, 11);
-    ctx.fillStyle = '#d0b070'; ctx.fillRect(x - 1, y + 9, w + 2, 1);
-    ctx.fillStyle = '#0a1230'; ctx.fillRect(x - 1, y, w + 2, 9);
-    tinyText(ctx, b.text, Math.round(W / 2), y + 5, '#ffe27a');
+    const ban = this.sprites.ensure('ui_banner');
+    if (ban?.ok) {
+      // cinta dorada de PixelLab en 3 partes (puntas con volutas + centro estirado), arriba de todo (en el cielo extra)
+      const img = ban.img, cap = 15, mid = img.width - cap * 2, bw = w + 8, y = snap(-TOP - 14 + slide * 16), x = snap(W / 2 - bw / 2);
+      ctx.drawImage(img, 0, 0, cap, img.height, x - cap, y, cap, img.height);
+      ctx.drawImage(img, cap, 0, mid, img.height, x, y, bw, img.height);
+      ctx.drawImage(img, img.width - cap, 0, cap, img.height, x + bw, y, cap, img.height);
+      tinyText(ctx, b.text, Math.round(W / 2), y + 7, '#ffe27a');
+    } else {
+      const x = snap(W / 2 - w / 2), y = snap(-TOP - 9 + slide * 12);
+      ctx.fillStyle = '#05081c'; ctx.fillRect(x - 2, y - 1, w + 4, 11);
+      ctx.fillStyle = '#d0b070'; ctx.fillRect(x - 1, y + 9, w + 2, 1);
+      ctx.fillStyle = '#0a1230'; ctx.fillRect(x - 1, y, w + 2, 9);
+      tinyText(ctx, b.text, Math.round(W / 2), y + 5, '#ffe27a');
+    }
     ctx.restore();
   }
 
@@ -1041,7 +1050,7 @@ export class Renderer {
     if (!s.started || !s.heroes.length || this.hudOff) return;
     // se arma en una capa propia (1 unidad = 1 píxel) y se pega ampliada: ~0,42 píxeles de juego por unidad
     // (antes 0,5: el usuario lo veía un poco grande)
-    const R = PX, sc = Math.max(1, Math.round(R * 0.42 * 2) / 2), main = this.ctx;
+    const R = PX, sc = Math.max(1, Math.round(R * 0.5 * 2) / 2), main = this.ctx;   // 14/12: un poco más grande (la franja creció)
     const hc = this._hudCv ||= document.createElement('canvas');
     if (hc.width !== 280) { hc.width = 280; hc.height = 40; }
     const ctx = hc.getContext('2d');

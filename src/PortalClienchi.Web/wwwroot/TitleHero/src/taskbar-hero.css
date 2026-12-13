@@ -1187,3 +1187,8 @@ html:not(.tbh-mobile) .tbh-panel.tbh-wide2 { width: min(calc(100vw - 24px), 880p
 html:not(.tbh-mobile) .tbh-panel.tbh-wide2.tbh-v-up { width: min(calc(100vw - 24px), 960px); }
 html:not(.tbh-mobile) .tbh-panel.tbh-mid { width: min(calc(100vw - 24px), 980px); }
 @media (min-width: 1700px) and (min-height: 950px) { html:not(.tbh-mobile) .tbh-panel.tbh-wide3 { width: min(calc(100vw - 24px), 1050px); } html:not(.tbh-mobile) .tbh-panel.tbh-wide3.tbh-partyopen { width: min(calc(100vw - 24px), 1360px); } }
+/* Menú de abajo más grande, acorde a la franja nueva (más alta) */
+html:not(.tbh-mobile) .tbh-hud { padding: 3px 8px; gap: 6px; }
+html:not(.tbh-mobile) .tbh-root .tbh-hud button { min-height: 38px; font-size: 14px; gap: 7px; letter-spacing: .02em; }
+html:not(.tbh-mobile) .tbh-hud button .tbh-ico { width: 22px; height: 22px; }
+@media (max-height: 820px) { html:not(.tbh-mobile) .tbh-root .tbh-hud button { min-height: 32px; font-size: 13px; } html:not(.tbh-mobile) .tbh-hud button .tbh-ico { width: 20px; height: 20px; } }

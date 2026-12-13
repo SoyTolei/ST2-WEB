@@ -851,9 +851,9 @@ export class UI {
   midTabs(i) {
     const s = this.g.s, pp = this.g.passivePts(s.heroes[i]), t = this.midTab === 'pas' ? 'pas' : 'sk';
     const b = (id, label) => `<button class="${t === id ? 'on' : ''}" data-act="midtab" data-t="${id}">${label}</button>`;
-    // con Pasivas abierta, los puntos y «Reiniciar» van en la misma línea (ahorra una fila)
-    const h = s.heroes[i], info = t === 'pas' ? `<span class="tbh-midinfo"><b>${pp}</b> libre${pp === 1 ? '' : 's'} · 1 cada ${PASSIVE_EVERY} nv${this.g.passiveSpent(h) ? ` <button data-act="passreset" data-hero="${i}">Reiniciar</button>` : ''}</span>` : '';
-    return `<div class="tbh-h3title tbh-midtabs">${b('sk', 'Habilidades')}${b('pas', `Pasivas${pp > 0 ? ` <i>${pp}</i>` : ''}`)}${info}</div>`;
+    // pedido del usuario: sin «Reiniciar» ni texto al lado (rompía la fila); cuántos puntos hay y cada cuánto sale uno va en el cartel
+    const tip = `${pp} punto${pp === 1 ? '' : 's'} para repartir · se gana 1 cada ${PASSIVE_EVERY} niveles`;
+    return `<div class="tbh-h3title tbh-midtabs">${b('sk', 'Habilidades')}${b('pas', `Pasivas${pp > 0 ? ` <i>${pp}</i>` : ''}`).replace('<button ', `<button title="${tip}" `)}</div>`;
   }
 
   // Pasivas del héroe: 6 por clase, 5 niveles cada una, por escalones; 1 punto cada PASSIVE_EVERY niveles; reiniciar es gratis

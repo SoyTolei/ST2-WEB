@@ -26,7 +26,8 @@ export function defaultSprites(base = 'assets/') {
   for (let i = 0; i < 6; i++) {   // 6 dibujos de acto (el 5 es La Ciudad de los Datos)
     s['bg_' + i] = { src: `${base}bg_${i}.png?v=${ASSET_V}` };
     for (let z = 1; z <= 2; z++) s[`bg_${i}_${z}`] = { src: `${base}bg_${i}_${z}.png?v=${ASSET_V}` };
-    s['glow_' + i] = { src: `${base}glow_${i}.png?v=${ASSET_V}` };   // luces de cada fondo (ventanas, lava, neón...), para que «vivan»
+    s['glow_' + i] = { src: `${base}glow_${i}.png?v=${ASSET_V}` };
+    if (i === 0) s.ui_banner = { src: `${base}ui/stage_banner.png?v=${ASSET_V}` };   // cinta del nombre de la fase (PixelLab)   // luces de cada fondo (ventanas, lava, neón...), para que «vivan»
     for (let z = 1; z <= 2; z++) s[`glow_${i}_${z}`] = { src: `${base}glow_${i}_${z}.png?v=${ASSET_V}` };
 
   }

@@ -1,6 +1,7 @@
 // Letra pixel chica (mayúsculas de 6 px de alto) para los textos que flotan sobre la pelea
 // (¡Esquiva!, ¡NIVEL!, nombres de habilidades). La TBHPixel mide 8 px de mayúscula y en el mundo de 60 px
 // de alto tapaba demasiado y se cortaba arriba. Cada píxel cae en la grilla del juego.
+import { TOP as SKY } from './data.js';
 const G = {
   A: ['.##.', '#..#', '#..#', '####', '#..#', '#..#'],
   B: ['###.', '#..#', '###.', '#..#', '#..#', '###.'],
@@ -107,7 +108,7 @@ export function tinySprite(text, color = '#ffffff', outline = '#000000') {
 // centrado en x; y = centro de las mayúsculas. Nunca se sale por arriba del mundo.
 export function tinyText(ctx, text, x, y, color, outline) {
   const cv = tinySprite(text, color, outline);
-  const top = Math.max(-TOP + 1, Math.round(y - H / 2) - TOP - 1);
+  const top = Math.max(-SKY - TOP + 1, Math.round(y - H / 2) - TOP - 1);   // puede subir hasta el borde real (cielo extra SKY)
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(cv, Math.round(x - cv.width / 2), top);
   ctx.restore();
