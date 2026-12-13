@@ -213,11 +213,14 @@ export class Backdrop {
       R(ctx, b.x - 1, b.y, 3, 1, mote);
     }
     ctx.restore();
-    if (act === 0) this.drawOwls(ctx);
-    if (act === 1) this.drawLamps(ctx, scenery);
-    if (act === 2) this.drawVolcano(ctx);
-    if (act === 3) this.drawVoidSky(ctx);
-    if (act === 4) this.drawSeaSky(ctx);
+    // detalles pegados a la ilustración vieja (búhos, faroles, volcán, mar, vacío): con los fondos nuevos (13/12) quedarían corridos
+    if (!scenery?.fresh) {
+      if (act === 0) this.drawOwls(ctx);
+      if (act === 1) this.drawLamps(ctx, scenery);
+      if (act === 2) this.drawVolcano(ctx);
+      if (act === 3) this.drawVoidSky(ctx);
+      if (act === 4) this.drawSeaSky(ctx);
+    }
     ctx.restore();
   }
 

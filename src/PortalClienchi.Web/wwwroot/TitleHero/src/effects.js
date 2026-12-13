@@ -1,6 +1,6 @@
 // Sistema de efectos visuales liviano (Canvas 2D): partículas, proyectiles, anillos, haces de luz, fantasmas de muerte,
 // sacudida de cámara y destello. Todas las coordenadas son de pantalla (ya espejadas).
-import { W, H, GROUND_Y } from './data.js';
+import { W, H, TOP, VIEW_H, GROUND_Y } from './data.js';
 import { drawDigits } from './digits.js';
 import { tinyText } from './tinyfont.js';
 import { loadImage, fetchJson } from './loader.js';
@@ -446,7 +446,7 @@ export class Fx {
   drawFlash(ctx) {
     ctx.save();
     if (this.flashA > 0.01) {
-      ctx.globalAlpha = Math.min(0.6, this.flashA); ctx.fillStyle = this.flashC; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = Math.min(0.6, this.flashA); ctx.fillStyle = this.flashC; ctx.fillRect(0, -TOP, W, VIEW_H);
     }
     ctx.globalCompositeOperation = 'lighter';
     for (const s of this.sweeps) {

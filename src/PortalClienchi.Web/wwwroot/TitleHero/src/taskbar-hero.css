@@ -33,7 +33,7 @@ main { position: relative; z-index: 1; }
 .tbh-inline { position: relative; display: flex; flex-direction: column; align-items: center; }
 
 .tbh-stage { position: relative; width: var(--tbh-w, 100%); max-width: 100%; background: #070b18; line-height: 0; border: 4px solid #e6c35a; box-shadow: 0 0 0 3px #000, 0 0 0 6px #5a4520; }
-.tbh-canvas { width: 100%; height: auto; aspect-ratio: 292 / 60; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.tbh-canvas { width: 100%; height: auto; aspect-ratio: 292 / 80; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 
 .tbh-hud {
   width: var(--tbh-w, 100%); max-width: 100%; display: flex; gap: 6px; align-items: center; padding: 4px 10px;
@@ -498,7 +498,7 @@ main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; }
 .tbh-intro-sub { color: #e9d9a8; text-align: center; }
 .tbh-intro-demo { position: relative; width: 100%; border: 4px solid #5a4520; box-shadow: 0 0 0 2px #000; line-height: 0; background: #000; }
 .tbh-intro-demo .tbh-hudinfo { z-index: 2; line-height: normal; }
-.tbh-intro-cv { width: 100%; height: auto; display: block; image-rendering: pixelated; aspect-ratio: 292 / 60; }
+.tbh-intro-cv { width: 100%; height: auto; display: block; image-rendering: pixelated; aspect-ratio: 292 / 80; }
 .tbh-intro-tag { position: absolute; right: 6px; top: 6px; z-index: 3; background: #b01c1c; color: #fff; padding: 1px 6px; line-height: 1.3; font-size: 11px; animation: tbhblink 1.4s steps(2) infinite; }
 .tbh-intro-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; width: 100%; }
 .tbh-intro-card { position: relative; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 6px 8px; background: #0a1028; border: 3px solid #2a3560; cursor: help; }
@@ -536,7 +536,7 @@ main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; }
 /* Hoguera: el panel toma el ancho de la escena achicada (sin franjas vacías a los costados). */
 .tbh-dock > .tbh-panel.tbh-starter:has(.tbh-camp) { width: min(var(--tbh-w, 100%), calc((var(--tbh-panel-max, 9999px) - 36px) * 400 / 224 + 36px)); }
 /* Portada: la escena de muestra se achica para que entren las tarjetas y "¡Jugar!" sin desplazar. */
-.tbh-panel.tbh-starter .tbh-intro-demo { width: min(100%, calc((var(--tbh-panel-max, 9999px) - 330px) * 292 / 60)); align-self: center; }
+.tbh-panel.tbh-starter .tbh-intro-demo { width: min(100%, calc((var(--tbh-panel-max, 9999px) - 330px) * 292 / 80)); align-self: center; }
 /* Ficha del héroe en la hoguera: la imagen se mide con la hoguera (no con la ventana) y, si el texto
    no entra, la ficha se desplaza por dentro en vez de cortarse. */
 .tbh-panel.tbh-starter .tbh-campcard { overflow: auto; align-items: safe center; }
@@ -545,7 +545,7 @@ main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; }
 /* Pantallas bajas (notebooks): tarjetas de la portada solo con su título. */
 @media (max-height: 760px) {
   .tbh-intro-card span { display: none; }
-  .tbh-panel.tbh-starter .tbh-intro-demo { width: min(100%, calc((var(--tbh-panel-max, 9999px) - 255px) * 292 / 60)); }
+  .tbh-panel.tbh-starter .tbh-intro-demo { width: min(100%, calc((var(--tbh-panel-max, 9999px) - 255px) * 292 / 80)); }
 }
 
 
@@ -1064,7 +1064,7 @@ html.tbh-mobile .tbh-acards { grid-template-columns: repeat(3, 1fr); } html.tbh-
    Portada: sin marco de ventana; el título flota arriba sobre el cielo y el marco va en la demo, un poco más grande que el juego. */
 html:not(.tbh-mobile) .tbh-dock.tbh-prestart { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
 html:not(.tbh-mobile) .tbh-dock > .tbh-panel.tbh-starter:has(.tbh-intro) { border-image: none; border-color: transparent; background: none; box-shadow: none; max-height: 100vh; overflow: visible;
-  width: min(calc(100vw - 24px), calc(var(--tbh-w, 1168px) * 1.12 + 36px), calc((100vh - 250px) * 292 / 60 + 36px)); }
+  width: min(calc(100vw - 24px), calc(var(--tbh-w, 1168px) * 1.12 + 36px), calc((100vh - 250px) * 292 / 80 + 36px)); }
 html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro { background: none; gap: 12px; padding: 0; }
 html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { width: 100%; border: 14px solid transparent; border-image: url('../assets/ui/panel.png') 36 / 14px stretch; box-shadow: 0 10px 40px rgba(0, 0, 0, .65); background: #000; background-clip: padding-box; }
 html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-title { font-size: clamp(40px, 4.4vw, 72px); letter-spacing: 5px; text-shadow: 4px 4px 0 #7a1a1a, 7px 7px 0 #000, 0 0 30px rgba(0, 0, 0, .7); }
@@ -1146,7 +1146,7 @@ html:not(.tbh-mobile) .tbh-root button.tbh-intro-lore { border-image-width: 21px
 
 /* ---- 13/12 (tanda de ajustes del usuario) ---- */
 /* Portada: demo más grande, cartel DEMO arriba a la izquierda (sobre el marco) y bien visible, título un poco más grande */
-html:not(.tbh-mobile) .tbh-dock > .tbh-panel.tbh-starter:has(.tbh-intro) { width: min(calc(100vw - 24px), calc(var(--tbh-w, 1168px) * 1.26 + 36px), calc((100vh - 260px) * 292 / 60 + 36px)); }
+html:not(.tbh-mobile) .tbh-dock > .tbh-panel.tbh-starter:has(.tbh-intro) { width: min(calc(100vw - 24px), calc(var(--tbh-w, 1168px) * 1.26 + 36px), calc((100vh - 260px) * 292 / 80 + 36px)); }
 html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-title { font-size: clamp(46px, 5vw, 84px); }
 .tbh-panel.tbh-starter .tbh-intro-tag { right: auto; left: -6px; top: -26px; z-index: 4; font-size: 17px; letter-spacing: 3px; padding: 3px 14px; line-height: 1.2;
   background: linear-gradient(#e0303a, #9a1020); border: 3px solid #ffd34a; box-shadow: 0 0 0 2px #000, 3px 3px 0 rgba(0, 0, 0, .6); text-shadow: 2px 2px 0 #000; animation: tbhdemotag 1.6s ease-in-out infinite; }
@@ -1180,3 +1180,10 @@ html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { margin-top: 14px;
 /* cartel DEMO: más arriba (separado del marco) y titilando */
 .tbh-panel.tbh-starter .tbh-intro-tag { top: -40px; left: 0; animation: tbhblink 1.1s steps(2) infinite; }
 html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { margin-top: 30px; }
+/* Con la franja más alta, en notebooks el juego queda más angosto: las ventanas anchas ya no dependen de su ancho */
+html:not(.tbh-mobile) .tbh-panel.tbh-wide3 { width: min(calc(100vw - 24px), 960px); }
+html:not(.tbh-mobile) .tbh-panel.tbh-wide3.tbh-partyopen { width: min(calc(100vw - 24px), 1240px); }
+html:not(.tbh-mobile) .tbh-panel.tbh-wide2 { width: min(calc(100vw - 24px), 880px); }
+html:not(.tbh-mobile) .tbh-panel.tbh-wide2.tbh-v-up { width: min(calc(100vw - 24px), 960px); }
+html:not(.tbh-mobile) .tbh-panel.tbh-mid { width: min(calc(100vw - 24px), 980px); }
+@media (min-width: 1700px) and (min-height: 950px) { html:not(.tbh-mobile) .tbh-panel.tbh-wide3 { width: min(calc(100vw - 24px), 1050px); } html:not(.tbh-mobile) .tbh-panel.tbh-wide3.tbh-partyopen { width: min(calc(100vw - 24px), 1360px); } }

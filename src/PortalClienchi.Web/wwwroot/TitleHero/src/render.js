@@ -3,7 +3,7 @@
 // Incluye: máquina de animaciones, movimiento suavizado, destello blanco al golpear, partículas, proyectiles,
 // visuales de habilidades, muertes animadas, haces de luz de botín, ambiente por acto, viñeta y sacudida de cámara.
 // Nunca escala ni rota sprites en ángulos arbitrarios (se respeta la grilla de píxeles).
-import { W, H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS, ACTS, DIFFICULTIES, KILLS_PER_STAGE, ELITE_AFFIXES, CHESTS, STATUS } from './data.js';
+import { W, H, TOP, VIEW_H, GROUND_Y, FRONT_X, SCROLL_SPEED, TRANSIT_SEC, CLASSES, ENEMY_LOOK, ENEMY_RANGE, RARITIES, DMG_TYPES, ASSET_V, PETS, ACTS, DIFFICULTIES, KILLS_PER_STAGE, ELITE_AFFIXES, CHESTS, STATUS } from './data.js';
 const PET_INFO = Object.fromEntries(PETS.map((p) => [p.kind, { bonus: Object.keys(p.bonus)[0], text: p.text }]));
 import { drawDigits } from './digits.js';
 import { Fx, Ambient, pixelText, textSprite } from './effects.js';
@@ -247,7 +247,7 @@ export class Renderer {
     this.amb = new Ambient();
     this.back = new Backdrop(); this.back.fx = this.fx;
     this.mouse = null;
-    const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; };
+    const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * VIEW_H - TOP }; };
     canvas.addEventListener('mousemove', (e) => { this.mouse = pos(e); this.back.hover(this.mouse.x, this.mouse.y); });
     canvas.addEventListener('mouseleave', () => { this.mouse = null; this.back.leave(); });
     canvas.addEventListener('click', (e) => { const p = pos(e); this.back.poke(p.x, p.y); sfx.play('coin'); });
@@ -280,18 +280,18 @@ export class Renderer {
     this.moving = false;
     this.dust = 0;
     canvas.width = W;
-    canvas.height = H;
+    canvas.height = VIEW_H;
     this.vignette = this.makeVignette();
     this.bind();
   }
 
   makeVignette() {
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = W; c.height = VIEW_H;
     const x = c.getContext('2d');
-    const g = x.createRadialGradient(W / 2, H / 2, H * 0.55, W / 2, H / 2, W * 0.62);
+    const g = x.createRadialGradient(W / 2, VIEW_H / 2, VIEW_H * 0.55, W / 2, VIEW_H / 2, W * 0.62);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.45)');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = g; x.fillRect(0, 0, W, VIEW_H);
     return c;
   }
 
@@ -891,10 +891,10 @@ export class Renderer {
     // Se dibuja a la resolución de la pantalla (PX píxeles reales por píxel de juego): movimiento suave, arte igual de pixelado.
     const cssW = this.c.clientWidth || W;
     const R = Math.max(1, Math.min(8, Math.round((cssW * (window.devicePixelRatio || 1)) / W)));
-    if (this.c.width !== W * R) { this.c.width = W * R; this.c.height = H * R; }
+    if (this.c.width !== W * R || this.c.height !== VIEW_H * R) { this.c.width = W * R; this.c.height = VIEW_H * R; }
     setPX(R);
     if (ctx.reset) ctx.reset(); else { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; }
-    ctx.setTransform(R, 0, 0, R, 0, 0);
+    ctx.setTransform(R, 0, 0, R, 0, R * TOP);   // el juego va corrido TOP hacia abajo; arriba queda el cielo extra
     ctx.imageSmoothingEnabled = false;
     try { this.drawFrame(dt); } catch (e) { if (!this._drawErr) { this._drawErr = e; window.__drawErr = e; console.error('Error al dibujar:', e); } }
   }
@@ -904,9 +904,9 @@ export class Renderer {
   lowRes(fn, shx = 0, shy = 0) {
     if (PX <= 1) { fn(this.ctx); return; }
     const lo = (this.lo ||= document.createElement('canvas'));
-    if (lo.width !== W) { lo.width = W; lo.height = H; }
+    if (lo.width !== W || lo.height !== VIEW_H) { lo.width = W; lo.height = VIEW_H; }
     const lc = (this.loCtx ||= lo.getContext('2d'));
-    lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, W, H);
+    lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, W, VIEW_H); lc.translate(0, TOP);
     lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over'; lc.imageSmoothingEnabled = false;
     lc.translate(Math.round(shx), Math.round(shy));
     if (this.zoom) { const p = (this.g.time - this.zoom.t0) / this.zoom.dur; if (p >= 0 && p < 1) { const z = 1 + this.zoom.k * Math.sin(Math.PI * Math.min(1, p * 1.4)) ** 2, cx = W * 0.42, cy = GROUND_Y - 14; lc.translate(cx, cy); lc.scale(z, z); lc.translate(-cx, -cy); } }
@@ -951,10 +951,10 @@ export class Renderer {
     grd.addColorStop(0, sky0);
     grd.addColorStop(1, sky1);
     ctx.fillStyle = grd;
-    ctx.fillRect(-4, -4, W + 8, H + 8);
+    ctx.fillRect(-4, -4 - TOP, W + 8, H + 8 + TOP);
     if (zone > 0) {
       ctx.fillStyle = zone === 2 ? 'rgba(255,180,60,0.08)' : 'rgba(40,20,80,0.1)';
-      ctx.fillRect(-4, -4, W + 8, H + 8);
+      ctx.fillRect(-4, -4 - TOP, W + 8, H + 8 + TOP);
     }
     const anyAlive = g.rt.some((r) => !r.dead);
     this.moving = g.marching && anyAlive && g.s.heroes.length > 0 && !(g.transit > 0 && this.portalStyle === 'beam');
@@ -1007,12 +1007,12 @@ export class Renderer {
     this.drawBanner(dt);
     ctx.restore();
 
-    if (fxOn) { ctx.imageSmoothingEnabled = true; ctx.drawImage(this.vignette, 0, 0); ctx.imageSmoothingEnabled = false; }   // degradé suave (no en escalones)
+    if (fxOn) { ctx.imageSmoothingEnabled = true; ctx.drawImage(this.vignette, 0, -TOP); ctx.imageSmoothingEnabled = false; }   // degradé suave (no en escalones)
     fx.drawFlash(ctx);
 
     if (g.rt.length && !anyAlive) {
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, -TOP, W, VIEW_H);
       ctx.fillStyle = '#fff';
       pixelText(ctx, '¡El grupo cayó!', Math.round(W / 2), Math.round(H / 2), '#ffd0b0');
     }
@@ -1126,10 +1126,11 @@ export class Renderer {
         for (let x = off - w; x < W + 4; x += w) ctx.drawImage(img, snap(x), y);
       }
     } else if (bg && bg.ok) {
-      const bw = bg.img.width, by = HZ + 8 - 70;
+      // fondos nuevos (13/12): 72 de alto, apoyados 10 px bajo el horizonte (el suelo tapa ese borde); arriba llenan el cielo extra (TOP)
+      const bw = bg.img.width, fresh = bg.img.height === 72, by = fresh ? HZ + 10 - bg.img.height : HZ + 8 - 70;
       const off = (this.scroll * 0.3) % bw;
       for (let x = off - bw; x < W + 4; x += bw) ctx.drawImage(bg.img, snap(x), by);
-      this.back.drawSky(ctx, actIndex, { off, bw, by, zone });
+      this.back.drawSky(ctx, actIndex, { off, bw, by, zone, fresh });
     } else {
       // Mientras carga la ilustración no se dibuja el paisaje de triángulos.
     }

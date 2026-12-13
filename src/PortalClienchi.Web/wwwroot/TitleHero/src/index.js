@@ -2,7 +2,7 @@
 //   import { mount } from './src/index.js';
 //   const hero = mount(document.getElementById('tbh'), { dock: 'bottom', sprites: {...} });
 import { Game, newState } from './engine.js';
-import { W, H, stageZone, ACTS, ASSET_V } from './data.js';
+import { W, H, VIEW_H, stageZone, ACTS, ASSET_V } from './data.js';
 import { loadImage, installImgRetry } from './loader.js';
 import { Renderer, Sprites } from './render.js';
 import { UI } from './ui.js';
@@ -82,11 +82,11 @@ export function mount(container, opts = {}) {
     if (mobile) {
       // escala libre (con pantallas de densidad 2-3 los píxeles desparejos no se notan)
       const byW = Math.floor(((Math.min(avail, window.innerWidth) - 8) / W) * 100) / 100;
-      const byH = Math.floor(((vh * (window.innerHeight < 500 ? 0.24 : 0.3)) / H) * 100) / 100;
+      const byH = Math.floor(((vh * (window.innerHeight < 500 ? 0.24 : 0.3)) / VIEW_H) * 100) / 100;
       scale = Math.max(1, Math.min(byW, byH, opts.maxScale || 5));
     } else {
       const byWidth = Math.floor(Math.min(avail, window.innerWidth) / W);
-      const byHeight = Math.max(2, Math.floor((vh * 0.42 - 59) / H));
+      const byHeight = Math.max(2, Math.floor((vh * 0.47 - 59) / VIEW_H));   // la franja ahora es más alta (cielo extra)
       scale = Math.max(1, Math.min(opts.maxScale || 5, byWidth, byHeight));
     }
     container.style.setProperty('--tbh-w', W * scale + 'px');
