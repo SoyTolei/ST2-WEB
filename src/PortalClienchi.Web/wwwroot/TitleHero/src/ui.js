@@ -8,7 +8,7 @@ import { BAG_PAGE } from './engine.js';
 import {
   CLASSES, FREE_CLASSES, SLOTS, RARITIES, UPGRADES, upgradeCost, xpToNext, KILLS_PER_STAGE, MAX_LEVEL,
   DIFFICULTIES, BOSS_STAGE, PETS, RUNES, RUNE_ARMS, RUNE_UNLOCK_LEVEL, ACTS, STAGES_PER_DIFF, TOTAL_STAGES,
-  ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES, ACHIEVEMENTS,
+  ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES, ACHIEVEMENTS, PASSIVES, PASSIVE_MAX, PASSIVE_EVERY,
 } from './data.js';
 
 const fmt = (n) => {
@@ -222,7 +222,7 @@ export class UI {
     const now = performance.now();
     if (now - (this._pinT || 0) < 1000) return;   // calcular el poder de cada objeto es caro: una vez por segundo alcanza
     this._pinT = now;
-    this.hud?.querySelector('[data-tab="heroes"]')?.classList.toggle('tbh-notice', this.hasBetterLoot());
+    this.hud?.querySelector('[data-tab="heroes"]')?.classList.toggle('tbh-notice', this.hasBetterLoot() || this.g.s.heroes.some((h) => this.g.passivePts(h) > 0));   // objeto mejor o pasivas para repartir
     this.hud?.querySelector('[data-tab="runes"]')?.classList.toggle('tbh-notice', this.hasRuneReady());
     if (this.pins) { this.pins.hidden = true; this.pins.innerHTML = ''; this._pins = ''; }
   }
@@ -285,7 +285,10 @@ export class UI {
       case 'unequip': g.unequip(+d.hero, d.slot); break;
       case 'equip': g.equip(+d.id, +d.hero); break;
       case 'sell': g.sell(+d.id); this.selItem = null; break;
-      case 'lock': g.toggleLock(+d.id); break;   // candado: «Vender lo que no uso» y el bolso lleno no lo tocan
+      case 'lock': g.toggleLock(+d.id); break;
+      case 'midtab': this.midTab = d.t; break;
+      case 'passive': g.buyPassive(+d.hero, d.id); break;
+      case 'passreset': g.resetPassives(+d.hero); break;   // candado: «Vender lo que no uso» y el bolso lleno no lo tocan
       case 'sellunused': g.sellUnused(); this.selItem = null; break;
       case 'autoequip': {
         const n = g.autoEquip(this.selHero, true);   // solo al héroe que estás mirando
@@ -719,13 +722,14 @@ export class UI {
     if (this.heroWide()) {
       const party = this.partyOpen ? `<section class="tbh-h3col party"><div class="tbh-h3title">Formación y héroes <button class="tbh-h3x" data-act="partyclose" title="Cerrar">✕</button></div>${this.rParty()}</section>` : '';
       return `<div class="tbh-h3 ${this.partyOpen ? 'open' : ''}"><section class="tbh-h3col bag"><div class="tbh-h3title">Inventario ${s.inventory.length}/${g.invCap()}</div>${this.rBag(i)}</section>
-        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div>${equipBox}<div class="tbh-h3title">Habilidades</div>${this.rSkillsTab(i)}</section>${party}</div>`;
+        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div>${equipBox}${this.midTabs(i)}${this.midTab === 'pas' ? this.rPassives(i) : this.rSkillsTab(i)}</section>${party}</div>`;
     }
     // --- pestañas de abajo
     const sub = this.sub;
-    const subTabs = [['bag', `Inventario ${s.inventory.length}/${g.invCap()}`], ['skills', 'Habilidades'], ['party', 'Formación y héroes']]
+    const pp = g.passivePts(h);
+    const subTabs = [['bag', `Inventario ${s.inventory.length}/${g.invCap()}`], ['skills', 'Habilidades'], ['passives', `Pasivas${pp > 0 ? ` (${pp})` : ''}`], ['party', 'Formación y héroes']]
       .map(([t, label]) => `<button class="${sub === t ? 'on' : ''}" data-act="subtab" data-t="${t}">${label}</button>`).join('');
-    const content = sub === 'skills' ? this.rSkillsTab(i) : sub === 'party' ? this.rParty() : this.rBag(i);
+    const content = sub === 'skills' ? this.rSkillsTab(i) : sub === 'passives' ? this.rPassives(i) : sub === 'party' ? this.rParty() : this.rBag(i);
 
     return `<div class="tbh-hsels">${tabs}</div>${equipBox}<div class="tbh-subtabs">${subTabs}</div>${content}`;
   }
@@ -821,6 +825,31 @@ export class UI {
   // ¿Entra el Héroe en tres columnas? (no en celular ni en pantallas angostas)
   heroWide() {
     return !document.documentElement.classList.contains('tbh-mobile') && (window.innerWidth || 0) >= 1300;
+  }
+
+  // pestañitas del medio en pantalla ancha: Habilidades | Pasivas (con los puntos libres)
+  midTabs(i) {
+    const pp = this.g.passivePts(this.g.s.heroes[i]), t = this.midTab === 'pas' ? 'pas' : 'sk';
+    return `<div class="tbh-h3title tbh-midtabs"><button class="${t === 'sk' ? 'on' : ''}" data-act="midtab" data-t="sk">Habilidades</button><button class="${t === 'pas' ? 'on' : ''}" data-act="midtab" data-t="pas">Pasivas${pp > 0 ? ` <i>${pp}</i>` : ''}</button></div>`;
+  }
+
+  // Pasivas del héroe: 6 por clase, 5 niveles cada una, por escalones; 1 punto cada PASSIVE_EVERY niveles; reiniciar es gratis
+  rPassives(i) {
+    const g = this.g, h = g.s.heroes[i], list = PASSIVES[h.cls] || [], pts = g.passivePts(h), spent = g.passiveSpent(h);
+    const num = (x) => String(+x.toFixed(x < 1 ? 2 : 1));
+    const fmtS = (p, l) => {
+      const v = p.per * l;
+      return p.stat === 'crit' || p.stat === 'dodge' ? `+${num(v)}%` : p.stat === 'critD' ? `+${num(v * 100)}% daño crítico` : `+${num(v * 100)}%`;
+    };
+    const what = { atkP: 'ATK', hpP: 'vida', crit: 'crítico', dodge: 'esquiva', critD: '', spdP: 'vel. de ataque', dr: 'menos daño recibido', lifesteal: 'robo de vida', cast: 'vel. de habilidades', killHeal: 'vida al matar', healP: 'curación' };
+    const rows = list.map((p, k) => {
+      const l = h.passives?.[p.id] || 0, open = g.passiveOpen(h, k), max = l >= PASSIVE_MAX, can = open && !max && pts > 0;
+      const pips = '●'.repeat(l) + '○'.repeat(PASSIVE_MAX - l);
+      const now = l ? `${fmtS(p, l)} ${what[p.stat]}` : `${fmtS(p, 1)} ${what[p.stat]} por nivel`;
+      return `<div class="tbh-sk2 ${open ? '' : 'dim'}"><div class="tbh-pasnum">${k + 1}</div><div class="tbh-sk2main"><b>${p.name}</b> <small>${pips}</small><div class="tbh-sk2fx">${open ? now : `Se abre con ${k * PASSIVE_MAX} puntos gastados`}</div></div>
+        <button data-act="passive" data-hero="${i}" data-id="${p.id}" ${can ? '' : 'disabled'}>${max ? 'MAX' : '▲ 1'}</button></div>`;
+    }).join('');
+    return `<div class="tbh-pashead"><span><b>${pts}</b> punto${pts === 1 ? '' : 's'} libre${pts === 1 ? '' : 's'} · 1 cada ${PASSIVE_EVERY} niveles</span>${spent ? `<button data-act="passreset" data-hero="${i}">Reiniciar gratis</button>` : ''}</div><div class="tbh-skills">${rows}</div>`;
   }
 
   rSkillsTab(i) {

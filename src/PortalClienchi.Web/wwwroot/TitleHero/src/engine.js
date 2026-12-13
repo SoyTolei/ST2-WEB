@@ -4,7 +4,7 @@ import {
   TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
-  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS,
+  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, areaLevel,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
 
@@ -269,16 +269,17 @@ export class Game {
     const A = this.acc();
     const mods = this.itemMods()[i];
     const lm = 1 + TUNING.lvlPow * (h.level - 1);
-    let atk = c.atk * lm, hp = c.hp * lm, crit = 7 + (c.crit || 0) + A.critAdd + mods.crit, spd = c.spd;
+    const P = this.passiveTotals(h);
+    let atk = c.atk * lm, hp = c.hp * lm, crit = 7 + (c.crit || 0) + A.critAdd + mods.crit + P.crit, spd = c.spd;
     for (const it of Object.values(h.equip)) {
       if (!it) continue;
       atk += it.stats.atk || 0;
       hp += it.stats.hp || 0;
       crit += it.stats.crit || 0;
     }
-    atk *= (1 + A.atkP + this.partyBonus('atkP') + mods.atkp / 100) * this.upMult('atk');
-    hp *= (1 + A.hpP + mods.hpp / 100) * this.upMult('hp');
-    spd *= (1 + A.speedP) * this.upMult('speed');
+    atk *= (1 + A.atkP + this.partyBonus('atkP') + mods.atkp / 100 + P.atkP) * this.upMult('atk');
+    hp *= (1 + A.hpP + mods.hpp / 100 + P.hpP) * this.upMult('hp');
+    spd *= (1 + A.speedP + P.spdP) * this.upMult('speed');
     const maxHp = Math.round(hp);
     if (this.s.heroes.some((x, j) => j !== i && x.cls === 'priest' && this.rt[j] && !this.rt[j].dead)) atk *= 1.12;
     if (this.buff.t > 0) atk *= 1 + this.buff.atk;                       // Bendición de poder
@@ -290,15 +291,33 @@ export class Game {
     const cd = CLASS_DMG[h.cls] || { type: 'phys', critD: 1.5 };
     return {
       // esquiva: sale de la velocidad (los rápidos esquivan más), con tope de 15 %
-      dodge: Math.min(15, Math.max(0, (spd - 0.5) * 7)),
-      atk, maxHp, crit: Math.min(crit, 75), spd, reach: c.reach, aoe: c.aoe || 0, dr: c.dr || 0, lifesteal: c.lifesteal || 0,
+      dodge: Math.min(25, Math.max(0, (spd - 0.5) * 7) + P.dodge),
+      atk, maxHp, crit: Math.min(crit, 75), spd, reach: c.reach, aoe: c.aoe || 0, dr: Math.min(0.6, (c.dr || 0) + P.dr), lifesteal: (c.lifesteal || 0) + P.lifesteal,
+      killHeal: (c.killHeal || 0) + P.killHeal, healP: P.healP,
       type: cd.type,
-      critD: cd.critD + mods.critd / 100 + (this.upMult('critd') - 1),
-      castSpd: 1 + mods.cast / 100,
+      critD: cd.critD + mods.critd / 100 + (this.upMult('critd') - 1) + P.critD,
+      castSpd: 1 + mods.cast / 100 + P.cast,
       // multiplicador por tipo de daño (socket de tipo + FÍSICO % de inscripción)
       typeMult: { phys: 1 + mods.physp / 100, fire: 1 + mods.firep / 100, cold: 1 + mods.coldp / 100, light: 1 + mods.lightp / 100, chaos: 1 },
     };
   }
+
+  // ---------- Pasivas del héroe ----------
+  passiveTotals(h) {
+    const t = { atkP: 0, hpP: 0, crit: 0, dodge: 0, critD: 0, spdP: 0, dr: 0, lifesteal: 0, cast: 0, killHeal: 0, healP: 0 };
+    for (const p of PASSIVES[h.cls] || []) { const l = h.passives?.[p.id] || 0; if (l) t[p.stat] += p.per * l; }
+    return t;
+  }
+  passiveSpent(h) { return Object.values(h.passives || {}).reduce((a, b) => a + b, 0); }
+  passivePts(h) { return Math.floor(h.level / PASSIVE_EVERY) - this.passiveSpent(h); }
+  passiveOpen(h, k) { return this.passiveSpent(h) >= k * PASSIVE_MAX; }   // la k-ésima (0..5) se abre con 5 puntos gastados por escalón
+  buyPassive(i, id) {
+    const h = this.s.heroes[i], list = PASSIVES[h?.cls] || [], k = list.findIndex((p) => p.id === id);
+    if (k < 0 || this.passivePts(h) < 1 || !this.passiveOpen(h, k) || (h.passives?.[id] || 0) >= PASSIVE_MAX) return false;
+    h.passives ||= {}; h.passives[id] = (h.passives[id] || 0) + 1;
+    this.clampHp(i); this.emit('dirty'); return true;
+  }
+  resetPassives(i) { const h = this.s.heroes[i]; if (!h) return; h.passives = {}; this.clampHp(i); this.emit('dirty'); }
 
   // ---------- Habilidades ----------
   skillList(i) { return SKILLS[this.s.heroes[i].cls] || []; }
@@ -584,7 +603,7 @@ export class Game {
           });
           if (best >= 0) {
             const bs = this.heroStats(best);
-            const amt = Math.max(bs.maxHp * 0.11, this.heroStats(i).atk * 2);   // antes 16% cada 3 s: te salvaba de todo
+            const amt = Math.max(bs.maxHp * 0.11, this.heroStats(i).atk * 2) * (1 + (this.heroStats(i).healP || 0));   // antes 16% cada 3 s: te salvaba de todo
             this.rt[best].hp = Math.min(bs.maxHp, this.rt[best].hp + amt);
             this.pushNum({ k: 'num', x: this.heroX(best), y: 46, text: '+' + Math.round(amt), heal: true, t: 0, life: 0.8 });
             r.atk = 0.2;
@@ -790,7 +809,7 @@ export class Game {
     const r = this.rt[i];
     const ev = this.heroStats(i)?.dodge || 0;
     if (ev > 0 && this.rng() * 100 < ev) { this.emit('dodgeHero', { i, x: this.heroX(i) }); return; }
-    dmg *= 1 - (CLASSES[this.s.heroes[i].cls].dr || 0);
+    dmg *= 1 - (this.heroStats(i)?.dr || 0);   // escudo de clase + pasivas
     if (r.shield > 0) { const ab = Math.min(r.shield, dmg); r.shield -= ab; dmg -= ab; if (dmg <= 0) { r.hit = 0.05; return; } }   // Égida
     r.hp -= dmg;
     r.hit = 0.15;
@@ -816,7 +835,7 @@ export class Game {
     const xp = e.xp * this.xpMult() * (l.s === 9 || e.hold ? XP9_MULT : 1) * farmCut;
     this.giveXp(xp);
     this.rt.forEach((r, i) => {
-      const kh = CLASSES[s.heroes[i].cls].killHeal;
+      const kh = this.heroStats(i)?.killHeal;
       if (kh && !r.dead) { const m = this.heroStats(i).maxHp; r.hp = Math.min(m, r.hp + m * kh); }
     });
     this.say(`Has matado a ${ENEMY_NAMES[e.kind] || e.kind}! +${fmtN(gold)} oro, +${fmtN(xp)} EXP.`, '#ffffff');
@@ -867,9 +886,12 @@ export class Game {
   }
 
   giveXp(amount) {
+    const area = areaLevel(this.curG());
     for (const h of this.s.heroes) {
       if (h.level >= MAX_LEVEL) continue;
-      h.xp += amount;
+      // si el héroe pasa por más de 6 el nivel de la zona, gana menos EXP (repasar fases viejas rinde poco)
+      const over = h.level - area - 6;
+      h.xp += amount * (over > 0 ? Math.max(0.2, 1 - 0.1 * over) : 1);
       let need = xpToNext(h.level);
       while (h.xp >= need && h.level < MAX_LEVEL) {
         h.xp -= need;

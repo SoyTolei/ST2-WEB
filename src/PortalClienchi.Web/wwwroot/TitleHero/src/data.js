@@ -3,7 +3,7 @@ export const GAME_TITLE = 'ST2 Bejermancia';
 
 export const W = 292;          // ancho lógico del canvas (un poco más de recorrido del mapa)
 export const H = 60;           // alto lógico del canvas (franja baja, como una barra de tareas)
-export const ASSET_V = 52;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const ASSET_V = 53;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -415,3 +415,28 @@ export const ACHIEVEMENTS = [
   { id: 'hell',   name: 'Bajada al Infierno',   text: 'Llegá a Infierno',                 stat: 'diff',    n: 2,     reward: { runes: 3 } },
   { id: 'torm',   name: 'Tormento',             text: 'Llegá a Tormento',                 stat: 'diff',    n: 3,     reward: { runes: 4 } },
 ];
+
+// ---------- Pasivas de cada héroe (idea de la guía de Task Bar Hero) ----------
+// 1 punto cada 4 niveles del héroe. 6 pasivas por clase, hasta 5 niveles cada una; la de cada escalón se abre al haber
+// gastado 5 puntos más (0, 5, 10, 15, 20, 25). Reiniciarlas es gratis.
+// stat: atkP / hpP (fracción), crit / dodge (puntos de %), critD (suma al multiplicador), spdP, dr, lifesteal, cast, killHeal, healP
+export const PASSIVE_EVERY = 4;
+export const PASSIVE_MAX = 5;
+export const PASSIVES = {
+  knight:   [{ id: 'k1', name: 'Vitalidad', stat: 'hpP', per: 0.024 }, { id: 'k2', name: 'Fuerza', stat: 'atkP', per: 0.018 }, { id: 'k3', name: 'Coraza', stat: 'dr', per: 0.012 },
+             { id: 'k4', name: 'Bloqueo', stat: 'dodge', per: 0.5 }, { id: 'k5', name: 'Sed de batalla', stat: 'killHeal', per: 0.0036 }, { id: 'k6', name: 'Inquebrantable', stat: 'hpP', per: 0.042 }],
+  ranger:   [{ id: 'r1', name: 'Velocidad', stat: 'spdP', per: 0.018 }, { id: 'r2', name: 'Puntería', stat: 'crit', per: 1 }, { id: 'r3', name: 'Flechas pesadas', stat: 'atkP', per: 0.024 },
+             { id: 'r4', name: 'Esquiva', stat: 'dodge', per: 1 }, { id: 'r5', name: 'Robo de vida', stat: 'lifesteal', per: 0.0048 }, { id: 'r6', name: 'Ráfaga', stat: 'spdP', per: 0.03 }],
+  sorcerer: [{ id: 's1', name: 'Poder arcano', stat: 'atkP', per: 0.024 }, { id: 's2', name: 'Crítico', stat: 'crit', per: 1 }, { id: 's3', name: 'Daño crítico', stat: 'critD', per: 0.048 },
+             { id: 's4', name: 'Lanzamiento', stat: 'cast', per: 0.03 }, { id: 's5', name: 'Escudo arcano', stat: 'hpP', per: 0.024 }, { id: 's6', name: 'Concentración', stat: 'atkP', per: 0.042 }],
+  priest:   [{ id: 'p1', name: 'Plegaria', stat: 'healP', per: 0.036 }, { id: 'p2', name: 'Vida', stat: 'hpP', per: 0.024 }, { id: 'p3', name: 'Lanzamiento', stat: 'cast', per: 0.03 },
+             { id: 'p4', name: 'Coraza sagrada', stat: 'dr', per: 0.012 }, { id: 'p5', name: 'Fe', stat: 'atkP', per: 0.024 }, { id: 'p6', name: 'Santuario', stat: 'healP', per: 0.06 }],
+  hunter:   [{ id: 'h1', name: 'Crítico', stat: 'crit', per: 1 }, { id: 'h2', name: 'Fuerza', stat: 'atkP', per: 0.024 }, { id: 'h3', name: 'Daño crítico', stat: 'critD', per: 0.06 },
+             { id: 'h4', name: 'Esquiva', stat: 'dodge', per: 0.5 }, { id: 'h5', name: 'Recarga rápida', stat: 'spdP', per: 0.018 }, { id: 'h6', name: 'Instinto', stat: 'atkP', per: 0.042 }],
+  chef:     [{ id: 'c1', name: 'Buen comer', stat: 'hpP', per: 0.03 }, { id: 'c2', name: 'Sartén pesada', stat: 'atkP', per: 0.024 }, { id: 'c3', name: 'Delantal', stat: 'dr', per: 0.012 },
+             { id: 'c4', name: 'Bocado', stat: 'killHeal', per: 0.0036 }, { id: 'c5', name: 'Fuego alto', stat: 'cast', per: 0.03 }, { id: 'c6', name: 'Banquete eterno', stat: 'hpP', per: 0.042 }],
+  fisher:   [{ id: 'f1', name: 'Paciencia', stat: 'spdP', per: 0.018 }, { id: 'f2', name: 'Caña reforzada', stat: 'atkP', per: 0.024 }, { id: 'f3', name: 'Vida', stat: 'hpP', per: 0.024 },
+             { id: 'f4', name: 'Escurridizo', stat: 'dodge', per: 0.5 }, { id: 'f5', name: 'Carnada', stat: 'cast', per: 0.03 }, { id: 'f6', name: 'Marea alta', stat: 'atkP', per: 0.042 }],
+};
+// nivel esperado de un héroe en una fase (medido en la simulación): si lo pasa por más de 6, gana menos EXP
+export const areaLevel = (G) => Math.min(100, Math.round(G <= 50 ? G * 0.96 : G <= 100 ? 48 + (G - 50) * 0.62 : 79 + (G - 100) * 0.38));

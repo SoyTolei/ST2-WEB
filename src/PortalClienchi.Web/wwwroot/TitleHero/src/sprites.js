@@ -6,8 +6,8 @@ export function defaultSprites(base = 'assets/') {
   const atlas = (name, scale) => ({ src: `${base}${name}.png?v=${ASSET_V}`, json: `${base}${name}.json?v=${ASSET_V}`, ...(scale ? { scale } : {}) });
   const BOSS_SCALE = { treant: 0.47, lich: 0.84, dragon: 0.8, titan: 0.72, leviathan: 0.65 };   // más grandes: que impongan
   const ENEMY_SCALE = { wolf: 0.62, hellhound: 0.75, golem: 0.8, slime: 0.6, mushroom: 0.78, ghost: 0.75, bat: 0.75, cultist: 0.95, stonewolf: 0.68, gull: 0.73, jelly: 0.59, drowned: 0.8, crab: 0.67, scarecrow: 0.44, octopus: 0.39, mimic: 0.34, scorpion: 0.37, echo: 0.47,
-    shaman: 0.28, boar: 0.27, siren: 0.33, hermit: 0.28, skarcher: 0.3, necro: 0.31, firelem: 0.33, brute: 0.38, voidmage: 0.3, voidworm: 0.33,
-    printer: 0.28, crtzombie: 0.29, drone: 0.3, sqlslime: 0.26, serverrack: 0.34, secbot: 0.31 };
+    shaman: 0.85, boar: 0.9, siren: 0.85, hermit: 0.85, skarcher: 0.9, necro: 0.9, firelem: 0.95, brute: 1.0, voidmage: 0.85, voidworm: 0.9,
+    printer: 0.8, crtzombie: 0.9, drone: 0.75, sqlslime: 0.75, serverrack: 0.95, secbot: 0.9 };
   const s = {};
   const HERO_SCALE = { chef: 0.48 };
   for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s[h] = atlas(h, HERO_SCALE[h]);
