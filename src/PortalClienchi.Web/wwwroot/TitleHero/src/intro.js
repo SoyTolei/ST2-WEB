@@ -45,7 +45,7 @@ export class Intro {
           <div class="tbh-purse"><div class="tbh-coins"><img class="tbh-ico" src="${iconBase}coin.png" width="16" height="16" alt=""><b data-k="dgold"></b></div>
           <div class="tbh-coins rune"><img class="tbh-ico" src="${iconBase}rune.png" width="16" height="16" alt=""><b data-k="drunes"></b></div></div>
         </div>
-        <div class="tbh-intro-tag">DEMO</div>${onSound ? `<button type="button" class="tbh-intro-snd" data-intro="snd"></button>` : ''}</div>
+        <div class="tbh-intro-tagrow"><div class="tbh-intro-tag">DEMO</div>${onSound ? `<button type="button" class="tbh-intro-snd" data-intro="snd"></button>` : ''}</div></div>
       <div class="tbh-intro-cards">${CARDS.map(([ic, h, sub, p]) => `<div class="tbh-intro-card" tabindex="0"><img src="${iconBase}${ic}.png" width="48" height="48" alt="" onerror="this.style.display='none'"><span class="tbh-intro-cardtx"><b>${h}</b><small>${sub}</small></span><div class="tbh-intro-cardtip" role="tooltip"><div class="tbh-tipname">${h}</div>${p}</div></div>`).join('')}</div>
       <div class="tbh-intro-btns"><button class="tbh-intro-play" data-intro="play">¡Jugar!</button>${onLore ? '<button class="tbh-intro-lore" data-intro="lore">📜 La historia</button>' : ''}</div></div>`;
     host.querySelector('[data-intro=play]').addEventListener('click', () => onPlay());

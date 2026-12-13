@@ -1217,14 +1217,16 @@ html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { margin-top: 44px;
   .tbh-wide3 .tbh-facewrap .tbh-orb { zoom: 1.05; }
   .tbh-wide3 .tbh-facecol .tbh-barrow { width: 114px; }
 }
-/* parlante de la portada (PixelLab), al lado del cartel DEMO */
-.tbh-root button.tbh-intro-snd { position: absolute; top: -58px; left: 140px; z-index: 4; width: 50px; height: 50px; min-height: 0; padding: 0; display: grid; place-items: center;
-  border: 7px solid transparent; border-image: url('../assets/ui/btn.png') 14 / 7px stretch; background: #0a1028; background-clip: padding-box; cursor: pointer; }
-.tbh-root button.tbh-intro-snd img { width: 32px; height: 32px; image-rendering: pixelated; }
-.tbh-root button.tbh-intro-snd:not(.on) img { filter: saturate(.7) brightness(.85); }
+/* cartel DEMO + parlante (PixelLab) en una fila: misma altura, centrados y con el mismo tipo de marco */
+.tbh-intro-tagrow { position: absolute; right: 6px; top: 6px; z-index: 4; display: flex; align-items: center; gap: 10px; }
+.tbh-intro-tagrow .tbh-intro-tag { position: static; }
+.tbh-panel.tbh-starter .tbh-intro-tagrow { right: auto; left: 6px; top: -58px; }
+.tbh-root button.tbh-intro-snd { box-sizing: border-box; width: 64px; height: 43px; min-height: 0; padding: 0; display: grid; place-items: center;
+  border: 6px solid transparent; border-image: url('../assets/ui/btn_lore.png?v=1') 14 22 fill / 14px 18px stretch; background: none;
+  image-rendering: pixelated; box-shadow: none; cursor: pointer; }
+.tbh-root button.tbh-intro-snd img { width: 30px; height: 30px; image-rendering: pixelated; filter: drop-shadow(1px 1px 0 #000); }
+.tbh-root button.tbh-intro-snd:not(.on) img { filter: drop-shadow(1px 1px 0 #000) saturate(.75) brightness(.9); }
+.tbh-root button.tbh-intro-snd:hover:not(:disabled), .tbh-root button.tbh-intro-snd.on { border-image-source: url('../assets/ui/btn_lore.png?v=1'); background: none; }
 .tbh-root button.tbh-intro-snd:hover { filter: brightness(1.2); transform: translateY(-1px); }
-html.tbh-mobile .tbh-root button.tbh-intro-snd { top: 4px; left: auto; right: 4px; width: 36px; height: 36px; border-width: 5px; }
-html.tbh-mobile .tbh-root button.tbh-intro-snd img { width: 22px; height: 22px; }
-/* con un menú abierto el título grande de la página se va (los menús crecen hacia arriba y lo tapaban o lo cortaban) */
-main { transition: opacity .25s ease, transform .25s ease; }
-html.tbh-menu-open main { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+html.tbh-mobile .tbh-root button.tbh-intro-snd { width: 40px; height: 28px; border-width: 4px; border-image-width: 9px 12px; }
+html.tbh-mobile .tbh-root button.tbh-intro-snd img { width: 18px; height: 18px; }
