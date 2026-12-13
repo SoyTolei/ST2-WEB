@@ -194,6 +194,16 @@ const GLOW_STYLE = {
   '1-0': 'flicker', '1-1': 'flicker', '1-2': 'flicker', '2-0': 'pulse', '2-1': 'pulse', '2-2': 'flicker',
   '5-0': 'neon', '5-1': 'neon', '5-2': 'neon', '3-0': 'pulse', '3-1': 'pulse', '3-2': 'pulse',
 };
+// cráteres de los volcanes (coordenadas del dibujo de 768; el fondo va espejado, así que se repiten en 1536-x)
+const VOLCANO = { '2-0': [[237, 18], [616, 12]], '2-1': [[165, 6], [310, 5], [400, 8], [560, 5], [625, 10]], '2-2': [[188, 10]] };
+// cuánto más fuerte laten las luces en cada zona (hongos, neón y lava más vivos)
+const GLOW_GAIN = { '0-1': 1.7, '0-2': 1.3, '2-1': 1.5, '2-2': 1.3, '5-0': 1.35, '5-1': 1.3, '5-2': 1.4, '3-1': 1.3, '4-0': 1.4, '4-1': 1.3 };
+// brillo que recorre las luces (lava que fluye, neón, faroles, agua): color del destello
+const SHEEN = { '0-1': '#9ff0ff', '2-1': '#fff0a0', '2-2': '#ffe080', '2-0': '#ffd080', '5-0': '#ffffff', '5-1': '#c8f4ff', '5-2': '#ffffff', '3-0': '#ffc8ff', '3-1': '#c8ffff', '3-2': '#ffc8ff', '4-0': '#fff3c4', '4-1': '#fff3c4', '1-2': '#c8ffc8' };
+// nubes pixeladas que pasan (zonas a cielo abierto): color y opacidad
+const CLOUDS = { '0-0': ['#5a6a90', 0.35], '0-2': ['#fff0d0', 0.3], '4-0': ['#ffb0a0', 0.35], '4-1': ['#c0c8d8', 0.35], '4-2': ['#40405a', 0.5], '2-0': ['#5a4a4a', 0.4], '2-1': ['#6a3020', 0.35], '3-0': ['#c080d0', 0.3], '3-1': ['#ffc0e0', 0.35], '3-2': ['#a060c0', 0.3], '5-0': ['#3a2a60', 0.4] };
+// Islas Flotantes: el cielo se rellenó con PixelLab y cada isla va aparte (isl_3_1.png), flotando a su ritmo. [x, y, w, h] en el dibujo de 1536
+const ISLANDS = { '3-1': [[63, 5, 42, 28], [121, 21, 44, 31], [534, 13, 65, 52], [611, 11, 47, 34], [1431, 5, 42, 28], [1371, 21, 44, 31], [937, 13, 65, 52], [878, 11, 47, 34]] };
 const glowAlpha = (style, t, k) => {
   const ph = k * 2.1;
   if (style === 'flicker') return 0.32 + 0.22 * Math.sin(t * 9 + ph) * Math.sin(t * 13.7 + ph * 1.7) + 0.12 * Math.sin(t * 23 + ph);
@@ -258,6 +268,9 @@ export class Renderer {
     // Efectos hechos con el editor de VFX de PixelLab
     for (const k of ['bolt', 'explosion', 'heal', 'feast', 'shield', 'impact', 'shock', 'glint', 'puff', 'volt', 'ground_blast', 'pillar'])
       this.fx.loadSheet('pl_' + k, fxBase + `fx/pl_${k}.png?v=` + ASSET_V, fxBase + `fx/pl_${k}.json?v=` + ASSET_V);
+    // 14/12: animaciones de poderes hechas con PixelLab (8 cuadros, más fluidas)
+    for (const k of ['arrows', 'fireboom', 'iceburst', 'thunder', 'dome', 'net', 'smash', 'feast', 'holypillar', 'trapsnap'])
+      this.fx.loadSheet('px_' + k, fxBase + `fx/px_${k}.png?v=` + ASSET_V, fxBase + `fx/px_${k}.json?v=` + ASSET_V);
     this.amb = new Ambient();
     this.back = new Backdrop(); this.back.fx = this.fx;
     this.mouse = null;
@@ -699,12 +712,12 @@ export class Renderer {
     for (let i = 0; i < cols; i++) {
       const x = ((i + 0.5) / cols) * W;
       fx.later((i % 5) * 0.025, () => {
-        fx.add({ x, y: -2, vy: ulti ? 150 : 95, life: 0.4, color: pal[i % pal.length], glow: true, size: ulti ? 2 : 1, shape: 'star', drag: 0.3 });
-        if (ulti && i % 2 === 0) fx.lightning(x, 0, x + rnd(-10, 10), GROUND_Y - 2);
+        fx.add({ x, y: -TOP - 2, vy: ulti ? 205 : 130, life: 0.4, color: pal[i % pal.length], glow: true, size: ulti ? 2 : 1, shape: 'star', drag: 0.3 });
+        if (ulti && i % 2 === 0) fx.lightning(x, -TOP, x + rnd(-10, 10), GROUND_Y - 2);
       });
     }
     if (ulti) {
-      fx.starburst(W * 0.5, 16, { n: 20, len: 46, colors: pal, life: 0.42 });
+      fx.starburst(W * 0.5, 6, { n: 20, len: 56, colors: pal, life: 0.42 });
       for (let k = 0; k < 3; k++) fx.later(k * 0.07, () => fx.ring(W * 0.5, GROUND_Y + 1, { r1: 36 + k * 28, color: pal[k % pal.length], life: 0.38, width: 2 }));
     }
   }
@@ -733,21 +746,22 @@ export class Renderer {
           fx.ring(P.x, GROUND_Y + 1, { r1: 22, color: '#9fc4ff', life: 0.35, width: 2 });
           fx.starburst(P.x, P.y, { n: 12, len: 16, colors: ['#9fc4ff', '#ffffff'], life: 0.22 });
           spark(P, ['#ffffff', '#9fc4ff', '#5c8aff'], 12, 70); fx.shake(1.4); stunStars(P, ['#ffee55', '#ffffff'], 1.5);
-          fx.play('pl_shock', P.x, GROUND_Y + 1, { scale: 0.34 }); fx.play('pl_impact', P.x, P.y, { scale: 0.5 });
+          fx.play('pl_shock', P.x, GROUND_Y + 1, { scale: 0.34 }); fx.play('pl_impact', P.x, P.y, { scale: 0.5 }); fx.play('px_smash', P.x, P.y, { scale: 0.5 });
         });
         break;
       }
       case 'frying_pan':
         if (P && hero) this.lungeAt(hero, s.x, s.primary.x);
-        if (P) fx.later(0.15, () => { fx.play('pl_impact', P.x, P.y, { scale: 0.55 }); fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#f4f1e8', life: 0.3, width: 2 }); spark(P, ['#ffffff', '#f2c14e', '#bfc4cc'], 10, 60); fx.shake(0.8); stunStars(P, ['#ffee55', '#ffffff'], 1); });
+        if (P) fx.later(0.15, () => { fx.play('px_smash', P.x, P.y, { scale: 0.62 }); fx.play('pl_impact', P.x, P.y, { scale: 0.55 }); fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#f4f1e8', life: 0.3, width: 2 }); spark(P, ['#ffffff', '#f2c14e', '#bfc4cc'], 10, 60); fx.shake(0.8); stunStars(P, ['#ffee55', '#ffffff'], 1); });
         break;
       case 'feast':
-        party.forEach((px) => { fx.play('pl_feast', px, GROUND_Y + 1, { scale: 0.3 }); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.55, width: 2 }); fx.sparkle(px, HERO_MID, ['#ffb36a', '#ffe27a', '#5dff8a'], 8, 28); });
+        party.forEach((px) => { fx.play('px_feast', px, GROUND_Y + 2, { scale: 0.5 }); fx.play('pl_feast', px, GROUND_Y + 1, { scale: 0.3 }); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.55, width: 2 }); fx.sparkle(px, HERO_MID, ['#ffb36a', '#ffe27a', '#5dff8a'], 8, 28); });
         fx.flash('#ffd9a0', 0.12); break;
       case 'hook':
         if (P) fx.projectile({ kind: 'bolt', x0: sx - 8, y0: sy, x1: P.x, y1: P.y, dur: Math.max(0.1, Math.hypot(P.x - sx, P.y - sy) / 260), onHit: () => { fx.play('pl_impact', P.x, P.y, { scale: 0.4 }); spark(P, ['#7fd0ff', '#ffffff'], 8, 50); fx.ring(P.x, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.4 }); } });
         break;
       case 'net':
+        fx.play('px_net', (AX0 + AX1) / 2, GROUND_Y + 3, { scale: Math.min(1.6, (AX1 - AX0) / 90) });   // la red cae y se abre sobre el frente
         across(14, (nx, k) => {   // la red cae extendida sobre todo el frente
           for (let r = 0; r < 4; r++) fx.later(r * 0.02, () => fx.add({ x: nx, y: GROUND_Y - 34 + r * 2, vy: 110, life: 0.3, color: k % 2 ? '#cfeeff' : '#7fd0ff', glow: true, size: 1, drag: 0.5 }));
         });
@@ -755,7 +769,7 @@ export class Renderer {
         T.forEach((t) => { fx.play('pl_shock', t.x, GROUND_Y + 1, { scale: 0.26 }); fx.ring(t.x, GROUND_Y + 1, { r1: 20, color: '#7fd0ff', life: 0.5, width: 2 }); for (let k = 0; k < 6; k++) fx.later(k * 0.03, () => fx.add({ x: t.x + (k - 3) * 3, y: t.y - 20, vy: 90, life: 0.25, color: '#cfeeff', glow: true })); spark(t, ['#cfeeff', '#7fd0ff'], 6, 40); });
         fx.shake(0.6); break;
       case 'aegis':
-        party.forEach((px) => { fx.play('pl_shield', px, HERO_MID, { scale: 0.34 }); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#7fd0ff', life: 0.5, width: 2 }); fx.sparkle(px, HERO_MID, ['#7fd0ff', '#ffffff'], 6, 22); });
+        party.forEach((px) => { fx.play('px_dome', px, HERO_MID, { scale: 0.48 }); fx.play('pl_shield', px, HERO_MID, { scale: 0.34 }); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#7fd0ff', life: 0.5, width: 2 }); fx.sparkle(px, HERO_MID, ['#7fd0ff', '#ffffff'], 6, 22); });
         fx.flash('#7fd0ff', 0.1); break;
       case 'rapid_fire':
         if (P) for (let k = 0; k < 3; k++) fx.later(k * 0.07, () => {
@@ -764,13 +778,14 @@ export class Renderer {
         });
         break;
       case 'arrow_rain':
+        across(4, (ax, k) => fx.later(k * 0.06, () => fx.play('px_arrows', ax, GROUND_Y + 2, { scale: 0.8 })));   // cortina de flechas desde lo alto
         across(26, (ax, k) => fx.later(0.05 + (k % 7) * 0.05 + Math.random() * 0.08, () => {
           const ay = GROUND_Y - rnd(0, 4);
-          fx.projectile({ kind: 'arrow', x0: ax + 16, y0: -8, x1: ax, y1: ay, dur: 0.2, onHit: () => fx.burst(ax, GROUND_Y, 2, { speed: 18, angle: -Math.PI / 2, spread: 1.6, colors: ['#c8bca0', '#e8e0c0'], life: 0.3, drag: 3, size: 1 }) });
+          fx.projectile({ kind: 'arrow', x0: ax + 16, y0: -TOP - 8, x1: ax, y1: ay, dur: 0.26, onHit: () => fx.burst(ax, GROUND_Y, 2, { speed: 18, angle: -Math.PI / 2, spread: 1.6, colors: ['#c8bca0', '#e8e0c0'], life: 0.3, drag: 3, size: 1 }) });
         }));
         T.forEach((t) => {
           fx.ring(t.x, GROUND_Y + 1, { r1: 14, color: '#e8e0c0', life: 0.5 });
-          for (let k = 0; k < 4; k++) fx.later(k * 0.06 + Math.random() * 0.05, () => { const ax = t.x + rnd(-7, 7), ay = t.y + rnd(-2, 7); fx.projectile({ kind: 'arrow', x0: ax + 14, y0: -6, x1: ax, y1: ay, dur: 0.16, onHit: () => { spark({ x: ax, y: ay }, ['#e8e0c0', '#ffffff'], 3, 30); if (k === 3) fx.play('pl_impact', ax, ay, { scale: 0.32 }); } }); });
+          for (let k = 0; k < 4; k++) fx.later(k * 0.06 + Math.random() * 0.05, () => { const ax = t.x + rnd(-7, 7), ay = t.y + rnd(-2, 7); fx.projectile({ kind: 'arrow', x0: ax + 14, y0: -TOP - 6, x1: ax, y1: ay, dur: 0.21, onHit: () => { spark({ x: ax, y: ay }, ['#e8e0c0', '#ffffff'], 3, 30); if (k === 3) fx.play('pl_impact', ax, ay, { scale: 0.32 }); } }); });
         });
         break;
       case 'fireball':
@@ -778,7 +793,7 @@ export class Renderer {
           // estela mágica mientras vuela
           for (let k = 0; k < 4; k++) fx.later(k * 0.04, () => fx.add({ x: sx - 4 - k * 2, y: sy - 2 + Math.sin(k) * 2, life: 0.2, size: 2, color: '#ff9a2a', glow: true, shape: 'star' }));
           fx.projectile({ kind: 'fire', r: 6, arc: 12, x0: sx - 6, y0: sy - 4, x1: P.x, y1: P.y, dur: Math.max(0.15, Math.hypot(P.x - sx, P.y - sy) / 170), onHit: () => {
-            fx.play('pl_explosion', P.x, P.y, { scale: 0.5 }); fx.play('mage_boom', P.x, P.y + 6, { scale: 0.4 });
+            fx.play('px_fireboom', P.x, P.y, { scale: 0.75 }); fx.play('pl_explosion', P.x, P.y, { scale: 0.5 }); fx.play('mage_boom', P.x, P.y + 6, { scale: 0.4 });
             fx.ring(P.x, GROUND_Y + 1, { r1: 40, color: '#ff9a2a', life: 0.5, width: 3 });
             fx.later(0.06, () => fx.ring(P.x, GROUND_Y + 1, { r1: 28, color: '#ffd34a', life: 0.4, width: 2 }));
             fx.later(0.12, () => fx.ring(P.x, GROUND_Y + 1, { r1: 18, color: '#ff6bff', life: 0.3, width: 1 }));
@@ -800,7 +815,7 @@ export class Renderer {
           fx.ring(cx, cy, { r1: 22, color: '#cfeeff', life: 0.35, width: 2 });
           fx.sparkle(cx, cy, ['#ffffff', '#cfeeff', '#7fd0ff'], 12, 16);
           fx.later(0.22, () => {
-            fx.play('pl_explosion', cx, cy, { scale: 0.45 });
+            fx.play('px_iceburst', cx, cy, { scale: 0.95 }); fx.play('pl_explosion', cx, cy, { scale: 0.45 });
             fx.starburst(cx, cy, { n: 18, len: 34, colors: ['#7fd0ff', '#ffffff', '#cfeeff'], life: 0.35 });
             fx.flash('#bfe6ff', 0.22); fx.shake(1.6); fx.chroma(cx, GROUND_Y + 1, 40, 0.4); sfx.play('boom');
             // esquirlas que caen en abanico sobre todo el frente
@@ -819,24 +834,24 @@ export class Renderer {
       }
       case 'blessing':
         party.forEach((px) => {
-          fx.play('holy', px, GROUND_Y - 2, { scale: 0.45 }); fx.play('pl_glint', px, HERO_MID - 8, { scale: 0.45 });
+          fx.play('px_holypillar', px, GROUND_Y + 2, { scale: 0.62 }); fx.play('pl_glint', px, HERO_MID - 8, { scale: 0.45 });
           fx.ring(px, GROUND_Y + 1, { r1: 20, color: '#ffe27a', life: 0.55, width: 2 });
           fx.sparkle(px, HERO_MID, ['#ffe27a', '#fff7b0', '#ffffff'], 8, 30);
           for (let k = 0; k < 6; k++) fx.later(k * 0.05, () => fx.add({ x: px + rnd(-5, 5), y: GROUND_Y - 4, vy: -40, life: 0.55, color: '#ffe27a', glow: true, shape: 'star', size: 1 }));
         });
         fx.flash('#ffe9a8', 0.14); break;
       case 'wrath':
-        across(6, (lx, k) => fx.later(0.05 + k * 0.07, () => { fx.lightning(lx + rnd(-3, 3), -6, lx, GROUND_Y); fx.ring(lx, GROUND_Y + 1, { r1: 14, color: '#ffee55', life: 0.3 }); fx.burst(lx, GROUND_Y, 4, { speed: 30, angle: -Math.PI / 2, spread: 1.5, colors: ['#ffee55', '#ffffff'], life: 0.3, glow: true, size: 1 }); }));
+        across(6, (lx, k) => fx.later(0.05 + k * 0.07, () => { fx.lightning(lx + rnd(-3, 3), -TOP - 6, lx, GROUND_Y); fx.ring(lx, GROUND_Y + 1, { r1: 14, color: '#ffee55', life: 0.3 }); fx.burst(lx, GROUND_Y, 4, { speed: 30, angle: -Math.PI / 2, spread: 1.5, colors: ['#ffee55', '#ffffff'], life: 0.3, glow: true, size: 1 }); }));
         T.forEach((t, i) => fx.later(i * 0.08, () => {
-          fx.play('pl_bolt', t.x, GROUND_Y + 1, { scale: 0.42 });
-          fx.lightning(t.x + rnd(-3, 3), -6, t.x, t.y);
+          fx.play('px_thunder', t.x, GROUND_Y + 2, { scale: 0.66 }); fx.play('pl_bolt', t.x, GROUND_Y + 1, { scale: 0.42 });
+          fx.lightning(t.x + rnd(-3, 3), -TOP - 6, t.x, t.y);
           fx.ring(t.x, GROUND_Y + 1, { r1: 18, color: '#ffee55', life: 0.35, width: 2 });
           spark(t, ['#ffee55', '#ffffff', '#fff7b0'], 10, 70); fx.shake(0.9); fx.flash('#fff7c0', 0.12); sfx.play('boom');
         }));
         break;
       case 'frost_bolt':
         if (P) fx.projectile({ kind: 'ice', r: 3, x0: sx - 8, y0: sy + 2, x1: P.x, y1: P.y, dur: Math.max(0.08, Math.hypot(P.x - sx, P.y - sy) / 280), onHit: () => {
-          fx.play('ice', P.x, P.y, { scale: 0.5 }); fx.play('pl_impact', P.x, P.y, { scale: 0.4 });
+          fx.play('px_iceburst', P.x, P.y, { scale: 0.5 }); fx.play('ice', P.x, P.y, { scale: 0.5 }); fx.play('pl_impact', P.x, P.y, { scale: 0.4 });
           fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#7fd0ff', life: 0.4, width: 2 }); spark(P, ['#cfeeff', '#7fd0ff', '#ffffff'], 12, 55); stunStars(P, ['#cfeeff', '#7fd0ff'], 1.3); fx.shake(0.7);
         } });
         break;
@@ -844,6 +859,7 @@ export class Renderer {
         if (P) {
           fx.burst(P.x, GROUND_Y, 6, { speed: 18, angle: -Math.PI / 2, spread: 1.2, colors: ['#bfc4cc', '#6a6a7a'], life: 0.6, gravity: 40, size: 1 });
           fx.ring(P.x, GROUND_Y + 1, { r1: 8, color: '#bfc4cc', life: 0.5 });
+          fx.later(0.45, () => fx.play('px_trapsnap', P.x, GROUND_Y + 3, { scale: 0.42 }));   // el cepo se cierra
           fx.later(0.6, () => {
             fx.play('pl_ground_blast', P.x, GROUND_Y + 1, { scale: 0.34 });
             fx.ring(P.x, GROUND_Y + 1, { r1: 34, color: '#ff9a2a', life: 0.4, width: 3 });
@@ -1140,9 +1156,62 @@ export class Renderer {
   }
 
   // Detalles vivos por zona sobre los fondos nuevos (sin tocar el dibujo): rayos de luz, brillo del agua, relámpagos, autos voladores
-  drawBgLife(actIndex, zone, by) {
+  // Destello que recorre las luces del fondo (bandas diagonales que avanzan, recortadas por la máscara de luces)
+  drawSheen(ge, actIndex, zone, off, bw, by) {
+    const col = SHEEN[`${actIndex}-${zone}`]; if (!col || !ge?.ok) return;
+    const gh = ge.img.height / 3, t = this.g.time;
+    const m = (this._sheenMask ||= {});
+    if (m.img !== ge.img) {   // las 3 franjas de la máscara juntas, una sola vez por fondo
+      const c = document.createElement('canvas'); c.width = ge.img.width; c.height = gh;
+      const x = c.getContext('2d'); for (let k = 0; k < 3; k++) x.drawImage(ge.img, 0, k * gh, c.width, gh, 0, 0, c.width, gh);
+      m.img = ge.img; m.cv = c; m.out = Object.assign(document.createElement('canvas'), { width: c.width, height: gh });
+    }
+    const o = m.out, x = o.getContext('2d');
+    x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, o.width, o.height); x.drawImage(m.cv, 0, 0);
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = col;
+    const sp = 70, per = 90;
+    for (let b = -1; b < o.width / per + 2; b++) { const bx = ((b * per + t * sp) % (o.width + per)) - per; x.beginPath(); x.moveTo(bx, 0); x.lineTo(bx + 16, 0); x.lineTo(bx + 16 - gh * 0.5, gh); x.lineTo(bx - gh * 0.5, gh); x.closePath(); x.fill(); }
+    const { ctx } = this;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55;
+    for (let X = off - bw; X < W + 4; X += bw) ctx.drawImage(o, 0, 0, bw, gh, snap(X), by, bw, gh);
+    ctx.restore();
+  }
+
+  drawBgLife(actIndex, zone, by, off = 0, bw = 1536) {
     const { ctx } = this, t = this.g.time, k = `${actIndex}-${zone}`, L = (this.bgLife ||= { flash: 0, next: 3, cars: [] });
+    const dt = Math.min(0.05, t - (L.t ?? t)); L.t = t;
     ctx.save();
+    // nubes pixeladas que se desplazan despacio
+    const cl = CLOUDS[k];
+    if (cl) {
+      ctx.globalAlpha = cl[1]; ctx.fillStyle = cl[0];
+      for (let i = 0; i < 5; i++) {
+        const span = W + 120, cx = ((i * 137 + t * (2 + i * 0.7) + this.scroll * 0.12) % span + span) % span - 60, cy = -TOP + 3 + ((i * 7) % 4) * 6, w = 26 + (i * 13) % 22;
+        ctx.fillRect(snap(cx), snap(cy), w, 3); ctx.fillRect(snap(cx + 4), snap(cy - 2), w - 10, 2); ctx.fillRect(snap(cx + 8), snap(cy - 4), Math.max(6, w - 20), 2); ctx.fillRect(snap(cx - 3), snap(cy + 1), w + 6, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+    // volcanes activos: chispas siempre y, cada tanto, una erupción con lava y humo
+    const vol = VOLCANO[k];
+    if (vol) {
+      const P = (L.lava ||= []);
+      L.erupt = (L.erupt ?? 2) - dt;
+      for (const [ix, iy] of vol) for (const vx of [ix, bw - ix]) {
+        if (Math.random() < dt * 6) P.push({ x: vx, y: iy, vx: (Math.random() - 0.5) * 8, vy: -8 - Math.random() * 10, life: 1 + Math.random(), t: 0, c: Math.random() < 0.5 ? '#ffd34a' : '#ff6a1a', s: 1 });
+        if (Math.random() < dt * 1.5) P.push({ x: vx + (Math.random() - 0.5) * 3, y: iy - 2, vx: 1 + Math.random() * 2, vy: -4 - Math.random() * 3, life: 3, t: 0, smoke: true, s: 2 + Math.floor(Math.random() * 2) });
+        if (L.erupt <= 0) for (let n = 0; n < 14; n++) P.push({ x: vx, y: iy, vx: (Math.random() - 0.5) * 26, vy: -22 - Math.random() * 24, life: 1.2 + Math.random() * 0.8, t: 0, c: ['#fff3b0', '#ffd34a', '#ff8a2a', '#e0401a'][n % 4], s: n % 3 ? 1 : 2, g: 1 });
+      }
+      if (L.erupt <= 0) L.erupt = 2.5 + Math.random() * 3.5;
+      for (const p of P) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += 34 * dt; }
+      L.lava = P.filter((p) => p.t < p.life && P.length < 600);
+      for (let X = off - bw; X < W + 4; X += bw) for (const p of L.lava) {
+        const sx = X + p.x; if (sx < -6 || sx > W + 6) continue;
+        const a = 1 - p.t / p.life;
+        if (p.smoke) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.28 * a; ctx.fillStyle = '#3a3030'; ctx.fillRect(snap(sx), snap(by + p.y), p.s + Math.floor(p.t * 2), p.s + Math.floor(p.t * 2)); }
+        else { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.fillStyle = p.c; ctx.fillRect(snap(sx), snap(by + p.y), p.s, p.s); }
+      }
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
     if (k === '0-2') {   // Claro Sagrado: haces de luz dorada que se mecen
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 4; i++) {
@@ -1186,18 +1255,27 @@ export class Renderer {
       const bw = bg.img.width, fresh = bg.img.height === 72, by = fresh ? HZ + 10 - bg.img.height : HZ + 8 - 70;
       const off = (this.scroll * 0.3) % bw;
       for (let x = off - bw; x < W + 4; x += bw) ctx.drawImage(bg.img, snap(x), by);
+      const isl = ISLANDS[`${actIndex}-${zone}`], ie = isl && this.sprites.ensure('isl_3_1');
+      if (isl && ie?.ok) {   // islas que flotan (cada una sube y baja a su ritmo, un poquito de costado)
+        const t = this.g.time;
+        isl.forEach(([ix, iy, iw, ih], i) => {
+          const dy = Math.round(Math.sin(t * (0.7 + (i % 4) * 0.13) + i * 1.9) * 2.2), dx = Math.round(Math.sin(t * 0.31 + i) * 1);
+          for (let x = off - bw; x < W + 4; x += bw) ctx.drawImage(ie.img, ix, iy, iw, ih, snap(x + ix + dx), by + iy + dy, iw, ih);
+        });
+      }
       if (fresh) {   // las luces del dibujo laten (máscara glow_*: 3 franjas apiladas)
         const gk = zone > 0 ? `glow_${actIndex}_${zone}` : `glow_${actIndex}`, ge = this.sprites.ensure(gk);
         if (ge?.ok) {
           const style = GLOW_STYLE[`${actIndex}-${zone}`] || 'pulse', gh = ge.img.height / 3, t = this.g.time;
           ctx.save(); ctx.globalCompositeOperation = 'lighter';
           for (let k = 0; k < 3; k++) {
-            ctx.globalAlpha = Math.max(0, Math.min(1, glowAlpha(style, t, k)));
+            ctx.globalAlpha = Math.max(0, Math.min(1, glowAlpha(style, t, k) * (GLOW_GAIN[`${actIndex}-${zone}`] || 1)));
             for (let x = off - bw; x < W + 4; x += bw) ctx.drawImage(ge.img, 0, k * gh, bw, gh, snap(x), by, bw, gh);
           }
           ctx.restore();
         }
-        this.drawBgLife(actIndex, zone, by);
+        this.drawSheen(ge, actIndex, zone, off, bw, by);
+        this.drawBgLife(actIndex, zone, by, off, bw);
       }
       this.back.drawSky(ctx, actIndex, { off, bw, by, zone, fresh });
     } else {
@@ -1399,9 +1477,9 @@ export class Renderer {
       if (a <= 0.01) return;
       const x = Math.round(mx((this.hx[i] ?? g.heroX(i)) + this.advOf(i))), wob = Math.sin(g.time * 30 + k) * 0.5;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.35 * a; ctx.fillStyle = '#7fd0ff'; ctx.fillRect(x - 7, 0, 14, GROUND_Y + 2);
-      ctx.globalAlpha = 0.6 * a; ctx.fillStyle = '#fff7b0'; ctx.fillRect(x - 4 + wob, 0, 8, GROUND_Y + 2);
-      ctx.globalAlpha = 0.9 * a; ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, 0, 2, GROUND_Y + 2);
+      ctx.globalAlpha = 0.35 * a; ctx.fillStyle = '#7fd0ff'; ctx.fillRect(x - 7, -TOP, 14, GROUND_Y + 2 + TOP);
+      ctx.globalAlpha = 0.6 * a; ctx.fillStyle = '#fff7b0'; ctx.fillRect(x - 4 + wob, -TOP, 8, GROUND_Y + 2 + TOP);
+      ctx.globalAlpha = 0.9 * a; ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, -TOP, 2, GROUND_Y + 2 + TOP);
       ctx.globalAlpha = 0.5 * a; ctx.beginPath(); ctx.ellipse(x, GROUND_Y + 1, 10, 2.5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       if (this.fx.on && Math.random() < 0.6 * a) this.fx.add({ x: x + rnd(-5, 5), y: GROUND_Y - rnd(0, 30), vy: -40, life: 0.4, size: 1, color: Math.random() < 0.5 ? '#ffffff' : '#fff7b0', glow: true });
@@ -1869,8 +1947,8 @@ export class Renderer {
     }
     const shown = smooth(this.hpShown.get(h) ?? r.hp, r.hp, dt, 10);
     this.hpShown.set(h, shown);
-    const topY = Math.max(3, y - (this.sprites.height(h.cls) || 30) - 7);
-    this.bar(x - 10, topY, 20, 2, shown / st.maxHp, r.shield > 0 ? '#7fd0ff' : '#4cd964');
+    const topY = Math.max(3 - TOP, y - (this.sprites.height(h.cls) || 30) - 8);
+    this.bar(x - 10, topY, 20, 2, shown / st.maxHp, r.shield > 0 ? '#7fd0ff' : '#4cd964', h);
   }
 
   // Poder especial del jefe: primero marca en rojo dónde va a pegar y enseguida el golpe, a su estilo.
@@ -1896,7 +1974,7 @@ export class Renderer {
       case 'lich':     // lluvia de calaveras verdes
         T.forEach((tx, j) => { for (let k = 0; k < 3; k++) fx.later(0.1 + j * 0.06 + k * 0.07, () => {
           const x = tx + rnd(-5, 5);
-          fx.add({ x: x - 10, y: -4, vx: 40, vy: 170, life: 0.32, size: 2, color: '#e6e6d6', glow: true, shape: 'star', drag: 0 });
+          fx.add({ x: x - 10, y: -TOP - 4, vx: 40, vy: 235, life: 0.32, size: 2, color: '#e6e6d6', glow: true, shape: 'star', drag: 0 });
           fx.later(0.3, () => { fx.burst(x, GROUND_Y - 4, 7, { speed: 45, colors: ['#7dffb0', '#e6e6d6', '#ffffff'], life: 0.4, glow: true, gravity: 60, size: 1 }); fx.ring(x, GROUND_Y + 1, { r1: 9, color: '#7dffb0', life: 0.3 }); });
         }); });
         fx.later(0.45, () => fx.shake(0.8));
@@ -2076,8 +2154,8 @@ export class Renderer {
     }
     if (e.slow > 0 && this.fx.on && Math.random() < 0.3) this.fx.add({ x: mx(ex) + (Math.random() - 0.5) * 10, y: GROUND_Y - Math.random() * 14, vy: -8, life: 0.4, color: '#7fd0ff', glow: true });
     const bw = e.boss ? 30 : e.leader ? 22 : e.elite ? 18 : 14;
-    const top = Math.max(9, y - sh - 8);
-    this.bar(ex - bw / 2, top, bw, 2, e.hp / e.maxHp, e.boss ? '#ffb02e' : e.elite ? ELITE_AFFIXES[e.elite].color : e.leader ? '#ffffff' : '#ff5a5a');
+    const top = Math.max((e.boss ? 7 : 3) - TOP, y - sh - (e.boss ? 10 : 9));
+    this.bar(ex - bw / 2, top, bw, 2, e.hp / e.maxHp, e.boss ? '#ffb02e' : e.elite ? ELITE_AFFIXES[e.elite].color : e.leader ? '#ffffff' : '#ff5a5a', e, !!e.boss);
     // marca chica arriba de la barra (el texto en el mundo salía espejado y tapaba): corona del líder, rombo del élite
     const mxp = Math.round(ex), myp = Math.round(top) - 4;
     if (e.leader) {
@@ -2183,12 +2261,34 @@ export class Renderer {
     ctx.restore();
   }
 
-  bar(x, y, w, h, pct, color) {
-    const { ctx } = this;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(snap(x) - 1, snap(y) - 1, w + 2, h + 2);
-    ctx.fillStyle = color;
-    ctx.fillRect(snap(x), snap(y), Math.max(0, snap(w * Math.min(1, pct))), h);
+  // Barra de vida con marco PixelLab (ui/hpbar.png 32×8, hueco x2-29 y2-5; ui/hpboss.png 48×16 con calavera, hueco x12-37 y5-9):
+  // el marco se estira en 3 partes, el relleno tiene brillo arriba y sombra abajo, y lo perdido baja despacio (estela clara).
+  bar(x, y, w, h, pct, color, key = null, boss = false) {
+    const { ctx } = this, p = Math.max(0, Math.min(1, pct));
+    const fr = this.sprites.ensure(boss ? 'ui_hpboss' : 'ui_hpbar');
+    let trail = p;
+    if (key) { const tr = (this.hpTrail ||= new WeakMap()); const old = tr.get(key) ?? p; trail = old > p ? Math.max(p, old - 0.012) : p; tr.set(key, trail); }
+    const X = snap(x), Y = snap(y);
+    if (!fr?.ok) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(X - 1, Y - 1, w + 2, h + 2);
+      ctx.fillStyle = color; ctx.fillRect(X, Y, Math.max(0, snap(w * p)), h);
+      return;
+    }
+    const img = fr.img, [L, R, T, IH] = boss ? [12, 11, 5, 5] : [2, 3, 2, 4], M = img.width - L - R;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    // se dibuja dentro del mundo espejado: se da vuelta acá para que la calavera quede a la izquierda y se vacíe hacia la derecha
+    ctx.translate(X + w / 2, 0); ctx.scale(-1, 1); ctx.translate(-(X + w / 2), 0);
+    ctx.drawImage(img, 0, 0, L, img.height, X - L, Y - T, L, img.height);
+    ctx.drawImage(img, L, 0, M, img.height, X, Y - T, w, img.height);
+    ctx.drawImage(img, img.width - R, 0, R, img.height, X + w, Y - T, R, img.height);
+    const fw = Math.round(w * p), tw = Math.round(w * trail);
+    if (tw > fw) { ctx.fillStyle = '#fff3c4'; ctx.globalAlpha = 0.85; ctx.fillRect(X + fw, Y, tw - fw, IH); ctx.globalAlpha = 1; }
+    if (fw > 0) {
+      ctx.fillStyle = color; ctx.fillRect(X, Y, fw, IH);
+      ctx.fillStyle = 'rgba(255,255,255,0.38)'; ctx.fillRect(X, Y, fw, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(X, Y + IH - 1, fw, 1);
+    }
+    ctx.restore();
   }
 
   // Textos flotantes, pensados para leerse de un vistazo:

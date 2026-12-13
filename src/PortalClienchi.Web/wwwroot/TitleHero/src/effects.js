@@ -263,10 +263,10 @@ export class Fx {
       const w = b.strong ? 6 : 4;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createLinearGradient(0, GROUND_Y - 60, 0, GROUND_Y + 2);
+      const g = ctx.createLinearGradient(0, GROUND_Y - 60 - TOP, 0, GROUND_Y + 2);
       g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, b.color);
       ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = g;
-      ctx.fillRect(snap(b.x - w / 2), GROUND_Y - 60, w, 62);
+      ctx.fillRect(snap(b.x - w / 2), GROUND_Y - 60 - TOP, w, 62 + TOP);
       ctx.fillStyle = '#fff'; ctx.globalAlpha = Math.max(0, a) * 0.8;
       ctx.fillRect(snap(b.x - 0.5), GROUND_Y - 40, 1, 42);
       ctx.restore();
@@ -453,7 +453,7 @@ export class Fx {
       const k = s.t / s.life;
       ctx.globalAlpha = 0.7 * (1 - k);
       ctx.fillStyle = s.color;
-      ctx.fillRect(snap(k * (W + 30) - 16), 0, 22, H);
+      ctx.fillRect(snap(k * (W + 30) - 16), -TOP, 22, VIEW_H);
     }
     ctx.restore();
   }

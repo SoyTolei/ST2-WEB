@@ -5,19 +5,19 @@ import { CLASSES, SKILLS, FREE_CLASSES, ASSET_V } from './data.js';
 import { loadImage } from './loader.js';
 
 const SW = 400, SH = 224;
-const FIRE = { x: 199, y: 163 };   // donde está pintada la fogata en campfire_bg (el fuego animado va justo encima)
+const FIRE = { x: 200, y: 134 };   // centro del círculo de piedras de campfire_bg (PixelLab, 14/12: sin fogata pintada)
 const SC = 1.4;
-const PORTAL = { x: 200, y: 66 };    // al confirmar se abre un portal al final del sendero del bosque y el héroe se mete
+const PORTAL = { x: 202, y: 34 };    // al confirmar se abre un portal al final del sendero del bosque y el héroe se mete
 const RISE = 0.5;                    // lo que tarda en pararse (animación «stand» de PixelLab)
 // Sentados en ronda alrededor del fuego (dejando el frente libre para ver la hoguera)
 const LAYOUT = [
-  ['fisher', 200, 112],
-  ['ranger', 128, 120],
-  ['knight', 272, 120],
-  ['sorcerer', 66, 146],
-  ['chef', 334, 146],
-  ['hunter', 132, 198],
-  ['priest', 268, 198],
+  ['fisher', 200, 96],
+  ['ranger', 136, 104],
+  ['knight', 264, 104],
+  ['sorcerer', 112, 140],
+  ['chef', 288, 140],
+  ['hunter', 146, 176],
+  ['priest', 254, 176],
 ];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -243,7 +243,7 @@ export class Campfire {
     const ctx = this.ctx, t = this.t;
     ctx.clearRect(0, 0, SW, SH);
     ctx.fillStyle = '#070912'; ctx.fillRect(0, 0, SW, SH);
-    if (this.bg.complete && this.bg.naturalWidth) { ctx.filter = 'brightness(1.5) saturate(1.2)'; ctx.drawImage(this.bg, 0, 0, SW, SH); ctx.filter = 'none'; }
+    if (this.bg.complete && this.bg.naturalWidth) { ctx.filter = 'brightness(1.05)'; ctx.drawImage(this.bg, 0, 0, SW, SH); ctx.filter = 'none'; }
     const fl = 0.82 + 0.18 * Math.sin(t * 14) + 0.08 * Math.sin(t * 37) + 0.04 * Math.sin(t * 71);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(FIRE.x, FIRE.y - 8, 2, FIRE.x, FIRE.y - 8, 130 * fl);
@@ -322,7 +322,7 @@ export class Campfire {
     const frames = this.fireFrames || [];
     const fr = frames[Math.floor(t * 8) % (frames.length || 1)];
     if (fr && fr.complete && fr.naturalWidth) {
-      ctx.drawImage(fr, Math.round(fx - 16), Math.round(fy - 27), 32, 32);   // tapa la fogata pintada (incluida su base blanca)
+      ctx.drawImage(fr, Math.round(fx - 20), Math.round(fy - 34), 40, 40);   // fuego centrado en el círculo de piedras
     }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';

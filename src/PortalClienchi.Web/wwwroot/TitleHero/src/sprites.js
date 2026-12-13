@@ -27,7 +27,9 @@ export function defaultSprites(base = 'assets/') {
     s['bg_' + i] = { src: `${base}bg_${i}.png?v=${ASSET_V}` };
     for (let z = 1; z <= 2; z++) s[`bg_${i}_${z}`] = { src: `${base}bg_${i}_${z}.png?v=${ASSET_V}` };
     s['glow_' + i] = { src: `${base}glow_${i}.png?v=${ASSET_V}` };
-    if (i === 0) s.ui_banner = { src: `${base}ui/stage_banner.png?v=${ASSET_V}` };   // cinta del nombre de la fase (PixelLab)   // luces de cada fondo (ventanas, lava, neón...), para que «vivan»
+    if (i === 0) s.ui_banner = { src: `${base}ui/stage_banner.png?v=${ASSET_V}` };   // cinta del nombre de la fase (PixelLab)
+    if (i === 0) s.isl_3_1 = { src: `${base}isl_3_1.png?v=${ASSET_V}` };   // islas flotantes recortadas (se mueven solas)
+    if (i === 0) { s.ui_hpbar = { src: `${base}ui/hpbar.png?v=${ASSET_V}` }; s.ui_hpboss = { src: `${base}ui/hpboss.png?v=${ASSET_V}` }; }   // marcos de barras de vida (PixelLab)   // luces de cada fondo (ventanas, lava, neón...), para que «vivan»
     for (let z = 1; z <= 2; z++) s[`glow_${i}_${z}`] = { src: `${base}glow_${i}_${z}.png?v=${ASSET_V}` };
 
   }
