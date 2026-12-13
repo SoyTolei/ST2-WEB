@@ -31,6 +31,7 @@ const PARTY_LINE = {
   knight: 'Tanque cuerpo a cuerpo', ranger: 'Ataque rápido a distancia', sorcerer: 'Magia en área',
   priest: 'Cura y potencia al grupo', hunter: 'Ballesta, trampas y crítico', chef: 'Tanque que aturde y cura', fisher: 'Ralentiza y pesca más botín',
 };
+const SKILL_ART = new Set(['shield_charge', 'aegis', 'rapid_fire', 'arrow_rain', 'fireball', 'ice_orb', 'blessing', 'wrath', 'frost_bolt', 'trap', 'frying_pan', 'feast', 'hook', 'net']);
 const TABS = [
   // orden pedido por el usuario: Héroe, Mejoras, Runas, Mascotas, Campaña, Ajustes
   ['heroes', 'Héroe'], ['up', 'Mejoras'], ['runes', 'Runas'],
@@ -765,7 +766,12 @@ export class UI {
     return `<div class="tbh-orbs">${this.skillOrb(i, 0)}${this.skillOrb(i, 1)}</div>`;
   }
 
+  // íconos de poderes y ultis hechos con PixelLab (ui/skills/<id>.png); el dibujo a mano queda de respaldo
   skillIcon(id) {
+    if (SKILL_ART.has(id)) return `${this.assets}ui/skills/${id}.png?v=${ASSET_V}`;
+    return this.skillIconDrawn(id);
+  }
+  skillIconDrawn(id) {
     if (!this._skIco) this._skIco = {};
     if (this._skIco[id]) return this._skIco[id];
     const c = document.createElement('canvas');

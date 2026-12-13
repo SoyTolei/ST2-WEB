@@ -23,7 +23,7 @@ const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3
 const emptyEquip = () => Object.fromEntries(EQUIP_KEYS.map((k) => [k, null]));
 const newHero = (cls, level = 1) => ({ cls, level, xp: 0, equip: emptyEquip(), skills: {} });
 const newRt = () => ({ hp: 0, cd: 0, dead: false, reviveT: 0, hit: 0, atk: 0, healCd: 2, shield: 0, shieldT: 0, cds: {}, cnt: {} });
-const LATE_ENEMIES = new Set(['scarecrow', 'octopus', 'mimic', 'scorpion', 'echo']);   // enemigos que suman variedad desde Pesadilla
+const LATE_ENEMIES = new Set(['scarecrow', 'octopus', 'mimic', 'scorpion', 'echo', 'boar', 'hermit', 'necro', 'brute', 'voidworm']);   // enemigos que suman variedad desde Pesadilla (uno nuevo por acto ya sale en Normal)
 export const globalStage = (l) => l.d * STAGES_PER_DIFF + l.a * 10 + l.s;     // 1..200
 
 export function newState() {
@@ -151,6 +151,7 @@ export class Game {
 
   completeStage() {
     this.leaderAt = null;
+    this.enemies = this.enemies.filter((e) => !e.summon);   // los esqueletos del nigromante se deshacen con él
     this.pendingRevive = true;   // los caídos vuelven al llegar a la fase nueva (su fantasmita cruza el portal con el grupo)
     const s = this.s, l = this.cur();
     const before = s.cleared;
@@ -448,6 +449,10 @@ export class Game {
       const r = this.rt[i];
       r.hit = Math.max(0, r.hit - dt);
       r.atk = Math.max(0, r.atk - dt);
+      if (r.burn?.t > 0 && !r.dead) {   // quemadura del elemental de fuego
+        r.burn.t -= dt; r.burn.acc = (r.burn.acc || 0) + dt;
+        if (r.burn.acc >= 0.5) { r.burn.acc -= 0.5; r.hp -= r.burn.dps * 0.5; if (r.hp <= 0) { r.hp = 0; r.dead = true; r.reviveT = 8; } }
+      }
       if (r.shieldT > 0) { r.shieldT -= dt; if (r.shieldT <= 0) r.shield = 0; }
       // el caído se queda atrás: no revive solo, vuelve al pasar de fase (ver reviveFallen)
       // pasiva del fantasmita (muy suave): cada 6 s le da un poquito de vida (1,5%) al compañero más golpeado
@@ -509,6 +514,17 @@ export class Game {
       const hitReach = range ? 42 : 18 + half;
       if (e.kind === 'scarecrow' && e.walk < 100 && e.x - stopX < 46) { e.walk = 150; this.emit('pounce', { x: e.x }); }   // salta de golpe
       if (e.burrow && e.x <= stopX + 1) { e.burrow = false; this.emit('emerge', { x: e.x, kind: e.kind }); }               // sale de la lava
+      if (e.healT != null && (e.healT -= dt) <= 0) {   // chamán: cura 25% al compañero más golpeado
+        e.healT = 4;
+        const t = this.enemies.filter((o) => o !== e && o.hp > 0 && o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (t) { t.hp = Math.min(t.maxHp, t.hp + t.maxHp * 0.25); this.emit('enemyHeal', { from: e.x, x: t.x }); }
+      }
+      if (e.summonT != null && e.x < W && (e.summonT -= dt) <= 0 && e.summons < 2) {   // nigromante: levanta un esqueleto a su lado
+        e.summonT = 7; e.summons++;
+        const st0 = this.enemyStats(this.curG(), false), sk = this.makeEnemy('skeleton', { ...st0, hp: st0.hp * 0.5, gold: 0, xp: st0.xp * 0.3 }, false, (e.slot || 0) + 1, e.x + 12);
+        sk.summon = true; this.enemies.push(sk); this.emit('summon', { x: e.x + 12 });
+      }
+      if (e.blink && e.age > 1.2 && e.x > stopX + 50 && e.x < W) { e.blink = false; const from = e.x; e.x = Math.max(stopX + 4, e.x - 60); this.emit('blink', { from, x: e.x }); }
       if (e.x > stopX + 0.4) {
         e.x = Math.max(stopX, e.x - (e.walk * (slowed ? 0.4 : 1) * chilled + (this.marching ? SCROLL_SPEED : 0)) * (e.x > W + 8 ? 3 : 1) * dt);
       } else if (alive.length && dist <= hitReach) {
@@ -522,7 +538,10 @@ export class Game {
           for (let k = 0; k < alive.length; k++) { roll -= weights[k]; if (roll <= 0) { target = alive[k]; break; } }
           this.emit('enemyAttack', { kind: e.kind, boss: e.boss, x: e.x, hx: this.heroX(target), hero: target, ranged: !!range });
           const hpBefore = this.rt[target]?.hp || 0;
-          this.damageHero(target, e.atk * (range ? 0.85 : 1));
+          this.damageHero(target, e.atk * (range ? 0.85 : 1) * (e.charge ? 2 : 1));
+          if (e.charge) { e.charge = false; this.emit('charge', { x: e.x }); }
+          if (e.kind === 'siren' && this.rt[target]) { this.rt[target].inkT = 2; this.emit('song', { i: target, x: this.heroX(target) }); }
+          if (e.burnHero && this.rt[target] && !this.rt[target].dead) this.rt[target].burn = { t: 3, dps: e.atk * 0.15 };
           if (e.elite === 'vampirico') e.hp = Math.min(e.maxHp, e.hp + Math.max(0, hpBefore - (this.rt[target]?.hp || 0)) * 0.6);
           if (e.kind === 'octopus' && this.rt[target]) { this.rt[target].inkT = 2.5; this.emit('ink', { i: target, x: this.heroX(target) }); }   // tinta: ataca más lento un rato
         }
@@ -693,6 +712,17 @@ export class Game {
     if (kind === 'mimic') { e.gold = st.gold * 3; e.hp = e.maxHp = st.hp * 1.3; e.walk = 30; }   // parece un cofre: más duro y deja mucho oro
     if (kind === 'scorpion') { e.walk = 70; e.burrow = true; }                        // va enterrado en la lava y sale al lado del grupo
     if (kind === 'echo') { e.atk = st.atk * 1.15; e.hp = e.maxHp = st.hp * 0.85; }    // copia oscura: pega más, aguanta menos
+    // los diez nuevos (12/12), cada uno con algo propio
+    if (kind === 'shaman') { e.hp = e.maxHp = st.hp * 0.8; e.healT = 3; }            // chamán: cura al compañero más golpeado
+    if (kind === 'boar') { e.walk = 72; e.charge = true; }                             // jabalí: llega corriendo y el primer golpe es doble
+    if (kind === 'siren') { e.hp = e.maxHp = st.hp * 0.85; }                           // sirena: su canto hace pegar más lento
+    if (kind === 'hermit') { e.walk = 20; e.dr = 0.35; e.hp = e.maxHp = st.hp * 1.2; } // ermitaño: caparazón (recibe menos daño)
+    if (kind === 'skarcher') { e.atk = st.atk * 1.1; e.hp = e.maxHp = st.hp * 0.8; }   // arquero: pega de lejos
+    if (kind === 'necro') { e.summonT = 4; e.summons = 0; }                            // nigromante: levanta esqueletos
+    if (kind === 'firelem') { e.burnHero = true; }                                     // elemental: quema al que golpea
+    if (kind === 'brute') { e.hp = e.maxHp = st.hp * 1.8; e.atk = st.atk * 1.5; e.cdMul = 1.4; e.walk = 26; }   // bruto: lento y pega fuerte
+    if (kind === 'voidmage') { e.blink = true; }                                       // mago: se teletransporta hacia el grupo
+    if (kind === 'voidworm') { e.walk = 60; e.burrow = true; }                         // gusano: viaja bajo tierra
     return e;
   }
 
@@ -757,6 +787,7 @@ export class Game {
 
   onEnemyDeath(e) {
     const s = this.s, l = this.cur();
+    if (e.summon) { this.emit('kill', { x: e.x, kind: e.kind, boss: false, gold: 0, bestRarity: -1 }); return; }   // invocado: no suma
     const gold = Math.max(1, Math.round(e.gold * this.goldMult()));
     s.gold += gold;
     s.totalKills++;

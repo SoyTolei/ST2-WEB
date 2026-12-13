@@ -47,12 +47,13 @@ export const SELL_K = 0.3;
 export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al terminar un stage
 // Medio ancho de cada enemigo en la pantalla (px, medido de su dibujo): se frena a esa distancia del héroe del frente
 // para no quedar encimado, y los que vienen atrás hacen fila en vez de amontonarse.
-export const ENEMY_HALF = {"slime": 7, "goblin": 9, "wolf": 16, "mushroom": 8, "beetle": 14, "skeleton": 8, "bat": 9, "ghost": 7, "spider": 12, "imp": 9, "salamander": 8, "golem": 10, "hellhound": 17, "cultist": 11, "shadow": 15, "voideye": 8, "voiddemon": 9, "crab": 8, "stonewolf": 12, "gull": 11, "jelly": 7, "drowned": 5, "scarecrow": 9, "octopus": 11, "mimic": 11, "scorpion": 14, "echo": 9, "treant": 12, "lich": 9, "dragon": 25, "titan": 13, "leviathan": 19};
+export const ENEMY_HALF = {"slime": 7, "goblin": 9, "wolf": 16, "mushroom": 8, "beetle": 14, "skeleton": 8, "bat": 9, "ghost": 7, "spider": 12, "imp": 9, "salamander": 8, "golem": 10, "hellhound": 17, "cultist": 11, "shadow": 15, "voideye": 8, "voiddemon": 9, "crab": 8, "stonewolf": 12, "gull": 11, "jelly": 7, "drowned": 5, "scarecrow": 9, "octopus": 11, "mimic": 11, "scorpion": 14, "echo": 9, "shaman": 8, "boar": 13, "siren": 8, "hermit": 11, "skarcher": 8, "necro": 8, "firelem": 9, "brute": 11, "voidmage": 8, "voidworm": 9, "treant": 12, "lich": 9, "dragon": 25, "titan": 13, "leviathan": 19};
 // Enemigos que pegan a distancia (alcance desde su posición hacia el frente)
 export const ENEMY_RANGE = {
   skeleton: 78, bat: 86, ghost: 82, cultist: 90, shadow: 84, imp: 72, voideye: 88,
   lich: 100, dragon: 110, voiddemon: 95,
   drowned: 82, leviathan: 110, gull: 70,
+  shaman: 80, siren: 82, skarcher: 92, necro: 86, voidmage: 90,   // los nuevos que atacan a distancia
 };
 
 // ---------- Tipos de daño y resistencias ----------
@@ -71,6 +72,9 @@ export const CLASS_DMG = {
 };
 // Resistencia por tipo de monstruo (0.5 = recibe 50% menos; negativo = débil). Fomenta variar de clases.
 export const ENEMY_RES = {
+  shaman: { light: 0.2 }, boar: { phys: 0.15, fire: -0.2 }, siren: { cold: 0.3, light: -0.25 }, hermit: { phys: 0.3, light: -0.3 },
+  skarcher: { cold: 0.3, light: -0.15 }, necro: { chaos: 0.4, light: -0.25 }, firelem: { fire: 0.6, cold: -0.4 }, brute: { fire: 0.3, cold: -0.2 },
+  voidmage: { chaos: 0.5, light: -0.2 }, voidworm: { chaos: 0.3, fire: -0.15 },
   slime:     { cold: 0.4, fire: -0.15 },
   goblin:    {},
   wolf:      { cold: 0.2 },
@@ -222,18 +226,18 @@ export const XP9_MULT = 2;        // los stages terminados en 9 dan más XP
 export const START_STONES = 3;
 export const STONE_DROP = 0.035;   // probabilidad de piedra del alma por kill
 export const PETS = [
-  // need = kills online de ese monstruo; d = dificultad desde la que se puede ganar (0 Normal … 3 Tormento).
+  // need = kills online de ese monstruo (×0,72 desde que cada acto tiene más tipos de enemigo); d = dificultad desde la que se puede ganar (0 Normal … 3 Tormento).
   // Salen tres por dificultad desde Pesadilla, una por cada acto con mascotas: el grupo las va sumando en orden
   // (antes con quedarse quieto en un jefe se juntaban todas en Normal).
-  { kind: 'slime',     name: 'Slimey',    d: 1, need: 300, bonus: { goldP: 0.06 },  text: '+6% oro' },
-  { kind: 'skeleton',  name: 'Bonito',    d: 1, need: 600, bonus: { atkP: 0.05 },   text: '+5% ATK' },
-  { kind: 'imp',       name: 'Chispa',    d: 1, need: 600, bonus: { critAdd: 3 },   text: '+3% crítico' },
-  { kind: 'goblin',    name: 'Gobbo',     d: 2, need: 420, bonus: { xpP: 0.06 },    text: '+6% EXP' },
-  { kind: 'bat',       name: 'Murci',     d: 2, need: 680, bonus: { dropP: 0.06 },  text: '+6% botín' },
-  { kind: 'golem',     name: 'Rocky',     d: 2, need: 780, bonus: { hpP: 0.08 },    text: '+8% vida' },
-  { kind: 'wolf',      name: 'Fenrir Jr', d: 3, need: 500, bonus: { speedP: 0.04 }, text: '+4% vel. de ataque' },
-  { kind: 'ghost',     name: 'Boo',       d: 3, need: 780, bonus: { hpP: 0.05 },    text: '+5% vida' },
-  { kind: 'hellhound', name: 'Cerbi',     d: 3, need: 940, bonus: { atkP: 0.08 },   text: '+8% ATK' },
+  { kind: 'slime',     name: 'Slimey',    d: 1, need: 220, bonus: { goldP: 0.06 },  text: '+6% oro' },
+  { kind: 'skeleton',  name: 'Bonito',    d: 1, need: 430, bonus: { atkP: 0.05 },   text: '+5% ATK' },
+  { kind: 'imp',       name: 'Chispa',    d: 1, need: 430, bonus: { critAdd: 3 },   text: '+3% crítico' },
+  { kind: 'goblin',    name: 'Gobbo',     d: 2, need: 300, bonus: { xpP: 0.06 },    text: '+6% EXP' },
+  { kind: 'bat',       name: 'Murci',     d: 2, need: 400, bonus: { dropP: 0.06 },  text: '+6% botín' },
+  { kind: 'golem',     name: 'Rocky',     d: 2, need: 560, bonus: { hpP: 0.08 },    text: '+8% vida' },
+  { kind: 'wolf',      name: 'Fenrir Jr', d: 3, need: 360, bonus: { speedP: 0.04 }, text: '+4% vel. de ataque' },
+  { kind: 'ghost',     name: 'Boo',       d: 3, need: 450, bonus: { hpP: 0.05 },    text: '+5% vida' },
+  { kind: 'hellhound', name: 'Cerbi',     d: 3, need: 680, bonus: { atkP: 0.08 },   text: '+8% ATK' },
 ];
 
 // Árbol de runas: 4 ramas × 12 nodos + 1 piedra angular por rama. Cada 3er nodo trae un extra de la rama y cada 4º es grande.
@@ -300,15 +304,15 @@ export const CLASS_LOOT = {
 };
 
 export const ACTS = [
-  { name: 'Los Campos de Saint Catalina', art: 0, sky: ['#16324a', '#2f6b4f'], ground: '#2b4a2e', enemies: ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'scarecrow'], boss: 'treant', terrain: 'grass',
+  { name: 'Los Campos de Saint Catalina', art: 0, sky: ['#16324a', '#2f6b4f'], ground: '#2b4a2e', enemies: ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'scarecrow', 'shaman', 'boar'], boss: 'treant', terrain: 'grass',
     zones: ['La Pradera de Finky', 'El Bosque de los Susurros', 'El Claro Sagrado'] },
-  { name: 'Mar del Silver', art: 4, sky: ['#1a2a5a', '#ff8a5a'], ground: '#a89060', enemies: ['stonewolf', 'gull', 'crab', 'drowned', 'jelly', 'octopus'], boss: 'leviathan', terrain: 'sea',
+  { name: 'Mar del Silver', art: 4, sky: ['#1a2a5a', '#ff8a5a'], ground: '#a89060', enemies: ['stonewolf', 'gull', 'crab', 'drowned', 'jelly', 'octopus', 'siren', 'hermit'], boss: 'leviathan', terrain: 'sea',
     zones: ['La Rambla de los Lobos', 'El Puerto Oxidado', 'El Filo del Acantilado'] },
-  { name: 'La Mazmora Roiters', art: 1, sky: ['#1b1b2f', '#3a2f55'], ground: '#34304a', enemies: ['skeleton', 'bat', 'ghost', 'spider', 'mimic'],  boss: 'lich',   terrain: 'dungeon',
+  { name: 'La Mazmora Roiters', art: 1, sky: ['#1b1b2f', '#3a2f55'], ground: '#34304a', enemies: ['skeleton', 'bat', 'ghost', 'spider', 'mimic', 'skarcher', 'necro'],  boss: 'lich',   terrain: 'dungeon',
     zones: ['La Cripta Olvidada', 'Los Pasillos del Eco', 'La Cámara del Liche'] },
-  { name: 'Tierras del Fuego', art: 2,     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander', 'scorpion'], boss: 'dragon', terrain: 'lava',
+  { name: 'Tierras del Fuego', art: 2,     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander', 'scorpion', 'firelem', 'brute'], boss: 'dragon', terrain: 'lava',
     zones: ['Las Llanuras de Ceniza', 'Los Ríos de Lava', 'El Nido del Dragón'] },
-  { name: 'El Vacío Final', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye', 'echo'], boss: 'titan', terrain: 'void', secret: true,
+  { name: 'El Vacío Final', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye', 'echo', 'voidmage', 'voidworm'], boss: 'titan', terrain: 'void', secret: true,
     zones: ['La Grieta del Abismo', 'Las Islas Flotantes', 'El Núcleo del Caos'] },
 ];
 
@@ -321,6 +325,8 @@ export const ENEMY_NAMES = {
   imp: 'Diablillo', salamander: 'Salamandra', golem: 'Gólem', hellhound: 'Perro Infernal', dragon: 'Dragón Rojo',
   cultist: 'Cultista del caos', shadow: 'Caballero de las sombras', voideye: 'Ojo del vacío', voiddemon: 'Demonio del vacío', titan: 'Titán del caos',
   scarecrow: 'Espantapájaros embrujado', octopus: 'Pulpo del puerto', mimic: 'Mímico', scorpion: 'Escorpión de magma', echo: 'Eco del vacío',
+  shaman: 'Chamán goblin', boar: 'Jabalí salvaje', siren: 'Sirena del muelle', hermit: 'Cangrejo ermitaño', skarcher: 'Esqueleto arquero',
+  necro: 'Nigromante', firelem: 'Elemental de fuego', brute: 'Demonio bruto', voidmage: 'Mago del vacío', voidworm: 'Gusano del vacío',
   stonewolf: 'Lobo de piedra', gull: 'Gaviota gigante', crab: 'Cangrejo del puerto', jelly: 'Aguaviva', drowned: 'Ahogado', leviathan: 'Leviatán',
 };
 
@@ -330,6 +336,7 @@ export const ENEMY_LOOK = {
   imp: '#e05a3a', salamander: '#ff6a2a', golem: '#8a7a6a', hellhound: '#c03a2a', dragon: '#d03030',
   cultist: '#6a3aa0', shadow: '#2a2438', voideye: '#c06bff', voiddemon: '#7a2a8a', titan: '#4a2a6a',
   scarecrow: '#c08a3a', octopus: '#c0405a', mimic: '#d0a040', scorpion: '#ff6a2a', echo: '#a050ff',
+  shaman: '#7aff5a', boar: '#8a5a3a', siren: '#3ad0b0', hermit: '#e06a3a', skarcher: '#d8d0b8', necro: '#7aff8a', firelem: '#ff8a2a', brute: '#e03a2a', voidmage: '#c06bff', voidworm: '#9a6ad8',
   crab: '#e0553a', stonewolf: '#9a948a', gull: '#f0f0f0', jelly: '#ff7ae6', drowned: '#5affd0', leviathan: '#2a8aff',
 };
 

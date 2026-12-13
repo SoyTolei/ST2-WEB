@@ -154,8 +154,8 @@ export class Sprites {
 }
 
 const g_hero = (r, i) => r.g.s.heroes[i];
-const RUNNERS = new Set(['wolf', 'hellhound', 'stonewolf', 'goblin', 'skeleton']);
-const AFTER = new Set(['ghost', 'shadow', 'bat', 'voiddemon', 'imp', 'voideye', 'drowned']);
+const RUNNERS = new Set(['wolf', 'hellhound', 'stonewolf', 'goblin', 'skeleton', 'boar', 'skarcher']);
+const AFTER = new Set(['ghost', 'shadow', 'bat', 'voiddemon', 'imp', 'voideye', 'drowned', 'voidmage']);
 const walkingNow = (r, e) => { const p = r.ex.get(e); return p !== undefined && Math.abs(e.x - p) > 0.01; };
 const HZ = 36;                  // y del horizonte: arriba el paisaje lejano, abajo el suelo donde caminan todos
 const PROP_KINDS = [
@@ -388,6 +388,12 @@ export class Renderer {
       if (pet && !pet.fetch) pet.fetch = { x: p.x, t0: g.time };
     });
     g.on('enemyAttack', (e) => this.onEnemyAttack(e));
+    // los diez nuevos: chamán que cura, nigromante que invoca, mago que se teletransporta, jabalí que embiste, sirena que canta
+    g.on('enemyHeal', ({ from, x }) => { const a = mx(from), b = mx(x); fx.projectile({ kind: 'bolt', x0: a, y0: GROUND_Y - 14, x1: b, y1: GROUND_Y - 10, dur: 0.3, onHit: () => fx.sparkle(b, GROUND_Y - 10, ['#7aff5a', '#e8fff0'], 8, 18) }); });
+    g.on('summon', ({ x }) => { const sx = mx(x); fx.ring(sx, GROUND_Y + 1, { r1: 14, color: '#7aff8a', life: 0.5, width: 2 }); fx.burst(sx, GROUND_Y, 10, { speed: 30, angle: -Math.PI / 2, spread: 1.2, colors: ['#7aff8a', '#2a5a2a', '#e8e8d0'], life: 0.6, gravity: 40, size: 1 }); });
+    g.on('blink', ({ from, x }) => { [from, x].forEach((p) => { const sx = mx(p); fx.ring(sx, GROUND_Y - 8, { r1: 12, color: '#c06bff', life: 0.35, width: 2 }); fx.sparkle(sx, GROUND_Y - 10, ['#c06bff', '#ffffff'], 7, 16); }); });
+    g.on('charge', ({ x }) => { const sx = mx(x); fx.burst(sx + 6, GROUND_Y, 10, { speed: 50, angle: 0, spread: 0.7, colors: ['#b8a88a', '#d8c8a8'], life: 0.4, drag: 3, size: 1 }); fx.shake(0.9); });
+    g.on('song', ({ x }) => { const sx = mx(x); for (let k = 0; k < 3; k++) fx.later(k * 0.1, () => fx.add({ x: sx + rnd(-6, 6), y: GROUND_Y - 22, vy: -12, vx: rnd(-6, 6), life: 0.7, color: '#3ad0b0', glow: true, size: 1, shape: 'star' })); });
     // el élite Explosivo revienta al morir
     g.on('eliteBoom', ({ x }) => { const sx = mx(x); fx.ring(sx, GROUND_Y + 1, { r1: 34, color: '#ff9a2a', life: 0.45, width: 3 }); fx.burst(sx, GROUND_Y - 8, 18, { speed: 70, spread: Math.PI * 2, colors: ['#ff9a2a', '#ffd34a', '#ffffff', '#5a3a2a'], life: 0.5, glow: true, drag: 2, size: 2 }); fx.flash('#ff9a2a', 0.25); fx.shake(1.6); sfx.play('boom'); });
     g.on('heal', ({ x }) => {
@@ -1781,7 +1787,7 @@ export class Renderer {
     const bob = hasAtlas ? 0 : Math.abs(Math.sin(g.time * 6 + e.x * 0.1)) * 2 * (e.boss ? 0.5 : 1);
     const ap = e.atkAnim > 0 ? 1 - e.atkAnim / 0.25 : -1;   // progreso del ataque: primero se echa hacia atrás, luego se abalanza
     const lunge = ap < 0 ? 0 : ap < 0.3 ? snap((ap / 0.3) * 3) : -snap(Math.sin(Math.PI * ((ap - 0.3) / 0.7)) * 10);
-    const FLY = { bat: 11, ghost: 7, dragon: 3, gull: 10, jelly: 6, voideye: 5 };
+    const FLY = { bat: 11, ghost: 7, dragon: 3, gull: 10, jelly: 6, voideye: 5, siren: 2, voidmage: 3 };
     // los voladores entran en picada desde arriba y se quedan flotando
     const dive = FLY[e.kind] && !e.boss ? Math.max(0, Math.min(1, (e.x - FRONT_X - 40) / 140)) * 16 : 0;
     const fly = FLY[e.kind] ? snap(FLY[e.kind] + dive + Math.sin(g.time * 3 + (e.slot || 0)) * 2) : 0;
