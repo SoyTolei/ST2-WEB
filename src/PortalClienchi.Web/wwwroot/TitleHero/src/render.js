@@ -271,6 +271,9 @@ export class Renderer {
     // 14/12: animaciones de poderes hechas con PixelLab (8 cuadros, más fluidas)
     for (const k of ['arrows', 'fireboom', 'iceburst', 'thunder', 'dome', 'net', 'smash', 'feast', 'holypillar', 'trapsnap'])
       this.fx.loadSheet('px_' + k, fxBase + `fx/px_${k}.png?v=` + ASSET_V, fxBase + `fx/px_${k}.json?v=` + ASSET_V);
+    // ultis épicas (PixelLab, 128×128 y 16 cuadros): ocupan toda la franja, del cielo al suelo
+    for (const k of ['aegis', 'feast', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'net'])
+      this.fx.loadSheet('ux_' + k, fxBase + `fx/ux_${k}.png?v=` + ASSET_V, fxBase + `fx/ux_${k}.json?v=` + ASSET_V, { now: true });
     this.amb = new Ambient();
     this.back = new Backdrop(); this.back.fx = this.fx;
     this.mouse = null;
@@ -737,6 +740,12 @@ export class Renderer {
     const hero = this.g.s.heroes[s.hero];
     // zona de los poderes de área: todo el frente enemigo (aunque quede un solo monstruo, se ve que cubre el área)
     const AX0 = 6, AX1 = Math.max(40, mx(FRONT_X) - 14), across = (n, fn) => { for (let k = 0; k < n; k++) fn(AX0 + ((k + 0.5) / n) * (AX1 - AX0) + rnd(-4, 4), k); };
+    // ulti épica: la animación grande de PixelLab, sobre el grupo (Égida, Banquete) o sobre el frente enemigo (el resto)
+    const UX = { aegis: ['party', 0.62], feast: ['party', 0.62], arrow_rain: ['foe', 0.68], ice_orb: ['foe', 0.68], wrath: ['foe', 0.68], trap: ['target', 0.6], net: ['foe', 0.72] }[s.id];
+    if (UX) {
+      const ux = UX[0] === 'party' ? party.reduce((a, b) => a + b, 0) / Math.max(1, party.length) : UX[0] === 'target' && P ? P.x : T.length ? T.reduce((a, t) => a + t.x, 0) / T.length : (AX0 + AX1) / 2;
+      fx.play('ux_' + s.id, ux, GROUND_Y + 4, { scale: UX[1] });
+    }
     switch (s.id) {
       case 'shield_charge': {
         if (P && hero) this.lungeAt(hero, s.x, s.primary.x);
@@ -2274,7 +2283,7 @@ export class Renderer {
       ctx.fillStyle = color; ctx.fillRect(X, Y, Math.max(0, snap(w * p)), h);
       return;
     }
-    const img = fr.img, [L, R, T, IH] = boss ? [12, 11, 5, 5] : [2, 3, 2, 4], M = img.width - L - R;
+    const img = fr.img, [L, R, T, IH] = boss ? [12, 11, 5, 3] : [2, 3, 2, 2], M = img.width - L - R;   // 14/12: más finas (pedido del usuario)
     ctx.save(); ctx.imageSmoothingEnabled = false;
     // se dibuja dentro del mundo espejado: se da vuelta acá para que la calavera quede a la izquierda y se vacíe hacia la derecha
     ctx.translate(X + w / 2, 0); ctx.scale(-1, 1); ctx.translate(-(X + w / 2), 0);
