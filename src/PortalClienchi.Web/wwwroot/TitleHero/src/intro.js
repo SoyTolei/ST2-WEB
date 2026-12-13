@@ -23,7 +23,7 @@ const CARDS = [
 
 export class Intro {
   // host: contenedor · sprites: instancia de Sprites · opts: { iconBase, onPlay }
-  constructor(host, sprites, { iconBase = 'assets/ui/icons/', onPlay = () => {}, onLore = null } = {}) {
+  constructor(host, sprites, { iconBase = 'assets/ui/icons/', onPlay = () => {}, onLore = null, getSound = null, onSound = null } = {}) {
     this.host = host;
     host.tbhIntro = this;   // para las pruebas automáticas
     const letters = [...GAME_TITLE.toUpperCase()].map((c, i) => {
@@ -45,11 +45,15 @@ export class Intro {
           <div class="tbh-purse"><div class="tbh-coins"><img class="tbh-ico" src="${iconBase}coin.png" width="16" height="16" alt=""><b data-k="dgold"></b></div>
           <div class="tbh-coins rune"><img class="tbh-ico" src="${iconBase}rune.png" width="16" height="16" alt=""><b data-k="drunes"></b></div></div>
         </div>
-        <div class="tbh-intro-tag">DEMO</div></div>
+        <div class="tbh-intro-tag">DEMO</div>${onSound ? `<button type="button" class="tbh-intro-snd" data-intro="snd"></button>` : ''}</div>
       <div class="tbh-intro-cards">${CARDS.map(([ic, h, sub, p]) => `<div class="tbh-intro-card" tabindex="0"><img src="${iconBase}${ic}.png" width="48" height="48" alt="" onerror="this.style.display='none'"><span class="tbh-intro-cardtx"><b>${h}</b><small>${sub}</small></span><div class="tbh-intro-cardtip" role="tooltip"><div class="tbh-tipname">${h}</div>${p}</div></div>`).join('')}</div>
       <div class="tbh-intro-btns"><button class="tbh-intro-play" data-intro="play">¡Jugar!</button>${onLore ? '<button class="tbh-intro-lore" data-intro="lore">📜 La historia</button>' : ''}</div></div>`;
     host.querySelector('[data-intro=play]').addEventListener('click', () => onPlay());
     host.querySelector('[data-intro=lore]')?.addEventListener('click', () => onLore());
+    // parlante al lado de DEMO (PixelLab): música y sonido arrancan apagados; un clic los prende o los apaga
+    const snd = host.querySelector('[data-intro=snd]');
+    const paintSnd = () => { const on = !!getSound?.(); snd.innerHTML = `<img src="${iconBase}speaker_${on ? 'on' : 'off'}.png?v=1" width="32" height="32" alt="">`; snd.title = on ? 'Apagar música y sonido' : 'Prender música y sonido'; snd.classList.toggle('on', on); };
+    if (snd) { paintSnd(); snd.addEventListener('click', () => { onSound(); paintSnd(); }); }
     document.documentElement.classList.add('tbh-intro-on');   // mientras está la portada, el título grande de la página se oculta (no se ven dos)
 
     // partida de demostración: un trío al azar, con vida infinita, que rota de grupo y de acto

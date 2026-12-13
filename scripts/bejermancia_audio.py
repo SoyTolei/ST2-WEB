@@ -69,7 +69,10 @@ SFX = {
 M = ('original 16-bit SNES style adventure RPG video game music, chiptune mixed with orchestral instruments, '
      'heroic fantasy, seamless loop, instrumental, no vocals')
 MUSIC = {
-    'title':  (M + ', grand heroic main theme for the title screen, memorable melody, hopeful and epic', 60000),
+    # tema principal (portada/demo): distinto del resto, más sinfónico que chiptune
+    'title':  ('original legendary fantasy RPG main theme overture, full symphonic orchestra with bold brass fanfare, soaring strings, '
+               'timpani and warm choir pads, a few retro 16-bit chime accents, majestic 3/4 waltz-like march, one unforgettable '
+               'heroic leitmotif that builds and returns, sense of a grand journey beginning, seamless loop, instrumental, no vocals', 60000),
     'camp':   (M + ', calm cozy campfire night theme, soft harp and flute, crickets mood, gentle', 45000),
     'act0':   (M + ', bright cheerful overworld field theme, adventurous, green meadows and forests', 60000),
     'act4':   (M + ', breezy seaside town theme with accordion feel, sunset ocean promenade, warm and lively', 60000),

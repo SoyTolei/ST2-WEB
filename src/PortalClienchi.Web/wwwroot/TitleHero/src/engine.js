@@ -50,7 +50,7 @@ export function newState() {
     bench: {},
     inventory: [],
     upgrades: {},
-    settings: { autoSellBelow: 0, sellV: 2, fx: 'high', sound: true, soundV: 1, music: true, vol: 0.7, calm: false, nums: true },   // 14/12: sonidos y música de ElevenLabs, prendidos de entrada
+    settings: { autoSellBelow: 0, sellV: 2, fx: 'high', sound: false, soundV: 2, music: false, vol: 0.7, calm: false, nums: true },   // 14/12: sonido y música apagados de entrada; se prenden en Ajustes (o con el parlante de la portada)
     runes: {},
     runePts: 0,
     petKills: {},
@@ -1321,8 +1321,8 @@ export class Game {
     };
     // sin venta automática: vender es siempre una decisión del usuario (sellV 1 la había prendido; se apaga una vez)
     if ((st.settings?.sellV || 0) < 2) merged.settings = { ...merged.settings, autoSellBelow: 0, sellV: 2 };
-    // llegaron los sonidos y la música de verdad: se prenden una vez (después manda lo que elija en Ajustes)
-    if (!st.settings?.soundV) merged.settings = { ...merged.settings, sound: true, music: true, soundV: 1 };
+    // sonido y música apagados salvo que el usuario los prenda (soundV 1 los había prendido para todos: se apagan una vez)
+    if ((st.settings?.soundV || 0) < 2) merged.settings = { ...merged.settings, sound: false, music: false, soundV: 2 };
     const fix = (h) => ({ ...newHero(h.cls), ...h, skills: { ...(h.skills || {}) }, equip: { ...newHero(h.cls).equip, ...(h.equip || {}) } });
     merged.heroes = (Array.isArray(st.heroes) ? st.heroes : []).filter((h) => h && CLASSES[h.cls]).map(fix);
     merged.bench = {};

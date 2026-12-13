@@ -271,6 +271,9 @@ export class Renderer {
     // 14/12: animaciones de poderes hechas con PixelLab (8 cuadros, más fluidas)
     for (const k of ['arrows', 'fireboom', 'iceburst', 'thunder', 'dome', 'net', 'smash', 'feast', 'holypillar', 'trapsnap'])
       this.fx.loadSheet('px_' + k, fxBase + `fx/px_${k}.png?v=` + ASSET_V, fxBase + `fx/px_${k}.json?v=` + ASSET_V);
+    // 14/12: poderes normales con animación propia de PixelLab (68×68, más chicos y rápidos que las ultis)
+    for (const k of ['shield_charge', 'rapid_fire', 'fireball', 'frost_bolt', 'frying_pan', 'hook', 'blessing'])
+      this.fx.loadSheet('nx_' + k, fxBase + `fx/nx_${k}.png?v=` + ASSET_V, fxBase + `fx/nx_${k}.json?v=` + ASSET_V, { now: true });
     // ultis épicas (PixelLab, 128×128 y 16 cuadros): ocupan toda la franja, del cielo al suelo
     for (const k of ['aegis', 'feast', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'net'])
       this.fx.loadSheet('ux_' + k, fxBase + `fx/ux_${k}.png?v=` + ASSET_V, fxBase + `fx/ux_${k}.json?v=` + ASSET_V, { now: true });
@@ -756,19 +759,19 @@ export class Renderer {
           fx.ring(P.x, GROUND_Y + 1, { r1: 22, color: '#9fc4ff', life: 0.35, width: 2 });
           fx.starburst(P.x, P.y, { n: 12, len: 16, colors: ['#9fc4ff', '#ffffff'], life: 0.22 });
           spark(P, ['#ffffff', '#9fc4ff', '#5c8aff'], 12, 70); fx.shake(1.4); stunStars(P, ['#ffee55', '#ffffff'], 1.5);
-          fx.play('pl_shock', P.x, GROUND_Y + 1, { scale: 0.34 }); fx.play('pl_impact', P.x, P.y, { scale: 0.5 }); fx.play('px_smash', P.x, P.y, { scale: 0.5 });
+          fx.play('pl_shock', P.x, GROUND_Y + 1, { scale: 0.34 }); fx.play('pl_impact', P.x, P.y, { scale: 0.5 }); fx.play('nx_shield_charge', P.x, P.y, { scale: 0.6 });
         });
         break;
       }
       case 'frying_pan':
         if (P && hero) this.lungeAt(hero, s.x, s.primary.x);
-        if (P) fx.later(0.15, () => { fx.play('px_smash', P.x, P.y, { scale: 0.62 }); fx.play('pl_impact', P.x, P.y, { scale: 0.55 }); fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#f4f1e8', life: 0.3, width: 2 }); spark(P, ['#ffffff', '#f2c14e', '#bfc4cc'], 10, 60); fx.shake(0.8); stunStars(P, ['#ffee55', '#ffffff'], 1); });
+        if (P) fx.later(0.15, () => { fx.play('nx_frying_pan', P.x, P.y - 2, { scale: 0.52 }); fx.play('pl_impact', P.x, P.y, { scale: 0.55 }); fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#f4f1e8', life: 0.3, width: 2 }); spark(P, ['#ffffff', '#f2c14e', '#bfc4cc'], 10, 60); fx.shake(0.8); stunStars(P, ['#ffee55', '#ffffff'], 1); });
         break;
       case 'feast':
         party.forEach((px) => { fx.play('px_feast', px, GROUND_Y + 2, { scale: 0.5 }); fx.play('pl_feast', px, GROUND_Y + 1, { scale: 0.3 }); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.55, width: 2 }); fx.sparkle(px, HERO_MID, ['#ffb36a', '#ffe27a', '#5dff8a'], 8, 28); });
         fx.flash('#ffd9a0', 0.12); break;
       case 'hook':
-        if (P) fx.projectile({ kind: 'bolt', x0: sx - 8, y0: sy, x1: P.x, y1: P.y, dur: Math.max(0.1, Math.hypot(P.x - sx, P.y - sy) / 260), onHit: () => { fx.play('pl_impact', P.x, P.y, { scale: 0.4 }); spark(P, ['#7fd0ff', '#ffffff'], 8, 50); fx.ring(P.x, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.4 }); } });
+        if (P) fx.projectile({ kind: 'bolt', x0: sx - 8, y0: sy, x1: P.x, y1: P.y, dur: Math.max(0.1, Math.hypot(P.x - sx, P.y - sy) / 260), onHit: () => { fx.play('nx_hook', P.x, GROUND_Y + 3, { scale: 0.5 }); fx.play('pl_impact', P.x, P.y, { scale: 0.4 }); spark(P, ['#7fd0ff', '#ffffff'], 8, 50); fx.ring(P.x, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.4 }); } });
         break;
       case 'net':
         fx.play('px_net', (AX0 + AX1) / 2, GROUND_Y + 3, { scale: Math.min(1.6, (AX1 - AX0) / 90) });   // la red cae y se abre sobre el frente
@@ -784,7 +787,7 @@ export class Renderer {
       case 'rapid_fire':
         if (P) for (let k = 0; k < 3; k++) fx.later(k * 0.07, () => {
           fx.add({ x: sx - 4, y: sy + (k - 1) * 2, life: 0.08, size: 2, color: '#fff7b0', glow: true, shape: 'star' });
-          fx.projectile({ kind: 'arrow', x0: sx - 6, y0: sy + (k - 1) * 2, x1: P.x, y1: P.y + (k - 1) * 3, dur: Math.max(0.07, Math.hypot(P.x - sx, P.y - sy) / 360), onHit: () => { spark(P, ['#e8e0c0', '#9cff6a', '#ffffff'], 5, 42); fx.starburst(P.x, P.y, { n: 5, len: 8, colors: ['#e8e0c0', '#ffffff'], life: 0.14 }); } });
+          fx.projectile({ kind: 'arrow', x0: sx - 6, y0: sy + (k - 1) * 2, x1: P.x, y1: P.y + (k - 1) * 3, dur: Math.max(0.07, Math.hypot(P.x - sx, P.y - sy) / 360), onHit: () => { if (k === 2) fx.play('nx_rapid_fire', P.x, P.y, { scale: 0.48 }); spark(P, ['#e8e0c0', '#9cff6a', '#ffffff'], 5, 42); fx.starburst(P.x, P.y, { n: 5, len: 8, colors: ['#e8e0c0', '#ffffff'], life: 0.14 }); } });
         });
         break;
       case 'arrow_rain':
@@ -803,7 +806,7 @@ export class Renderer {
           // estela mágica mientras vuela
           for (let k = 0; k < 4; k++) fx.later(k * 0.04, () => fx.add({ x: sx - 4 - k * 2, y: sy - 2 + Math.sin(k) * 2, life: 0.2, size: 2, color: '#ff9a2a', glow: true, shape: 'star' }));
           fx.projectile({ kind: 'fire', r: 6, arc: 12, x0: sx - 6, y0: sy - 4, x1: P.x, y1: P.y, dur: Math.max(0.15, Math.hypot(P.x - sx, P.y - sy) / 170), onHit: () => {
-            fx.play('px_fireboom', P.x, P.y, { scale: 0.75 }); fx.play('pl_explosion', P.x, P.y, { scale: 0.5 }); fx.play('mage_boom', P.x, P.y + 6, { scale: 0.4 });
+            fx.play('nx_fireball', P.x, P.y - 2, { scale: 0.72 }); fx.play('pl_explosion', P.x, P.y, { scale: 0.5 }); fx.play('mage_boom', P.x, P.y + 6, { scale: 0.4 });
             fx.ring(P.x, GROUND_Y + 1, { r1: 40, color: '#ff9a2a', life: 0.5, width: 3 });
             fx.later(0.06, () => fx.ring(P.x, GROUND_Y + 1, { r1: 28, color: '#ffd34a', life: 0.4, width: 2 }));
             fx.later(0.12, () => fx.ring(P.x, GROUND_Y + 1, { r1: 18, color: '#ff6bff', life: 0.3, width: 1 }));
@@ -844,7 +847,7 @@ export class Renderer {
       }
       case 'blessing':
         party.forEach((px) => {
-          fx.play('px_holypillar', px, GROUND_Y + 2, { scale: 0.62 }); fx.play('pl_glint', px, HERO_MID - 8, { scale: 0.45 });
+          fx.play('nx_blessing', px, HERO_MID - 2, { scale: 0.5 }); fx.play('pl_glint', px, HERO_MID - 8, { scale: 0.45 });
           fx.ring(px, GROUND_Y + 1, { r1: 20, color: '#ffe27a', life: 0.55, width: 2 });
           fx.sparkle(px, HERO_MID, ['#ffe27a', '#fff7b0', '#ffffff'], 8, 30);
           for (let k = 0; k < 6; k++) fx.later(k * 0.05, () => fx.add({ x: px + rnd(-5, 5), y: GROUND_Y - 4, vy: -40, life: 0.55, color: '#ffe27a', glow: true, shape: 'star', size: 1 }));
@@ -861,7 +864,7 @@ export class Renderer {
         break;
       case 'frost_bolt':
         if (P) fx.projectile({ kind: 'ice', r: 3, x0: sx - 8, y0: sy + 2, x1: P.x, y1: P.y, dur: Math.max(0.08, Math.hypot(P.x - sx, P.y - sy) / 280), onHit: () => {
-          fx.play('px_iceburst', P.x, P.y, { scale: 0.5 }); fx.play('ice', P.x, P.y, { scale: 0.5 }); fx.play('pl_impact', P.x, P.y, { scale: 0.4 });
+          fx.play('nx_frost_bolt', P.x, P.y, { scale: 0.55 }); fx.play('ice', P.x, P.y, { scale: 0.5 }); fx.play('pl_impact', P.x, P.y, { scale: 0.4 });
           fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#7fd0ff', life: 0.4, width: 2 }); spark(P, ['#cfeeff', '#7fd0ff', '#ffffff'], 12, 55); stunStars(P, ['#cfeeff', '#7fd0ff'], 1.3); fx.shake(0.7);
         } });
         break;

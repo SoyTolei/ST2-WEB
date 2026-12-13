@@ -537,6 +537,8 @@ export class UI {
           if (loreSeen()) go(); else playLore({ assets: this.assets, onDone: go });   // la primera vez, antes de elegir héroe: la historia
         },
         onLore: () => playLore({ assets: this.assets }),
+        getSound: () => this.g.s.settings.music !== false,
+        onSound: () => { const st = this.g.s.settings, on = st.music === false; st.music = on; st.sound = on; if (on) setTimeout(() => sfx.play('click'), 30); this.dirty = true; },
       });
       return;
     }
@@ -728,9 +730,8 @@ export class UI {
     const arrows = s.heroes.length > 1 ? `<span class="tbh-form" title="Formación: el héroe de la izquierda recibe más golpes"><button data-act="move" data-hero="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>‹</button><button data-act="move" data-hero="${i}" data-dir="1" ${i === s.heroes.length - 1 ? 'disabled' : ''}>›</button></span>` : '';
     const equipBox = `<div class="tbh-eqbox" data-drop="hero" data-hero="${i}">
       <div class="tbh-eqcol">${L}</div>
-        <div class="tbh-eqmid"><div class="tbh-facewrap">${this.skillOrb(i, 0)}<div class="tbh-facecol"><div class="tbh-facebox" data-loop="forward">${this.faceFrames(h.cls)}</div>
-        <div class="tbh-eqname" style="color:${cc.color}">${cc.name}</div>
-        <div class="tbh-eqlvl">Nv. ${h.level}</div>
+        <div class="tbh-eqmid"><div class="tbh-facewrap">${this.skillOrb(i, 0)}<div class="tbh-facecol"><div class="tbh-eqtitle"><span class="tbh-eqname" style="color:${cc.color}">${cc.name}</span> <span class="tbh-eqlvl">Nv. ${h.level}</span></div>
+        <div class="tbh-facebox" data-loop="forward">${this.faceFrames(h.cls)}</div>
         ${this.hpBar(i)}<div class="tbh-barrow"><span class="tbh-barlbl xp">EXP</span><div class="tbh-xp" title="Experiencia"><i style="width:${h.level >= MAX_LEVEL ? 100 : Math.min(100, (h.xp / need) * 100)}%"></i></div></div></div>${this.skillOrb(i, 1)}</div></div>
       <div class="tbh-eqcol">${Rr}</div></div>
       <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · <span data-tip="crit" data-hero="${i}">CRIT <b>${st.crit.toFixed(0)}%</b> ×<b>${st.critD.toFixed(2).replace('.', ',')}</b></span> · VEL <b>${st.spd.toFixed(1)}</b> · <span data-tip="dodge" data-hero="${i}">ESQ <b>${st.dodge.toFixed(0)}%</b></span> · <span data-tip="dmg" data-hero="${i}">${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span></span> ${arrows}</div>`;
