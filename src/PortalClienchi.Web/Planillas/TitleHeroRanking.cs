@@ -19,8 +19,9 @@ public sealed class TitleHeroRankingRepository
     public const int MaxStage = StagesPerDifficulty * 4;
     public const int MaxHeroLevel = 100;
     /// <summary>Temporada del ranking. Al subirla se borra el ranking una vez y se ignoran puntajes de clientes viejos.
-    /// 2 (12/12/2026): reinicio total pedido por el dueño del juego tras el rebalanceo.</summary>
-    public const int Season = 2;
+    /// 2 (12/12/2026): reinicio total pedido por el dueño del juego tras el rebalanceo.
+    /// 3 (14/12/2026): otro reinicio total, con los héroes iniciales nivelados y menos oro y botín.</summary>
+    public const int Season = 3;
     public const int MaxNameLength = 24;
 
     private static readonly string[] Difficulties = ["Normal", "Pesadilla", "Infierno", "Tormento"];

@@ -22,13 +22,13 @@ export const MAX_LEVEL = 100;
 // spd = ataques por segundo, reach = alcance más allá de la línea de frente
 // cost = oro para desbloquear (0 = inicial). aoe = fracción de daño a los enemigos vecinos.
 export const CLASSES = {
-  knight:   { name: 'Caballero', rank: 'S', unlock: { stage: 1, kills: 12 }, hp: 150, atk: 9,  spd: 1.0, reach: 44,  color: '#6aa9ff',
+  knight:   { name: 'Caballero', rank: 'S', unlock: { stage: 1, kills: 12 }, hp: 150, atk: 10, spd: 1.0, reach: 44,  color: '#6aa9ff',
               dr: 0.25, aggro: 3, killHeal: 0.04,
               desc: 'Tanque cuerpo a cuerpo. Escudo: -25% de daño recibido, atrae a los enemigos y se cura 4% al matar.' },
-  ranger:   { name: 'Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 80,  atk: 10, spd: 1.5, reach: 120, color: '#6fd36f',
+  ranger:   { name: 'Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 80,  atk: 9,  spd: 1.35, reach: 120, color: '#6fd36f',
               desc: 'Arquero ágil: ataque muy rápido a distancia.' },
-  sorcerer: { name: 'Hechicera', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 95,  atk: 13, spd: 0.7, reach: 100, color: '#b07bff', aoe: 0.4, dr: 0.15,
-              desc: 'Magia en área: 40% de daño a los enemigos pegados al objetivo. Escudo arcano: -15% de daño recibido.' },
+  sorcerer: { name: 'Hechicera', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 95,  atk: 11, spd: 0.7, reach: 100, color: '#b07bff', aoe: 0.3, dr: 0.15,
+              desc: 'Magia en área: 30% de daño a los enemigos pegados al objetivo. Escudo arcano: -15% de daño recibido.' },
   priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 151, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
               desc: 'Cura al aliado más herido, da +12% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
   hunter:   { name: 'Cazador', rank: 'S', unlock: { stage: 91, gold: 45000 }, hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#e07a5f', crit: 6, slow: true,
@@ -36,15 +36,15 @@ export const CLASSES = {
   chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 12, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
               dr: 0.15, aggro: 2, party: { goldP: 0.12, atkP: 0.05 },
               desc: 'Cocina para el grupo: sartenazos que aturden y un banquete que cura. Su grupo gana +12% de oro y +5% de ATK.' },
-  fisher:   { name: 'Pescador', rank: 'A', hp: 110, atk: 13, spd: 1.0, reach: 110, color: '#f2c14e', unlock: { stage: 1, kills: 12 },
+  fisher:   { name: 'Pescador', rank: 'A', hp: 115, atk: 13, spd: 1.0, reach: 110, color: '#f2c14e', unlock: { stage: 1, kills: 12 },
               party: { dropP: 0.1, atkP: 0.03 }, mend: { every: 8, pct: 0.06 },
-              desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +10% de botín y +3% de ATK. Filet de merluza: cada 8 s cura 6% al compañero más herido.' },
+              desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +10% de botín y +3% de ATK. Filet de merluza: cada 8 s cura 6% al compañero más herido (si está solo, a él).' },
 };
 export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
 export const THIRD_SLOT_STAGE = 60;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
 // Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.
-export const DROP_BASE = 0.055;   // antes 0.11 y 0.09: caían 6 cofres por fase y el bolso no daba abasto (ahora ~4, menos comunes y sin venta automática)
+export const DROP_BASE = 0.026;   // 14/12: 0.055 llenaba el bolso en ~15 min (el usuario: «no se siente difícil»).   // antes 0.11 y 0.09: caían 6 cofres por fase y el bolso no daba abasto (ahora ~4, menos comunes y sin venta automática)
 export const SELL_K = 0.3;
 export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al terminar un stage
 // Medio ancho de cada enemigo en la pantalla (px, medido de su dibujo): se frena a esa distancia del héroe del frente
@@ -132,8 +132,8 @@ export const SKILLS = {
       text: 'Una lluvia de flechas golpea a todos los enemigos (170%).' },
   ],
   sorcerer: [
-    { id: 'fireball', name: 'Bola de fuego', kind: 'cd', cd: 6, dmg: 400, type: 'fire', area: 'cleave', unlock: 1,
-      text: 'Explota al impactar: 400% de daño de fuego en área.' },
+    { id: 'fireball', name: 'Bola de fuego', kind: 'cd', cd: 7, dmg: 340, type: 'fire', area: 'cleave', unlock: 1,
+      text: 'Explota al impactar: 340% de daño de fuego en área.' },
     { id: 'ice_orb', name: 'Orbe de hielo', kind: 'cd', cd: 120, dmg: 320, type: 'cold', area: 'all', slow: 0.9, unlock: 20,
       text: 'Orbe gélido: 320% de frío a todos y los ralentiza un instante.' },
   ],
@@ -372,8 +372,8 @@ export function xpToNext(level) {
 }
 
 // ---------- Élites, líderes, cofres, estados y logros (ideas tomadas de la guía de Task Bar Hero, 12/12) ----------
-// Élite: un enemigo común con aura y un afijo. Más vida, más oro y un cofre asegurado (poco común o mejor).
-export const ELITE_CHANCE = 0.07;    // por oleada, desde la fase 2 (antes casi no se veían)
+// Élite: un enemigo común con aura y un afijo. Más vida, más oro y a veces un cofre (poco común o mejor).
+export const ELITE_CHANCE = 0.05;    // por oleada, desde la fase 2 (antes casi no se veían)
 export const ELITE_AFFIXES = {
   veloz:     { name: 'Veloz',     color: '#7fe0ff', text: 'Camina y pega mucho más rápido' },
   blindado:  { name: 'Blindado',  color: '#c0c8d8', text: 'Recibe 40% menos de daño' },

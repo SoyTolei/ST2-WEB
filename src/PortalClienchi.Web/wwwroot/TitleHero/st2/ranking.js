@@ -6,7 +6,6 @@
 import { tbhDialog } from '../src/dialog.js';
 
 const NAME_KEY = 'tbh-ranking-name';
-const SKIP_KEY = 'tbh-ranking-skip';
 const SEND_EVERY_MS = 30000;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -36,7 +35,7 @@ export function initRanking({ getGame, board }) {
     const snap = snapshot();
     const name = playerName();
     if (!snap || !name) return;
-    const body = JSON.stringify({ name, ...snap, season: 2 });   // temporada 2: reinicio de dic/2026 (el servidor ignora clientes viejos)
+    const body = JSON.stringify({ name, ...snap, season: 3 });   // temporada 3: reinicio del 14/12/2026 (el servidor ignora clientes viejos)
     if (body === lastSent) return;
     lastSent = body;
     if (beacon && navigator.sendBeacon) {
@@ -59,12 +58,12 @@ export function initRanking({ getGame, board }) {
     el.innerHTML = `
       <form class="st2r-card st2r-ask" autocomplete="off">
         <b class="st2r-title">Ranking</b>
-        <p>¿Con qué nombre querés aparecer en el ranking?</p>
+        <p>${force ? '¿Con qué nombre querés aparecer en el ranking?' : 'Para jugar sin cuenta de ST² necesitás un nombre: así te identificamos en el ranking.'}</p>
         <input class="st2r-input" name="n" maxlength="24" placeholder="Tu nombre" value="${esc(readName())}" aria-label="Tu nombre para el ranking">
         <span class="st2r-err" role="alert"></span>
         <div class="st2r-actions">
-          <button type="submit" class="st2r-btn">Guardar</button>
-          <button type="button" class="st2r-btn st2r-btn--ghost" data-skip>Ahora no</button>
+          <button type="submit" class="st2r-btn">${force ? 'Guardar' : '¡A jugar!'}</button>
+          ${force && readName() ? '<button type="button" class="st2r-btn st2r-btn--ghost" data-skip>Cancelar</button>' : ''}
         </div>
         <small>Jugás sin cuenta de ST²: el nombre queda en este navegador.</small>
       </form>`;
@@ -78,17 +77,13 @@ export function initRanking({ getGame, board }) {
       const name = input.value.replace(/\s+/g, ' ').trim();
       if (name.length < 2) { err.textContent = 'Poné al menos 2 letras.'; input.focus(); return; }
       saveName(name);
-      try { sessionStorage.removeItem(SKIP_KEY); } catch { /* */ }
       lastSent = '';
       close(el);
       send();
       resolve(name);
     });
-    el.querySelector('[data-skip]').addEventListener('click', () => {
-      try { sessionStorage.setItem(SKIP_KEY, '1'); } catch { /* */ }
-      close(el);
-      resolve('');
-    });
+    // sin cuenta de ST² el nombre es obligatorio: solo se puede cancelar un cambio de nombre (ya tiene uno)
+    el.querySelector('[data-skip]')?.addEventListener('click', () => { close(el); resolve(readName()); });
   });
 
   const showRanking = async () => {
@@ -224,13 +219,16 @@ export function initRanking({ getGame, board }) {
 
   // ---------- Arranque ----------
   (async () => {
-    try {
-      const res = await fetch('/api/titlehero/me', { credentials: 'include' });
-      if (res.ok) me = await res.json();
-    } catch { /* sin servidor: se juega igual, sin ranking */ }
-    let skipped = false;
-    try { skipped = sessionStorage.getItem(SKIP_KEY) === '1'; } catch { /* */ }
-    if (!me.st2 && !readName() && !skipped) await askName();
+    // con reintentos: si un pedido se corta no hay que pedirle nombre a alguien que sí tiene cuenta de ST²
+    let known = false;
+    for (let k = 0; k < 4 && !known; k++) {
+      try {
+        const res = await fetch('/api/titlehero/me', { credentials: 'include', cache: 'no-store' });
+        if (res.ok) { me = await res.json(); known = true; } else if (res.status < 500 && res.status !== 429) known = true;
+      } catch { /* reintenta */ }
+      if (!known) await new Promise((r) => setTimeout(r, 1200 * (k + 1)));
+    }
+    if (!me.st2 && !readName()) await askName();   // sin cuenta: el nombre es obligatorio
     send();
     setTimeout(refreshBoard, 1500);
   })();

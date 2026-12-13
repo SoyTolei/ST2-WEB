@@ -501,6 +501,7 @@ export class UI {
     this.dirty = false; this.force = false; this.lastRender = now;
 
     const view = !s.started ? 'starter' : this.tab;
+    document.documentElement.classList.toggle('tbh-menu-open', !!view && view !== 'starter');   // con un menú abierto se esconde el título grande de la página (quedaba cortado o tapado)
     if (view === 'starter') { this.showStarter(); return; }
     this.hideStarter();
     if (!view) { this.panel.hidden = true; return; }

@@ -198,16 +198,16 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 0 6px 0 2px;
+  min-height: 29px;
+  padding: 0 4px 0 2px;
   border-style: solid;
   border-color: transparent;
-  border-width: 24px 44px 24px 52px;
-  border-image: url('../assets/ui/btn_back.png?v=1') 12 22 12 26 fill / 24px 44px 24px 52px stretch;
+  border-width: 19px 35px 19px 42px;
+  border-image: url('../assets/ui/btn_back.png?v=1') 12 22 12 26 fill / 19px 35px 19px 42px stretch;
   image-rendering: pixelated;
   color: #fff3d0;
   font-family: 'TBHPixel', 'Courier New', monospace;
-  font-size: 18px;
+  font-size: 15px;
   letter-spacing: 1px;
   text-decoration: none;
   text-shadow: 2px 2px 0 #000, 0 0 8px rgba(0, 0, 0, 0.8);
@@ -216,8 +216,8 @@
 }
 
 .st2r-back img {
-  width: 28px;
-  height: 29px;
+  width: 23px;
+  height: 24px;
   image-rendering: pixelated;
   animation: st2r-portal 2.4s ease-in-out infinite;
 }

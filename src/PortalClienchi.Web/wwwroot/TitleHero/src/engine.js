@@ -17,7 +17,7 @@ for (let x = 1, h = 1, a = 1; x <= 260; x++) {
   if (x > 30) { const [rh, ra] = LATE_GROWTH(x); h *= rh / TUNING.hpG; a *= ra / TUNING.atkG; }
   LATE[x] = { h, a };
 }
-const SAVE_VERSION = 9;   // 9: acto V nuevo (La Ciudad de los Datos): 60 fases por dificultad, el Vacío pasa a ser el acto 6.
+const SAVE_VERSION = 10;   // 10: temporada 3 (14/12/2026): reinicio total tras nivelar héroes y economía; las partidas anteriores se descartan.   // 9: acto V nuevo (La Ciudad de los Datos): 60 fases por dificultad, el Vacío pasa a ser el acto 6.
 //    // 8: temporada nueva (12/12/2026): las partidas anteriores se descartan y todos empiezan de cero.   // 6: 5 actos por dificultad (antes 4). 7: runas en 4 ramas (se devuelven los puntos) y sin Canalización
 export const BAG_PAGE = 28;
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
@@ -417,7 +417,7 @@ export class Game {
     return {
       hp: 56 * g(TUNING.hpG) * (boss ? (G <= 10 ? 12 : G <= 20 ? 11.25 : G > 40 && G <= 50 ? 12 : 20) : 1) * soloHp,
       atk: 4.4 * g(TUNING.atkG) * (boss ? (G <= 10 ? 2.35 : 2.6) : 1) * soloAtk,
-      gold: 2 * g(TUNING.goldG) * (boss ? 6 : 1),
+      gold: 1.4 * g(TUNING.goldG) * (boss ? 6 : 1),   // 14/12: era 2 (sobraba el oro)
       xp: 6 * g(TUNING.xpG) * (boss ? 6 : 1),
     };
   }
@@ -588,6 +588,7 @@ export class Game {
         if (r.mendCd <= 0) {
           let best = -1, bestRatio = 0.85;
           this.rt.forEach((o, j) => { if (!o.dead && j !== i) { const ratio = o.hp / this.heroStats(j).maxHp; if (ratio < bestRatio) { bestRatio = ratio; best = j; } } });   // solo a los compañeros
+          if (best < 0 && !this.rt.some((o, j) => j !== i && !o.dead) && r.hp / this.heroStats(i).maxHp < bestRatio) best = i;   // si está solo, se cura él
           if (best >= 0) {
             const m = this.heroStats(best).maxHp, amt = m * mend.pct;
             this.rt[best].hp = Math.min(m, this.rt[best].hp + amt);
@@ -874,7 +875,7 @@ export class Game {
     const dropChance = Math.min(0.9, DROP_BASE * this.dropMult());
     const chest = e.boss ? 'boss' : e.leader ? 'leader' : e.elite ? 'elite' : 'normal';
     // el líder deja siempre su cofre; el élite, la mitad de las veces (si no, como cualquier monstruo)
-    const sure = e.leader || (e.elite && this.rng() < 0.5);
+    const sure = (e.leader && this.rng() < 0.45) || (e.elite && this.rng() < 0.35);   // 14/12: antes el líder siempre dejaba cofre
     const drops = e.boss ? 2 : sure ? 1 : (this.rng() < dropChance ? 1 : 0);
     let bestRarity = -1;
     for (let k = 0; k < drops; k++) {
