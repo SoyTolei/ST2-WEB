@@ -34,6 +34,8 @@ export class Backdrop {
     this.bugs = Array.from({ length: a === 0 ? 16 : a === 3 ? 10 : 8 }, () => ({ x: rnd(0, W), y: rnd(4, 26), ph: rnd(0, TAU), vx: rnd(-8, 8), c: a }));
     this.leaves = Array.from({ length: a === 0 ? 9 + diff * 3 : 0 }, () => ({ x: rnd(0, W), y: rnd(0, H), ph: rnd(0, TAU), c: Math.random() }));
     this.spiders = Array.from({ length: a === 1 ? 3 + diff : 0 }, () => ({ sx: rnd(0, 800), len: rnd(8, 22), ph: rnd(0, TAU), up: 0 }));
+    // Ciudad de los Datos: lluvia de datos (columnas de bits que caen, como código)
+    this.data = Array.from({ length: a === 5 ? 22 + diff * 4 : 0 }, () => ({ x: Math.floor(rnd(0, W)), y: rnd(-H, H), v: rnd(14, 34), n: 3 + Math.floor(rnd(0, 5)), c: Math.random() < 0.7 ? 0 : 1 }));
   }
 
   hover(x, y) { this.mouse = { x, y }; }
@@ -58,6 +60,7 @@ export class Backdrop {
     if (act !== this.act || diff !== this.diff) this.setAct(act, diff);
     this.t += dt;
     this.far += scrollDelta * 0.3; this.near += scrollDelta * 1.5;
+    for (const d of this.data || []) { d.y += d.v * dt; d.x += scrollDelta * 0.6; if (d.x > W + 2) d.x -= W + 4; if (d.y - d.n * 3 > H) { d.y = -rnd(0, 20); d.x = Math.floor(rnd(0, W)); } }
     this.startle = Math.max(0, this.startle - dt * 1.5);
     this.flareA = Math.max(0, this.flareA - dt * 1.6);
     this.tintA = Math.max(0, this.tintA - dt * 0.35);
@@ -465,6 +468,10 @@ export class Backdrop {
       } else if (act === 4) {   // postes del muelle con soga
         R(ctx, x - 2, 4, 5, H, '#2a1c12'); R(ctx, x - 2, 4, 5, 2, '#4a3422'); R(ctx, x - 1, 10, 1, H - 14, '#3a2a1a');
         R(ctx, x + 3, 12 + snap(sway), 10, 1, '#c8b080');
+      } else if (act === 5) {   // columnas de metal con tiras de neón (Ciudad de los Datos)
+        R(ctx, x - 3, 0, 6, H, '#07081a'); R(ctx, x - 4, 6, 8, 2, '#141838'); R(ctx, x - 4, H - 10, 8, 2, '#141838');
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.45 + 0.35 * (Math.sin(t * 5 + i * 2) > 0.7 ? 1 : 0.5);
+        R(ctx, x - 1, 10, 1, H - 22, i % 2 ? '#ff3ad0' : '#3ad0ff');
       } else {                  // pilares de cristal que brillan
         R(ctx, x - 3, 0, 6, H, 'rgba(20,8,40,0.95)');
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.4 + 0.3 * Math.sin(t * 2.2 + i); R(ctx, x - 1, 0, 1, H, '#c08aff'); R(ctx, x + 2, 4, 1, H - 8, '#8a5aff');
@@ -482,6 +489,16 @@ export class Backdrop {
       for (const r of this.rain) { ctx.moveTo(snap(r.x), snap(r.y)); ctx.lineTo(snap(r.x - r.l * 0.35), snap(r.y + r.l)); }
       ctx.stroke(); ctx.restore();
       if (this.lightning > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(190,215,255,${this.lightning * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    }
+    // lluvia de datos (Ciudad de los Datos): la cabeza brilla y la cola se apaga
+    if (act === 5 && this.data) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const d of this.data) for (let k = 0; k < d.n; k++) {
+        const y = d.y - k * 3; if (y < -2 || y > H) continue;
+        ctx.globalAlpha = (k === 0 ? 0.75 : 0.42 * (1 - k / d.n));
+        R(ctx, d.x, y, 1, k === 0 ? 2 : 1, k === 0 ? '#e0fff4' : d.c ? '#ff5ad0' : '#3ad0ff');
+      }
+      ctx.restore();
     }
     // hojas que caen (bosque)
     if (act === 0) for (const l of this.leaves) { ctx.globalAlpha = 0.85; R(ctx, l.x, l.y, 2, 1, l.c < 0.5 ? '#3a5a2a' : '#8a5a2a'); R(ctx, l.x + 1, l.y + 1, 1, 1, '#1a2a14'); }

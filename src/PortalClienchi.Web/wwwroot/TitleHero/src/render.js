@@ -181,7 +181,17 @@ const GROUND_PAL = [
 ];
 const BOSS_BACK = { treant: 10 };
 // jefes que todavía no tienen arte propio: los representa un enemigo de su acto en grande (la IA Bukowski la arma el usuario)
-const BOSS_STANDIN = {};   // reemplazo provisorio de un jefe sin arte (ya no queda ninguno)
+const BOSS_STANDIN = {};
+// Vida de los fondos (PixelLab, animados): por arte de acto, cosas en el paisaje lejano ('back', se mueven con el fondo)
+// y en primer plano ('fore', pasan por delante más rápido y se aclaran sobre los héroes). every = cada cuántos px se repite.
+const LIVE = {
+  0: [{ k: 'windmill', layer: 'back', sc: 0.5, every: 420, off: 60, dy: 3 }, { k: 'deer', layer: 'back', sc: 0.4, every: 530, off: 300, dy: 2 }, { k: 'grass', layer: 'fore', sc: 0.62, every: 230, off: 40 }],
+  4: [{ k: 'lighthouse', layer: 'back', sc: 0.55, every: 600, off: 120, dy: 3 }, { k: 'boat', layer: 'back', sc: 0.42, every: 450, off: 330, dy: 2 }, { k: 'dockpost', layer: 'fore', sc: 0.6, every: 260, off: 90 }],
+  1: [{ k: 'torch', layer: 'back', sc: 0.55, every: 210, off: 50, dy: -14 }, { k: 'cage', layer: 'back', sc: 0.45, every: 470, off: 250, dy: -12 }, { k: 'column', layer: 'fore', sc: 0.7, every: 280, off: 70 }],
+  2: [{ k: 'geyser', layer: 'back', sc: 0.5, every: 480, off: 140, dy: 3 }, { k: 'firetree', layer: 'back', sc: 0.45, every: 390, off: 330, dy: 2 }, { k: 'obsidian', layer: 'fore', sc: 0.55, every: 250, off: 30 }],
+  5: [{ k: 'neon', layer: 'back', sc: 0.45, every: 360, off: 80, dy: 1 }, { k: 'holo', layer: 'back', sc: 0.5, every: 500, off: 260, dy: 2 }, { k: 'lamp', layer: 'fore', sc: 0.7, every: 240, off: 120 }],
+  3: [{ k: 'island', layer: 'back', sc: 0.45, every: 380, off: 100, dy: -20, bob: 2 }, { k: 'rift', layer: 'back', sc: 0.45, every: 520, off: 300, dy: -14 }, { k: 'crystals', layer: 'fore', sc: 0.6, every: 270, off: 60 }],
+};   // reemplazo provisorio de un jefe sin arte (ya no queda ninguno)
 // Pies de cada animación al mismo nivel: algunos cuadros del atlas tienen más aire abajo (medido en los PNG)
 const FOOT_FIX = { ranger: { walk: 3, run: 1, attack: 1, shoot: 1, hit: 1, death: 1, dead: 1, dodge: 1, victory: 1 }, hunter: { run: 1 }, knight: { attack: -1, death: -1, dead: -1 }, priest: { walk: -1, death: -1, dead: -1 }, fisher: { death: -1, dead: -1 } };
 const DRIFT = -1;   // hacia dónde se va quedando atrás el caído con el avance
@@ -955,6 +965,7 @@ export class Renderer {
     if (this.moving && g.freeze <= 0) this.scroll += SCROLL_SPEED * (g.transit > 0 ? 2.2 : 1) * dt;
     this.back.update(dt, actIndex, this.scroll - sc0, g.cur().d, zone);
     this.drawScenery(bg, act, actIndex, zone);
+    this.drawLive(actIndex, 'back');
     if (fxOn) this.lowRes((c) => this.amb.draw(c, actIndex, g.time), shx, shy);
 
     if (this.moving && fxOn) {
@@ -985,6 +996,7 @@ export class Renderer {
     this.drawGround(true);
     this.drawProps(true);
     this.back.drawFore(ctx, actIndex, this.scroll);
+    this.drawLive(actIndex, 'fore');
 
     for (const f of g.fx) this.drawFx(f);
     this.lowRes((c) => fx.drawFront(c), shx, shy);
@@ -1077,6 +1089,26 @@ export class Renderer {
     main.setTransform(1, 0, 0, 1, 0, 0); main.imageSmoothingEnabled = false; main.globalAlpha = 1; main.globalCompositeOperation = 'source-over';
     main.drawImage(hc, 0, 0, Math.round(hc.width * sc), Math.round(hc.height * sc));
     main.restore();
+  }
+
+  // Fondos con vida (PixelLab): ver LIVE arriba. Los de atrás quedan apoyados en el horizonte y van con el paisaje lejano;
+  // los de adelante pasan más rápido y se ven tenues sobre la zona de los héroes, para no taparlos.
+  drawLive(actIndex, layer) {
+    const list = (LIVE[actIndex] || []).filter((p) => p.layer === layer);
+    if (!list.length) return;
+    const { ctx } = this, t = this.g.time, S = this.sprites;
+    for (const p of list) {
+      const key = 'live_' + p.k;
+      if (!S.hasAnim(key, 'idle')) continue;
+      const k = layer === 'back' ? 0.3 : 1.5, period = p.every;
+      const base = ((p.off + this.scroll * k) % period + period) % period;
+      for (let x = base - period; x < W + period; x += period) {
+        if (x < -40 || x > W + 40) continue;
+        const hero = layer === 'fore' && x > 105 && x < W - 5;
+        const y = layer === 'back' ? HZ + (p.dy || 0) + (p.bob ? Math.sin(t * 1.3 + x * 0.05) * p.bob : 0) : H + 3;
+        S.draw(ctx, key, snap(x), snap(y), t + x * 0.013, { scale: p.sc, alpha: layer === 'back' ? 0.92 : hero ? 0.3 : 1 });
+      }
+    }
   }
 
   drawScenery(bg, act, actIndex, zone = 0) {
