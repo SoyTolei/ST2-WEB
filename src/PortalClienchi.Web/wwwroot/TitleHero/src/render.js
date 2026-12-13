@@ -44,6 +44,7 @@ export class Sprites {
     }
   }
   preload(keys) { for (const k of keys) this.ensure(k); }
+  has(key) { return !!this.map[key]; }   // existe el dibujo (aunque todavía se esté cargando)
   ensure(key) {
     const e = this.map[key], def = this.defs[key];
     if (!e || e.started) return e;
@@ -99,7 +100,12 @@ export class Sprites {
     const e = this.ensure(key), a = e && e.ok && e.anims[name];
     return a ? a.frames.reduce((s, f) => s + f.dur, 0) / 1000 : 0;
   }
-  whiteOf(e) {
+  whiteOf(e, col = '#fff') {   // silueta de un color (blanca por defecto; la escarcha la usa celeste)
+    if (col !== '#fff') {
+      const m = (e.tints ||= new Map());
+      if (!m.has(col)) { const c = document.createElement('canvas'); c.width = e.img.width; c.height = e.img.height; const x = c.getContext('2d'); x.drawImage(e.img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); m.set(col, c); }
+      return m.get(col);
+    }
     if (!e.white) {
       const c = document.createElement('canvas');
       c.width = e.img.width; c.height = e.img.height;
@@ -121,7 +127,7 @@ export class Sprites {
     let m = a.loop ? ms % total : Math.min(ms, total - 0.001), f = a.frames[a.frames.length - 1];
     for (const fr of a.frames) { if (m < fr.dur) { f = fr; break; } m -= fr.dur; }
     let w = f.w * e.scale * scale * sx, h = f.h * e.scale * scale * sy;
-    let src = white ? this.whiteOf(e) : e.img, fx0 = f.x, fy0 = f.y, fw = f.w, fh = f.h;
+    let src = white ? this.whiteOf(e, white === true ? '#fff' : white) : e.img, fx0 = f.x, fy0 = f.y, fw = f.w, fh = f.h;
     if (PX > 1 && (w !== fw || h !== fh)) {
       // Escalado: se pasa una vez a su tamaño en píxeles de juego (y se guarda). Así todo tiene el mismo
       // tamaño de píxel aunque el lienzo se dibuje a la resolución de la pantalla.
@@ -139,7 +145,7 @@ export class Sprites {
   }
   scaled(e, src, f, w, h, white) {
     const cache = (e.sc ||= new Map());
-    const k = `${f.x},${f.y},${w},${h},${white ? 1 : 0}`;
+    const k = `${f.x},${f.y},${w},${h},${white ? white : 0}`;
     let c = cache.get(k);
     if (!c) {
       if (cache.size > 600) cache.clear();
@@ -175,7 +181,7 @@ const GROUND_PAL = [
 ];
 const BOSS_BACK = { treant: 10 };
 // jefes que todavía no tienen arte propio: los representa un enemigo de su acto en grande (la IA Bukowski la arma el usuario)
-const BOSS_STANDIN = { aibukowski: 'secbot' };
+const BOSS_STANDIN = {};   // reemplazo provisorio de un jefe sin arte (ya no queda ninguno)
 // Pies de cada animación al mismo nivel: algunos cuadros del atlas tienen más aire abajo (medido en los PNG)
 const FOOT_FIX = { ranger: { walk: 3, run: 1, attack: 1, shoot: 1, hit: 1, death: 1, dead: 1, dodge: 1, victory: 1 }, hunter: { run: 1 }, knight: { attack: -1, death: -1, dead: -1 }, priest: { walk: -1, death: -1, dead: -1 }, fisher: { death: -1, dead: -1 } };
 const DRIFT = -1;   // hacia dónde se va quedando atrás el caído con el avance
@@ -532,6 +538,7 @@ export class Renderer {
       ghost: ['#a0e8ff', '#ffffff'], imp: ['#ffb02e', '#ff4a1a'], golem: ['#d8c8a0', '#8a7f72'], slime: ['#8aff8a', '#2aff6a'], cultist: ['#e07bff', '#ff4ad0'],
       shadow: ['#a07bff', '#6a3aff'], voiddemon: ['#ff4ad0', '#9a5aff'], lich: ['#c06bff', '#7fd0ff'], dragon: ['#ff9a2a', '#e0552a'],
       crab: ['#ff8a6a', '#ffffff'], stonewolf: ['#e8e0d0', '#9a948a'], gull: ['#ffffff', '#ffd34a'], jelly: ['#ff7ae6', '#ffd0f8'], drowned: ['#5affd0', '#ffffff'], leviathan: ['#5ad0ff', '#2a8aff'],
+      aibukowski: ['#3ad0ff', '#ff8a2a'],
     }[kind] || ['#ff8a8a', '#ffffff'];
     const k = boss ? 2.4 : 1;
     const impact = () => {
@@ -1740,10 +1747,10 @@ export class Renderer {
     // (en pixel art, como las sombras: contorno escalonado en la grilla, sin óvalos suaves ni brillos que manchen)
     if (r.shield > 0) this.pixelOval(x, y - 14, 11, 16, '#7fd0ff', '#cfeeff', 0.5 + 0.2 * Math.sin(g.time * 6 + i), g.time * 6 + i);
     if (g.buff.t > 0) {
-      this.pixelOval(x, GROUND_Y + 1, 11, 2, '#ffd34a', '#fff3b0', 0.55 + 0.15 * Math.sin(g.time * 5 + i), g.time * 4 + i);
-      // chispitas doradas que suben de a una (el bono de ATK activo)
-      const ph = (g.time * 0.9 + i * 0.37) % 1, sx = Math.round(x - 8 + ((i * 7 + Math.floor(g.time * 0.9)) * 5) % 17);
-      ctx.save(); ctx.globalAlpha = 0.8 * (1 - ph); ctx.fillStyle = '#ffe27a'; ctx.fillRect(sx, Math.round(GROUND_Y - 2 - ph * 14), 1, 1); ctx.restore();
+      // aura de PixelLab (anillo dorado con rayos que suben); mientras carga, el anillo pixel de antes
+      if (!this.sprites.draw(ctx, 'fx_aura', x, GROUND_Y + 3, g.time, { t: g.time + i * 0.23, alpha: 0.9 })) {
+        this.pixelOval(x, GROUND_Y + 1, 11, 2, '#ffd34a', '#fff3b0', 0.55 + 0.15 * Math.sin(g.time * 5 + i), g.time * 4 + i);
+      }
     }
     const shown = smooth(this.hpShown.get(h) ?? r.hp, r.hp, dt, 10);
     this.hpShown.set(h, shown);
@@ -1785,6 +1792,10 @@ export class Renderer {
       case 'leviathan':   // ola que barre el piso
         for (let r = 0; r < 6; r++) for (let k = 0; k < 3; k++) fx.later(0.05 + k * 0.04, () => fx.add({ x: bx + 8, y: GROUND_Y - r * 4, vx: 190 + r * 6, life: (far - bx) / 190 + 0.1, size: 2, color: r > 3 ? '#ffffff' : r % 2 ? '#7fd0ff' : '#2a8aff', glow: r > 3, drag: 0 }));
         hit(() => { T.forEach((tx) => { fx.burst(tx, GROUND_Y - 6, 10, { speed: 60, angle: -Math.PI / 2, spread: 1.6, colors: ['#ffffff', '#7fd0ff'], life: 0.5, gravity: 120, size: 1 }); fx.ring(tx, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.35 }); }); fx.shake(1); });
+        break;
+      case 'aibukowski':   // humo de datos: una nube celeste con píxeles de código que barre al grupo y lo electrocuta
+        for (let k = 0; k < 22; k++) fx.later(0.06 + k * 0.016, () => fx.add({ x: bx + 10, y: GROUND_Y - 34 + rnd(-3, 3), vx: rnd(170, 230), vy: rnd(-10, 30), life: (far - bx) / 200 + 0.15, size: k % 3 ? 1 : 2, color: ['#3ad0ff', '#cfeeff', '#ff8a2a', '#7fffd0'][k % 4], glow: true, drag: 0.4 }));
+        hit(() => { T.forEach((tx, j) => fx.later(j * 0.05, () => { fx.play('pl_shock', tx, GROUND_Y - 12, { scale: 0.3 }); fx.burst(tx, GROUND_Y - 10, 8, { speed: 50, colors: ['#3ad0ff', '#ffffff', '#ff8a2a'], life: 0.4, glow: true, gravity: 30, size: 1 }); })); fx.flash('#3ad0ff', 0.1); fx.shake(1.1); });
         break;
       case 'titan':    // grieta del caos que corre por el piso hasta el grupo
         for (let k = 0; k <= 10; k++) fx.later(0.06 + k * 0.025, () => {
@@ -1914,7 +1925,10 @@ export class Renderer {
     this.eliteAura(e, ex, y, sh0, dt);
     if (walking && AFTER.has(e.kind)) for (let k = 3; k >= 1; k--) S.draw(ctx, key, ex + lunge + sway + k * 4, y, g.time, { anim: an.name, t: an.t, flip: true, alpha: 0.22 * (1 - k / 4) * emerge });   // ecos de los espectrales
     const erate = an.name === 'walk' ? 2.05 : an.name === 'run' ? 2.15 : an.name === 'idle' ? 1.65 : an.name === 'attack' || an.name === 'attack2' || an.name === 'shoot' ? 1.45 : 1;
-    if (!S.draw(ctx, key, ex + lunge + sway + shake + skitter, y + hover, g.time, { anim: an.name, t: an.t, flip: true, alpha: emerge, sx: sxm * sxb, sy: sym, rate: erate })) {
+    const eo = { anim: an.name, t: an.t, flip: true, alpha: emerge, sx: sxm * sxb, sy: sym, rate: erate };
+    const drawn = S.draw(ctx, key, ex + lunge + sway + shake + skitter, y + hover, g.time, eo);
+    if (drawn && e.chill > 0) S.draw(ctx, key, ex + lunge + sway + shake + skitter, y + hover, g.time, { ...eo, white: '#9fd8ff', alpha: 0.35 * emerge });   // escarcha: tiñe la silueta, no un recuadro
+    if (!drawn && !S.has(key)) {   // cuadrado de reserva solo si no hay dibujo; mientras carga no se pinta nada
       const w = 12 * size, h = 12 * size;
       ctx.fillStyle = !hasAtlas && e.hit > 0.04 ? '#ffe0c0' : col;
       ctx.fillRect(ex - w / 2 + lunge, y + hover - h, w, h);
@@ -1976,7 +1990,7 @@ export class Renderer {
     if (e.burn?.t > 0 && Math.random() < dt * 14) fx.add({ x: sx + rnd(-5, 5), y: y - rnd(0, sh * 0.8), vy: -rnd(14, 26), life: 0.4, color: Math.random() < 0.5 ? '#ff8a2a' : '#ffd34a', glow: true, size: 1, drag: 1 });
     if (e.shock > 0 && Math.random() < dt * 8) fx.add({ x: sx + rnd(-6, 6), y: y - rnd(2, sh), vx: rnd(-20, 20), vy: rnd(-20, 20), life: 0.15, color: Math.random() < 0.5 ? '#7fd0ff' : '#ffffff', glow: true, size: 1, drag: 4 });
     if (e.bleed?.t > 0 && Math.random() < dt * 7) fx.add({ x: sx + rnd(-4, 4), y: y - rnd(sh * 0.3, sh * 0.8), vy: rnd(5, 15), life: 0.5, color: '#c01828', size: 1, gravity: 80 });
-    if (e.chill > 0) { ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = '#9fd8ff'; ctx.fillRect(snap(ex - 8), snap(y - sh), 16, Math.round(sh)); ctx.restore(); }
+    if (e.chill > 0 && Math.random() < dt * 5) fx.add({ x: sx + rnd(-6, 6), y: y - rnd(2, sh), vy: rnd(4, 10), life: 0.6, color: Math.random() < 0.5 ? '#cfeeff' : '#9fd8ff', glow: true, size: 1, drag: 1 });   // copitos (el tinte va sobre la silueta)
   }
 
   // Cada tipo de enemigo tiene su propia "vida": gotas, vapor, brasas, almas, rayos... (siempre en movimiento)

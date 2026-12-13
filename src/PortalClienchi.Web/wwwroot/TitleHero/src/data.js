@@ -241,6 +241,7 @@ export const PETS = [
   { kind: 'wolf',      name: 'Fenrir Jr', d: 3, need: 360, bonus: { speedP: 0.04 }, text: '+4% vel. de ataque' },
   { kind: 'ghost',     name: 'Boo',       d: 3, need: 450, bonus: { hpP: 0.05 },    text: '+5% vida' },
   { kind: 'hellhound', name: 'Cerbi',     d: 3, need: 680, bonus: { atkP: 0.08 },   text: '+8% ATK' },
+  { kind: 'drone',     name: 'Wifi',      d: 2, need: 380, bonus: { goldP: 0.05, dropP: 0.04 }, text: '+5% oro y +4% botín' },   // la décima: el dron de la Ciudad de los Datos
 ];
 
 // Árbol de runas: 4 ramas × 12 nodos + 1 piedra angular por rama. Cada 3er nodo trae un extra de la rama y cada 4º es grande.
@@ -332,7 +333,7 @@ export const ENEMY_NAMES = {
   cultist: 'Cultista del caos', shadow: 'Caballero de las sombras', voideye: 'Ojo del vacío', voiddemon: 'Demonio del vacío', titan: 'Titán del caos',
   scarecrow: 'Espantapájaros embrujado', octopus: 'Pulpo del puerto', mimic: 'Mímico', scorpion: 'Escorpión de magma', echo: 'Eco del vacío',
   shaman: 'Chamán goblin', boar: 'Jabalí salvaje', siren: 'Sirena del muelle', hermit: 'Cangrejo ermitaño', skarcher: 'Esqueleto arquero',
-  printer: 'Impresora poseída', crtzombie: 'Monitor zombi', drone: 'Dron de cableado', sqlslime: 'Inyección SQL', serverrack: 'Rack de servidores', secbot: 'Bot de seguridad', aibukowski: 'IA Bukowski',
+  printer: 'Impresora poseída', crtzombie: 'Monitor zombi', drone: 'Dron de cableado', sqlslime: 'Inyección SQL', serverrack: 'Rack de servidores', secbot: 'Bot de seguridad', aibukowski: 'BUK-0WSK1',
   necro: 'Nigromante', firelem: 'Elemental de fuego', brute: 'Demonio bruto', voidmage: 'Mago del vacío', voidworm: 'Gusano del vacío',
   stonewolf: 'Lobo de piedra', gull: 'Gaviota gigante', crab: 'Cangrejo del puerto', jelly: 'Aguaviva', drowned: 'Ahogado', leviathan: 'Leviatán',
 };

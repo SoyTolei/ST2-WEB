@@ -45,6 +45,7 @@ LINES = {
     'bj_lich': (B, 'ja', '[shouting] リッチ、降臨！'),
     'bj_dragon': (B, 'ja', '[shouting] 赤竜、降臨！'),
     'bj_titan': (B, 'ja', '[shouting] 混沌の巨人、降臨！'),
+    'bj_aibukowski': (B, 'ja', '[shouting] ブコウスキー、起動！'),
     'b_leviathan': (E, 'es', '[ominous] Despertó en el Mar del Silver. Cada ola que levanta es otro cliente esperando en la línea.'),
     'b_treant': (E, 'es', '[ominous] Ese ticket abierto hace tanto tiempo que echó raíces.'),
     'b_lich': (E, 'es', '[ominous] El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.'),

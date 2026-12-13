@@ -20,7 +20,7 @@ const HEROES = [
   ['fisher', 'El', 'Pescador de tickets', 'Del mar de pendientes saca justo el que importa. Y tiene un filet de merluza a mano.'],
 ];
 // el nombre en japonés que grita la presentación (騎士、見参! = «¡el Caballero ha llegado!»)
-const BOSS_JP = { treant: 'エント長老', leviathan: 'リヴァイアサン', lich: 'リッチ', dragon: '赤竜', titan: '混沌の巨人' };   // «降臨» = desciende
+const BOSS_JP = { treant: 'エント長老', leviathan: 'リヴァイアサン', lich: 'リッチ', dragon: '赤竜', titan: '混沌の巨人', aibukowski: 'ブコウスキー' };   // «降臨» = desciende
 const HERO_JP = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師' };
 // [jefe, escena, nombre, lo que es en el reino]
 const BOSSES = [
@@ -432,7 +432,8 @@ const BOSS_INTRO = {
   lich: { voice: ['bj_lich'], act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
   dragon: { voice: ['bj_dragon'], act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
   leviathan: { voice: ['bj_leviathan'], act: 'ACTO II', levi: true, name: 'Leviatán', line: LEVI_LINE },
-  titan: { voice: ['bj_titan'], act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
+  aibukowski: { voice: ['bj_aibukowski'], act: 'ACTO V', scene: '5-2', frames: 8, dir: 'aibukowski', ar: '128 / 192', name: 'BUK-0WSK1', line: 'Guardián del tiempo libre. Maneja el algoritmo de las tareas pendientes.' },
+  titan: { voice: ['bj_titan'], act: 'ACTO VI', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
 };
 
 export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', onDone = () => {} } = {}) {
@@ -450,7 +451,7 @@ export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', 
   const boss = B.levi ? '' : `<div class="tbh-lore-boss ${B.big ? 'big in' : 'l'}" style="aspect-ratio:${B.ar}">${frames(`ui/bossanim/${B.dir}`, 9).map((p, f) => `<img class="tbh-lore-face${f ? '' : ' on'}" alt="" src="${A(p)}">`).join('')}</div>`;
   root.innerHTML = `<div class="tbh-lore-stage"><div class="tbh-lore-scene kb ${B.levi ? 'storm' : B.big ? 'titan' : 'boss l'}">${bg}${boss}
       <div class="tbh-bossshow-act">${B.act} · JEFE</div>
-      <div class="tbh-lore-bname ${B.big ? 'r' : 'l'}"><span class="tbh-kj">${BOSS_JP[kind] || ''}</span>${B.name.toUpperCase()}<small>${B.line}</small></div>
+      <div class="tbh-lore-bname ${B.big ? 'r' : 'l'}"><span class="tbh-kj">${BOSS_JP[kind] || ''}</span><span style="white-space:nowrap">${B.name.toUpperCase()}</span><small>${B.line}</small></div>
       ${warn ? `<div class="tbh-bossshow-warn">${warn}</div>` : ''}</div></div>
     <div class="tbh-lore-bar top"></div><div class="tbh-lore-bar bot"></div><div class="tbh-lore-flash on" style="background:#ff4a2a;animation-duration:700ms"></div>
     <button type="button" class="tbh-lore-skip">Saltar ▸▸</button>`;

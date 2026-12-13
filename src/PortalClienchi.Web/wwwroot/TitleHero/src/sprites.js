@@ -4,7 +4,7 @@
 import { ASSET_V } from './data.js';
 export function defaultSprites(base = 'assets/') {
   const atlas = (name, scale) => ({ src: `${base}${name}.png?v=${ASSET_V}`, json: `${base}${name}.json?v=${ASSET_V}`, ...(scale ? { scale } : {}) });
-  const BOSS_SCALE = { treant: 0.47, lich: 0.84, dragon: 0.8, titan: 0.72, leviathan: 0.65 };   // más grandes: que impongan
+  const BOSS_SCALE = { treant: 0.47, lich: 0.84, dragon: 0.8, titan: 0.72, leviathan: 0.65, aibukowski: 0.52 };   // más grandes: que impongan
   const ENEMY_SCALE = { wolf: 0.62, hellhound: 0.75, golem: 0.8, slime: 0.6, mushroom: 0.78, ghost: 0.75, bat: 0.75, cultist: 0.95, stonewolf: 0.68, gull: 0.73, jelly: 0.59, drowned: 0.8, crab: 0.67, scarecrow: 0.44, octopus: 0.39, mimic: 0.34, scorpion: 0.37, echo: 0.47,
     shaman: 0.85, boar: 0.9, siren: 0.85, hermit: 0.85, skarcher: 0.9, necro: 0.9, firelem: 0.95, brute: 1.0, voidmage: 0.85, voidworm: 0.9,
     printer: 0.8, crtzombie: 0.9, drone: 0.75, sqlslime: 0.75, serverrack: 0.95, secbot: 0.9 };
@@ -16,9 +16,11 @@ export function defaultSprites(base = 'assets/') {
   }
   // fantasmita de cada héroe (PixelLab): flota en vez de estirar el sprite del héroe
   for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s['ghost_' + h] = atlas('ghost_' + h, 0.42);
-  for (const b of ['treant', 'lich', 'dragon', 'titan', 'leviathan']) s['boss_' + b] = atlas('boss_' + b, BOSS_SCALE[b]);
+  for (const b of ['treant', 'lich', 'dragon', 'titan', 'leviathan', 'aibukowski']) s['boss_' + b] = atlas('boss_' + b, BOSS_SCALE[b]);
   // mascotas (versión chibi hecha con PixelLab)
   for (const p of ['slime', 'goblin', 'wolf', 'skeleton', 'bat', 'ghost', 'imp', 'golem', 'hellhound']) s['pet_' + p] = atlas('pet_' + p, 0.62);
+  s.pet_drone = atlas('pet_drone', 0.5);
+  s.fx_aura = atlas('fx_aura', 0.62);   // aura de Bendición (PixelLab)
   for (let i = 0; i < 6; i++) {   // 6 dibujos de acto (el 5 es La Ciudad de los Datos)
     s['bg_' + i] = { src: `${base}bg_${i}.png?v=${ASSET_V}` };
     for (let z = 1; z <= 2; z++) s[`bg_${i}_${z}`] = { src: `${base}bg_${i}_${z}.png?v=${ASSET_V}` };

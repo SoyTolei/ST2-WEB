@@ -141,6 +141,12 @@ main { position: relative; z-index: 1; }
   background: var(--tbh-bg); background-clip: padding-box; max-height: min(72vh, 540px);
 }
 .tbh-head { border-bottom: 2px solid #4a3a1a; padding: 0 4px 4px; color: var(--tbh-gold); font-size: 16px; text-shadow: 1px 1px 0 #000; }
+/* Título de cada ventana centrado sobre un cartel PixelLab (ui/title.png: marco dorado + pergaminos en las puntas) */
+.tbh-head { position: relative; justify-content: center; min-height: 42px; padding: 0 40px 4px; }
+.tbh-head > b { display: inline-flex; align-items: center; justify-content: center; height: 38px; min-width: 120px; padding: 1px 10px 0;
+  border-style: solid; border-color: transparent; border-width: 0 62px; border-image: url('../assets/ui/title.png?v=1') 0 62 fill / 0 62px stretch;
+  image-rendering: pixelated; font-size: 17px; letter-spacing: 1px; color: #ffe9a8; text-shadow: 1px 1px 0 #000, 0 0 6px rgba(255, 200, 80, .45); white-space: nowrap; }
+.tbh-head > button[data-act="close"] { position: absolute; right: 0; top: calc(50% - 2px); transform: translateY(-50%); }
 .tbh-body { padding: 6px 4px; }
 
 /* botones */
@@ -1016,3 +1022,21 @@ html.tbh-mobile .tbh-acards { grid-template-columns: repeat(3, 1fr); } html.tbh-
 .tbh-pashead b { color: #ffe27a; font-weight: normal; font-size: 14px; }
 .tbh-root .tbh-pashead button { min-height: 0; padding: 0 8px; font-size: 11px; }
 .tbh-pasnum { flex: none; width: 28px; height: 28px; display: grid; place-items: center; font-size: 13px; color: #ffe27a; background: #0a0e1e; border: 2px solid #5a4520; }
+
+/* Héroe en pantalla ancha, más grande (pedido del usuario: quedaba chico en relación a la pantalla, sin ocupar todo el ancho).
+   Se agranda todo junto con zoom (casilleros, íconos, retrato y letras), así no se desarma nada; efectos de hover más suaves. */
+.tbh-dock > .tbh-panel.tbh-wide3 { max-height: min(86vh, 760px, var(--tbh-panel-max, 100vh)); }
+@media (min-width: 1300px) {
+  .tbh-panel.tbh-wide3 .tbh-h3 { zoom: 1.07; }
+  .tbh-panel.tbh-wide3 { width: min(var(--tbh-w, 100%), 1040px); }
+  .tbh-panel.tbh-wide3.tbh-partyopen { width: min(var(--tbh-w, 100%), 1300px); }
+}
+@media (min-width: 1560px) {
+  .tbh-panel.tbh-wide3 .tbh-h3 { zoom: 1.16; }
+  .tbh-panel.tbh-wide3 { width: min(var(--tbh-w, 100%), 1130px); }
+  .tbh-panel.tbh-wide3.tbh-partyopen { width: min(var(--tbh-w, 100%), 1460px); }
+}
+.tbh-wide3 .tbh-cell, .tbh-wide3 .tbh-sk2, .tbh-wide3 .tbh-hsel, .tbh-wide3 .tbh-rcard, .tbh-wide3 button { transition: filter .18s ease, transform .18s ease, box-shadow .18s ease; }
+.tbh-wide3 .tbh-cell[data-act]:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.tbh-wide3 .tbh-cell.sel { outline-width: 2px; box-shadow: inset 0 0 0 2px #000, 0 0 8px rgba(255, 255, 255, .35); }
+.tbh-wide3 .tbh-newb { animation-duration: 2.4s; }
