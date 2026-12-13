@@ -738,8 +738,8 @@ export class Game {
       e.hold = hold;
       // el último de la fase es el líder de la oleada; además, de vez en cuando, uno sale élite
       const last = !hold && i === n - 1 && s.kills + n >= KILLS_PER_STAGE && this.leaderAt !== G;
-      if (last) { this.leaderAt = G; this.makeLeader(e); }
-      else if (G >= 3 && !eliteDone && this.rng() < ELITE_CHANCE) { eliteDone = true; this.makeElite(e); }
+      if (last) { this.leaderAt = G; this.makeLeader(e); this.emit('leader', { x: e.x }); }
+      else if (G >= 2 && !eliteDone && this.rng() < ELITE_CHANCE) { eliteDone = true; this.makeElite(e); }
       this.enemies.push(e);
       x += 30 + Math.floor(this.rng() * 26);                                  // se separan: no vienen pegados
     }

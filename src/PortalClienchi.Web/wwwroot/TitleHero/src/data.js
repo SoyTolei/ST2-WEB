@@ -5,7 +5,7 @@ export const W = 292;          // ancho lógico del canvas (un poco más de reco
 export const H = 60;           // alto lógico del juego (franja baja, como una barra de tareas)
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
-export const ASSET_V = 55;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const ASSET_V = 56;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -373,7 +373,7 @@ export function xpToNext(level) {
 
 // ---------- Élites, líderes, cofres, estados y logros (ideas tomadas de la guía de Task Bar Hero, 12/12) ----------
 // Élite: un enemigo común con aura y un afijo. Más vida, más oro y un cofre asegurado (poco común o mejor).
-export const ELITE_CHANCE = 0.025;   // por oleada, desde la fase 3 (≈ uno cada 1-2 fases)
+export const ELITE_CHANCE = 0.07;    // por oleada, desde la fase 2 (antes casi no se veían)
 export const ELITE_AFFIXES = {
   veloz:     { name: 'Veloz',     color: '#7fe0ff', text: 'Camina y pega mucho más rápido' },
   blindado:  { name: 'Blindado',  color: '#c0c8d8', text: 'Recibe 40% menos de daño' },

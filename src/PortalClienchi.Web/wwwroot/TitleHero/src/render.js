@@ -468,6 +468,7 @@ export class Renderer {
       fx.pop('¡NIVEL!', sx, GROUND_Y - 34, '#ffe27a');
       fx.flash('#ffe9a8', 0.18); sfx.play('level');
     });
+    g.on('leader', ({ x }) => { const sx = Math.max(30, Math.min(W - 30, mx(x))); fx.pop('¡LÍDER!', sx, 18, '#ffd34a'); fx.starburst(sx, 22, { n: 10, len: 18, colors: ['#ffd34a', '#fff3c4'], life: 0.45 }); sfx.play('legend'); });
     g.on('boss', () => { this.zoom = { t0: g.time, dur: 1.6, k: 0.1 }; fx.chroma(W / 2, GROUND_Y, 60, 0.7); fx.starburst(W / 2, 24, { n: 18, len: 40, colors: ['#ff9a3a', '#ffe27a', '#ff4a6a'], life: 0.6 }); fx.pop('¡JEFE!', W / 2, 26, '#ff9a3a'); fx.shake(2.2); fx.flash('#ff6a2a', 0.22); sfx.play('boss'); });
     g.on('wipe', () => { fx.flash('#ff2a2a', 0.35); sfx.play('wipe'); });
     g.on('achievement', () => sfx.play('ach'));
@@ -2118,17 +2119,21 @@ export class Renderer {
     const hk = e.hit > 0 ? e.hit / 0.06 : 0;
     const shake = hk > 0.35 ? (Math.floor(g.time * 90) % 2 ? 1 : -1) : 0;
     const jAmt = jigAmt * (walking ? 1 : 0.55);
-    const big = standIn ? 2.3 : e.mini ? 0.6 : e.leader ? 1.3 : e.elite ? 1.12 : 1;   // el líder de la oleada y los élites, más grandes (el jefe provisorio, mucho más)
+    const big = standIn ? 2.3 : e.mini ? 0.6 : e.leader ? 1.45 : e.elite ? 1.22 : 1;   // el líder de la oleada y los élites, más grandes (el jefe provisorio, mucho más)
     const sxm = (1 - (jig - 0.5) * 0.28 * jAmt) * (1 + 0.1 * hk) * big;
     let sym = (1 + (jig - 0.5) * 0.36 * jAmt) * (1 - 0.1 * hk) * big;
     let sxb = 1;
     if (e.boss && !walking && e.atkAnim <= 0) { const b = Math.sin(g.time * 1.7 + (e.slot || 0)) * 0.025; sym *= 1 + b; sxb = 1 - b * 0.5; }   // respira pesado
-    const sh0 = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.3 : e.elite ? 1.12 : 1);
+    const sh0 = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.45 : e.elite ? 1.22 : 1);
     this.enemyLife(e, ex, y, dt, walking, sh0, phase);
     this.eliteAura(e, ex, y, sh0, dt);
     if (walking && AFTER.has(e.kind)) for (let k = 3; k >= 1; k--) S.draw(ctx, key, ex + lunge + sway + k * 4, y, g.time, { anim: an.name, t: an.t, flip: true, alpha: 0.22 * (1 - k / 4) * emerge });   // ecos de los espectrales
     const erate = an.name === 'walk' ? 2.05 : an.name === 'run' ? 2.15 : an.name === 'idle' ? 1.65 : an.name === 'attack' || an.name === 'attack2' || an.name === 'shoot' ? 1.45 : 1;
     const eo = { anim: an.name, t: an.t, flip: true, alpha: emerge, sx: sxm * sxb, sy: sym, rate: erate };
+    if ((e.leader || e.elite) && emerge > 0.5) {   // contorno brillante del color del líder (dorado) o del élite (el de su tipo)
+      const oc = e.leader ? '#ffd34a' : ELITE_AFFIXES[e.elite].color, oa = (0.7 + 0.3 * Math.sin(g.time * 6)) * emerge, ox = ex + lunge + sway + shake + skitter;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) S.draw(ctx, key, ox + dx, y + hover + dy, g.time, { ...eo, white: oc, alpha: oa });
+    }
     const drawn = S.draw(ctx, key, ex + lunge + sway + shake + skitter, y + hover, g.time, eo);
     if (drawn && e.chill > 0) S.draw(ctx, key, ex + lunge + sway + shake + skitter, y + hover, g.time, { ...eo, white: '#9fd8ff', alpha: 0.35 * emerge });   // escarcha: tiñe la silueta, no un recuadro
     if (!drawn && !S.has(key)) {   // cuadrado de reserva solo si no hay dibujo; mientras carga no se pinta nada
@@ -2148,7 +2153,7 @@ export class Renderer {
       ctx.beginPath(); ctx.ellipse(ex + lunge + sway, y - sh0 * 0.45, 10 + 4 * pulse, sh0 * 0.4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
-    const sh = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.3 : e.elite ? 1.12 : 1);
+    const sh = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.45 : e.elite ? 1.22 : 1);
     this.statusFx(e, ex, y, sh, dt);
     if (stunned) {                                   // estrellitas (aturdido) o cristales (congelado) girando sobre la cabeza
       const ice = e.stunKind === 'ice';
@@ -2165,16 +2170,21 @@ export class Renderer {
     const bw = e.boss ? 30 : e.leader ? 22 : e.elite ? 18 : 14;
     const top = Math.max((e.boss ? 7 : 3) - TOP, y - sh - (e.boss ? 10 : 9));
     this.bar(ex - bw / 2, top, bw, 2, e.hp / e.maxHp, e.boss ? '#ffb02e' : e.elite ? ELITE_AFFIXES[e.elite].color : e.leader ? '#ffffff' : '#ff5a5a', e, !!e.boss);
-    // marca chica arriba de la barra (el texto en el mundo salía espejado y tapaba): corona del líder, rombo del élite
-    const mxp = Math.round(ex), myp = Math.round(top) - 4;
-    if (e.leader) {
-      ctx.fillStyle = '#000'; ctx.fillRect(mxp - 4, myp - 1, 9, 5);
-      ctx.fillStyle = '#ffd34a'; ctx.fillRect(mxp - 3, myp + 1, 7, 2); ctx.fillRect(mxp - 3, myp, 1, 1); ctx.fillRect(mxp, myp - 1 + 1, 1, 1); ctx.fillRect(mxp + 3, myp, 1, 1);
-      ctx.fillStyle = '#fff7b0'; ctx.fillRect(mxp, myp, 1, 1);
-    } else if (e.elite) {
-      const c = ELITE_AFFIXES[e.elite].color;
-      ctx.fillStyle = '#000'; ctx.fillRect(mxp - 2, myp - 1, 5, 5);
-      ctx.fillStyle = c; ctx.fillRect(mxp - 1, myp + 1, 3, 1); ctx.fillRect(mxp, myp, 1, 3);
+    // marca arriba de la barra (PixelLab): corona dorada del líder, calavera con el color del élite; flotan y brillan
+    const mxp = Math.round(ex), mbob = Math.round(Math.sin(g.time * 3 + (e.slot || 0)) * 1), myp = Math.round(top) - 2 + mbob;
+    const mk = (e.leader || e.elite) && this.sprites.ensure(e.leader ? 'ui_crown' : 'ui_eskull');
+    if (mk?.ok) {
+      const img = mk.img, hh = e.leader ? 9 : 8, ww = Math.round(img.width * hh / img.height), c = e.leader ? '#ffd34a' : ELITE_AFFIXES[e.elite].color;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(g.time * 5);
+      ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(mxp, myp - hh / 2, ww * 0.7, hh * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save(); ctx.imageSmoothingEnabled = false;
+      ctx.translate(mxp, 0); ctx.scale(-1, 1); ctx.translate(-mxp, 0);   // el mundo va espejado: la marca queda al derecho
+      ctx.drawImage(img, mxp - ww / 2, myp - hh, ww, hh);
+      if (e.elite) { ctx.globalAlpha = 0.55; ctx.drawImage(this.sprites.whiteOf(mk, c), mxp - ww / 2, myp - hh, ww, hh); }   // teñida del color de su tipo
+      ctx.restore();
+      if (this.fx.on && Math.random() < dt * 3) this.fx.add({ x: mx(ex) + rnd(-ww / 2, ww / 2), y: myp - rnd(0, hh), vy: -6, life: 0.35, color: '#ffffff', glow: true, size: 1, drag: 2 });
     }
   }
 
