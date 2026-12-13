@@ -19,7 +19,7 @@ function saveName(name) {
   try { localStorage.setItem(NAME_KEY, name); } catch { /* sin guardado */ }
 }
 
-export function initRanking({ getGame, button }) {
+export function initRanking({ getGame, board }) {
   let me = { st2: false, name: '' };
   let lastSent = '';
 
@@ -122,6 +122,7 @@ export function initRanking({ getGame, button }) {
       try {
         const res = await fetch('/api/titlehero/ranking', { credentials: 'include' });
         ({ rows = [] } = await res.json());
+        renderBoard(rows);
         if (!rows.length) { body.innerHTML = '<p class="st2r-empty">Todavía no hay nadie. ¡Sé el primero!</p>'; return; }
         body.innerHTML = `<table class="st2r-table">
           <thead><tr><th>#</th><th>Jugador</th><th>Progreso</th><th>Nivel</th><th>Enemigos</th>${admin ? '<th>Admin</th>' : ''}</tr></thead>
@@ -192,7 +193,34 @@ export function initRanking({ getGame, button }) {
     el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } });
   });
 
-  button?.addEventListener('click', (e) => { e.preventDefault(); showRanking(); });
+  // ---------- Ranking en vivo (arriba a la derecha): top 5 y tu puesto; un clic abre la tabla entera ----------
+  const MEDAL_C = ['#ffd34a', '#d8e0ec', '#e09a5a'];
+  const renderBoard = (rows) => {
+    if (!board) return;
+    const vis = rows.filter((r) => !r.blocked);
+    const top = vis.slice(0, 5);
+    const mine = vis.find((r) => r.isMe);
+    const line = (r) => `<li class="${r.isMe ? 'is-me' : ''}"><b style="${r.position <= 3 ? `color:${MEDAL_C[r.position - 1]}` : ''}">${r.position}</b><span>${esc(r.name)}</span><i>${esc(r.stage)}</i></li>`;
+    board.innerHTML = `<div class="st2r-mini-head"><img src="assets/ui/icons/trophy.png?v=1" alt="" width="28" height="26"><b>Ranking</b></div>
+      ${top.length ? `<ol>${top.map(line).join('')}${mine && !top.includes(mine) ? `<li class="st2r-mini-gap">···</li>${line(mine)}` : ''}</ol>` : '<p>Todavía no hay nadie. ¡Sé el primero!</p>'}
+      <small>Ver ranking completo</small>`;
+    board.classList.add('is-on');
+  };
+  const refreshBoard = async () => {
+    if (!board) return;
+    try {
+      const res = await fetch('/api/titlehero/ranking', { credentials: 'include', cache: 'no-store' });
+      if (!res.ok) return;
+      const { rows = [] } = await res.json();
+      renderBoard(rows);
+    } catch { /* sin servidor: no se muestra */ }
+  };
+  if (board) {
+    board.tabIndex = 0;
+    board.setAttribute('role', 'button');
+    board.addEventListener('click', () => showRanking());
+    board.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showRanking(); } });
+  }
 
   // ---------- Arranque ----------
   (async () => {
@@ -204,9 +232,11 @@ export function initRanking({ getGame, button }) {
     try { skipped = sessionStorage.getItem(SKIP_KEY) === '1'; } catch { /* */ }
     if (!me.st2 && !readName() && !skipped) await askName();
     send();
+    setTimeout(refreshBoard, 1500);
   })();
 
-  setInterval(() => send(), SEND_EVERY_MS);   // también con la pestaña en segundo plano (el juego sigue)
+  setInterval(() => send(), SEND_EVERY_MS);
+  setInterval(() => { if (!document.hidden) refreshBoard(); }, 60000);   // también con la pestaña en segundo plano (el juego sigue)
   document.addEventListener('visibilitychange', () => { if (document.hidden) send(true); });
   window.addEventListener('pagehide', () => send(true));
 }

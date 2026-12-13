@@ -186,103 +186,212 @@
   font-weight: normal;
 }
 
-/* Accesos fijos arriba a la izquierda: volver a ST² y el ranking (por encima de los paneles). */
+/* Volver a ST² (arriba a la izquierda): flecha dorada de PixelLab (assets/ui/btn_back.png, ×2). */
 .st2r-nav {
   position: fixed;
-  top: 10px;
-  left: 10px;
+  top: 12px;
+  left: 12px;
   z-index: 99999;
-  display: flex;
+}
+
+.st2r-back {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-}
-
-.st2r-nav-btn {
-  padding: 5px 10px;
-  border: 3px solid #e6c35a;
-  background: #100818;
-  color: #ffe27a;
+  min-height: 36px;
+  padding: 0 6px 0 2px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 24px 44px 24px 52px;
+  border-image: url('../assets/ui/btn_back.png?v=1') 12 22 12 26 fill / 24px 44px 24px 52px stretch;
+  image-rendering: pixelated;
+  color: #fff3d0;
   font-family: 'TBHPixel', 'Courier New', monospace;
-  font-size: 13px;
-  line-height: 1.2;
+  font-size: 18px;
+  letter-spacing: 1px;
   text-decoration: none;
-  text-shadow: 1px 1px 0 #000;
-  box-shadow: 0 0 0 2px #000;
-  cursor: pointer;
+  text-shadow: 2px 2px 0 #000, 0 0 8px rgba(0, 0, 0, 0.8);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+  transition: transform 0.15s steps(3), filter 0.15s;
 }
 
-.st2r-nav-btn:hover,
-.st2r-nav-btn:focus-visible {
-  background: #2a1a3e;
+.st2r-back img {
+  width: 28px;
+  height: 29px;
+  image-rendering: pixelated;
+  animation: st2r-portal 2.4s ease-in-out infinite;
+}
+
+@keyframes st2r-portal {
+  50% { filter: brightness(1.35) drop-shadow(0 0 6px #5ac8ff); }
+}
+
+.st2r-back:hover,
+.st2r-back:focus-visible {
+  transform: translateX(-4px);
+  filter: brightness(1.18) drop-shadow(0 0 10px rgba(90, 200, 255, 0.55));
   outline: none;
+}
+
+/* Ranking en vivo (arriba a la derecha): marco del juego, top 5 y tu puesto. */
+.st2r-mini {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 99990;
+  display: none;
+  width: 290px;
+  box-sizing: border-box;
+  padding: 2px 6px 4px;
+  border: 14px solid transparent;
+  border-image: url('../assets/ui/panel.png') 36 / 14px stretch;
+  background: rgba(11, 17, 48, 0.94);
+  background-clip: padding-box;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  color: #f1e3b8;
+  font-family: 'TBHPixel', 'Courier New', monospace;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.15s steps(3), filter 0.15s;
+}
+
+.st2r-mini.is-on {
+  display: block;
+  animation: st2r-in 0.3s steps(5);
+}
+
+.st2r-mini:hover,
+.st2r-mini:focus-visible {
+  transform: translateY(2px);
+  filter: brightness(1.12);
+  outline: none;
+}
+
+.st2r-mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.st2r-mini-head img {
+  image-rendering: pixelated;
+  animation: st2r-portal 3s ease-in-out infinite;
+}
+
+.st2r-mini-head b {
+  font-size: 20px;
+  font-weight: normal;
+  color: #ffe27a;
+  text-shadow: 2px 2px 0 #7a1a1a, 3px 3px 0 #000;
+}
+
+.st2r-mini ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st2r-mini li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 4px;
+  border-top: 1px solid rgba(208, 176, 112, 0.18);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.st2r-mini li:first-child {
+  border-top: 0;
+}
+
+.st2r-mini li b {
+  font-weight: normal;
+  text-align: right;
+  color: #b8a77a;
+}
+
+.st2r-mini li span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.st2r-mini li i {
+  font-style: normal;
+  color: #9fd8ff;
+  font-size: 12px;
+}
+
+.st2r-mini li.is-me {
+  background: rgba(255, 211, 74, 0.14);
+  box-shadow: inset 3px 0 0 #ffd34a;
+  color: #fff6d0;
+}
+
+.st2r-mini li.st2r-mini-gap {
+  display: block;
+  text-align: center;
+  color: #6a6a8a;
+  border-top: 0;
+  line-height: 0.8;
+}
+
+.st2r-mini p {
+  margin: 4px 0;
+  text-align: center;
+  color: #b8a77a;
+}
+
+.st2r-mini small {
+  display: block;
+  margin-top: 4px;
+  text-align: center;
+  font-size: 11px;
+  color: #b8a77a;
+}
+
+.st2r-mini:hover small {
+  color: #ffe27a;
 }
 
 @media (max-width: 520px) {
   .st2r-nav {
     top: 6px;
     left: 6px;
+    transform: scale(0.6);
+    transform-origin: top left;
   }
 
-  .st2r-nav-btn {
-    padding: 3px 7px;
-    font-size: 11px;
+  .st2r-mini {
+    top: 6px;
+    right: 6px;
+    width: auto;
+    padding: 0 2px;
+    border-width: 8px;
+    border-image-width: 8px;
+  }
+
+  .st2r-mini ol,
+  .st2r-mini p,
+  .st2r-mini small {
+    display: none;
+  }
+
+  .st2r-mini-head {
+    margin: 0;
+  }
+
+  .st2r-mini-head b {
+    font-size: 14px;
   }
 
   .st2r-table th:nth-child(5),
   .st2r-table td:nth-child(5) {
     display: none;
   }
-}
-
-/* ── Barra de ST² (st2/bar.js): solo con sesión de ST² ── */
-
-.st2bar-frame {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 99998;
-  width: 100%;
-  height: var(--st2bar-h, 70px);
-  border: 0;
-  background: transparent;
-  color-scheme: normal;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-
-.st2bar-frame.is-ready {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-/* Con un menú de ST² abierto ocupa la pantalla (transparente) para que no se corte. */
-.st2bar-frame.is-ready.is-open {
-  height: 100vh;
-  z-index: 100002;
-}
-
-html.st2bar-on body {
-  padding-top: var(--st2bar-h, 70px);
-}
-
-/* El logo de la barra ya lleva a ST²: queda solo el ranking, debajo de la barra. */
-html.st2bar-on .st2r-nav {
-  top: calc(var(--st2bar-h, 70px) + 10px);
-}
-
-html.st2bar-on .st2r-nav a.st2r-nav-btn {
-  display: none;
-}
-
-/* Los paneles del juego crecen hacia arriba: que no se metan debajo de la barra. */
-html.st2bar-on .tbh-dock {
-  top: calc(var(--st2bar-h, 70px) + 8px);
-  justify-content: flex-end;
-}
-
-html.st2bar-on .tbh-dock > .tbh-panel {
-  min-height: 0;
-  overflow: auto;
 }
 
 /* ── Admin del ranking (solo el dueño de ST²) ── */

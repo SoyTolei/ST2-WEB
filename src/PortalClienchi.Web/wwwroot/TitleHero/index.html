@@ -17,27 +17,25 @@
     <h1 class="tbh-intro-title" aria-label="ST2 Bejermancia"><span style="animation-delay:0.00s">S</span><span style="animation-delay:0.08s">T</span><span class="tbh-sq" style="animation-delay:0.16s">²</span><span style="animation-delay:0.24s">&nbsp;</span><span style="animation-delay:0.32s">B</span><span style="animation-delay:0.40s">E</span><span style="animation-delay:0.48s">J</span><span style="animation-delay:0.56s">E</span><span style="animation-delay:0.64s">R</span><span style="animation-delay:0.72s">M</span><span style="animation-delay:0.80s">A</span><span style="animation-delay:0.88s">N</span><span style="animation-delay:0.96s">C</span><span style="animation-delay:1.04s">I</span><span style="animation-delay:1.12s">A</span></h1>
   </main>
 
-  <!-- Accesos de ST² siempre a mano (los paneles del juego tapan la parte de arriba de la página). -->
+  <!-- Volver a ST² (arriba a la izquierda) y el ranking en vivo (arriba a la derecha), con el arte del juego. -->
   <nav class="st2r-nav" aria-label="ST²">
-    <a class="st2r-nav-btn" href="/">← ST²</a>
-    <button type="button" class="st2r-nav-btn" id="st2r-open">🏆 Ranking</button>
+    <a class="st2r-back" href="/"><img src="assets/ui/icons/portal_st2.png?v=1" alt="" width="28" height="29"><span>Volver a ST²</span></a>
   </nav>
+  <aside class="st2r-mini" id="st2r-board" aria-label="Ranking"></aside>
 
   <div id="tbh"></div>
 
   <script type="module">
     import { mount } from './src/index.js';
     import { initRanking } from './st2/ranking.js';
-    import { initSt2Bar } from './st2/bar.js';
-    initSt2Bar();   // barra de ST² arriba de todo, solo si hay sesión de ST² (invitados: nada)
-        window.tbh = mount(document.getElementById('tbh'), {   // window.tbh.game = motor (útil para depurar en consola)
+    window.tbh = mount(document.getElementById('tbh'), {   // window.tbh.game = motor (útil para depurar en consola)
       dock: 'bottom',                  // 'inline' para ponerlo dentro de un contenedor
       assets: 'assets/',               // carpeta con sprites, íconos y fuente
       offline: false,                  // solo avanza con la pestaña del juego abierta
       maxScale: 8,                     // en monitores grandes crece más (el alto de la ventana también lo limita)
     });
     // Ranking de ST² (usuarios de ST² por su cuenta; sin cuenta, con un nombre).
-    initRanking({ getGame: () => window.tbh.game, button: document.getElementById('st2r-open') });
+    initRanking({ getGame: () => window.tbh.game, board: document.getElementById('st2r-board') });
   </script>
 </body>
 </html>

@@ -73,8 +73,7 @@ export function mount(container, opts = {}) {
   const fit = () => {
     const avail = container.parentElement ? container.parentElement.clientWidth || window.innerWidth : window.innerWidth;
     const root = document.documentElement;
-    const barH = root.classList.contains('st2bar-on') ? parseFloat(getComputedStyle(root).getPropertyValue('--st2bar-h')) || 0 : 0;
-    const vh = window.innerHeight - barH;
+    const vh = window.innerHeight;
     // Celular (pantalla angosta o baja y táctil): el juego ocupa todo el ancho de la pantalla.
     const touch = window.matchMedia?.('(pointer: coarse)').matches;
     const mobile = window.innerWidth < 700 || (touch && window.innerHeight < 500);
@@ -89,7 +88,7 @@ export function mount(container, opts = {}) {
     } else {
       // Escala ENTERA en píxeles reales de la pantalla (no en px CSS): con Windows al 125 % el dibujo quedaba
       // reescalado por un factor no entero y se veía borroso. Y en pantallas altas se usa la mitad del alto para la
-      // franja, así cuando aparece la barra de ST² (le quita ~75 px) el juego no salta de ×5 a ×4.
+      // franja.
       const dpr = window.devicePixelRatio || 1;
       const ratio = vh >= 780 ? 0.5 : 0.47;
       const byWidth = Math.floor((Math.min(avail, window.innerWidth) * dpr) / W);
