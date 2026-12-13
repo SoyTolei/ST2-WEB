@@ -365,6 +365,7 @@ export class Game {
     if (sk.heal) this.rt.forEach((r, j) => { if (!r.dead) { const m = this.heroStats(j).maxHp; r.hp = Math.min(m, r.hp + m * sk.heal); this.pushNum({ k: 'num', x: this.heroX(j), y: 46, text: '+' + Math.round(m * sk.heal), heal: true, t: 0, life: 0.8 }); } });
     if (sk.buff) this.buff = { atk: sk.buff, t: sk.dur };
     this.rt[i].atk = 0.25;
+    if (sk.kind === 'cd') { const ss = (this.s.stats ||= {}); ss.ultis = (ss.ultis || 0) + 1; }   // logro de ultis
     this.emit('skill', {
       hero: i, cls: heroes[i].cls, id: sk.id, name: sk.name, x: this.heroX(i), crit, type: sk.type || 'phys',
       targets: targets.map((e) => ({ x: e.x, boss: e.boss })), primary: primary ? { x: primary.x, boss: primary.boss } : null,
@@ -430,6 +431,10 @@ export class Game {
       case 'pets': return Object.values(s.pets || {}).filter(Boolean).length;
       case 'party': return s.heroes.length;
       case 'diff': return Math.floor((s.cleared || 0) / STAGES_PER_DIFF);
+      case 'gold': return s.gold || 0;
+      case 'maxlvl': return Math.max(0, ...s.heroes.map((h) => h.level || 0));
+      case 'passMax': return Math.max(0, ...s.heroes.map((h) => Object.values(h.passives || {}).filter((l) => l >= PASSIVE_MAX).length));
+      case 'skMax': return Math.max(0, ...s.heroes.map((h) => Object.values(h.skills || {}).filter((l) => l >= SKILL_MAX).length));
       default: return ss[a.stat] || 0;
     }
   }
@@ -645,6 +650,7 @@ export class Game {
 
   onWipe() {
     const s = this.s;
+    s.stats ||= {}; s.stats.wipes = (s.stats.wipes || 0) + 1;
     this.leaderAt = null;
     const wasBoss = this.enemies.some((e) => e.boss);
     this.wipeTimer = 0;
@@ -808,7 +814,7 @@ export class Game {
   damageHero(i, dmg) {
     const r = this.rt[i];
     const ev = this.heroStats(i)?.dodge || 0;
-    if (ev > 0 && this.rng() * 100 < ev) { this.emit('dodgeHero', { i, x: this.heroX(i) }); return; }
+    if (ev > 0 && this.rng() * 100 < ev) { const ss = (this.s.stats ||= {}); ss.dodges = (ss.dodges || 0) + 1; this.emit('dodgeHero', { i, x: this.heroX(i) }); return; }
     dmg *= 1 - (this.heroStats(i)?.dr || 0);   // escudo de clase + pasivas
     if (r.shield > 0) { const ab = Math.min(r.shield, dmg); r.shield -= ab; dmg -= ab; if (dmg <= 0) { r.hit = 0.05; return; } }   // Égida
     r.hp -= dmg;
@@ -851,7 +857,7 @@ export class Game {
     const ss = s.stats;
     if (e.elite) ss.elites = (ss.elites || 0) + 1;
     if (e.leader) ss.leaders = (ss.leaders || 0) + 1;
-    if (e.boss) { ss.bosses = (ss.bosses || 0) + 1; if (this.rt.every((r) => !r.dead)) ss.cleanBoss = (ss.cleanBoss || 0) + 1; }
+    if (e.boss) { ss.bosses = (ss.bosses || 0) + 1; ss['b_' + e.kind] = (ss['b_' + e.kind] || 0) + 1; if (this.rt.every((r) => !r.dead)) ss.cleanBoss = (ss.cleanBoss || 0) + 1; }
     if (e.elite === 'explosivo') {   // explota: daña a los héroes de adelante
       this.emit('eliteBoom', { x: e.x });
       this.heroOrder().slice(0, 2).forEach((i) => { if (!this.rt[i].dead) this.damageHero(i, e.atk * 1.6); });
@@ -867,6 +873,8 @@ export class Game {
       const it = this.rollItem(this.curG(), k === 0 ? CHESTS[chest].min : 0);
       bestRarity = Math.max(bestRarity, it.rarity);
       if (it.rarity >= 3) ss.legend = (ss.legend || 0) + 1;
+      if (it.rarity >= 5) ss.arcana = (ss.arcana || 0) + 1;
+      if (it.rarity >= 7) ss.celestial = (ss.celestial || 0) + 1;
       this.addItem(it, e.x, k === 0 ? chest : 'normal');
     }
     this.emit('kill', { x: e.x, kind: e.kind, boss: e.boss, gold, bestRarity });
@@ -1055,6 +1063,7 @@ export class Game {
     if (idx < 0) return 0;
     const g = this.sellValue(s.inventory[idx]);
     s.gold += g;
+    s.stats ||= {}; s.stats.sold = (s.stats.sold || 0) + 1;
     s.inventory.splice(idx, 1);
     this.emit('dirty');
     return g;

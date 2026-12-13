@@ -27,9 +27,10 @@ const BOSSES = [
   ['treant', '0-2', 'Ent Anciano', 'Ese ticket abierto hace tanto tiempo que echó raíces.'],
   ['lich', '1-2', 'Lich', 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.'],
   ['dragon', '2-1', 'Dragón Rojo', 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.'],
+  ['aibukowski', '5-2', 'BUK-0WSK1', 'Guardián del tiempo libre. Maneja el algoritmo de las tareas pendientes.'],
 ];
 const TITAN = ['titan', 'Titán del Caos', 'Nació de una actualización instalada un viernes a las seis de la tarde.'];
-const BOSS_AR = { dragon: '208 / 160', treant: '104 / 108' };
+const BOSS_AR = { dragon: '208 / 160', treant: '104 / 108', aibukowski: '128 / 192' };
 const BOSS_DIR = { treant: 'treant2' };   // el Ent nuevo (gorila de madera), rugiendo y golpeándose el pecho   // el dragón tiene lienzo más ancho (alas abiertas)
 const ANIM_FRAMES = 9;    // poses de héroes (ui/pose) y jefes animados (ui/bossanim), hechos con PixelLab
 const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
@@ -336,7 +337,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       if (k === 1) { await showLevi(); if (over) return; }
       const [kind, sc, name, line] = BOSSES[k], side = k % 2 ? 'r' : 'l';
       const b = scene(`kb boss ${side}`, still(sc, 1) + `<div class="tbh-lore-boss ${side}" style="aspect-ratio:${BOSS_AR[kind] || '128 / 160'}">${imgs(`ui/bossanim/${BOSS_DIR[kind] || kind}`, ANIM_FRAMES)}</div>`
-        + `<div class="tbh-lore-bname ${side}"><span class="tbh-kj">${BOSS_JP[kind]}</span>${name.toUpperCase()}<small>${line}</small></div>`);
+        + `<div class="tbh-lore-bname ${side}"><span class="tbh-kj">${BOSS_JP[kind]}</span><span style="white-space:nowrap">${name.toUpperCase()}</span><small>${line}</small></div>`);
       playFrames(b.querySelector('.tbh-lore-boss'), 130, 'pingpong', 600);
       flash('#fff', 500); shake(false); play('hit');
       setTimeout(() => { if (!over) { shake(true); play('boss'); } }, 1100);   // ruge

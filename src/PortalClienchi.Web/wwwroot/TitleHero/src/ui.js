@@ -465,7 +465,10 @@ export class UI {
       }
     }
     this.setText('gold', fmt(s.gold));
-    this.root.classList.toggle('tbh-prestart', !s.started);   // portada y fogata: sin cartel de etapa ni oro abajo
+    if (this.root.classList.contains('tbh-prestart') !== !s.started) {
+      this.root.classList.toggle('tbh-prestart', !s.started);   // portada y fogata: sin cartel de etapa ni oro abajo
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));   // la franja de pelea aparece/desaparece: recalcular el alto de los paneles
+    }
     const rp = g.runesUnlocked() ? g.runeAvail() : 0;
     this.setText('runes', String(rp));
     const rc = this.root.querySelector('[data-k="runechip"]');
@@ -490,7 +493,8 @@ export class UI {
     if (!view) { this.panel.hidden = true; return; }
     const wideHero = view === 'heroes' && this.heroWide();
     this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt'].includes(view) && !wideHero);
-    this.panel.classList.toggle('tbh-wide2', ['pets', 'up', 'ach'].includes(view));   // Mejoras y Mascotas: tarjetas grandes en dos columnas
+    this.panel.classList.toggle('tbh-wide2', ['pets', 'up', 'ach'].includes(view));
+    this.panel.classList.toggle('tbh-v-up', view === 'up');   // Mejoras y Mascotas: tarjetas grandes en dos columnas
     this.panel.classList.toggle('tbh-wide3', wideHero);
     this.panel.classList.toggle('tbh-partyopen', wideHero && !!this.partyOpen);   // angostas; Runas mediana (las 4 ramas a la vista); Campaña ancha
     this.panel.classList.toggle('tbh-mid', view === 'runes');
@@ -721,8 +725,11 @@ export class UI {
     // «Formación y héroes» no ocupa lugar fijo: se abre al tocar el héroe elegido o un slot libre (deformaba todo y obligaba a scrollear)
     if (this.heroWide()) {
       const party = this.partyOpen ? `<section class="tbh-h3col party"><div class="tbh-h3title">Formación y héroes <button class="tbh-h3x" data-act="partyclose" title="Cerrar">✕</button></div>${this.rParty()}</section>` : '';
-      return `<div class="tbh-h3 ${this.partyOpen ? 'open' : ''}"><section class="tbh-h3col bag"><div class="tbh-h3title">Inventario ${s.inventory.length}/${g.invCap()}</div>${this.rBag(i)}</section>
-        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div>${equipBox}${this.midTabs(i)}${this.midTab === 'pas' ? this.rPassives(i) : this.rSkillsTab(i)}</section>${party}</div>`;
+      // izquierda con pestañas (Inventario | Habilidades | Pasivas) y a la derecha solo el héroe: así entra todo sin tener que bajar
+      const lt = this.midTab === 'sk' || this.midTab === 'pas' ? this.midTab : 'bag';
+      const left = lt === 'sk' ? this.rSkillsTab(i) : lt === 'pas' ? this.rPassives(i) : this.rBag(i);
+      return `<div class="tbh-h3 ${this.partyOpen ? 'open' : ''}"><section class="tbh-h3col bag lt-${lt}">${this.midTabs(i)}${left}</section>
+        <section class="tbh-h3col mid"><div class="tbh-hsels">${tabs}</div>${equipBox}</section>${party}</div>`;
     }
     // --- pestañas de abajo
     const sub = this.sub;
@@ -829,8 +836,9 @@ export class UI {
 
   // pestañitas del medio en pantalla ancha: Habilidades | Pasivas (con los puntos libres)
   midTabs(i) {
-    const pp = this.g.passivePts(this.g.s.heroes[i]), t = this.midTab === 'pas' ? 'pas' : 'sk';
-    return `<div class="tbh-h3title tbh-midtabs"><button class="${t === 'sk' ? 'on' : ''}" data-act="midtab" data-t="sk">Habilidades</button><button class="${t === 'pas' ? 'on' : ''}" data-act="midtab" data-t="pas">Pasivas${pp > 0 ? ` <i>${pp}</i>` : ''}</button></div>`;
+    const s = this.g.s, pp = this.g.passivePts(s.heroes[i]), t = this.midTab === 'sk' || this.midTab === 'pas' ? this.midTab : 'bag';
+    const b = (id, label) => `<button class="${t === id ? 'on' : ''}" data-act="midtab" data-t="${id}">${label}</button>`;
+    return `<div class="tbh-h3title tbh-midtabs">${b('bag', `Inventario ${s.inventory.length}/${this.g.invCap()}`)}${b('sk', 'Habilidades')}${b('pas', `Pasivas${pp > 0 ? ` <i>${pp}</i>` : ''}`)}</div>`;
   }
 
   // Pasivas del héroe: 6 por clase, 5 niveles cada una, por escalones; 1 punto cada PASSIVE_EVERY niveles; reiniciar es gratis
@@ -846,10 +854,11 @@ export class UI {
       const l = h.passives?.[p.id] || 0, open = g.passiveOpen(h, k), max = l >= PASSIVE_MAX, can = open && !max && pts > 0;
       const pips = '●'.repeat(l) + '○'.repeat(PASSIVE_MAX - l);
       const now = l ? `${fmtS(p, l)} ${what[p.stat]}` : `${fmtS(p, 1)} ${what[p.stat]} por nivel`;
-      return `<div class="tbh-sk2 ${open ? '' : 'dim'}"><div class="tbh-pasnum">${k + 1}</div><div class="tbh-sk2main"><b>${p.name}</b> <small>${pips}</small><div class="tbh-sk2fx">${open ? now : `Se abre con ${k * PASSIVE_MAX} puntos gastados`}</div></div>
+      const tip = open ? now : `Se abre con ${k * PASSIVE_MAX} puntos gastados`;
+      return `<div class="tbh-sk2 ${open ? '' : 'dim'}" title="${tip}"><div class="tbh-pasnum">${k + 1}</div><div class="tbh-sk2main"><b>${p.name}</b> <small>${pips}</small><div class="tbh-sk2fx">${open ? now : `🔒 ${k * PASSIVE_MAX} puntos gastados`}</div></div>
         <button data-act="passive" data-hero="${i}" data-id="${p.id}" ${can ? '' : 'disabled'}>${max ? 'MAX' : '▲ 1'}</button></div>`;
     }).join('');
-    return `<div class="tbh-pashead"><span><b>${pts}</b> punto${pts === 1 ? '' : 's'} libre${pts === 1 ? '' : 's'} · 1 cada ${PASSIVE_EVERY} niveles</span>${spent ? `<button data-act="passreset" data-hero="${i}">Reiniciar gratis</button>` : ''}</div><div class="tbh-skills">${rows}</div>`;
+    return `<div class="tbh-pashead"><span><b>${pts}</b> punto${pts === 1 ? '' : 's'} libre${pts === 1 ? '' : 's'} · 1 cada ${PASSIVE_EVERY} niveles</span>${spent ? `<button data-act="passreset" data-hero="${i}">Reiniciar gratis</button>` : ''}</div><div class="tbh-skills tbh-pasgrid">${rows}</div>`;
   }
 
   rSkillsTab(i) {
