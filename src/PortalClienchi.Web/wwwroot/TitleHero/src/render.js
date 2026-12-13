@@ -186,7 +186,21 @@ const BOSS_STANDIN = {};
 // y en primer plano ('fore', pasan por delante más rápido y se aclaran sobre los héroes). every = cada cuántos px se repite.
 // Fondos nuevos en capas (PixelLab): cielo lejano, paisaje medio y franja cercana, cada una a su velocidad (profundidad real).
 // [arte-zona]: { y: dónde apoya cada capa (su borde de abajo), k: velocidad respecto del avance }
-const PARALLAX = {};   // prueba del 13/12 (Pradera en 3 capas) descartada: no superaba al fondo original
+const PARALLAX = {};
+// Vida de los fondos nuevos: sus luces (máscara glow_*, 3 grupos desfasados) laten/titilan sobre el dibujo, sin tocarlo.
+// estilo por arte-zona: flicker (fuego), pulse (lava/magia), neon (carteles y leds), twinkle (estrellas y ventanas)
+const GLOW_STYLE = {
+  '0-0': 'twinkle', '0-1': 'pulse', '0-2': 'pulse', '4-0': 'twinkle', '4-1': 'flicker', '4-2': 'twinkle',
+  '1-0': 'flicker', '1-1': 'flicker', '1-2': 'flicker', '2-0': 'pulse', '2-1': 'pulse', '2-2': 'flicker',
+  '5-0': 'neon', '5-1': 'neon', '5-2': 'neon', '3-0': 'pulse', '3-1': 'pulse', '3-2': 'pulse',
+};
+const glowAlpha = (style, t, k) => {
+  const ph = k * 2.1;
+  if (style === 'flicker') return 0.32 + 0.22 * Math.sin(t * 9 + ph) * Math.sin(t * 13.7 + ph * 1.7) + 0.12 * Math.sin(t * 23 + ph);
+  if (style === 'pulse') return 0.28 + 0.26 * Math.sin(t * 1.6 + ph);
+  if (style === 'neon') { const n = Math.sin(t * 0.9 + ph * 3.3); return n > 0.93 ? 0.05 : 0.38 + 0.08 * Math.sin(t * 31 + ph); }   // casi siempre prendido, con cortes
+  return 0.12 + 0.3 * Math.max(0, Math.sin(t * 2.3 + ph * 1.9));   // twinkle
+};   // prueba del 13/12 (Pradera en 3 capas) descartada: no superaba al fondo original
 const LIVE = {};   // desactivado: al usuario le parecieron pegados (13/12). Queda el sistema por si se usa en capas nuevas
 const LIVE_OLD = {
   0: [{ k: 'windmill', layer: 'back', sc: 0.5, every: 420, off: 60, dy: 3 }, { k: 'deer', layer: 'back', sc: 0.4, every: 530, off: 300, dy: 2 }, { k: 'grass', layer: 'fore', sc: 0.62, every: 230, off: 40 }],
@@ -1115,6 +1129,38 @@ export class Renderer {
     }
   }
 
+  // Detalles vivos por zona sobre los fondos nuevos (sin tocar el dibujo): rayos de luz, brillo del agua, relámpagos, autos voladores
+  drawBgLife(actIndex, zone, by) {
+    const { ctx } = this, t = this.g.time, k = `${actIndex}-${zone}`, L = (this.bgLife ||= { flash: 0, next: 3, cars: [] });
+    ctx.save();
+    if (k === '0-2') {   // Claro Sagrado: haces de luz dorada que se mecen
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) {
+        const x0 = ((i * 97 + 40 - this.scroll * 0.3) % (W + 120) + W + 120) % (W + 120) - 60, a = 0.05 + 0.04 * Math.sin(t * 0.7 + i * 1.7);
+        ctx.globalAlpha = a; ctx.fillStyle = '#ffe9a0';
+        ctx.beginPath(); ctx.moveTo(x0, -TOP); ctx.lineTo(x0 + 14, -TOP); ctx.lineTo(x0 + 34 + Math.sin(t * 0.5 + i) * 4, HZ); ctx.lineTo(x0 + 18 + Math.sin(t * 0.5 + i) * 4, HZ); ctx.closePath(); ctx.fill();
+      }
+    } else if (k === '4-0' || k === '4-1') {   // el agua brilla: destellos que van y vienen sobre el mar
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 26; i++) {
+        const x = ((i * 53.7 - this.scroll * 0.3) % W + W) % W, y = HZ - 2 - (i % 5) * 2, a = Math.max(0, Math.sin(t * 2.4 + i * 1.3));
+        ctx.globalAlpha = 0.5 * a; ctx.fillStyle = i % 3 ? '#fff3d0' : '#ffffff'; ctx.fillRect(snap(x), snap(y), 2 + (i % 2), 1);
+      }
+    } else if (k === '4-2') {   // tormenta: relámpagos que iluminan todo el cielo
+      L.next -= 1 / 60; if (L.next <= 0) { L.flash = 1; L.next = 3 + Math.random() * 6; }
+      if (L.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * L.flash * (Math.sin(L.flash * 40) > -0.3 ? 1 : 0.3); ctx.fillStyle = '#c8d8ff'; ctx.fillRect(-4, -TOP, W + 8, HZ + TOP); L.flash = Math.max(0, L.flash - 0.035); }
+    } else if (k === '5-0' || k === '5-2') {   // autos voladores que cruzan entre los edificios
+      if (L.cars.length < 4 && Math.random() < 0.02) { const right = Math.random() < 0.5; L.cars.push({ x: right ? W + 10 : -10, y: -TOP + 4 + Math.random() * 30, v: (12 + Math.random() * 20) * (right ? -1 : 1), c: Math.random() < 0.5 ? '#ff5ad0' : '#5ae0ff' }); }
+      ctx.globalCompositeOperation = 'lighter';
+      for (const c of L.cars) {
+        c.x += c.v / 60;
+        for (let j = 0; j < 7; j++) { ctx.globalAlpha = 0.7 * (1 - j / 7); ctx.fillStyle = j ? c.c : '#ffffff'; ctx.fillRect(snap(c.x - Math.sign(c.v) * j * 2), snap(c.y), 2, 1); }
+      }
+      L.cars = L.cars.filter((c) => c.x > -30 && c.x < W + 30);
+    }
+    ctx.restore();
+  }
+
   drawScenery(bg, act, actIndex, zone = 0) {
     const { ctx } = this, P = GROUND_PAL[actIndex] || GROUND_PAL[0];
     const par = PARALLAX[`${actIndex}-${zone}`], S = this.sprites;
@@ -1130,6 +1176,19 @@ export class Renderer {
       const bw = bg.img.width, fresh = bg.img.height === 72, by = fresh ? HZ + 10 - bg.img.height : HZ + 8 - 70;
       const off = (this.scroll * 0.3) % bw;
       for (let x = off - bw; x < W + 4; x += bw) ctx.drawImage(bg.img, snap(x), by);
+      if (fresh) {   // las luces del dibujo laten (máscara glow_*: 3 franjas apiladas)
+        const gk = zone > 0 ? `glow_${actIndex}_${zone}` : `glow_${actIndex}`, ge = this.sprites.ensure(gk);
+        if (ge?.ok) {
+          const style = GLOW_STYLE[`${actIndex}-${zone}`] || 'pulse', gh = ge.img.height / 3, t = this.g.time;
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          for (let k = 0; k < 3; k++) {
+            ctx.globalAlpha = Math.max(0, Math.min(1, glowAlpha(style, t, k)));
+            for (let x = off - bw; x < W + 4; x += bw) ctx.drawImage(ge.img, 0, k * gh, bw, gh, snap(x), by, bw, gh);
+          }
+          ctx.restore();
+        }
+        this.drawBgLife(actIndex, zone, by);
+      }
       this.back.drawSky(ctx, actIndex, { off, bw, by, zone, fresh });
     } else {
       // Mientras carga la ilustración no se dibuja el paisaje de triángulos.

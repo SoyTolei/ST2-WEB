@@ -87,7 +87,7 @@ export function initBarMode() {
     }
   });
 
-  document.addEventListener("st2:session-changed", () => {
+  const onSession = () => {
     if (document.body.classList.contains("st2-access-ok")) {
       const header = document.querySelector(".app-header");
       post({ state: "ready", h: header?.offsetHeight || 70 });
@@ -98,6 +98,16 @@ export function initBarMode() {
       }
       window.setTimeout(() => { booted = true; }, 1500);
     }
-  });
+  };
+  document.addEventListener("st2:session-changed", onSession);
+  // La sesión a veces se confirma ANTES de que este script escuche el evento (depende de qué carga primero):
+  // entonces la barra nunca avisaba «ready» y en el juego no aparecía. Se revisa al toque y un rato más.
+  onSession();
+  let tries = 0;
+  const poll = window.setInterval(() => {
+    tries += 1;
+    if (document.body.classList.contains("st2-access-ok")) { onSession(); window.clearInterval(poll); }
+    else if (tries > 40) window.clearInterval(poll);
+  }, 250);
   document.addEventListener("st2:access-gate-shown", () => post({ state: "gone" }));
 }

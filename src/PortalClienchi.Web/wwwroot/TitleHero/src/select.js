@@ -5,7 +5,7 @@ import { CLASSES, SKILLS, FREE_CLASSES, ASSET_V } from './data.js';
 import { loadImage } from './loader.js';
 
 const SW = 400, SH = 224;
-const FIRE = { x: 200, y: 160 };
+const FIRE = { x: 199, y: 163 };   // donde está pintada la fogata en campfire_bg (el fuego animado va justo encima)
 const SC = 1.4;
 const PORTAL = { x: 200, y: 66 };    // al confirmar se abre un portal al final del sendero del bosque y el héroe se mete
 const RISE = 0.5;                    // lo que tarda en pararse (animación «stand» de PixelLab)
@@ -247,7 +247,7 @@ export class Campfire {
     const fl = 0.82 + 0.18 * Math.sin(t * 14) + 0.08 * Math.sin(t * 37) + 0.04 * Math.sin(t * 71);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(FIRE.x, FIRE.y - 8, 2, FIRE.x, FIRE.y - 8, 130 * fl);
-    g.addColorStop(0, 'rgba(255,200,80,0.55)'); g.addColorStop(0.25, 'rgba(255,140,40,0.28)'); g.addColorStop(0.55, 'rgba(255,90,20,0.1)'); g.addColorStop(1, 'rgba(255,60,10,0)');
+    g.addColorStop(0, 'rgba(255,180,70,0.3)'); g.addColorStop(0.25, 'rgba(255,140,40,0.22)'); g.addColorStop(0.55, 'rgba(255,90,20,0.1)'); g.addColorStop(1, 'rgba(255,60,10,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, SW, SH); ctx.restore();
 
     this.fl = fl;
@@ -322,7 +322,7 @@ export class Campfire {
     const frames = this.fireFrames || [];
     const fr = frames[Math.floor(t * 8) % (frames.length || 1)];
     if (fr && fr.complete && fr.naturalWidth) {
-      ctx.drawImage(fr, Math.round(fx - 22), Math.round(fy - 40), 44, 44);
+      ctx.drawImage(fr, Math.round(fx - 16), Math.round(fy - 27), 32, 32);   // tapa la fogata pintada (incluida su base blanca)
     }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
