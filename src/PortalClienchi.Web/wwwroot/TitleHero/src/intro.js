@@ -1,4 +1,4 @@
-// Intro del juego: título animado + una demo REAL del juego corriendo (un grupo de ejemplo peleando por los 5 actos) + resumen de cómo se juega.
+// Intro del juego: título animado + una demo REAL del juego corriendo (un grupo de ejemplo peleando por los 6 actos) + resumen de cómo se juega.
 import { Game, newState } from './engine.js';
 import { Renderer } from './render.js';
 import { GAME_TITLE, ACTS, PETS, TRANSIT_SEC, KILLS_PER_STAGE, SKILLS } from './data.js';
@@ -18,7 +18,7 @@ const PARTIES = [
 const CARDS = [
   ['tab_heroes', 'Se juega solo', 'Es un <b>RPG idle</b>: tus héroes pelean, juntan botín y suben de nivel solos mientras tengas el juego abierto. Vos mirás cómo avanzan y decidís cómo mejorarlos.'],
   ['tab_inv', 'Mejorá tu equipo', 'Equipales lo mejor que encuentren y gastá el oro en <b>habilidades y mejoras</b>. Más adelante se suman <b>runas</b>, <b>mascotas</b> y hasta <b>3 héroes</b> en el grupo.'],
-  ['tab_camp', '5 actos, 4 dificultades', 'Cada acto tiene 10 fases y termina con un <b>jefe</b>. Al pasar los actos se abre la dificultad siguiente: <b>Normal, Pesadilla, Infierno y Tormento</b>.'],
+  ['tab_camp', '6 actos, 4 dificultades', 'Cada acto tiene 10 fases y termina con un <b>jefe</b>. Al pasar los actos se abre la dificultad siguiente: <b>Normal, Pesadilla, Infierno y Tormento</b>.'],
 ]
 
 export class Intro {
@@ -143,7 +143,7 @@ export class Intro {
       // el mismo cartel de arriba que en el juego (acto, etapa, zona, rombos de las fases y oro)
       const zi = g.stageInfo(), l = g.cur();
       const set = (k, v) => { const el = host.querySelector(`[data-k=${k}]`); if (el && el.textContent !== v) el.textContent = v; };
-      set('dact', ['I', 'II', 'III', 'IV', 'V'][l.a] || String(l.a + 1));
+      set('dact', ['I', 'II', 'III', 'IV', 'V', 'VI'][l.a] || String(l.a + 1));
       set('dstage', g.locLabel());
       set('dzone', zi.zoneName || '');
       set('dgold', fmtN(g.s.gold));

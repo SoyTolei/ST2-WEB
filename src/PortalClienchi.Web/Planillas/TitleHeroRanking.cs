@@ -15,7 +15,7 @@ public sealed class TitleHeroRankingRepository
 {
     public const string GuestCookieName = "st2_titlehero_guest";
     /// <summary>Stage global máximo del juego (4 dificultades × 40).</summary>
-    public const int StagesPerDifficulty = 50;   // 5 actos x 10 fases (hasta dic/2026 eran 4 actos = 40)
+    public const int StagesPerDifficulty = 60;   // 6 actos x 10 fases (antes 5 actos = 50, y 4 = 40)
     public const int MaxStage = StagesPerDifficulty * 4;
     public const int MaxHeroLevel = 100;
     /// <summary>Temporada del ranking. Al subirla se borra el ranking una vez y se ignoran puntajes de clientes viejos.
@@ -220,6 +220,7 @@ public sealed class TitleHeroRankingRepository
         EnsureColumn(conn, "admin_name", "TEXT NULL");
         EnsureColumn(conn, "blocked", "INTEGER NOT NULL DEFAULT 0");
         MigrateToFiveActs(conn);
+        MigrateToSixActs(conn);
         ResetForSeason(conn);
     }
 
@@ -240,6 +241,30 @@ public sealed class TitleHeroRankingRepository
             """;
         cmd.Parameters.AddWithValue("$s", Season.ToString(CultureInfo.InvariantCulture));
         cmd.ExecuteNonQuery();
+        tx.Commit();
+    }
+
+    // El juego pasó de 5 a 6 actos por dificultad (entra La Ciudad de los Datos como acto 5; El Vacío pasa a ser el 6):
+    // Pesadilla 1-1 pasó de 51 a 61. Se convierte una sola vez, después de la migración a 5 actos.
+    private static void MigrateToSixActs(SqliteConnection conn)
+    {
+        using var tx = conn.BeginTransaction();
+        using (var meta = conn.CreateCommand())
+        {
+            meta.Transaction = tx;
+            meta.CommandText = "SELECT value FROM title_hero_meta WHERE key = 'stages_per_difficulty'";
+            if (meta.ExecuteScalar() is string v && v == "60")
+                return;
+        }
+        using (var up = conn.CreateCommand())
+        {
+            up.Transaction = tx;
+            up.CommandText = """
+                UPDATE title_hero_scores SET cleared = ((cleared - 1) / 50) * 60 + CASE WHEN (cleared - 1) % 50 < 40 THEN (cleared - 1) % 50 ELSE (cleared - 1) % 50 + 10 END + 1 WHERE cleared > 0;
+                INSERT OR REPLACE INTO title_hero_meta (key, value) VALUES ('stages_per_difficulty', '60');
+                """;
+            up.ExecuteNonQuery();
+        }
         tx.Commit();
     }
 

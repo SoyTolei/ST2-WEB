@@ -142,8 +142,8 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     + '<div class="tbh-lore-flash"></div><button type="button" class="tbh-lore-voice"></button><button type="button" class="tbh-lore-skip">Saltar ▸▸</button>';
   document.body.appendChild(root);
   const voice = makeSound(assets);
-  voice.prefetch(['l01', 'l02', 'l03', 'l04', 'l05', 'bj_treant', 'b_treant', 'bj_leviathan', 'b_leviathan', ...BOSSES.map(([k]) => ['bj_' + k, 'b_' + k]).flat(), 'l08', 'bj_titan', 'b_titan', 'l09', 'l10',
-    ...HEROES.map(([cls]) => ['hj_' + cls, 'h_' + cls]).flat(), 'l11', 'l12', 'l13']);
+  voice.prefetch(['l01', 'l02', 'l03', 'l04', 'l05', 'bj_treant', 'bj_leviathan', ...BOSSES.map(([k]) => ['bj_' + k]).flat(), 'l08', 'bj_titan', 'l09', 'l10',
+    ...HEROES.map(([cls]) => ['hj_' + cls, 'ht_' + cls]).flat(), 'l11', 'l12', 'l13']);
   voice.music('m_lore');   // una sola pieza orquestal que acompaña toda la historia (crece con el relato)
   const voiceBtn = root.querySelector('.tbh-lore-voice');
   const paintVoice = () => {
@@ -327,7 +327,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
         + `<div class="tbh-lore-bname l"><span class="tbh-kj">${BOSS_JP.leviathan}</span>LEVIATÁN<small>${LEVI_LINE}</small></div>`);
       animate(el, 110);
       flash('#9fe0ff', 900); shake(true); play('boss');
-      const vl = sayAll(['bj_leviathan', 'b_leviathan']);
+      const vl = sayAll(['bj_leviathan']);   // solo el nombre en japonés: la descripción la lee el jugador
       await wait(4000);
       await hold(vl);
       await wait(400);
@@ -340,7 +340,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       playFrames(b.querySelector('.tbh-lore-boss'), 130, 'pingpong', 600);
       flash('#fff', 500); shake(false); play('hit');
       setTimeout(() => { if (!over) { shake(true); play('boss'); } }, 1100);   // ruge
-      const vb = sayAll(['bj_' + kind, 'b_' + kind]);   // «¡赤竜、降臨!» y el narrador lo presenta, como a los héroes
+      const vb = sayAll(['bj_' + kind]);   // «¡赤竜、降臨!» y el narrador lo presenta, como a los héroes
       await wait(4000);
       await hold(vb);
       await wait(400);
@@ -360,7 +360,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     await wait(1400);
     cap.classList.add('fadeout');   // el relato deja lugar al cartel
     el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-bname r"><span class="tbh-kj">${BOSS_JP.titan}</span>${TITAN[1].toUpperCase()}<small>${TITAN[2]}</small></div>`);
-    const vt = sayAll(['bj_titan', 'b_titan']);
+    const vt = sayAll(['bj_titan']);
     await wait(4200);
     await hold(vt);
     await wait(400);
@@ -389,7 +389,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
       playFrames(el.querySelector('.tbh-lore-hero'), 110, 'once', 900);   // hace su pose y queda así
       flash('#fff', 550); play('shoot');
       setTimeout(() => { if (!over) { shake(false); play('hit'); } }, 520);
-      const vh = sayAll(['hj_' + cls, 'h_' + cls]);   // «¡騎士、見参!» y después la descripción
+      const vh = sayAll(['hj_' + cls, 'ht_' + cls]);   // grito y solo el título amarillo   // «¡騎士、見参!» y después la descripción
       await wait(4400);
       await hold(vh);
       await wait(350);
@@ -428,15 +428,16 @@ export function sayLine(assets, id) {
 
 // ---------- Presentación del jefe al llegar a su fase (a lo anime, como en la historia) ----------
 const BOSS_INTRO = {
-  treant: { voice: ['bj_treant', 'b_treant'], act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
-  lich: { voice: ['bj_lich', 'b_lich'], act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
-  dragon: { voice: ['bj_dragon', 'b_dragon'], act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
-  leviathan: { voice: ['bj_leviathan', 'b_leviathan'], act: 'ACTO II', levi: true, name: 'Leviatán', line: LEVI_LINE },
-  titan: { voice: ['bj_titan', 'b_titan'], act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
+  treant: { voice: ['bj_treant'], act: 'ACTO I', scene: '0-2', frames: 1, dir: 'treant2', ar: '104 / 108', name: 'Ent Anciano', line: 'Ese ticket abierto hace tanto tiempo que echó raíces.' },
+  lich: { voice: ['bj_lich'], act: 'ACTO III', scene: '1-2', frames: 4, dir: 'lich', ar: '128 / 160', name: 'Lich', line: 'El guardián de los backups que nadie restauró y de los scripts que nunca nadie probó.' },
+  dragon: { voice: ['bj_dragon'], act: 'ACTO IV', scene: '2-1', frames: 4, dir: 'dragon', ar: '208 / 160', name: 'Dragón Rojo', line: 'Escribe todo en MAYÚSCULAS, con copia al gerente. Y cada respuesta tuya la vuelve a incendiar.' },
+  leviathan: { voice: ['bj_leviathan'], act: 'ACTO II', levi: true, name: 'Leviatán', line: LEVI_LINE },
+  titan: { voice: ['bj_titan'], act: 'ACTO V', scene: '3-2', frames: 3, dir: 'titan', ar: '128 / 160', big: true, name: 'Titán del Caos', line: 'Nació de una actualización instalada un viernes a las seis de la tarde.' },
 };
 
 export function playBossIntro({ assets = 'assets/', kind = 'treant', warn = '', onDone = () => {} } = {}) {
-  const B = BOSS_INTRO[kind] || BOSS_INTRO.treant;
+  if (!BOSS_INTRO[kind]) { setTimeout(onDone, 0); return; }   // jefe sin presentación todavía (la IA Bukowski): directo a pelear
+  const B = BOSS_INTRO[kind];
   const A = (p) => `${assets}${p}?v=${ASSET_V}h2`;
   const frames = (dir, n) => Array.from({ length: n }, (_, f) => `${dir}/${f + 1}.png`);
   const root = document.createElement('div');

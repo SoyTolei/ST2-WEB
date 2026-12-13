@@ -5,7 +5,7 @@ import { loadImage } from './loader.js';
 
 const SW = 256, SH = 144;
 // cuántos cuadros tiene cada escena (1.png es el original)
-const FRAMES = { '0-0': 4, '0-1': 2, '0-2': 4, '1-0': 4, '1-1': 4, '1-2': 4, '2-0': 4, '2-1': 4, '2-2': 4, '3-0': 4, '3-1': 9, '3-2': 3, '4-0': 9, '4-1': 9, '4-2': 9 };
+const FRAMES = { '0-0': 4, '0-1': 2, '0-2': 4, '1-0': 4, '1-1': 4, '1-2': 4, '2-0': 4, '2-1': 4, '2-2': 4, '3-0': 4, '3-1': 9, '3-2': 3, '4-0': 9, '4-1': 9, '4-2': 9, '5-0': 8, '5-1': 4, '5-2': 8 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export class PageBackdrop {

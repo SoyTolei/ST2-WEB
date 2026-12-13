@@ -27,9 +27,9 @@ export const CLASSES = {
               desc: 'Arquero ágil: ataque muy rápido a distancia.' },
   sorcerer: { name: 'Hechicera', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 95,  atk: 13, spd: 0.7, reach: 100, color: '#b07bff', aoe: 0.4, dr: 0.15,
               desc: 'Magia en área: 40% de daño a los enemigos pegados al objetivo. Escudo arcano: -15% de daño recibido.' },
-  priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 131, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
+  priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 151, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
               desc: 'Cura al aliado más herido, da +12% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
-  hunter:   { name: 'Cazador', rank: 'S', unlock: { stage: 81, gold: 45000 }, hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#e07a5f', crit: 6, slow: true,
+  hunter:   { name: 'Cazador', rank: 'S', unlock: { stage: 91, gold: 45000 }, hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#e07a5f', crit: 6, slow: true,
               desc: 'Ballesta y trampas: ralentiza a los enemigos y golpea fuerte con más crítico. Se desbloquea en Pesadilla.' },
   chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 12, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
               dr: 0.15, aggro: 2, party: { goldP: 0.12, atkP: 0.05 },
@@ -40,20 +40,21 @@ export const CLASSES = {
 };
 export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
-export const THIRD_SLOT_STAGE = 50;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
+export const THIRD_SLOT_STAGE = 60;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
 // Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.
 export const DROP_BASE = 0.055;   // antes 0.11 y 0.09: caían 6 cofres por fase y el bolso no daba abasto (ahora ~4, menos comunes y sin venta automática)
 export const SELL_K = 0.3;
 export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al terminar un stage
 // Medio ancho de cada enemigo en la pantalla (px, medido de su dibujo): se frena a esa distancia del héroe del frente
 // para no quedar encimado, y los que vienen atrás hacen fila en vez de amontonarse.
-export const ENEMY_HALF = {"slime": 7, "goblin": 9, "wolf": 16, "mushroom": 8, "beetle": 14, "skeleton": 8, "bat": 9, "ghost": 7, "spider": 12, "imp": 9, "salamander": 8, "golem": 10, "hellhound": 17, "cultist": 11, "shadow": 15, "voideye": 8, "voiddemon": 9, "crab": 8, "stonewolf": 12, "gull": 11, "jelly": 7, "drowned": 5, "scarecrow": 9, "octopus": 11, "mimic": 11, "scorpion": 14, "echo": 9, "shaman": 8, "boar": 13, "siren": 8, "hermit": 11, "skarcher": 8, "necro": 8, "firelem": 9, "brute": 11, "voidmage": 8, "voidworm": 9, "treant": 12, "lich": 9, "dragon": 25, "titan": 13, "leviathan": 19};
+export const ENEMY_HALF = {"slime": 7, "goblin": 9, "wolf": 16, "mushroom": 8, "beetle": 14, "skeleton": 8, "bat": 9, "ghost": 7, "spider": 12, "imp": 9, "salamander": 8, "golem": 10, "hellhound": 17, "cultist": 11, "shadow": 15, "voideye": 8, "voiddemon": 9, "crab": 8, "stonewolf": 12, "gull": 11, "jelly": 7, "drowned": 5, "scarecrow": 9, "octopus": 11, "mimic": 11, "scorpion": 14, "echo": 9, "shaman": 8, "boar": 13, "siren": 8, "hermit": 11, "skarcher": 8, "necro": 8, "firelem": 9, "brute": 11, "voidmage": 8, "voidworm": 9, "printer": 10, "crtzombie": 8, "drone": 9, "sqlslime": 9, "serverrack": 9, "secbot": 9, "aibukowski": 16, "treant": 12, "lich": 9, "dragon": 25, "titan": 13, "leviathan": 19};
 // Enemigos que pegan a distancia (alcance desde su posición hacia el frente)
 export const ENEMY_RANGE = {
   skeleton: 78, bat: 86, ghost: 82, cultist: 90, shadow: 84, imp: 72, voideye: 88,
   lich: 100, dragon: 110, voiddemon: 95,
   drowned: 82, leviathan: 110, gull: 70,
   shaman: 80, siren: 82, skarcher: 92, necro: 86, voidmage: 90,   // los nuevos que atacan a distancia
+  printer: 84, secbot: 94,
 };
 
 // ---------- Tipos de daño y resistencias ----------
@@ -72,6 +73,8 @@ export const CLASS_DMG = {
 };
 // Resistencia por tipo de monstruo (0.5 = recibe 50% menos; negativo = débil). Fomenta variar de clases.
 export const ENEMY_RES = {
+  printer: { light: -0.3, fire: 0.1 }, crtzombie: { light: -0.25 }, drone: { light: -0.35, phys: 0.1 }, sqlslime: { phys: 0.3, cold: -0.2 },
+  serverrack: { phys: 0.3, light: -0.3, fire: -0.15 }, secbot: { phys: 0.2, light: -0.3 }, aibukowski: { chaos: 0.3, light: -0.2 },
   shaman: { light: 0.2 }, boar: { phys: 0.15, fire: -0.2 }, siren: { cold: 0.3, light: -0.25 }, hermit: { phys: 0.3, light: -0.3 },
   skarcher: { cold: 0.3, light: -0.15 }, necro: { chaos: 0.4, light: -0.25 }, firelem: { fire: 0.6, cold: -0.4 }, brute: { fire: 0.3, cold: -0.2 },
   voidmage: { chaos: 0.5, light: -0.2 }, voidworm: { chaos: 0.3, fire: -0.15 },
@@ -217,10 +220,10 @@ export const MODS = {
 // `art` = índice de los dibujos del acto (bg_N, maps/act_N, ui/scene/N-*): cada acto conserva los suyos aunque cambie de lugar.
 export const DIFFICULTIES = ['Normal', 'Pesadilla', 'Infierno', 'Tormento'];
 export const STAGES_PER_ACT = 10;
-export const ACTS_PER_DIFF = 5;                       // el acto 5 (El Vacío Final) es secreto: aparece al vencer al jefe del acto 4
-export const STAGES_PER_DIFF = 50;
-export const TOTAL_STAGES = 200;
-export const SECRET_ACT_G = 40;                      // stage global (4-10 de Normal) cuyo jefe revela el acto 5
+export const ACTS_PER_DIFF = 6;                       // el acto 6 (El Vacío Final) es secreto: aparece al vencer al jefe del acto 5 (la IA Bukowski)
+export const STAGES_PER_DIFF = 60;
+export const TOTAL_STAGES = 240;
+export const SECRET_ACT_G = 50;                      // stage global (5-10 de Normal) cuyo jefe revela el acto 6
 export const BOSS_STAGE = 10;
 export const XP9_MULT = 2;        // los stages terminados en 9 dan más XP
 export const START_STONES = 3;
@@ -312,6 +315,9 @@ export const ACTS = [
     zones: ['La Cripta Olvidada', 'Los Pasillos del Eco', 'La Cámara del Liche'] },
   { name: 'Tierras del Fuego', art: 2,     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander', 'scorpion', 'firelem', 'brute'], boss: 'dragon', terrain: 'lava',
     zones: ['Las Llanuras de Ceniza', 'Los Ríos de Lava', 'El Nido del Dragón'] },
+  // Acto V (12/12): mundo tecnológico. Oficinas de neón, servidores y la base de datos; su jefe, la IA Bukowski, lo arma el usuario.
+  { name: 'La Ciudad de los Datos', art: 5, sky: ['#070a1e', '#3a1050'], ground: '#1a1a2e', enemies: ['printer', 'crtzombie', 'drone', 'sqlslime', 'serverrack', 'secbot'], boss: 'aibukowski', terrain: 'tech',
+    zones: ['Las Oficinas de Neón', 'La Sala de Servidores', 'La Base de Datos Profunda'] },
   { name: 'El Vacío Final', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye', 'echo', 'voidmage', 'voidworm'], boss: 'titan', terrain: 'void', secret: true,
     zones: ['La Grieta del Abismo', 'Las Islas Flotantes', 'El Núcleo del Caos'] },
 ];
@@ -326,6 +332,7 @@ export const ENEMY_NAMES = {
   cultist: 'Cultista del caos', shadow: 'Caballero de las sombras', voideye: 'Ojo del vacío', voiddemon: 'Demonio del vacío', titan: 'Titán del caos',
   scarecrow: 'Espantapájaros embrujado', octopus: 'Pulpo del puerto', mimic: 'Mímico', scorpion: 'Escorpión de magma', echo: 'Eco del vacío',
   shaman: 'Chamán goblin', boar: 'Jabalí salvaje', siren: 'Sirena del muelle', hermit: 'Cangrejo ermitaño', skarcher: 'Esqueleto arquero',
+  printer: 'Impresora poseída', crtzombie: 'Monitor zombi', drone: 'Dron de cableado', sqlslime: 'Inyección SQL', serverrack: 'Rack de servidores', secbot: 'Bot de seguridad', aibukowski: 'IA Bukowski',
   necro: 'Nigromante', firelem: 'Elemental de fuego', brute: 'Demonio bruto', voidmage: 'Mago del vacío', voidworm: 'Gusano del vacío',
   stonewolf: 'Lobo de piedra', gull: 'Gaviota gigante', crab: 'Cangrejo del puerto', jelly: 'Aguaviva', drowned: 'Ahogado', leviathan: 'Leviatán',
 };
@@ -336,6 +343,7 @@ export const ENEMY_LOOK = {
   imp: '#e05a3a', salamander: '#ff6a2a', golem: '#8a7a6a', hellhound: '#c03a2a', dragon: '#d03030',
   cultist: '#6a3aa0', shadow: '#2a2438', voideye: '#c06bff', voiddemon: '#7a2a8a', titan: '#4a2a6a',
   scarecrow: '#c08a3a', octopus: '#c0405a', mimic: '#d0a040', scorpion: '#ff6a2a', echo: '#a050ff',
+  printer: '#e8e8f0', crtzombie: '#7aa86a', drone: '#ff8a2a', sqlslime: '#5aff7a', serverrack: '#3ad0ff', secbot: '#7fe0ff', aibukowski: '#ff3ad0',
   shaman: '#7aff5a', boar: '#8a5a3a', siren: '#3ad0b0', hermit: '#e06a3a', skarcher: '#d8d0b8', necro: '#7aff8a', firelem: '#ff8a2a', brute: '#e03a2a', voidmage: '#c06bff', voidworm: '#9a6ad8',
   crab: '#e0553a', stonewolf: '#9a948a', gull: '#f0f0f0', jelly: '#ff7ae6', drowned: '#5affd0', leviathan: '#2a8aff',
 };

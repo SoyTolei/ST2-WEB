@@ -17,14 +17,20 @@ for (let x = 1, h = 1, a = 1; x <= 260; x++) {
   if (x > 30) { const [rh, ra] = LATE_GROWTH(x); h *= rh / TUNING.hpG; a *= ra / TUNING.atkG; }
   LATE[x] = { h, a };
 }
-const SAVE_VERSION = 8;   // 8: temporada nueva (12/12/2026): las partidas anteriores se descartan y todos empiezan de cero.   // 6: 5 actos por dificultad (antes 4). 7: runas en 4 ramas (se devuelven los puntos) y sin Canalización
+const SAVE_VERSION = 9;   // 9: acto V nuevo (La Ciudad de los Datos): 60 fases por dificultad, el Vacío pasa a ser el acto 6.
+//    // 8: temporada nueva (12/12/2026): las partidas anteriores se descartan y todos empiezan de cero.   // 6: 5 actos por dificultad (antes 4). 7: runas en 4 ramas (se devuelven los puntos) y sin Canalización
 export const BAG_PAGE = 28;
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
 const emptyEquip = () => Object.fromEntries(EQUIP_KEYS.map((k) => [k, null]));
 const newHero = (cls, level = 1) => ({ cls, level, xp: 0, equip: emptyEquip(), skills: {} });
 const newRt = () => ({ hp: 0, cd: 0, dead: false, reviveT: 0, hit: 0, atk: 0, healCd: 2, shield: 0, shieldT: 0, cds: {}, cnt: {} });
-const LATE_ENEMIES = new Set(['scarecrow', 'octopus', 'mimic', 'scorpion', 'echo', 'boar', 'hermit', 'necro', 'brute', 'voidworm']);   // enemigos que suman variedad desde Pesadilla (uno nuevo por acto ya sale en Normal)
-export const globalStage = (l) => l.d * STAGES_PER_DIFF + l.a * 10 + l.s;     // 1..200
+const LATE_ENEMIES = new Set(['scarecrow', 'octopus', 'mimic', 'scorpion', 'echo', 'boar', 'hermit', 'necro', 'brute', 'voidworm', 'serverrack', 'secbot']);   // enemigos que suman variedad desde Pesadilla (uno nuevo por acto ya sale en Normal)
+export const globalStage = (l) => l.d * STAGES_PER_DIFF + l.a * 10 + l.s;     // 1..240 (progreso: 6 actos × 10 fases × 4 dificultades)
+// «Poder» de la fase para monstruos, oro, EXP y objetos: la misma curva que con 5 actos (50 por dificultad).
+// El acto V nuevo (La Ciudad de los Datos) y el Vacío se reparten el tramo final de cada dificultad.
+export const powerG = (l) => l.d * 50 + (l.a < 4 ? l.a * 10 + l.s : l.a === 4 ? 40 + l.s * 0.5 : 45 + l.s * 0.5);
+// fase global de progreso → poder (para requisitos guardados como fase, por ejemplo el desbloqueo de héroes)
+export const powerOfStage = (G) => { const d = Math.floor((G - 1) / STAGES_PER_DIFF), r = (G - 1) % STAGES_PER_DIFF; return powerG({ d, a: Math.floor(r / 10), s: (r % 10) + 1 }); };
 
 export function newState() {
   return {
@@ -104,7 +110,7 @@ export class Game {
 
   // ---------- Campaña ----------
   cur() { return this.s.farm || this.s.loc; }
-  curG() { return globalStage(this.cur()); }
+  curG() { return powerG(this.cur()); }   // poder de la fase (curva de dificultad); el progreso es globalStage
   stageInfo() {
     const l = this.cur(), a = l.a, act = ACTS[a];
     const zone = stageZone(l.s);
@@ -167,7 +173,7 @@ export class Game {
     }
     if (!s.secretSeen && s.cleared >= SECRET_ACT_G) {
       s.secretSeen = true;
-      this.say('¡El Dragón cae y un portal oscuro se abre entre las llamas... El Vacío Final os aguarda!', '#b06bff');
+      this.say('¡La IA Bukowski se apaga y un portal oscuro se abre entre los servidores... El Vacío Final os aguarda!', '#b06bff');
       this.emit('secret');
     }
     if (!s.farm) {
@@ -386,7 +392,7 @@ export class Game {
     // entrada a Pesadilla con 3 héroes (80% → 100% en sus primeras 10 fases); desde la fase 31, además, la curva LATE.
     const solo = G <= 10 ? 0.9 - 0.12 * (G - 1) / 9 : G <= 20 ? 0.62 - 0.12 * (G - 11) / 9
       : G <= 50 ? 0.64 + 0.14 * (G - 21) / 29 : G <= 60 ? 0.8 + 0.2 * (G - 51) / 9 : 1;
-    const late = LATE[Math.min(G, LATE.length - 1)];
+    const late = LATE[Math.max(0, Math.min(Math.round(G), LATE.length - 1))];
     const soloHp = solo * late.h, soloAtk = solo * late.a;
     return {
       hp: 56 * g(TUNING.hpG) * (boss ? (G <= 10 ? 12 : G <= 20 ? 11.25 : G > 40 && G <= 50 ? 12 : 20) : 1) * soloHp,
@@ -540,6 +546,7 @@ export class Game {
           const hpBefore = this.rt[target]?.hp || 0;
           this.damageHero(target, e.atk * (range ? 0.85 : 1) * (e.charge ? 2 : 1));
           if (e.charge) { e.charge = false; this.emit('charge', { x: e.x }); }
+          if (e.jam && this.rt[target]) { this.rt[target].inkT = 1.5; this.emit('jam', { i: target, x: this.heroX(target) }); }
           if (e.kind === 'siren' && this.rt[target]) { this.rt[target].inkT = 2; this.emit('song', { i: target, x: this.heroX(target) }); }
           if (e.burnHero && this.rt[target] && !this.rt[target].dead) this.rt[target].burn = { t: 3, dps: e.atk * 0.15 };
           if (e.elite === 'vampirico') e.hp = Math.min(e.maxHp, e.hp + Math.max(0, hpBefore - (this.rt[target]?.hp || 0)) * 0.6);
@@ -723,6 +730,13 @@ export class Game {
     if (kind === 'brute') { e.hp = e.maxHp = st.hp * 1.8; e.atk = st.atk * 1.5; e.cdMul = 1.4; e.walk = 26; }   // bruto: lento y pega fuerte
     if (kind === 'voidmage') { e.blink = true; }                                       // mago: se teletransporta hacia el grupo
     if (kind === 'voidworm') { e.walk = 60; e.burrow = true; }                         // gusano: viaja bajo tierra
+    // La Ciudad de los Datos (acto V)
+    if (kind === 'printer') { e.jam = true; e.hp = e.maxHp = st.hp * 0.85; }           // impresora: el papel atascado hace pegar más lento
+    if (kind === 'crtzombie') { e.walk = 30; e.hp = e.maxHp = st.hp * 1.1; }          // monitor zombi: lento y aguantador
+    if (kind === 'drone') { e.walk = 64; e.hp = e.maxHp = st.hp * 0.7; }               // dron: rápido y frágil
+    if (kind === 'sqlslime') { e.splits = true; }                                       // inyección SQL: al morir se divide en dos
+    if (kind === 'serverrack') { e.walk = 22; e.dr = 0.35; e.hp = e.maxHp = st.hp * 1.4; }   // rack: blindado
+    if (kind === 'secbot') { e.atk = st.atk * 1.2; }                                    // bot de seguridad: láser de lejos
     return e;
   }
 
@@ -788,6 +802,11 @@ export class Game {
   onEnemyDeath(e) {
     const s = this.s, l = this.cur();
     if (e.summon) { this.emit('kill', { x: e.x, kind: e.kind, boss: false, gold: 0, bestRarity: -1 }); return; }   // invocado: no suma
+    if (e.splits && !e.hold) {   // inyección SQL: se parte en dos copias chicas (no suman kills ni botín)
+      const st0 = this.enemyStats(this.curG(), false);
+      for (let k = 0; k < 2; k++) { const m = this.makeEnemy('sqlslime', { ...st0, hp: st0.hp * 0.3, atk: st0.atk * 0.5, gold: 0, xp: st0.xp * 0.2 }, false, (e.slot || 0) + k, e.x + 6 + k * 10); m.summon = true; m.mini = true; this.enemies.push(m); }
+      this.emit('split', { x: e.x });
+    }
     const gold = Math.max(1, Math.round(e.gold * this.goldMult()));
     s.gold += gold;
     s.totalKills++;
@@ -911,6 +930,7 @@ export class Game {
   }
 
   rollItem(G, minRarity = 0) {
+    G = Math.max(1, Math.round(G));
     const slotIds = Object.keys(SLOTS);
     return this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)], G, Math.max(minRarity, this.rollRarity().id));
   }
@@ -1087,7 +1107,7 @@ export class Game {
   // Requisito: haber llegado a cierta fase y pagar oro (fijo o equivalente a N monstruos de esa fase)
   unlockInfo(cls) {
     const c = CLASSES[cls], u = c.unlock || { stage: 1, kills: 10 };
-    const cost = u.gold != null ? u.gold : Math.round((u.kills || 10) * this.enemyStats(u.stage, false).gold);
+    const cost = u.gold != null ? u.gold : Math.round((u.kills || 10) * this.enemyStats(powerOfStage(u.stage), false).gold);
     const reached = this.s.cleared + 1 >= u.stage;
     return { stage: u.stage, cost, reached, can: reached && this.s.gold >= cost && !this.s.unlocked[cls] };
   }
@@ -1242,6 +1262,13 @@ export class Game {
     if (st.v === 6) {                     // runas nuevas: se reinician y vuelven todos los puntos; Canalización ya no existe
       st.runes = {}; if (st.upgrades) delete st.upgrades.cast; st.runesReset = true;
       st.v = 7;   // (la temporada 8 descarta todo lo anterior)
+    }
+    if (st.v === 8) {                     // 5 actos → 6: el Vacío (acto 5) pasa a ser el 6 y entra La Ciudad de los Datos como acto 5
+      const g = (n) => { if (!(n > 0)) return n || 0; const r = (n - 1) % 50; return Math.floor((n - 1) / 50) * 60 + (r < 40 ? r : r + 10) + 1; };
+      st.cleared = g(st.cleared); st.bestG = g(st.bestG);
+      for (const l of [st.loc, st.farm]) if (l && l.a === 4) l.a = 5;
+      if (st.bossReplay) st.bossReplay = Object.fromEntries(Object.entries(st.bossReplay).map(([k, v]) => [k.endsWith('-4') ? k.slice(0, -1) + '5' : k, v]));
+      st.v = 9;
     }
     if (st.v !== SAVE_VERSION) return null;   // guardados de versiones viejas se descartan
     const base = newState();

@@ -822,22 +822,39 @@ html.tbh-intro-on main { visibility: hidden; }
 .tbh-coins b { font-weight: normal; font-size: 12px; color: #ffd34a; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 1px 1px 0 #000; white-space: nowrap; }
 .tbh-coins.rune b { color: #e0b0ff; }
 /* Adelanto del acto nuevo tras vencer al jefe */
-.tbh-actpv { position: absolute; z-index: 5; overflow: hidden; pointer-events: none; }
-.tbh-actpv-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 62% 50%, rgba(10,20,50,.25), rgba(2,4,14,.85)); animation: tbhpvfade 3.1s ease-out forwards; }
-@keyframes tbhpvfade { 0% { opacity: 0; } 12%, 85% { opacity: 1; } 100% { opacity: 0; } }
-.tbh-actpv-portal { position: absolute; left: 62%; top: 50%; height: 88%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; clip-path: circle(50%); animation: tbhpvopen 3.1s cubic-bezier(.2,1.2,.4,1) forwards; }
-.tbh-actpv-portal img { position: absolute; left: 50%; top: 50%; height: 100%; transform: translate(-50%, -50%) scale(1.05); image-rendering: pixelated; animation: tbhpvzoom 3.1s linear forwards; }
-@keyframes tbhpvzoom { to { transform: translate(-50%, -50%) scale(1.35); } }
-@keyframes tbhpvopen { 0% { transform: translate(-50%, -50%) scale(0, .1); } 10% { transform: translate(-50%, -50%) scale(1.1, .2); } 22% { transform: translate(-50%, -50%) scale(1); } 84% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; filter: brightness(3); } }
-.tbh-actpv-ring { position: absolute; inset: -4px; z-index: 2; border-radius: 50%; background: conic-gradient(from 0deg, transparent, rgba(255,255,255,.55), transparent 30%, rgba(127,208,255,.6), transparent 60%, rgba(192,138,255,.55), transparent);
-  -webkit-mask: radial-gradient(circle, transparent 60%, #000 64%, #000 70%, transparent 71%); mask: radial-gradient(circle, transparent 60%, #000 64%, #000 70%, transparent 71%); animation: tbhpvspin 1s linear infinite; }
-.tbh-actpv-portal::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: 50%; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px #7fd0ff, inset 0 0 22px 8px rgba(127,208,255,.75); }
-@keyframes tbhpvspin { to { transform: rotate(360deg); } }
-.tbh-actpv-txt { position: absolute; left: 5%; top: 50%; transform: translateY(-50%); font-family: 'TBHPixel', monospace; color: #fff3d0; text-shadow: 3px 3px 0 #000, 0 0 14px rgba(127,208,255,.8); line-height: 1.05; animation: tbhpvtxt 3.1s ease-out forwards; }
-.tbh-actpv-txt small { display: block; font-size: min(18px, max(10px, 1.4vw)); letter-spacing: .3em; color: #7fd0ff; }
-.tbh-actpv-txt b { display: block; font-weight: normal; font-size: min(46px, max(16px, 3.4vw)); margin: .1em 0; }
+.tbh-actpv { position: absolute; z-index: 5; overflow: hidden; pointer-events: none; --pc: #c06bff; }
+/* fondo: se oscurece con un resplandor del color del jefe vencido */
+.tbh-actpv-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 62% 50%, color-mix(in srgb, var(--pc) 35%, transparent), rgba(2,4,14,.9) 70%); animation: tbhpvfade 3.6s ease-out forwards; }
+@keyframes tbhpvfade { 0% { opacity: 0; } 10%, 86% { opacity: 1; } 100% { opacity: 0; } }
+/* el portal: se abre girando desde un punto, respira y al final se agranda y estalla */
+.tbh-actpv-portal { position: absolute; left: 62%; top: 50%; height: 112%; aspect-ratio: 1; transform: translate(-50%, -50%); animation: tbhpvopen 3.6s cubic-bezier(.2,1.3,.4,1) forwards; }
+@keyframes tbhpvopen { 0% { transform: translate(-50%, -50%) scale(0) rotate(-200deg); opacity: 0; } 14% { transform: translate(-50%, -50%) scale(1.12) rotate(10deg); opacity: 1; } 22% { transform: translate(-50%, -50%) scale(.96) rotate(0); } 30%, 80% { transform: translate(-50%, -50%) scale(1); } 88% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; } }
+/* adentro: el acto que viene, recortado en círculo, acercándose como si lo atravesaran */
+.tbh-actpv-scene { position: absolute; inset: 21%; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 18px 6px rgba(0,0,0,.8); }
+.tbh-actpv-scene img { position: absolute; left: 50%; top: 50%; height: 100%; transform: translate(-50%, -50%) scale(1.1); image-rendering: pixelated; animation: tbhpvzoom 3.6s cubic-bezier(.5,0,.8,.6) forwards; filter: saturate(1.2); }
+@keyframes tbhpvzoom { 0% { transform: translate(-50%, -50%) scale(.8) rotate(-8deg); filter: brightness(2) hue-rotate(60deg); } 25% { filter: none; } 100% { transform: translate(-50%, -50%) scale(1.8) rotate(0); } }
+/* el anillo de PixelLab (16 cuadros) sin el centro, que es la ventana a la escena */
+.tbh-actpv-ring2 { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 0 10px var(--pc)) drop-shadow(0 0 4px #fff);
+  -webkit-mask: radial-gradient(circle, transparent 26%, #000 31%); mask: radial-gradient(circle, transparent 26%, #000 31%); }
+.tbh-actpv-bolts { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tbh-actpv-bolts polyline { fill: none; stroke: #f4fbff; stroke-width: 1.3; stroke-linejoin: bevel; filter: drop-shadow(0 0 2px #7fd0ff) drop-shadow(0 0 4px var(--pc)); }
+/* chispas que se meten en espiral */
+.tbh-actpv-sparks { position: absolute; inset: 0; }
+.tbh-actpv-sparks i { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; background: #fff; box-shadow: 0 0 6px 2px var(--pc); animation: tbhpvspark 1.2s linear var(--d) infinite; }
+@keyframes tbhpvspark { 0% { transform: rotate(var(--a)) translateX(calc(60% * var(--r) * 4)) scale(1); opacity: 0; } 15% { opacity: 1; } 100% { transform: rotate(calc(var(--a) + 160deg)) translateX(0) scale(.2); opacity: 0; } }
+/* destello final al atravesarlo */
+.tbh-actpv-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: tbhpvflash 3.6s linear forwards; }
+@keyframes tbhpvflash { 0%, 84% { opacity: 0; } 90% { opacity: .85; } 100% { opacity: 0; } }
+/* el nombre del acto entra con glitch (copias corridas en cian y magenta) */
+.tbh-actpv-txt { position: absolute; left: 5%; top: 50%; transform: translateY(-50%); font-family: 'TBHPixel', monospace; color: #fff3d0; text-shadow: 3px 3px 0 #000, 0 0 14px var(--pc); line-height: 1.05; animation: tbhpvtxt 3.6s ease-out forwards; }
+.tbh-actpv-txt small { display: block; font-size: min(18px, max(10px, 1.4vw)); letter-spacing: .3em; color: var(--pc); filter: brightness(1.4); }
+.tbh-actpv-txt b { position: relative; display: block; font-weight: normal; font-size: min(46px, max(16px, 3.4vw)); margin: .1em 0; }
+.tbh-actpv-txt b::before, .tbh-actpv-txt b::after { content: attr(data-t); position: absolute; left: 0; top: 0; opacity: .8; animation: tbhpvglitch .9s steps(2) 3; }
+.tbh-actpv-txt b::before { color: #3af0ff; transform: translate(-3px, 0); clip-path: inset(0 0 55% 0); }
+.tbh-actpv-txt b::after { color: #ff3ad0; transform: translate(3px, 0); clip-path: inset(55% 0 0 0); }
+@keyframes tbhpvglitch { 0% { transform: translate(-6px, 1px); } 33% { transform: translate(5px, -1px); } 66% { transform: translate(-2px, 0); } 100% { transform: translate(0, 0); opacity: 0; } }
 .tbh-actpv-txt span { display: block; font-size: min(16px, max(9px, 1.2vw)); color: #e9d9a8; }
-@keyframes tbhpvtxt { 0%, 14% { opacity: 0; transform: translate(-20%, -50%); } 28% { opacity: 1; transform: translate(0, -50%); } 86% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tbhpvtxt { 0%, 16% { opacity: 0; transform: translate(-20%, -50%); } 28% { opacity: 1; transform: translate(0, -50%); } 84% { opacity: 1; } 100% { opacity: 0; } }
 /* tooltip del objeto con su imagen grande */
 .tbh-tiphead { display: flex; gap: 9px; align-items: center; margin-bottom: 4px; }
 .tbh-tipimg { flex: none; width: 88px; height: 88px; display: grid; place-items: center; border: 3px solid var(--c); box-shadow: inset 0 0 0 2px #000;
@@ -981,7 +998,7 @@ html.tbh-mobile .tbh-bcards { grid-template-columns: 1fr; }
 .tbh-root button.tbh-dcard small { font-size: 11px; color: #c9b88a; }
 .tbh-root button.tbh-dcard.on { border-color: var(--c); box-shadow: inset 0 -3px 0 var(--c), 0 0 8px rgba(255,255,255,.08); background: #161e38; }
 .tbh-root button.tbh-dcard.lock { opacity: .45; }
-.tbh-acards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.tbh-acards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .tbh-root button.tbh-acard { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 1px; min-height: 76px; padding: 6px 10px; text-align: left;
   border: 2px solid #2a3150; border-image: none; background-size: cover; background-position: center; image-rendering: pixelated; color: #fff3d0; }
 .tbh-root button.tbh-acard em { position: absolute; top: 2px; right: 8px; font-style: normal; font-size: 26px; color: rgba(255, 227, 122, .85); text-shadow: 2px 2px 0 #000; }

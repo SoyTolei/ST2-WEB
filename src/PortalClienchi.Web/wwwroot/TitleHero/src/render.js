@@ -171,8 +171,11 @@ const GROUND_PAL = [
   { top: '#4c2a20', bot: '#1c0f0c', line: '#7a3a26', fog: 'rgba(160,70,40,0.40)', a: '#ff8a2a', b: '#110807' },   // volcán
   { top: '#38285a', bot: '#140c26', line: '#6a45a8', fog: 'rgba(140,80,200,0.40)', a: '#c06bff', b: '#0a0618' },   // vacío
   { top: '#b89a62', bot: '#5a4628', line: '#e8f4ff', fog: 'rgba(170,210,230,0.38)', a: '#f0e0b0', b: '#7a6440' },   // playa
+  { top: '#1c2036', bot: '#090a14', line: '#3ad0ff', fog: 'rgba(60,200,255,0.30)', a: '#ff3ad0', b: '#05060c' },   // ciudad de datos (piso de oficina/servidores)
 ];
 const BOSS_BACK = { treant: 10 };
+// jefes que todavía no tienen arte propio: los representa un enemigo de su acto en grande (la IA Bukowski la arma el usuario)
+const BOSS_STANDIN = { aibukowski: 'secbot' };
 // Pies de cada animación al mismo nivel: algunos cuadros del atlas tienen más aire abajo (medido en los PNG)
 const FOOT_FIX = { ranger: { walk: 3, run: 1, attack: 1, shoot: 1, hit: 1, death: 1, dead: 1, dodge: 1, victory: 1 }, hunter: { run: 1 }, knight: { attack: -1, death: -1, dead: -1 }, priest: { walk: -1, death: -1, dead: -1 }, fisher: { death: -1, dead: -1 } };
 const DRIFT = -1;   // hacia dónde se va quedando atrás el caído con el avance
@@ -392,6 +395,8 @@ export class Renderer {
     g.on('enemyHeal', ({ from, x }) => { const a = mx(from), b = mx(x); fx.projectile({ kind: 'bolt', x0: a, y0: GROUND_Y - 14, x1: b, y1: GROUND_Y - 10, dur: 0.3, onHit: () => fx.sparkle(b, GROUND_Y - 10, ['#7aff5a', '#e8fff0'], 8, 18) }); });
     g.on('summon', ({ x }) => { const sx = mx(x); fx.ring(sx, GROUND_Y + 1, { r1: 14, color: '#7aff8a', life: 0.5, width: 2 }); fx.burst(sx, GROUND_Y, 10, { speed: 30, angle: -Math.PI / 2, spread: 1.2, colors: ['#7aff8a', '#2a5a2a', '#e8e8d0'], life: 0.6, gravity: 40, size: 1 }); });
     g.on('blink', ({ from, x }) => { [from, x].forEach((p) => { const sx = mx(p); fx.ring(sx, GROUND_Y - 8, { r1: 12, color: '#c06bff', life: 0.35, width: 2 }); fx.sparkle(sx, GROUND_Y - 10, ['#c06bff', '#ffffff'], 7, 16); }); });
+    g.on('jam', ({ x }) => { const sx = mx(x); for (let k = 0; k < 4; k++) fx.add({ x: sx + rnd(-5, 5), y: GROUND_Y - rnd(10, 22), vx: rnd(-14, 14), vy: -rnd(8, 18), life: 0.6, color: '#f4f4f8', size: 1, gravity: 30 }); });
+    g.on('split', ({ x }) => { const sx = mx(x); fx.burst(sx, GROUND_Y - 6, 12, { speed: 40, spread: Math.PI * 2, colors: ['#5aff7a', '#e8fff0', '#1a6a2a'], life: 0.45, drag: 2, size: 1 }); });
     g.on('charge', ({ x }) => { const sx = mx(x); fx.burst(sx + 6, GROUND_Y, 10, { speed: 50, angle: 0, spread: 0.7, colors: ['#b8a88a', '#d8c8a8'], life: 0.4, drag: 3, size: 1 }); fx.shake(0.9); });
     g.on('song', ({ x }) => { const sx = mx(x); for (let k = 0; k < 3; k++) fx.later(k * 0.1, () => fx.add({ x: sx + rnd(-6, 6), y: GROUND_Y - 22, vy: -12, vx: rnd(-6, 6), life: 0.7, color: '#3ad0b0', glow: true, size: 1, shape: 'star' })); });
     // el élite Explosivo revienta al morir
@@ -1019,7 +1024,7 @@ export class Renderer {
     ctx.fillStyle = '#7a1e22'; ctx.fillRect(x0 + 1, y0 + 1, crestW, hgt - 2);
     ctx.fillStyle = '#4e1014'; ctx.fillRect(x0 + 1, y0 + Math.round(hgt / 2), crestW, hgt - 1 - Math.round(hgt / 2));
     ctx.fillStyle = '#c9a24a'; ctx.fillRect(x0 + 1 + crestW, y0 + 1, 1, hgt - 2);
-    tinyText(ctx, ['I', 'II', 'III', 'IV', 'V'][l.a] || String(l.a + 1), x0 + 1 + Math.round(crestW / 2), y0 + Math.round(hgt / 2), '#ffe9a8');
+    tinyText(ctx, ['I', 'II', 'III', 'IV', 'V', 'VI'][l.a] || String(l.a + 1), x0 + 1 + Math.round(crestW / 2), y0 + Math.round(hgt / 2), '#ffe9a8');
     // textos y rombos
     const bx = x0 + crestW + 5;
     ctx.drawImage(t1, bx - 1, y0 + 2 - 3);
@@ -1201,22 +1206,49 @@ export class Renderer {
 
   // Adelanto del acto nuevo (tras vencer al jefe): un portal se abre sobre el campo y deja ver el lugar al que van,
   // con el número y el nombre del acto. La acción espera; al cerrarse, los héroes bajan en sus haces de luz.
+  // Tras vencer al jefe: portal de otro mundo (anillo animado de PixelLab que gira con rayos) y, adentro, el acto que
+  // viene acercándose. Relámpagos que saltan del borde, chispas que entran en espiral, el nombre del acto con glitch y un
+  // destello al final. ~3,6 s con la acción en pausa.
   actPreview() {
     const g = this.g, host = this.c.parentElement, l = g.cur(), act = ACTS[l.a];
     if (!host || !act || !this.fx.on) return;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
-    const art = act.art ?? l.a, ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+    const art = act.art ?? l.a, ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+    const col = ENEMY_LOOK[act.boss] || '#c06bff';
     const el = document.createElement('div');
     el.className = 'tbh-actpv';
-    el.innerHTML = `<div class="tbh-actpv-dim"></div><div class="tbh-actpv-portal"><div class="tbh-actpv-ring"></div><img alt="" src="${base}ui/scene/${art}-0/1.png?v=${ASSET_V}"></div>
-      <div class="tbh-actpv-txt"><small>ACTO ${ROMAN[l.a] || l.a + 1}</small><b>${act.name}</b><span>${act.zones?.[0] || ''}</span></div>`;
+    el.style.setProperty('--pc', col);
+    const sparks = Array.from({ length: 18 }, (_, k) => `<i style="--a:${(k * 20 + Math.random() * 12).toFixed(0)}deg;--d:${(Math.random() * 1.2).toFixed(2)}s;--r:${(0.9 + Math.random() * 0.5).toFixed(2)}"></i>`).join('');
+    el.innerHTML = `<div class="tbh-actpv-dim"></div>
+      <div class="tbh-actpv-portal">
+        <div class="tbh-actpv-scene"><img alt="" src="${base}ui/scene/${art}-0/1.png?v=${ASSET_V}"></div>
+        <img class="tbh-actpv-ring2" alt="" src="${base}ui/portal/1.png?v=${ASSET_V}">
+        <svg class="tbh-actpv-bolts" viewBox="-50 -50 100 100"></svg>
+        <div class="tbh-actpv-sparks">${sparks}</div>
+      </div>
+      <div class="tbh-actpv-txt"><small>ACTO ${ROMAN[l.a] || l.a + 1}</small><b data-t="${act.name}">${act.name}</b><span>${act.zones?.[0] || ''}</span></div>
+      <div class="tbh-actpv-flash"></div>`;
     const c = this.c;
     Object.assign(el.style, { left: c.offsetLeft + 'px', top: c.offsetTop + 'px', width: c.offsetWidth + 'px', height: c.offsetHeight + 'px' });
     host.appendChild(el);
-    g.freeze = Math.max(g.freeze, 3);
-    sfx.play('warp'); setTimeout(() => sfx.play('level'), 500);
-    setTimeout(() => el.remove(), 3100);
+    // el anillo gira (16 cuadros) y los relámpagos saltan del borde hacia afuera y adentro
+    const ring = el.querySelector('.tbh-actpv-ring2'), svg = el.querySelector('.tbh-actpv-bolts');
+    let f = 1;
+    const spin = setInterval(() => { f = f % 16 + 1; ring.src = `${base}ui/portal/${f}.png?v=${ASSET_V}`; }, 70);
+    const bolt = () => {
+      const pts = [], a0 = Math.random() * Math.PI * 2, out = Math.random() < 0.6 ? 1 : -1;
+      let r = 34;
+      for (let k = 0; k < 6; k++) { const a = a0 + (Math.random() - 0.5) * 0.35; pts.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`); r += out * (2 + Math.random() * 4); }
+      return `<polyline points="${pts.join(' ')}" />`;
+    };
+    const zap = setInterval(() => { svg.innerHTML = Array.from({ length: 2 + Math.floor(Math.random() * 3) }, bolt).join(''); if (Math.random() < 0.3) sfx.play('zap'); }, 110);
+    // la escena de adentro: si el acto tiene cuadros animados, se mueven
+    const scene = el.querySelector('.tbh-actpv-scene img');
+    let sf = 1; const sceneAnim = setInterval(() => { sf = sf % 4 + 1; const im = new Image(); im.onload = () => { scene.src = im.src; }; im.src = `${base}ui/scene/${art}-0/${sf}.png?v=${ASSET_V}`; }, 260);
+    g.freeze = Math.max(g.freeze, 3.6);
+    sfx.play('warp'); setTimeout(() => sfx.play('boss'), 250); setTimeout(() => sfx.play('level'), 900); setTimeout(() => sfx.play('warp'), 3000);
+    setTimeout(() => { clearInterval(spin); clearInterval(zap); clearInterval(sceneAnim); el.remove(); }, 3700);
   }
 
   // Destello del cambio de escena (y el cartel de la fase nueva)
@@ -1658,8 +1690,15 @@ export class Renderer {
         const gx = Math.round(fl.gx), gy = Math.round(fl.gy);
         const fade = (0.85 + Math.sin(g.time * 3.1 + i) * 0.15) * gA;   // titila apenas, como una llama fría
         ctx.save();
-        this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.26 * u * fade, white: true });
-        this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.3 * u * fade });
+        // su propio fantasmita (PixelLab), un poco inclinado hacia donde se mueve; si no cargó, el sprite del héroe translúcido
+        const gk = 'ghost_' + h.cls;
+        if (this.sprites.hasAnim(gk, 'idle')) {
+          const lean = Math.max(-0.12, Math.min(0.12, (fl.vx || 0) * 0.004));
+          this.sprites.draw(ctx, gk, gx, gy + 4, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.82 * u * fade, sx: 1 - Math.abs(lean) * 0.3, sy: 1 + Math.abs(lean) * 0.2 });
+        } else {
+          this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.26 * u * fade, white: true });
+          this.sprites.draw(ctx, h.cls, gx, gy, g.time, { anim: 'idle', t: g.time + i * 0.37, alpha: 0.3 * u * fade });
+        }
         ctx.restore();
         // estela: chispitas frías que quedan atrás (más largas al caminar)
         if (this.fx.on && gA > 0.5 && Math.random() < dt * (this.moving ? 14 : 6) * u) this.fx.add({ x: mx(gx) + rnd(-3, 3), y: gy - rnd(4, 16), vx: (this.moving ? 1 : 0) * rnd(10, 22) + rnd(-3, 3), vy: -rnd(2, 8), life: 0.8, color: Math.random() < 0.5 ? '#cfe8ff' : '#ffffff', glow: true, size: 1, drag: 1 });
@@ -1761,7 +1800,8 @@ export class Renderer {
     const { ctx, g } = this;
     const col = ENEMY_LOOK[e.kind] || '#c44';
     const size = e.boss ? 2.2 : 1;
-    const key = e.boss ? 'boss_' + e.kind : 'enemy_' + e.kind;
+    const standIn = e.boss && BOSS_STANDIN[e.kind] && !this.sprites.hasAnim('boss_' + e.kind, 'idle') ? BOSS_STANDIN[e.kind] : null;
+    const key = standIn ? 'enemy_' + standIn : e.boss ? 'boss_' + e.kind : 'enemy_' + e.kind;
     const S = this.sprites, hasAtlas = S.hasAnim(key, 'attack');
     const ex0 = (this.sm.has(e) ? this.sm.set(e, smooth(this.sm.get(e), e.x, dt, 22)) : this.sm.set(e, e.x)).get(e);
     if (e.burrow) {   // escorpión enterrado: solo se ve el surco de lava que avanza bajo el piso
@@ -1787,7 +1827,7 @@ export class Renderer {
     const bob = hasAtlas ? 0 : Math.abs(Math.sin(g.time * 6 + e.x * 0.1)) * 2 * (e.boss ? 0.5 : 1);
     const ap = e.atkAnim > 0 ? 1 - e.atkAnim / 0.25 : -1;   // progreso del ataque: primero se echa hacia atrás, luego se abalanza
     const lunge = ap < 0 ? 0 : ap < 0.3 ? snap((ap / 0.3) * 3) : -snap(Math.sin(Math.PI * ((ap - 0.3) / 0.7)) * 10);
-    const FLY = { bat: 11, ghost: 7, dragon: 3, gull: 10, jelly: 6, voideye: 5, siren: 2, voidmage: 3 };
+    const FLY = { bat: 11, ghost: 7, dragon: 3, gull: 10, jelly: 6, voideye: 5, siren: 2, voidmage: 3, drone: 9 };
     // los voladores entran en picada desde arriba y se quedan flotando
     const dive = FLY[e.kind] && !e.boss ? Math.max(0, Math.min(1, (e.x - FRONT_X - 40) / 140)) * 16 : 0;
     const fly = FLY[e.kind] ? snap(FLY[e.kind] + dive + Math.sin(g.time * 3 + (e.slot || 0)) * 2) : 0;
@@ -1864,12 +1904,12 @@ export class Renderer {
     const hk = e.hit > 0 ? e.hit / 0.06 : 0;
     const shake = hk > 0.35 ? (Math.floor(g.time * 90) % 2 ? 1 : -1) : 0;
     const jAmt = jigAmt * (walking ? 1 : 0.55);
-    const big = e.leader ? 1.3 : e.elite ? 1.12 : 1;   // el líder de la oleada y los élites, más grandes
+    const big = standIn ? 2.3 : e.mini ? 0.6 : e.leader ? 1.3 : e.elite ? 1.12 : 1;   // el líder de la oleada y los élites, más grandes (el jefe provisorio, mucho más)
     const sxm = (1 - (jig - 0.5) * 0.28 * jAmt) * (1 + 0.1 * hk) * big;
     let sym = (1 + (jig - 0.5) * 0.36 * jAmt) * (1 - 0.1 * hk) * big;
     let sxb = 1;
     if (e.boss && !walking && e.atkAnim <= 0) { const b = Math.sin(g.time * 1.7 + (e.slot || 0)) * 0.025; sym *= 1 + b; sxb = 1 - b * 0.5; }   // respira pesado
-    const sh0 = (S.height(key) || (e.boss ? 27 : 13)) * (e.leader ? 1.3 : e.elite ? 1.12 : 1);
+    const sh0 = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.3 : e.elite ? 1.12 : 1);
     this.enemyLife(e, ex, y, dt, walking, sh0, phase);
     this.eliteAura(e, ex, y, sh0, dt);
     if (walking && AFTER.has(e.kind)) for (let k = 3; k >= 1; k--) S.draw(ctx, key, ex + lunge + sway + k * 4, y, g.time, { anim: an.name, t: an.t, flip: true, alpha: 0.22 * (1 - k / 4) * emerge });   // ecos de los espectrales
@@ -1891,7 +1931,7 @@ export class Renderer {
       ctx.beginPath(); ctx.ellipse(ex + lunge + sway, y - sh0 * 0.45, 10 + 4 * pulse, sh0 * 0.4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
-    const sh = (S.height(key) || (e.boss ? 27 : 13)) * (e.leader ? 1.3 : e.elite ? 1.12 : 1);
+    const sh = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.3 : e.elite ? 1.12 : 1);
     this.statusFx(e, ex, y, sh, dt);
     if (stunned) {                                   // estrellitas (aturdido) o cristales (congelado) girando sobre la cabeza
       const ice = e.stunKind === 'ice';

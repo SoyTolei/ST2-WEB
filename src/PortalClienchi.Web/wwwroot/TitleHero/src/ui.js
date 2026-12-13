@@ -72,7 +72,7 @@ export class UI {
       const n = this.g.slotsMax();
       this.toast(`<b>¡Nuevo slot abierto (${n}/3)!</b> Sumá otro héroe: abrí <b>Héroe</b> y tocá <b>Formación y héroes</b>. <button data-act="toastclose">OK</button>`, 15000);
     });
-    game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras vencer al Leviatán se abre <b>El Vacío Final</b>, el último acto. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
+    game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras apagar a la IA Bukowski se abre <b>El Vacío Final</b>, el último acto. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
     game.on('boss', (p) => this.bossArrive(p?.kind));
     // quienes ya venían jugando: aviso (una vez) de que hay historia nueva
     if (game.s.started && !loreSeen()) setTimeout(() => this.toast('<b>Nuevo:</b> la historia de Bejermancia y la presentación de sus héroes. <button data-act="lore">Verla</button> <button data-act="lorelater">Después</button>', 20000), 2500);
@@ -392,7 +392,7 @@ export class UI {
       if (t === 'stage') {
         const G = +tipEl.dataset.g;
         const st = ((G - 1) % 10) + 1;
-        const ai = Math.floor(((G - 1) % 40) / 10);
+        const ai = Math.floor(((G - 1) % STAGES_PER_DIFF) / 10);
         const z = stageZone(st);
         const zName = ACTS[ai]?.zones?.[z] || '';
         this.tip.innerHTML = `<div class="tbh-tipname">Fase ${stageName(G)}</div>
@@ -449,7 +449,7 @@ export class UI {
     const boss = l.s === BOSS_STAGE;
     const zi = g.stageInfo();
     // cartel de arriba: dónde estás (con lo que falta para la próxima fase), oro, piedras del alma y puntos de runa
-    this.setText('actn', ['I', 'II', 'III', 'IV', 'V'][l.a] || String(l.a + 1));
+    this.setText('actn', ['I', 'II', 'III', 'IV', 'V', 'VI'][l.a] || String(l.a + 1));
     this.setText('locd', `Etapa ${DIFFICULTIES[l.d]} · ${l.a + 1}-${l.s}${s.farm ? ' ⟲' : ''}${boss && g.isHolding() ? ' · entrenando' : ''}`);
     this.setText('locz', zi.zoneName || '');
     // fila de rombos: fases superadas, la actual (se va llenando con los monstruos) y el jefe al final
@@ -642,7 +642,7 @@ export class UI {
   // ---------- Ventana "Héroe": equipo alrededor del retrato, bolso en casilleros, habilidades y grupo ----------
   slotNote(i) {
     if (i === 1) return `Se abre al <b>vencer al jefe del acto 2</b> (fase 2-10): los dos primeros actos se juegan con un solo héroe.`;
-    return `Se abre al <b>terminar Normal</b> (vencer al jefe del acto 5): Pesadilla se juega con tres héroes.`;
+    return `Se abre al <b>terminar Normal</b> (vencer al jefe del acto 6): Pesadilla se juega con tres héroes.`;
   }
   stepFaces() {
     this.root.querySelectorAll('.tbh-facebox').forEach((box) => {
@@ -924,7 +924,7 @@ ${one}
     const acts = ACTS.map((a, ai) => ({ a, ai }));
     const sel = this.campA ?? loc.a;
     this.campA = Math.min(Math.max(0, sel), ACTS.length - 1);
-    const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
     // actos como tarjetas con el arte de su mapa de fondo, el número grande y el avance de esa dificultad
     const actTabs = acts.map(({ a, ai }) => {
       const base = this.campD * STAGES_PER_DIFF + ai * 10, done = Math.max(0, Math.min(10, s.cleared - base));
@@ -941,6 +941,7 @@ ${one}
       [[8, 76], [17, 64], [26, 70], [35, 52], [45, 60], [54, 42], [64, 50], [73, 34], [83, 44], [93, 26]],
       [[12, 48], [20, 32], [28, 56], [38, 40], [47, 66], [56, 38], [65, 54], [75, 30], [85, 46], [94, 22]],
       [[8, 82], [17, 74], [26, 80], [35, 70], [45, 76], [54, 64], [64, 72], [73, 60], [83, 66], [92, 52]],
+      [[8, 72], [16, 58], [25, 66], [34, 50], [44, 60], [53, 44], [63, 56], [72, 40], [82, 52], [92, 34]],
     ];
     const route = ROUTES[a.art ?? ai] || ROUTES[0];
     const lockedAct = !!a.secret && !g.act4Unlocked();
@@ -956,7 +957,7 @@ ${one}
       const label = st === BOSS_STAGE ? '☠' : st === 9 ? '★' : '';
       const [left, top] = route[k];
       const trail = cleared ? ' trail' : '';
-      return `<button class="${cls}${trail}" style="left:${left}%;top:${top}%;--i:${k}" data-act="portal" data-d="${this.campD}" data-a="${ai}" data-s="${st}" ${cleared && !lockedAct && !bossDone ? '' : 'disabled'} data-tip="stage" data-g="${G}" title="${lockedAct ? 'Se abre al vencer al jefe del acto 4' : tip}"><i>${label}</i></button>`;
+      return `<button class="${cls}${trail}" style="left:${left}%;top:${top}%;--i:${k}" data-act="portal" data-d="${this.campD}" data-a="${ai}" data-s="${st}" ${cleared && !lockedAct && !bossDone ? '' : 'disabled'} data-tip="stage" data-g="${G}" title="${lockedAct ? 'Se abre al vencer al jefe del acto 5' : tip}"><i>${label}</i></button>`;
     }).join('');
     const pathD = route.map(([x, y], k) => `${k ? 'L' : 'M'} ${x} ${y}`).join(' ');
     const at = s.farm || loc;   // repasando una fase vieja, el marcador va con el grupo
