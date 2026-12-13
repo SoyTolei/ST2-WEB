@@ -1143,3 +1143,37 @@ html:not(.tbh-mobile) .tbh-root button.tbh-intro-play { border-width: 28px 36px;
 html:not(.tbh-mobile) .tbh-root button.tbh-intro-lore { border-width: 21px 27px; min-height: 56px; min-width: 230px; border-image-source: url('../assets/ui/btn_lore.png?v=2'); }
 html:not(.tbh-mobile) .tbh-root button.tbh-intro-play { border-image-width: 28px 36px; }
 html:not(.tbh-mobile) .tbh-root button.tbh-intro-lore { border-image-width: 21px 27px; }
+
+/* ---- 13/12 (tanda de ajustes del usuario) ---- */
+/* Portada: demo más grande, cartel DEMO arriba a la izquierda (sobre el marco) y bien visible, título un poco más grande */
+html:not(.tbh-mobile) .tbh-dock > .tbh-panel.tbh-starter:has(.tbh-intro) { width: min(calc(100vw - 24px), calc(var(--tbh-w, 1168px) * 1.26 + 36px), calc((100vh - 260px) * 292 / 60 + 36px)); }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-title { font-size: clamp(46px, 5vw, 84px); }
+.tbh-panel.tbh-starter .tbh-intro-tag { right: auto; left: -6px; top: -26px; z-index: 4; font-size: 17px; letter-spacing: 3px; padding: 3px 14px; line-height: 1.2;
+  background: linear-gradient(#e0303a, #9a1020); border: 3px solid #ffd34a; box-shadow: 0 0 0 2px #000, 3px 3px 0 rgba(0, 0, 0, .6); text-shadow: 2px 2px 0 #000; animation: tbhdemotag 1.6s ease-in-out infinite; }
+@keyframes tbhdemotag { 50% { filter: brightness(1.25); } }
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { margin-top: 14px; }
+/* Ajustes más grande */
+.tbh-panel.tbh-v-opt { width: min(var(--tbh-w, 100%), 620px) !important; }
+.tbh-v-opt .tbh-body { font-size: 14px; }
+.tbh-v-opt .tbh-body small { font-size: 11px; }
+.tbh-root .tbh-v-opt .tbh-body button { min-height: 32px; font-size: 13px; padding: 2px 12px; }
+/* Héroe ancho: las esferas de Poder/Ulti otra vez pegadas al retrato */
+.tbh-wide3 .tbh-facewrap { width: auto; justify-content: center; gap: 10px; }
+.tbh-wide3 .tbh-facecol { flex: none; }
+/* Habilidades | Pasivas centradas */
+.tbh-h3col.mid .tbh-midtabs { justify-content: center; position: relative; }
+.tbh-h3col.mid .tbh-midinfo { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); margin: 0; }
+.tbh-h3col.mid .tbh-skills, .tbh-h3col.mid .tbh-pasgrid { justify-content: center; }
+/* inventario un poco más chico; equipo y retrato más grandes */
+.tbh-wide3 .tbh-grid7 { grid-template-columns: repeat(7, 42px); gap: 4px; }
+.tbh-wide3 .tbh-grid7 .tbh-cell { width: 42px; height: 42px; }
+.tbh-wide3 .tbh-eqcol { grid-template-columns: repeat(2, 46px); gap: 4px; }
+.tbh-wide3 .tbh-eqcol .tbh-cell.eq { width: 46px; height: 46px; }
+.tbh-wide3 .tbh-facebox { zoom: .95; }
+@media (max-height: 820px) {   /* notebooks: el equipo vuelve a la medida compacta para que Pasivas entre sin bajar */
+  .tbh-wide3 .tbh-eqcol { grid-template-columns: repeat(2, 40px); }
+  .tbh-wide3 .tbh-eqcol .tbh-cell.eq { width: 40px; height: 40px; }
+  .tbh-wide3 .tbh-facebox { zoom: .8; }
+  .tbh-wide3 .tbh-grid7 { grid-template-columns: repeat(7, 38px); }
+  .tbh-wide3 .tbh-grid7 .tbh-cell { width: 38px; height: 38px; }
+}

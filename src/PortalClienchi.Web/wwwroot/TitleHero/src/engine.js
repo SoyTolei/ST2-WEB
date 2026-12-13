@@ -622,8 +622,16 @@ export class Game {
       if (r.inkT > 0) r.inkT -= dt;
       if (r.cd > 0) continue;
       const st = this.heroStats(i);
-      const target = this.enemies.find((e) => e.x - FRONT_X <= st.reach && e.hp > 0);
-      if (!target) { r.cd = 0; continue; }
+      // Objetivo: el de cuerpo a cuerpo le pega al más cercano; los de distancia se reparten entre los que están a tiro
+      // (antes todos le pegaban al primero y con 2-3 enemigos encima parecía que los demás no recibían nada)
+      const inRange = this.enemies.filter((e) => e.x - FRONT_X <= st.reach && e.hp > 0);
+      if (!inRange.length) { r.cd = 0; continue; }
+      let target = inRange[0];
+      if (st.reach > 60 && inRange.length > 1) {
+        inRange.sort((a, b) => a.x - b.x);
+        const k = heroes.slice(0, i).filter((_, j) => !this.rt[j]?.dead && this.heroStats(j).reach > 60).length;   // cuántos de distancia hay antes que él
+        target = inRange[(k + 1) % inRange.length];   // el primero de distancia ayuda con el segundo enemigo, el siguiente con el tercero…
+      } else inRange.sort((a, b) => a.x - b.x), target = inRange[0];
       r.cd = (1 / st.spd) * (r.inkT > 0 ? 1.4 : 1) * (0.88 + this.rng() * 0.24);   // ±12 %: los que tienen la misma velocidad no pegan sincronizados (mismo promedio)
       r.atk = 0.2;
       const crit = this.rng() * 100 < st.crit;

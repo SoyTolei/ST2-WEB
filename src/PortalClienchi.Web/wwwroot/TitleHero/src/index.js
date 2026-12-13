@@ -53,6 +53,7 @@ export function mount(container, opts = {}) {
   };
 
   const restart = (g) => {
+    ui?.destroy?.();
     game = g;
     container.innerHTML = '';
     setup();

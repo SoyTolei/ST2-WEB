@@ -54,6 +54,7 @@ export class UI {
     this.thumb = thumb;
     this.g = game;
     this.cb = { onReset, onImport, onExport };
+    this._ac = new AbortController();   // al borrar todo se arma otra UI sobre el mismo contenedor: esta tiene que soltar sus eventos
     this.tab = null;
     this.campD = 0;             // dificultad mostrada en Campaña
     this.starterPick = [];      // héroes elegidos al empezar
@@ -148,24 +149,24 @@ export class UI {
     this.canvas = this.root.querySelector('.tbh-canvas');
     this.toastEl = this.root.querySelector('.tbh-toast');
     this.hud = this.root.querySelector('.tbh-hud');
-    this.root.addEventListener('click', (e) => this.onClick(e));
-    this.root.addEventListener('pointerdown', (e) => {
+    this._on(this.root, 'click', (e) => this.onClick(e));
+    this._on(this.root, 'pointerdown', (e) => {
       const node = e.target.closest('button.tbh-mapnode');
       if (!node || node.disabled || !this.root.contains(node)) return;
       e.preventDefault();
       this.onClick({ type: 'pointerdown', target: node });
     });
-    this.root.addEventListener('change', (e) => this.onChange(e));
-    this.root.addEventListener('dblclick', (e) => this.onDbl(e));
+    this._on(this.root, 'change', (e) => this.onChange(e));
+    this._on(this.root, 'dblclick', (e) => this.onDbl(e));
     this.tip = document.createElement('div'); this.tip.className = 'tbh-tip'; this.tip.hidden = true; this.root.appendChild(this.tip);
-    this.root.addEventListener('mouseover', (e) => this.onTip(e));
-    this.root.addEventListener('mousemove', (e) => { if (!this.tip.hidden) this.moveTip(e); });
-    this.root.addEventListener('mouseout', (e) => {
+    this._on(this.root, 'mouseover', (e) => this.onTip(e));
+    this._on(this.root, 'mousemove', (e) => { if (!this.tip.hidden) this.moveTip(e); });
+    this._on(this.root, 'mouseout', (e) => {
       const to = e.relatedTarget;
       if (!to || (!to.closest?.('[data-drag]') && !to.closest?.('[data-tip]') && !to.closest?.('.tbh-tip'))) this.tip.hidden = true;
     });
     this.campA = 0;
-    this.root.addEventListener('dragstart', (e) => {
+    this._on(this.root, 'dragstart', (e) => {
       this.tip.hidden = true;
       const el = e.target.closest?.('[data-drag]');
       if (!el) return;
@@ -173,15 +174,15 @@ export class UI {
       e.dataTransfer.setData('text/plain', 'tbh'); e.dataTransfer.effectAllowed = 'move';
       el.classList.add('dragging');
     });
-    this.root.addEventListener('dragend', () => { this.dragging = false; this._drag = null; this.dirty = true; this.force = true; });
+    this._on(this.root, 'dragend', () => { this.dragging = false; this._drag = null; this.dirty = true; this.force = true; });
     // Seguro: si el navegador no avisa el fin del arrastre (soltar fuera de la ventana o sobre el juego), el panel quedaba
     // congelado y no mostraba lo que caía de los cofres. Cualquier soltar del mouse o 1,5 s sin arrastre real lo destraba.
     const unstick = () => { if (this.dragging) { this.dragging = false; this._drag = null; this.dirty = true; this.force = true; } };
-    document.addEventListener('dragover', () => { if (this.dragging) this.dragT = performance.now(); }, true);
-    for (const ev of ['mouseup', 'pointerup', 'drop']) document.addEventListener(ev, () => setTimeout(unstick, 0), true);
-    this.root.addEventListener('dragover', (e) => { const z = e.target.closest?.('[data-drop]'); if (z && this._drag) { e.preventDefault(); z.classList.add('dropping'); } });
-    this.root.addEventListener('dragleave', (e) => e.target.closest?.('[data-drop]')?.classList.remove('dropping'));
-    this.root.addEventListener('drop', (e) => {
+    this._on(document, 'dragover', () => { if (this.dragging) this.dragT = performance.now(); }, true);
+    for (const ev of ['mouseup', 'pointerup', 'drop']) this._on(document, ev, () => setTimeout(unstick, 0), true);
+    this._on(this.root, 'dragover', (e) => { const z = e.target.closest?.('[data-drop]'); if (z && this._drag) { e.preventDefault(); z.classList.add('dropping'); } });
+    this._on(this.root, 'dragleave', (e) => e.target.closest?.('[data-drop]')?.classList.remove('dropping'));
+    this._on(this.root, 'drop', (e) => {
       const z = e.target.closest?.('[data-drop]'), d = this._drag;
       if (!z || !d) return;
       e.preventDefault(); z.classList.remove('dropping');
@@ -258,6 +259,16 @@ export class UI {
       el.style.setProperty('--p', `${Math.round(pct * 360)}deg`);
       el.classList.toggle('ready', ready);
     });
+  }
+
+  _on(target, ev, fn, capture = false) { target.addEventListener(ev, fn, { capture, signal: this._ac.signal }); }
+  // Se llama antes de reemplazar la UI (Borrar todo / importar): sin esto la UI vieja seguía escuchando los clics
+  // y «Borrar todo» abría dos (o más) avisos: uno borraba y el otro quedaba flotando.
+  destroy() {
+    this._ac.abort();
+    clearInterval(this._faceTimer); clearInterval(this._bossTimer);
+    try { this.hideStarter(); } catch { /* ya no está */ }
+    this.tip?.remove();
   }
 
   // ---------- Eventos ----------
@@ -494,7 +505,8 @@ export class UI {
     const wideHero = view === 'heroes' && this.heroWide();
     this.panel.classList.toggle('tbh-narrow', ['heroes', 'opt'].includes(view) && !wideHero);
     this.panel.classList.toggle('tbh-wide2', ['pets', 'up', 'ach'].includes(view));
-    this.panel.classList.toggle('tbh-v-up', view === 'up');   // Mejoras y Mascotas: tarjetas grandes en dos columnas
+    this.panel.classList.toggle('tbh-v-up', view === 'up');
+    this.panel.classList.toggle('tbh-v-opt', view === 'opt');   // Mejoras y Mascotas: tarjetas grandes en dos columnas
     this.panel.classList.toggle('tbh-wide3', wideHero);
     this.panel.classList.toggle('tbh-partyopen', wideHero && !!this.partyOpen);   // angostas; Runas mediana (las 4 ramas a la vista); Campaña ancha
     this.panel.classList.toggle('tbh-mid', view === 'runes');
