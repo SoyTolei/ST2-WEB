@@ -279,6 +279,7 @@ export class UI {
     const g = this.g, d = el.dataset;
     this.force = true; this.dirty = true;
     if (d.tab) {
+      sfx.play('click', 0.6);
       this.tab = this.tab === d.tab ? null : d.tab;
       if (this.tab === 'camp') { const l = g.s.farm || g.s.loc; this.campD = l.d; this.campA = l.a; }   // abre en el acto donde estás
       return;
@@ -294,13 +295,13 @@ export class UI {
       case 'unlock': g.unlockClass(d.cls); break;
       case 'skill': g.buySkill(+d.hero, d.id); break;
       case 'unequip': g.unequip(+d.hero, d.slot); break;
-      case 'equip': g.equip(+d.id, +d.hero); break;
-      case 'sell': g.sell(+d.id); this.selItem = null; break;
+      case 'equip': g.equip(+d.id, +d.hero); sfx.play('equip'); break;
+      case 'sell': g.sell(+d.id); this.selItem = null; sfx.play('sell'); break;
       case 'lock': g.toggleLock(+d.id); break;
       case 'midtab': this.midTab = d.t; break;
       case 'passive': g.buyPassive(+d.hero, d.id); break;
       case 'passreset': g.resetPassives(+d.hero); break;   // candado: «Vender lo que no uso» y el bolso lleno no lo tocan
-      case 'sellunused': g.sellUnused(); this.selItem = null; break;
+      case 'sellunused': g.sellUnused(); this.selItem = null; sfx.play('sell'); break;
       case 'autoequip': {
         const n = g.autoEquip(this.selHero, true);   // solo al héroe que estás mirando
         if (!n) this.toast(`Nada mejor para ${CLASSES[g.s.heroes[this.selHero]?.cls]?.name || 'este héroe'} (o le falta nivel)`, 2000);
@@ -330,6 +331,7 @@ export class UI {
       case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
       case 'sound': g.s.settings.sound = !g.s.settings.sound; if (g.s.settings.sound) setTimeout(() => sfx.play('coin'), 30); break;
       case 'calm': g.s.settings.calm = !g.s.settings.calm; break;
+      case 'music': g.s.settings.music = g.s.settings.music === false; break;
       case 'nums': g.s.settings.nums = g.s.settings.nums === false; break;
       case 'reset':
         tbhDialog({ text: '¿Borrar todo el progreso?', ok: 'Borrar', cancel: 'Cancelar', danger: true })
@@ -441,7 +443,7 @@ export class UI {
     const g = this.g, it = g.s.inventory.find((x) => x.id === id);
     if (!it) return false;
     if (!g.canEquip(it, hero)) { this.toast(`${esc(CLASSES[g.s.heroes[hero].cls].name)} necesita <b>nivel ${it.req}</b> para usar ${esc(it.name)}.`, 3500); return false; }
-    g.equip(id, hero); this.selItem = null; this.dirty = true; this.force = true;
+    g.equip(id, hero); sfx.play('equip'); this.selItem = null; this.dirty = true; this.force = true;
     return true;
   }
   onDbl(e) {
@@ -1170,7 +1172,8 @@ ${one}
     const s = this.g.s, st = s.settings, vol = Math.round((st.vol ?? 0.7) * 100);
     const row = (label, html) => `<div class="tbh-optrow"><span>${label}</span>${html}</div>`;
     return `<div class="tbh-optbox">
-        ${row('Sonido', `<button data-act="sound" class="${st.sound ? 'on' : ''}">${st.sound ? 'Activado' : 'Apagado'}</button>`)}
+        ${row('Música', `<button data-act="music" class="${st.music !== false ? 'on' : ''}">${st.music !== false ? 'Activada' : 'Apagada'}</button>`)}
+        ${row('Sonido <small>golpes, poderes, botín…</small>', `<button data-act="sound" class="${st.sound ? 'on' : ''}">${st.sound ? 'Activado' : 'Apagado'}</button>`)}
         ${row('Volumen', `<input type="range" min="0" max="100" step="5" value="${vol}" data-chg="vol" ${st.sound ? '' : 'disabled'}><b>${vol}%</b>`)}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}

@@ -9,6 +9,8 @@ import { UI } from './ui.js';
 import { defaultSprites } from './sprites.js';
 import { tbhDialog } from './dialog.js';
 import { PageBackdrop } from './pagebg.js';
+import { music } from './music.js';
+import { sfx } from './sfx.js';
 
 export function mount(container, opts = {}) {
   const {
@@ -148,6 +150,19 @@ export function mount(container, opts = {}) {
     }
     renderer.draw(dt);
     ui.tick();
+    // música: un tema por pantalla (portada, fogata, cada acto, jefe)
+    {
+      const st = game.s.settings || {};
+      music.base = assets + 'music/'; sfx.base = assets + 'sfx/';
+      music.setOn(st.music !== false, st.vol ?? 0.7);
+      let track;
+      if (!game.s.started) track = ui.campfire ? 'camp' : 'title';
+      else {
+        const l = game.cur(), art = ACTS[l.a || 0]?.art ?? (l.a || 0);
+        track = l.s === 10 && game.enemies.some((e) => e.boss) ? 'boss' : 'act' + art;
+      }
+      music.set(track);
+    }
     const loc = game.cur();
     const actN = ACTS[loc.a || 0]?.art ?? (loc.a || 0);   // dibujos del acto (el Vacío conserva los suyos)
     const zone = stageZone(loc.s);
@@ -169,6 +184,7 @@ export function mount(container, opts = {}) {
 
   return {
     get game() { return game; },
+    music, sfx,   // para depurar en consola
     get renderer() { return renderer; },   // para depurar en consola
     save,
     destroy() { cancelAnimationFrame(raf); pageBg?.destroy(); window.removeEventListener('beforeunload', onHide); window.removeEventListener('resize', fit); ro?.disconnect(); container.innerHTML = ''; },

@@ -233,7 +233,7 @@ const easeOut = (u) => 1 - (1 - u) * (1 - u);
 const qrot = (a) => Math.round(a / (Math.PI / 4)) * (Math.PI / 4);   // giros de a 45°: se nota el giro sin romper tanto la grilla
 const smooth = (cur, target, dt, k = 28) => cur + (target - cur) * (1 - Math.exp(-k * dt));
 const rnd = (a, b) => a + Math.random() * (b - a);
-const SKILL_SFX = { frying_pan: 'hit', feast: 'heal', hook: 'shoot', net: 'heal', shield_charge: 'boom', aegis: 'heal', rapid_fire: 'shoot', arrow_rain: 'shoot', fireball: 'fire', ice_orb: 'heal', blessing: 'heal', wrath: 'boom', frost_bolt: 'shoot', trap: 'hit', };
+const SKILL_SFX = { shield_charge: 'shield_bash', aegis: 'aegis', rapid_fire: 'shoot', arrow_rain: 'arrow_rain', fireball: 'fireball', ice_orb: 'ice_orb', blessing: 'blessing', wrath: 'wrath', frost_bolt: 'frost_bolt', trap: 'trap', frying_pan: 'frying_pan', feast: 'feast', hook: 'hook', net: 'net' };   // archivos de ElevenLabs (assets/sfx)
 
 export class Renderer {
   constructor(canvas, game, sprites) {
@@ -385,6 +385,7 @@ export class Renderer {
       sfx.play('heal');
     });
     g.on('dodgeHero', ({ i, x }) => {   // paso al costado con estela, sin daño
+      sfx.play('dodge', 0.7);
       const h = g.s.heroes[i];
       if (!h || g.rt[i]?.dead) return;
       this.side.set(h, g.time);
@@ -452,7 +453,8 @@ export class Renderer {
       fx.flash('#ffe9a8', 0.18); sfx.play('level');
     });
     g.on('boss', () => { this.zoom = { t0: g.time, dur: 1.6, k: 0.1 }; fx.chroma(W / 2, GROUND_Y, 60, 0.7); fx.starburst(W / 2, 24, { n: 18, len: 40, colors: ['#ff9a3a', '#ffe27a', '#ff4a6a'], life: 0.6 }); fx.pop('¡JEFE!', W / 2, 26, '#ff9a3a'); fx.shake(2.2); fx.flash('#ff6a2a', 0.22); sfx.play('boss'); });
-    g.on('wipe', () => { fx.flash('#ff2a2a', 0.35); });
+    g.on('wipe', () => { fx.flash('#ff2a2a', 0.35); sfx.play('wipe'); });
+    g.on('achievement', () => sfx.play('ach'));
   }
 
   // El cuerpo a cuerpo corre hasta el enemigo, golpea y vuelve a su puesto.
@@ -495,15 +497,15 @@ export class Renderer {
           fx.arc(tx, ty, dir + Math.PI, { r: 7, color: '#cfd6df', w: 2, span: 1.2, life: 0.16 });
           crit(); sfx.play(a.crit ? 'crit' : 'hit');
         } });
-        sfx.play('shoot'); break;
+        sfx.play('crossbow'); break;
       case 'sorcerer':
         fx.projectile({ kind: 'void', r: 4, arc: 10, x0: sx - 6, y0: sy - 6, x1: tx, y1: ty, dur: Math.max(0.16, dist / 170), onHit: () => {
           fx.play('mage_boom', tx, ty + 4, { scale: a.aoe ? 0.42 : 0.32 });
           fx.ring(tx, GROUND_Y + 1, { r1: a.aoe ? 26 : 16, color: '#b07bff', life: 0.4, width: 2 });
           fx.burst(tx, ty, 14, { speed: 70, colors: ['#b07bff', '#ff6bff', '#3a1468', '#ffffff'], life: 0.45, gravity: 20, glow: true, size: 2 });
-          fx.shake(a.crit ? 1.6 : 0.7); crit(); sfx.play('boom');
+          fx.shake(a.crit ? 1.6 : 0.7); crit(); sfx.play(a.crit ? 'crit' : 'boom', 0.6);
         } });
-        sfx.play('fire'); break;
+        sfx.play('magic'); break;
       case 'chef':
         // El sartenazo cae cuando llega la embestida, no en el aire.
         fx.later(0.16, () => {
@@ -511,7 +513,7 @@ export class Renderer {
           fx.play('slash', tx - 2, ty, { scale: 0.62 });
           fx.ring(tx, GROUND_Y + 1, { r1: 14, color: '#f2c14e', life: 0.28, width: 2 });
           hit(['#ffffff', '#f4f1e8', '#f2c14e', '#6a4a28'], 8, 55);
-          crit(); sfx.play(a.crit ? 'crit' : 'hit');
+          crit(); sfx.play(a.crit ? 'crit' : 'pan');
         });
         break;
       case 'fisher':
@@ -519,14 +521,14 @@ export class Renderer {
           fx.burst(tx, GROUND_Y - 2, 10, { speed: 22, angle: -Math.PI / 2, spread: 1.6, colors: ['#1a6a9a', '#7fd0ff', '#ffffff'], life: 0.45, gravity: 70, size: 2 });
           crit(); sfx.play(a.crit ? 'crit' : 'hit');
         } });
-        sfx.play('shoot'); break;
+        sfx.play('whip'); break;
       case 'priest':
         fx.projectile({ kind: 'ray', x0: sx - 4, y0: sy - 8, x1: tx, y1: ty, dur: Math.max(0.12, dist / 280), onHit: () => {
           fx.starburst(tx, ty, { n: 8, len: 10, colors: ['#fff6c8', '#ffe27a'], life: 0.2 });
           fx.ring(tx, GROUND_Y + 1, { r1: 10, color: '#fff6c8', life: 0.3, width: 1 });
-          crit(); sfx.play(a.crit ? 'crit' : 'heal');
+          crit(); sfx.play(a.crit ? 'crit' : 'hit', 0.7);
         } });
-        sfx.play('shoot'); break;
+        sfx.play('holy', 0.7); break;
     }
   }
 
@@ -629,8 +631,7 @@ export class Renderer {
     let f = 1;
     const anim = setInterval(() => { f = Math.min(9, f + 1); img.src = src(f); }, 95);   // la pose se arma cuadro a cuadro
     g.freeze = Math.max(g.freeze, 1.3);
-    sfx.play('boss');
-    setTimeout(() => sfx.play('level'), 350);
+    sfx.play('ulti');   // carga y estallido de la ulti (ElevenLabs)
     setTimeout(() => { clearInterval(anim); el.remove(); }, 1700);
     return true;
   }
@@ -874,13 +875,13 @@ export class Renderer {
     if (boss) {
       for (let i = 0; i < 3; i++) fx.later(i * 0.11, () => fx.ring(sx, GROUND_Y + 1, { r1: 30 + i * 14, color: i % 2 ? '#ffd34a' : '#ffffff', life: 0.5, width: 2 }));
       fx.shake(3.4); fx.flash('#ffffff', 0.45); sfx.play('win');
-    } else sfx.play('coin');
+    } else { sfx.play('die', 0.55); sfx.play('coin', 0.6); }
     if (bestRarity >= 2) {
       const c = RARITIES[bestRarity].color;
       fx.beam(sx, c, bestRarity >= 5);
       fx.sparkle(sx, GROUND_Y - 8, [c, '#ffffff'], 6 + bestRarity, 30);
       if (bestRarity >= 4) fx.pop(RARITIES[bestRarity].name.toUpperCase() + '!', sx, GROUND_Y - 40, c);
-      sfx.play('loot');
+      sfx.play(bestRarity >= 3 ? 'legend' : 'loot');
     }
   }
 
@@ -1866,6 +1867,7 @@ export class Renderer {
   // Poder especial del jefe: primero marca en rojo dónde va a pegar y enseguida el golpe, a su estilo.
   bossSpecial(e, ex) {
     const fx = this.fx, g = this.g, bx = mx(ex);
+    fx.later(0.3, () => sfx.play('bosshit'));
     const T = g.heroOrder().filter((i) => !g.rt[i]?.dead).map((i) => mx(g.heroX(i) + this.advOf(i)));
     if (!T.length) return;
     T.forEach((tx) => {   // aviso: zona roja que late en el piso
