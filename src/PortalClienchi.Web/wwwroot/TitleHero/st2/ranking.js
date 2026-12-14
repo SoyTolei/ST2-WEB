@@ -228,6 +228,7 @@ export function initRanking({ getGame, board }) {
       } catch { /* reintenta */ }
       if (!known) await new Promise((r) => setTimeout(r, 1200 * (k + 1)));
     }
+    window.tbhAdmin = !!me.admin; window.dispatchEvent(new Event('tbh-admin'));   // el juego muestra la galería de escenas solo al admin
     if (!me.st2 && !readName()) await askName();   // sin cuenta: el nombre es obligatorio
     send();
     setTimeout(refreshBoard, 1500);

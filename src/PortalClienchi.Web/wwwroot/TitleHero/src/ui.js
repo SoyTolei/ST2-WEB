@@ -78,6 +78,7 @@ export class UI {
     });
     game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras apagar a la IA Bukowski se abre <b>El Vacío Final</b>, el último acto. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
     game.on('boss', (p) => this.bossArrive(p?.kind));
+    window.addEventListener('tbh-admin', () => { this.dirty = true; });   // llegó el permiso de admin: se redibuja Ajustes
     game.on('story', ({ key }) => setTimeout(() => this.playStory(key), 2600));   // escena de final, después del festejo del jefe
     // quienes ya venían jugando: aviso (una vez) de que hay historia nueva
     if (game.s.started && !loreSeen()) setTimeout(() => this.toast('<b>Nuevo:</b> la historia de Bejermancia y la presentación de sus héroes. <button data-act="lore">Verla</button> <button data-act="lorelater">Después</button>', 20000), 2500);
@@ -1208,7 +1209,8 @@ ${one}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
         ${row('Cómo se juega', '<button data-act="howto">📖 Ver la guía</button>')}
-        ${(() => { const seen = ALL_KEYS.filter((k) => this.g.s.story?.[k]); return seen.length ? row('Escenas desbloqueadas<br><small>tocá una para verla de nuevo</small>', `<div class="tbh-storylist">${seen.map((k) => `<button data-act="story" data-key="${k}">${esc(sceneTitle(k))}</button>`).join('')}</div>`) : ''; })()}
+        ${(() => { const seen = ALL_KEYS.filter((k) => this.g.s.story?.[k]); return seen.length && !window.tbhAdmin ? `<div class="tbh-optrow col"><span>Escenas desbloqueadas <small>(tocá una para verla de nuevo)</small></span><div class="tbh-storylist">${seen.map((k) => `<button data-act="story" data-key="${k}">${esc(sceneTitle(k))}</button>`).join('')}</div></div>` : ''; })()}
+        ${window.tbhAdmin ? `<div class="tbh-optrow col"><span>🎬 Galería de escenas <small>(solo admin: todas, sin jugar)</small></span><div class="tbh-storylist">${ALL_KEYS.map((k) => `<button data-act="story" data-key="${k}">${esc(sceneTitle(k))}</button>`).join('')}</div></div>` : ''}
         ${row('Guía al empezar<br><small>antes de elegir héroe</small>', `<button data-act="howtoauto" class="${howtoOff() ? '' : 'on'}">${howtoOff() ? 'No se muestra' : 'Se muestra'}</button>`)}
         ${row('La historia', '<button data-act="lore">📜 Verla de nuevo</button>')}
         ${row('Borrar progreso <small>empieza de cero</small>', '<button data-act="reset" class="danger">Borrar todo</button>')}
