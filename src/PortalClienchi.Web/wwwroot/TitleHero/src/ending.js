@@ -97,8 +97,9 @@ export function playEnding({ key, assets = 'assets/', party = [], muted = true, 
         const x1 = moving ? a.to - i * 5 : x0;
         const atlasName = a.mode === 'sit' ? `sit_${cls}` : cls;
         const tag = a.mode === 'sit' ? 'seated' : a.mode;
+        // el dibujo del Cocinero es más grande que el resto: el juego lo achica igual (HERO_SCALE chef 0.48; acá 0.56 porque las escenas ponen a todos más grandes)
         const up = (y) => (y >= 88 ? y - 13 : y);   // los de abajo suben para que el subtítulo no los tape
-        const act = { cv, cls, tag, x0, x1, y0: up(a.y), y1: up(a.toY ?? a.y), dur: a.dur || 8, scale: (a.scale || 1.2) * 1.75, shrink: a.shrink || 1, moving, fade: !!a.shrink, atlas: null, flip: !!a.flip, off: i * 90 };
+        const act = { cv, cls, tag, x0, x1, y0: up(a.y), y1: up(a.toY ?? a.y), dur: a.dur || 8, scale: (a.scale || 1.2) * 1.75 * (cls === 'chef' ? 0.56 : 1), shrink: a.shrink || 1, moving, fade: !!a.shrink, atlas: null, flip: !!a.flip, off: i * 90 };
         loadAtlas(assets, atlasName).then((at) => { act.atlas = at; });
         out.push(act);
       });
