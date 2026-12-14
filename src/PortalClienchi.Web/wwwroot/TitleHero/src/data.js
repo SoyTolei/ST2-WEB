@@ -5,7 +5,7 @@ export const W = 292;          // ancho lógico del canvas (un poco más de reco
 export const H = 60;           // alto lógico del juego (franja baja, como una barra de tareas)
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
-export const ASSET_V = 70;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const ASSET_V = 71;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -39,8 +39,13 @@ export const CLASSES = {
   fisher:   { name: 'Pescador', rank: 'A', hp: 115, atk: 13, spd: 1.0, reach: 110, color: '#f2c14e', unlock: { stage: 1, kills: 12 },
               party: { dropP: 0.1, atkP: 0.03 }, mend: { every: 8, pct: 0.06 },
               desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +10% de botín y +3% de ATK. Filet de merluza: cada 8 s cura 6% al compañero más herido (si está solo, a él).' },
+  // 14/12: meme nuevo. Cuerpo a cuerpo con el nene upa: segundo ataque (Pedro tira un juguete a otro enemigo), se cura con lo que pega y
+  // aguanta más cuanto más herido está («papá no se rinde»). Su ulti llama al Padre de Valentino (Yoel) con su hijo.
+  dad:      { name: 'El Padre de Pedro', rank: 'A', hp: 140, atk: 10, spd: 1.0, reach: 44, color: '#e8a46a', unlock: { stage: 1, kills: 12 },
+              lifesteal: 0.06, grit: 0.3, kid: 0.35,
+              desc: 'Atiende la guardia con el nene upa: papá pega y Pedro tira un juguete a otro enemigo. Se cura con lo que pega y, cuanto más herido está, menos daño recibe. ¡Papá no se rinde!' },
 };
-export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
+export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef', 'dad'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
 export const THIRD_SLOT_STAGE = 60;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
 // Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.
@@ -73,7 +78,7 @@ export const DMG_TYPES = {
 export const CLASS_DMG = {
   knight: { type: 'phys', critD: 1.6 }, ranger: { type: 'phys', critD: 1.6 }, sorcerer: { type: 'fire', critD: 1.6 },
   priest: { type: 'light', critD: 1.6 }, hunter: { type: 'phys', critD: 1.8 },
-  chef: { type: 'phys', critD: 1.6 }, fisher: { type: 'cold', critD: 1.6 },
+  chef: { type: 'phys', critD: 1.6 }, fisher: { type: 'cold', critD: 1.6 }, dad: { type: 'phys', critD: 1.6 },
 };
 // Resistencia por tipo de monstruo (0.5 = recibe 50% menos; negativo = débil). Fomenta variar de clases.
 export const ENEMY_RES = {
@@ -163,6 +168,12 @@ export const SKILLS = {
       text: 'Lanza el anzuelo: 280% de daño y ralentiza al objetivo un momento.' },
     { id: 'net', name: 'Red de pesca', kind: 'cd', cd: 150, dmg: 230, type: 'cold', area: 'all', slow: 1.6, unlock: 20,
       text: 'Una red cae sobre todos los enemigos: 230% de frío y los ralentiza.' },
+  ],
+  dad: [
+    { id: 'upa_pedro', name: 'Upa, Pedro', kind: 'cd', cd: 9, dmg: 260, type: 'phys', area: 'cleave', stun: 0.1, unlock: 1,
+      text: 'Embiste con el nene upa y Pedro tira juguetes: 260% físico en área y aturde un instante.' },
+    { id: 'otro_papa', name: 'Llegó el otro papá', kind: 'cd', cd: 150, area: 'party', summon: 'yoel', dur: 14, unlock: 20,
+      text: 'Aparece el Padre de Valentino (Yoel) con su hijo y pelean juntos 14 s: pega por su cuenta y, entre los dos, reparten los golpes (+25% ATK y -30% de daño recibido).' },
   ],
 };
 
@@ -313,6 +324,7 @@ export const CLASS_LOOT = {
   priest:   { weapon: ['Báculo'], shield: ['Égida'], helmet: ['Velo', 'Corona'], armor: ['Alba'], gloves: ['Guantes'], boots: ['Sandalias'] },
   hunter:   { weapon: ['Ballesta'], shield: ['Virotes'], helmet: ['Capucha'], armor: ['Cota'], gloves: ['Manoplas'], boots: ['Botas'] },
   chef:     { weapon: ['Sartén', 'Cucharón'], shield: ['Tapa de olla'], helmet: ['Gorro de chef'], armor: ['Delantal'], gloves: ['Manoplas'], boots: ['Botas'] },
+  dad:      { weapon: ['Chancleta'], shield: ['Cochecito'], helmet: ['Gorra de papá'], armor: ['Camisa de asado'], gloves: ['Guantes de parrilla'], boots: ['Ojotas con medias'] },
   fisher:   { weapon: ['Caña', 'Caña de mar'], shield: ['Reel', 'Red'], helmet: ['Gorro de pesca'], armor: ['Chaleco de pesca'], gloves: ['Manoplas'], boots: ['Botas de goma'] },
 };
 
@@ -502,6 +514,8 @@ export const PASSIVES = {
              { id: 'c4', name: 'Bocado', stat: 'killHeal', per: 0.0028 }, { id: 'c5', name: 'Fuego alto', stat: 'cast', per: 0.024 }, { id: 'c6', name: 'Banquete eterno', stat: 'hpP', per: 0.0336 }],
   fisher:   [{ id: 'f1', name: 'Paciencia', stat: 'spdP', per: 0.0144 }, { id: 'f2', name: 'Caña reforzada', stat: 'atkP', per: 0.0192 }, { id: 'f3', name: 'Vida', stat: 'hpP', per: 0.0192 },
              { id: 'f4', name: 'Escurridizo', stat: 'dodge', per: 0.4 }, { id: 'f5', name: 'Carnada', stat: 'cast', per: 0.024 }, { id: 'f6', name: 'Marea alta', stat: 'atkP', per: 0.0336 }],
+  dad:      [{ id: 'd1', name: 'Paciencia infinita', stat: 'hpP', per: 0.0192 }, { id: 'd2', name: 'Mate y a la pelea', stat: 'atkP', per: 0.0192 }, { id: 'd3', name: 'Escudo de pañales', stat: 'dr', per: 0.0096 },
+             { id: 'd4', name: 'Reflejos de papá', stat: 'dodge', per: 0.4 }, { id: 'd5', name: 'Sueño atrasado', stat: 'lifesteal', per: 0.0036 }, { id: 'd6', name: 'Papá orgulloso', stat: 'atkP', per: 0.0336 }],
 };
 // nivel esperado de un héroe en una fase (medido en la simulación): si lo pasa por más de 6, gana menos EXP
 export const areaLevel = (G) => Math.min(100, Math.round(G <= 50 ? G * 0.96 : G <= 100 ? 48 + (G - 50) * 0.62 : 79 + (G - 100) * 0.38));

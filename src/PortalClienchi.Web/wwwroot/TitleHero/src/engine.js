@@ -105,6 +105,7 @@ export class Game {
     this.enemies = [];
     this.fx = [];
     this.rt = this.s.heroes.map(newRt);
+    this.summons = [];   // aliados temporales (el Padre de Valentino de la ulti del Padre de Pedro)
     this.wipeTimer = 0;
     this.s.heroes.forEach((_, i) => { this.rt[i].hp = this.heroStats(i).maxHp; });
   }
@@ -292,6 +293,8 @@ export class Game {
     const maxHp = Math.round(hp);
     if (this.s.heroes.some((x, j) => j !== i && x.cls === 'priest' && this.rt[j] && !this.rt[j].dead)) atk *= 1.12;
     if (this.buff.t > 0) atk *= 1 + this.buff.atk;                       // Bendición de poder
+    const duo = (this.summons || []).some((sm) => sm.owner === i && sm.t > 0);   // el otro papá está en pantalla
+    if (duo) atk *= 1.25;
     if (c.bloodlust && this.rt[i]) {
       const miss = Math.min(1, Math.max(0, 1 - this.rt[i].hp / maxHp));
       atk *= 1 + 0.6 * miss;
@@ -301,7 +304,9 @@ export class Game {
     return {
       // esquiva: sale de la velocidad (los rápidos esquivan más), con tope de 15 %
       dodge: Math.min(25, Math.max(0, (spd - 0.5) * 7) + P.dodge),
-      atk, maxHp, crit: Math.min(crit, 75), spd, reach: c.reach, aoe: c.aoe || 0, dr: Math.min(0.6, (c.dr || 0) + P.dr), lifesteal: (c.lifesteal || 0) + P.lifesteal,
+      atk, maxHp, crit: Math.min(crit, 75), spd, reach: c.reach, aoe: c.aoe || 0, kid: c.kid || 0,
+      // «papá no se rinde»: cuanto menos vida le queda, más aguanta; y con el otro papá al lado reparten los golpes
+      dr: Math.min(0.6, (c.dr || 0) + P.dr + (c.grit ? c.grit * Math.min(1, Math.max(0, 1 - (this.rt[i]?.hp ?? maxHp) / maxHp)) : 0) + (duo ? 0.3 : 0)), lifesteal: (c.lifesteal || 0) + P.lifesteal,
       killHeal: (c.killHeal || 0) + P.killHeal, healP: P.healP,
       type: cd.type,
       critD: cd.critD + mods.critd / 100 + (this.upMult('critd') - 1) + P.critD,
@@ -373,6 +378,10 @@ export class Game {
     }
     if (sk.heal) this.rt.forEach((r, j) => { if (!r.dead) { const m = this.heroStats(j).maxHp; r.hp = Math.min(m, r.hp + m * sk.heal); this.pushNum({ k: 'num', x: this.heroX(j), y: 46, text: '+' + Math.round(m * sk.heal), heal: true, t: 0, life: 0.8 }); } });
     if (sk.buff) this.buff = { atk: sk.buff, t: sk.dur };
+    if (sk.summon) {   // llega el otro papá: pega por su cuenta durante sk.dur segundos (una invocación por héroe)
+      this.summons = (this.summons || []).filter((sm) => sm.owner !== i);
+      this.summons.push({ cls: sk.summon, owner: i, t: sk.dur, cd: 0.9, born: this.time, hitT: -9, mult: 0.8 });
+    }
     this.rt[i].atk = 0.25;
     if (sk.unlock >= 20) { const ss = (this.s.stats ||= {}); ss.ultis = (ss.ultis || 0) + 1; }   // logro de ultis (la 2ª habilidad de cada clase)
     this.emit('skill', {
@@ -382,6 +391,25 @@ export class Game {
     });
     if (crit || sk.area === 'all') this.hitstop(0.012);
     return true;
+  }
+
+  // Aliados invocados: golpean al enemigo de adelante cada ~0,9 s con una parte del ataque de su dueño
+  updateSummons(dt) {
+    if (!this.summons?.length) return;
+    for (const sm of this.summons) {
+      sm.t -= dt; sm.cd -= dt;
+      if (sm.t <= 0 || sm.cd > 0 || this.time - sm.born < 0.9) continue;   // los primeros 0,9 s: la llegada
+      const st = this.heroStats(sm.owner);
+      if (!st) { sm.t = 0; continue; }
+      const tg = this.enemies.filter((e) => e.hp > 0 && e.x - FRONT_X <= 60).sort((a, b) => a.x - b.x)[0];
+      if (!tg) { sm.cd = 0.3; continue; }
+      sm.cd = 0.9; sm.hitT = this.time;
+      const crit = this.rng() * 100 < st.crit;
+      const dmg = st.atk * sm.mult * (crit ? st.critD : 1) * (st.typeMult[st.type] || 1) * (0.9 + this.rng() * 0.2);
+      this.hitEnemy(tg, dmg, crit, st.type);
+      this.emit('summonHit', { owner: sm.owner, x: this.heroX(sm.owner) + 14, tx: tg.x, crit });
+    }
+    this.summons = this.summons.filter((sm) => sm.t > 0);
   }
 
   // Revisa cooldowns y contadores de las habilidades de un héroe
@@ -480,6 +508,7 @@ export class Game {
     for (const f of this.fx) f.t += dt;
     this.fx = this.fx.filter((f) => f.t < f.life);
 
+    this.updateSummons(dt);
     for (let i = 0; i < heroes.length; i++) {
       const r = this.rt[i];
       r.hit = Math.max(0, r.hit - dt);
@@ -648,9 +677,15 @@ export class Game {
           if (e !== target && Math.abs(e.x - target.x) < 30 && e.hp > 0) this.hitEnemy(e, dmg * st.aoe, false, st.type);
         }
       }
+      let kidTx = null;
+      if (st.kid) {   // Pedro tira un juguete a otro enemigo (o al mismo si no hay otro)
+        const other = inRange.find((e) => e !== target && e.hp > 0) || target;
+        this.hitEnemy(other, dmg * st.kid, false, st.type);
+        kidTx = other.x;
+      }
       if (CLASSES[heroes[i].cls].slow) target.slow = 1.5;
       if (st.lifesteal) r.hp = Math.min(st.maxHp, r.hp + dmg * st.lifesteal);
-      this.emit('attack', { hero: i, cls: heroes[i].cls, x: this.heroX(i), tx: target.x, crit, aoe: st.aoe, boss: target.boss, ranged: st.reach > 60, type: st.type });
+      this.emit('attack', { hero: i, cls: heroes[i].cls, x: this.heroX(i), tx: target.x, crit, aoe: st.aoe, kid: kidTx, boss: target.boss, ranged: st.reach > 60, type: st.type });
       if (crit) this.hitstop(0.01);
       this.onBasicAttack(i, target);
     }

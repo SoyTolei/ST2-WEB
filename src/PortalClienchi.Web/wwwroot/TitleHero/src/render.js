@@ -224,9 +224,9 @@ const LIVE_OLD = {
 const FOOT_FIX = { ranger: { walk: 3, run: 1, attack: 1, shoot: 1, hit: 1, death: 1, dead: 1, dodge: 1, victory: 1 }, hunter: { run: 1 }, knight: { attack: -1, death: -1, dead: -1 }, priest: { walk: -1, death: -1, dead: -1 }, fisher: { death: -1, dead: -1 } };
 const DRIFT = -1;   // hacia dónde se va quedando atrás el caído con el avance
 // frase de festejo de cada héroe al vencer a un jefe (la dice su voz japonesa: scripts/bejermancia_voz.py, w_<clase>)
-const VICTORY_JP = { knight: '我らの勝利だ！！', ranger: '見たか、俺の矢を！！', sorcerer: 'ふふっ、当然の結果よ！', priest: 'みんな、よく頑張りました！', hunter: '獲物、仕留めたぜ！！', chef: '勝利の宴だぁ！！', fisher: '大物、釣り上げたぞ！！' };
-const ULTIS = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net'];
-const SKILLS_BY_CLASS = { knight: ['aegis'], ranger: ['arrow_rain'], sorcerer: ['ice_orb'], priest: ['wrath'], hunter: ['trap'], chef: ['feast'], fisher: ['net'] };
+const VICTORY_JP = { knight: '我らの勝利だ！！', ranger: '見たか、俺の矢を！！', sorcerer: 'ふふっ、当然の結果よ！', priest: 'みんな、よく頑張りました！', hunter: '獲物、仕留めたぜ！！', chef: '勝利の宴だぁ！！', fisher: '大物、釣り上げたぞ！！', dad: 'パパは負けない！！' };
+const ULTIS = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net', 'otro_papa'];
+const SKILLS_BY_CLASS = { knight: ['aegis'], ranger: ['arrow_rain'], sorcerer: ['ice_orb'], priest: ['wrath'], hunter: ['trap'], chef: ['feast'], fisher: ['net'], dad: ['otro_papa'] };
 // colores de lo que queda en el piso al morir
 const REMAINS = { skeleton: ['#e6e6d6', '#b8b2a0'], treant: ['#6b4a2a', '#4f8a3a', '#9fd47a'], slime: ['#6fcf6f', '#9fe89f'], jelly: ['#ff7ae6', '#ffd0f4'], mushroom: ['#e05a4a', '#f0e0c0'], golem: ['#8a7a6a', '#5a5048'], crab: ['#e0553a', '#ffb08a'], stonewolf: ['#9a948a', '#6a665e'], ghost: ['#b8d8ff'], lich: ['#e6e6d6', '#7dffb0'], dragon: ['#d03030', '#ffd34a'], titan: ['#4a2a6a', '#c06bff'], leviathan: ['#2a8aff', '#7fd0ff'] };   // jefes más anchos que su lugar en la fila: se dibujan algo más atrás (solo dibujo)
 const HERO_MID = GROUND_Y - 14;
@@ -243,7 +243,7 @@ const easeOut = (u) => 1 - (1 - u) * (1 - u);
 const qrot = (a) => Math.round(a / (Math.PI / 4)) * (Math.PI / 4);   // giros de a 45°: se nota el giro sin romper tanto la grilla
 const smooth = (cur, target, dt, k = 28) => cur + (target - cur) * (1 - Math.exp(-k * dt));
 const rnd = (a, b) => a + Math.random() * (b - a);
-const SKILL_SFX = { shield_charge: 'shield_bash', aegis: 'aegis', rapid_fire: 'shoot', arrow_rain: 'arrow_rain', fireball: 'fireball', ice_orb: 'ice_orb', blessing: 'blessing', wrath: 'wrath', frost_bolt: 'frost_bolt', trap: 'trap', frying_pan: 'frying_pan', feast: 'feast', hook: 'hook', net: 'net' };   // archivos de ElevenLabs (assets/sfx)
+const SKILL_SFX = { shield_charge: 'shield_bash', aegis: 'aegis', rapid_fire: 'shoot', arrow_rain: 'arrow_rain', fireball: 'fireball', ice_orb: 'ice_orb', blessing: 'blessing', wrath: 'wrath', frost_bolt: 'frost_bolt', trap: 'trap', frying_pan: 'frying_pan', feast: 'feast', hook: 'hook', net: 'net', upa_pedro: 'frying_pan', otro_papa: 'feast' };   // archivos de ElevenLabs (assets/sfx)
 
 export class Renderer {
   constructor(canvas, game, sprites) {
@@ -272,10 +272,10 @@ export class Renderer {
     for (const k of ['arrows', 'fireboom', 'iceburst', 'thunder', 'dome', 'net', 'smash', 'feast', 'holypillar', 'trapsnap'])
       this.fx.loadSheet('px_' + k, fxBase + `fx/px_${k}.png?v=` + ASSET_V, fxBase + `fx/px_${k}.json?v=` + ASSET_V);
     // 14/12: poderes normales con animación propia de PixelLab (68×68, más chicos y rápidos que las ultis)
-    for (const k of ['shield_charge', 'rapid_fire', 'fireball', 'frost_bolt', 'frying_pan', 'hook', 'blessing'])
+    for (const k of ['shield_charge', 'rapid_fire', 'fireball', 'frost_bolt', 'frying_pan', 'hook', 'blessing', 'upa_pedro'])
       this.fx.loadSheet('nx_' + k, fxBase + `fx/nx_${k}.png?v=` + ASSET_V, fxBase + `fx/nx_${k}.json?v=` + ASSET_V, { now: true });
     // ultis épicas (PixelLab, 128×128 y 16 cuadros): ocupan toda la franja, del cielo al suelo
-    for (const k of ['aegis', 'feast', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'net'])
+    for (const k of ['aegis', 'feast', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'net', 'otro_papa'])
       this.fx.loadSheet('ux_' + k, fxBase + `fx/ux_${k}.png?v=` + ASSET_V, fxBase + `fx/ux_${k}.json?v=` + ASSET_V, { now: true });
     this.amb = new Ambient();
     this.back = new Backdrop(); this.back.fx = this.fx;
@@ -346,6 +346,16 @@ export class Renderer {
       }
       this.onAttack(a);
     });
+    // el otro papá (Yoel, la ulti del Padre de Pedro) pega por su cuenta
+    g.on('summonHit', (e) => {
+      const sm = (g.summons || []).find((s) => s.owner === e.owner); if (sm) sm.hitT = g.time;
+      const tx = mx(e.tx), ty = enemyMid(false);
+      fx.arc(tx + 2, ty, Math.PI, { r: 10, color: '#ffd9a0', w: 2, span: 2, life: 0.18 });
+      fx.play('slash', tx - 2, ty, { scale: 0.55 });
+      fx.burst(tx, ty, 6, { speed: 50, angle: Math.PI, spread: 1.8, colors: ['#ffffff', '#ffd9a0', '#e8a46a'], life: 0.3, gravity: 60 });
+      if (e.crit) fx.pop('¡CRÍTICO!', tx, ty - 14, '#ffe27a');
+      sfx.play(e.crit ? 'crit' : 'hit', 0.7);
+    });
     // Presentación del jefe: el grupo no está mientras tanto y después entra corriendo
     g.on('heroesout', () => { this.heroHidden = true; this.entry = null; });
     g.on('heroesin', () => {
@@ -374,7 +384,7 @@ export class Renderer {
       const h = g.s.heroes[s.hero];
       if (h) {
         const key = h.cls;
-        const prefer = ({ shield_charge: 'charge', frying_pan: 'attack2', fireball: 'cast', ice_orb: 'cast', blessing: 'cast', wrath: 'cast', trap: 'trap', rapid_fire: 'shoot', arrow_rain: 'shoot', hook: 'cast', frost_bolt: 'shoot', aegis: 'cast', feast: 'cast', net: 'cast' }[s.id]) || 'attack';
+        const prefer = ({ shield_charge: 'charge', frying_pan: 'attack2', fireball: 'cast', ice_orb: 'cast', blessing: 'cast', wrath: 'cast', trap: 'trap', rapid_fire: 'shoot', arrow_rain: 'shoot', hook: 'cast', frost_bolt: 'shoot', aegis: 'cast', feast: 'cast', net: 'cast', otro_papa: 'cast', upa_pedro: 'attack' }[s.id]) || 'attack';
         const anim = this.sprites.hasAnim(key, prefer) ? prefer : (this.sprites.hasAnim(key, 'attack2') ? 'attack2' : 'attack');
         // ulti: primero el corte de cine (con la acción en pausa) y recién al volver estalla el poder en el campo
         if (ULTIS.includes(s.id) && this.ultiCut(s.id, CLASSES[h.cls].color)) {
@@ -536,6 +546,22 @@ export class Renderer {
           crit(); sfx.play(a.crit ? 'crit' : 'pan');
         });
         break;
+      case 'dad':
+        // papá embiste y pega; Pedro, upa, le tira un juguete a otro enemigo (a.kid = su x)
+        fx.later(0.14, () => {
+          fx.arc(tx + 2, ty, dir + Math.PI, { r: 10, color: '#ffd9a0', w: 2, span: 2, life: 0.18 });
+          fx.play('slash', tx - 2, ty, { scale: 0.55 });
+          hit(['#ffffff', '#ffd9a0', '#e8a46a'], 7, 50);
+          crit(); sfx.play(a.crit ? 'crit' : 'hit');
+        });
+        if (a.kid != null) {
+          const kx = mx(a.kid);
+          fx.projectile({ kind: 'toy', seed: Math.floor(Math.random() * 4), x0: sx - 4, y0: sy - 8, x1: kx, y1: ty, arc: 12, dur: Math.max(0.2, Math.abs(kx - sx) / 150), onHit: () => {
+            fx.burst(kx, ty, 6, { speed: 40, colors: ['#ff6a8a', '#7fd0ff', '#ffe27a', '#9cff6a'], life: 0.3, gravity: 60, size: 2 });
+            fx.play('pl_impact', kx, ty, { scale: 0.3 });
+          } });
+        }
+        break;
       case 'fisher':
         fx.projectile({ kind: 'hook', x0: sx - 2, y0: sy - 6, x1: tx, y1: ty, dur: Math.max(0.2, dist / 200), onHit: () => {
           fx.burst(tx, GROUND_Y - 2, 10, { speed: 22, angle: -Math.PI / 2, spread: 1.6, colors: ['#1a6a9a', '#7fd0ff', '#ffffff'], life: 0.45, gravity: 70, size: 2 });
@@ -644,8 +670,8 @@ export class Renderer {
     this.lastCut = now;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     // el nombre del poder en japonés, gritado a lo anime (y la clase en kanji, como en la historia)
-    const name = { aegis: '絶対防御・聖盾陣！！', arrow_rain: '千本矢・流星雨！！', ice_orb: '氷獄の宝珠！！', wrath: '天罰・神雷！！', trap: '爆裂罠・地獄門！！', feast: '究極の饗宴！！', net: '大海網・捕縛陣！！' }[id] || '';
-    const cls = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師' }[hero.cls] || '';
+    const name = { aegis: '絶対防御・聖盾陣！！', arrow_rain: '千本矢・流星雨！！', ice_orb: '氷獄の宝珠！！', wrath: '天罰・神雷！！', trap: '爆裂罠・地獄門！！', feast: '究極の饗宴！！', net: '大海網・捕縛陣！！', otro_papa: 'もう一人のパパ参上！！' }[id] || '';
+    const cls = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師', dad: 'パパ' }[hero.cls] || '';
     const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
     const src = (f) => `${base}ui/pose/${hero.cls}/${f}.png?v=${ASSET_V}h2`;
     const el = document.createElement('div');
@@ -673,7 +699,7 @@ export class Renderer {
     const alive = g.s.heroes.filter((h, i) => !g.rt[i]?.dead);
     const host = this.c.parentElement;
     if (!alive.length || !host) return;
-    const KJ = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師' };
+    const KJ = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師', dad: 'パパ' };
     const solo = alive.length === 1;
     const line = solo ? (VICTORY_JP[alive[0].cls] || '勝利だ！！') : '勝利だーっ！！';
     const label = alive.map((h) => KJ[h.cls] || '').join(' · ') + ' · 勝利';
@@ -709,8 +735,9 @@ export class Renderer {
       frost_bolt: ['#7fd0ff', '#ffffff', '#b0e0ff'], trap: ['#ff9a2a', '#ffd34a', '#ffffff'],
       frying_pan: ['#f2c14e', '#ffffff', '#bfc4cc'], feast: ['#ffb36a', '#5dff8a', '#ffe27a'],
       hook: ['#7fd0ff', '#f2c14e', '#ffffff'], net: ['#7fd0ff', '#cfeeff', '#ffffff'],
+      upa_pedro: ['#ffb36a', '#ffe27a', '#ffffff'], otro_papa: ['#ffb36a', '#ffe27a', '#ffffff'],
     }[id] || ['#ffffff', '#ffe27a'];
-    const ulti = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net'].includes(id);
+    const ulti = ULTIS.includes(id);
     fx.flash(pal[0], ulti ? 0.55 : 0.28);
     fx.shake(ulti ? 2.8 : 1.2);
     fx.sweep(pal[0], ulti ? 0.5 : 0.32);
@@ -745,7 +772,7 @@ export class Renderer {
     // zona de los poderes de área: todo el frente enemigo (aunque quede un solo monstruo, se ve que cubre el área)
     const AX0 = 6, AX1 = Math.max(40, mx(FRONT_X) - 14), across = (n, fn) => { for (let k = 0; k < n; k++) fn(AX0 + ((k + 0.5) / n) * (AX1 - AX0) + rnd(-4, 4), k); };
     // ulti épica: la animación grande de PixelLab, sobre el grupo (Égida, Banquete) o sobre el frente enemigo (el resto)
-    const UX = { aegis: ['party', 0.62], feast: ['party', 0.62], arrow_rain: ['foe', 0.68], ice_orb: ['foe', 0.68], wrath: ['foe', 0.68], trap: ['target', 0.6], net: ['foe', 0.72] }[s.id];
+    const UX = { aegis: ['party', 0.62], feast: ['party', 0.62], arrow_rain: ['foe', 0.68], ice_orb: ['foe', 0.68], wrath: ['foe', 0.68], trap: ['target', 0.6], net: ['foe', 0.72], otro_papa: ['party', 0.7] }[s.id];
     if (UX) {
       const ux = UX[0] === 'party' ? party.reduce((a, b) => a + b, 0) / Math.max(1, party.length) : UX[0] === 'target' && P ? P.x : T.length ? T.reduce((a, t) => a + t.x, 0) / T.length : (AX0 + AX1) / 2;
       fx.play('ux_' + s.id, ux, GROUND_Y + 4, { scale: UX[1] });
@@ -773,6 +800,13 @@ export class Renderer {
       case 'hook':
         if (P) fx.projectile({ kind: 'bolt', x0: sx - 8, y0: sy, x1: P.x, y1: P.y, dur: Math.max(0.1, Math.hypot(P.x - sx, P.y - sy) / 260), onHit: () => { fx.play('nx_hook', P.x, GROUND_Y + 3, { scale: 0.5 }); fx.play('pl_impact', P.x, P.y, { scale: 0.4 }); spark(P, ['#7fd0ff', '#ffffff'], 8, 50); fx.ring(P.x, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.4 }); } });
         break;
+      case 'upa_pedro':
+        if (P && hero) this.lungeAt(hero, s.x, s.primary.x);
+        fx.later(0.15, () => { T.forEach((t) => { fx.play('nx_upa_pedro', t.x, t.y - 2, { scale: 0.7 }); fx.play('pl_impact', t.x, t.y, { scale: 0.5 }); fx.ring(t.x, GROUND_Y + 1, { r1: 16, color: '#ffb36a', life: 0.3, width: 2 }); }); fx.shake(1); });
+        break;
+      case 'otro_papa':
+        party.forEach((px) => { fx.sparkle(px, HERO_MID, ['#ffe27a', '#ffb36a', '#ffffff'], 10, 40); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.5, width: 2 }); });
+        fx.flash('#ffe9a8', 0.14); break;
       case 'net':
         fx.play('px_net', (AX0 + AX1) / 2, GROUND_Y + 3, { scale: Math.min(1.6, (AX1 - AX0) / 90) });   // la red cae y se abre sobre el frente
         across(14, (nx, k) => {   // la red cae extendida sobre todo el frente
@@ -1049,6 +1083,7 @@ export class Renderer {
     this.drawPets(dt);
     this.petsTick(dt);
     for (let k = order.length - 1; k >= 0; k--) this.drawHero(order[k], dt);
+    this.drawSummons();
     ctx.restore();
     this.drawGround(true);
     this.drawProps(true);
@@ -1755,6 +1790,26 @@ export class Renderer {
     a.off = smooth(a.off, want, dt, rate);
     a.v = dt > 0 ? (a.off - prev) / dt : 0;   // velocidad propia: si se desplaza, camina/corre
     return a.off;
+  }
+
+  // Yoel, «El Padre de Valentino»: llega corriendo junto al dueño, pega cada tanto y se va cuando se acaba la ulti
+  drawSummons() {
+    const { ctx, g } = this;
+    for (const sm of g.summons || []) {
+      const owner = g.s.heroes[sm.owner];
+      if (!owner || !this.sprites.ensure(sm.cls)?.ok) continue;
+      const age = g.time - sm.born;
+      const x0 = (this.hx[sm.owner] ?? g.heroX(sm.owner)) + 26;
+      const arrive = Math.max(0, 1 - age / 0.6);
+      const x = x0 + arrive * 70;
+      const alpha = Math.min(1, age / 0.25) * Math.min(1, Math.max(0, sm.t) / 0.5);
+      const hitting = g.time - sm.hitT < 0.5;
+      const run = arrive > 0 && this.sprites.hasAnim(sm.cls, 'walk');
+      const anim = hitting ? 'attack' : run ? 'walk' : 'idle';
+      ctx.globalAlpha = alpha;
+      this.sprites.draw(ctx, sm.cls, x, GROUND_Y + 1, g.time, { anim, t: hitting ? g.time - sm.hitT : g.time });
+      ctx.globalAlpha = 1;
+    }
   }
 
   drawHero(i, dt) {

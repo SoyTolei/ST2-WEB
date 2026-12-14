@@ -12,6 +12,8 @@ const PARTIES = [
   ['chef', 'sorcerer', 'fisher'],
   ['knight', 'ranger', 'hunter'],
   ['chef', 'priest', 'fisher'],
+  ['dad', 'sorcerer', 'priest'],
+  ['knight', 'dad', 'ranger'],
 ];
 
 // Portada: solo el título de cada idea; el detalle sale en un cartel al pasar el mouse.

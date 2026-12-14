@@ -19,6 +19,7 @@ HEROE_JP = {
     'hunter': 'D3L9PtKnIVJXdgK444Ey',    # Ryu
     'chef': 'DOL4zlUH4vnnX1hByxsw',      # Akira: carismático
     'fisher': 'Mv8AjrYZCBkdsmDHNwcB',    # Ishibashi: grave y curtido
+    'dad': 'Mv8AjrYZCBkdsmDHNwcB',       # El Padre de Pedro: la voz grave del pescador (pelirrojo y cansado)
 }
 # Ajustes por voz. Narrador y fichas en "Creative" (estabilidad 0) y sin etiquetas que oscurezcan: con 0.5 y [ominous]
 # el Faraón salía ~2 semitonos más grave que su muestra original de ElevenLabs.
@@ -65,6 +66,7 @@ LINES = {
     'w_priest': (HEROE_JP['priest'], 'ja', '[happy] みんな、よく頑張りました！'),
     'w_hunter': (HEROE_JP['hunter'], 'ja', '[excited] 獲物、仕留めたぜ！！'),
     'w_chef': (HEROE_JP['chef'], 'ja', '[shouting] 勝利の宴だぁ！！'),
+    'w_dad': (HEROE_JP['dad'], 'ja', '[shouting] パパは負けない！！'),
     'w_fisher': (HEROE_JP['fisher'], 'ja', '[excited] 大物、釣り上げたぞ！！'),
     # festejo en grupo: todos gritan lo mismo a la vez (cada uno con su voz)
     'wg_knight': (HEROE_JP['knight'], 'ja', '[shouting] 勝利だーっ！！'),
@@ -73,6 +75,7 @@ LINES = {
     'wg_priest': (HEROE_JP['priest'], 'ja', '[shouting] 勝利だーっ！！'),
     'wg_hunter': (HEROE_JP['hunter'], 'ja', '[shouting] 勝利だーっ！！'),
     'wg_chef': (HEROE_JP['chef'], 'ja', '[shouting] 勝利だーっ！！'),
+    'wg_dad': (HEROE_JP['dad'], 'ja', '[shouting] 勝利だーっ！！'),
     'wg_fisher': (HEROE_JP['fisher'], 'ja', '[shouting] 勝利だーっ！！'),
     # solo el título amarillo de cada héroe (la descripción la lee el jugador en pantalla)
     'ht_knight': (E, 'es', '[epic] Primera línea de la Mesa.'),

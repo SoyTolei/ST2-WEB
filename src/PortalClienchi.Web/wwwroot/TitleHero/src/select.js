@@ -17,6 +17,7 @@ const LAYOUT = [
   ['knight', 264, 104],
   ['sorcerer', 112, 140],
   ['chef', 288, 140],
+  ['dad', 200, 208],
   ['hunter', 146, 176],
   ['priest', 254, 176],
 ];

@@ -359,6 +359,13 @@ export class Fx {
         ctx.fillStyle = '#8a3030'; ctx.fillRect(-7, -2, 3, 4);
         ctx.fillStyle = '#e8eef8'; ctx.fillRect(3, -1, 3, 2);
         ctx.restore();
+      } else if (pr.kind === 'toy') {   // juguete de Pedro: cubito de colores que gira (el bebé lo tira)
+        const f = Math.floor(performance.now() / 80) % 4, cols = [['#ff5a5a', '#ffd34a'], ['#5ad0ff', '#ffffff'], ['#7aff8a', '#ffd34a'], ['#c06bff', '#ffffff']][(pr.seed || 0) % 4];
+        ctx.save(); ctx.translate(snap(pr.x), snap(pr.y)); ctx.rotate(f * Math.PI / 4);
+        ctx.fillStyle = '#1a1208'; ctx.fillRect(-3, -3, 6, 6);
+        ctx.fillStyle = cols[0]; ctx.fillRect(-2, -2, 4, 4);
+        ctx.fillStyle = cols[1]; ctx.fillRect(-2, -2, 2, 2);
+        ctx.restore();
       } else if (pr.kind === 'arrow' || pr.kind === 'bolt') {
         const ang = Math.atan2(pr.y1 - pr.y0, pr.x1 - pr.x0);
         ctx.save(); ctx.translate(snap(pr.x), snap(pr.y)); ctx.rotate(ang);
