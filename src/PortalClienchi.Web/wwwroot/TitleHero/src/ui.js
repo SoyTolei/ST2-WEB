@@ -11,7 +11,7 @@ import { BAG_PAGE } from './engine.js';
 import {
   CLASSES, FREE_CLASSES, SLOTS, RARITIES, UPGRADES, upgradeCost, xpToNext, KILLS_PER_STAGE, MAX_LEVEL,
   DIFFICULTIES, BOSS_STAGE, PETS, RUNES, RUNE_ARMS, RUNE_UNLOCK_LEVEL, ACTS, STAGES_PER_DIFF, TOTAL_STAGES,
-  ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES, ACHIEVEMENTS, PASSIVES, PASSIVE_MAX, PASSIVE_EVERY,
+  ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES, ACHIEVEMENTS, PASSIVES, PASSIVE_MAX, PASSIVE_EVERY, CUBE_NAME, CUBE_OPEN_LEVEL, CUBE_MAX, CUBE_FUNCS, CUBE_XP_ITEM, cubeXpFor, CRAFT_TRAMOS, SYNTH_ODDS, GEMS, GEM_TIERS,
 } from './data.js';
 
 const fmt = (n) => {
@@ -37,7 +37,7 @@ const PARTY_LINE = {
 const SKILL_ART = new Set(['shield_charge', 'aegis', 'rapid_fire', 'arrow_rain', 'fireball', 'ice_orb', 'blessing', 'wrath', 'frost_bolt', 'trap', 'frying_pan', 'feast', 'hook', 'net', 'upa_pedro', 'otro_papa']);
 const TABS = [
   // orden pedido por el usuario: Héroe, Mejoras, Runas, Mascotas, Campaña, Ajustes
-  ['heroes', 'Héroe'], ['up', 'Mejoras'], ['runes', 'Runas'],
+  ['heroes', 'Héroe'], ['up', 'Mejoras'], ['runes', 'Runas'], ['cube', 'Cubículo'],
   ['pets', 'Mascotas'], ['camp', 'Campaña'], ['ach', 'Logros'], ['opt', 'Ajustes'],
 ];
 
@@ -327,6 +327,27 @@ export class UI {
       case 'leavefarm': g.leaveFarm(); break;
       case 'boss': g.challengeBoss(); break;
       case 'rune': g.buyRune(+d.id); break;
+      case 'cubefn': this.cubeFn = d.f; this.cubeMsg = ''; break;
+      case 'cubeg': this.cubeG = Math.max(1, Math.min(g.s.bestG + 1, (this.cubeG || g.s.bestG + 1) + +d.d)); break;
+      case 'cuberar': this.cubeRar = +d.r; break;
+      case 'cubeacc': this.cubeAcc = d.v === '1'; break;
+      case 'cubeitem': this.cubeItem = +d.id; break;
+      case 'cubegem': this.cubeGem = d.id; break;
+      case 'cubetier': this.cubeTier = +d.t; break;
+      case 'alch': { const r = g.alchemize([+d.id]); this.cubeMsg = r ? `Desarmado: +${fmt(r.gold)} oro · +${r.xp} EXP del Cubículo` : ''; if (r) sfx.play('sell'); break; }
+      case 'alchbelow': { const r = g.alchemizeBelow(+d.r); this.cubeMsg = r ? `Desarmaste ${r.n} objetos: +${fmt(r.gold)} oro · +${fmt(r.xp)} EXP del Cubículo` : 'No había nada para desarmar (lo bloqueado y lo que le sirve a alguien se conserva).'; if (r) sfx.play('sell'); break; }
+      case 'synth': {
+        const r = g.synthesize(this.cubeRar || 0, this.cubeG || g.s.bestG + 1);
+        this.cubeMsg = !r ? '' : r.fail ? `La síntesis falló: el objeto sale igual (${esc(RARITIES[r.it.rarity].name)}).` : `${r.star ? '¡Gran éxito! ' : ''}Salió <b style="color:${RARITIES[r.it.rarity].color}">${esc(r.it.name)}</b> (${esc(RARITIES[r.it.rarity].name)}, nv. ${r.it.ilvl}).`;
+        break;
+      }
+      case 'craft': {
+        const r = g.craft(this.cubeG || g.s.bestG + 1, !!this.cubeAcc);
+        this.cubeMsg = r ? `Salió <b style="color:${RARITIES[r.it.rarity].color}">${esc(r.it.name)}</b> (${esc(RARITIES[r.it.rarity].name)}, nv. ${r.it.ilvl}).` : '';
+        break;
+      }
+      case 'deco': { const r = g.decorate(this.cubeItem, this.cubeGem || 'ruby', this.cubeTier ?? 1); this.cubeMsg = r ? `Gema engarzada: +${r.v} ${MODS[r.mod].name}` : ''; break; }
+      case 'ungem': { const r = g.removeGem(this.cubeItem, +d.i); this.cubeMsg = r ? `Gema quitada (tarifa ${fmt(r.cost)} de oro).` : ''; break; }
       case 'move': g.moveHero(+d.hero, +d.dir); break;
       case 'close': this.tab = null; break;
       case 'toastclose': this.toastEl.hidden = true; break;
@@ -417,8 +438,9 @@ export class UI {
             : !st.elem
               ? `<div class="tbh-tipname">Sin elemento</div><div>Este héroe pega daño físico: todavía no lleva engarces elementales. El elemento sale de lo que se pone en el equipo: el engarce de <b style="color:#ff9a2a">FUEGO %</b>, <b style="color:#7fd0ff">FRÍO %</b> o <b style="color:#ffee55">RAYO %</b> más alto define cuál es.</div>
                  <div class="tbh-tipfoot">Con un elemento: su ataque cambia de tipo, pega más, ignora parte de la resistencia del monstruo y recibe menos daño.</div>`
-              : `<div class="tbh-tipname" style="color:${D.color}">Elemento: ${esc(D.name)} (${st.elemPts} pts)</div><div>Sale de los engarces de ${esc(D.name.toUpperCase())} % que lleva puestos. <b>Ataque:</b> pega ${esc(D.name.toLowerCase())} con +${Math.round(st.elemPts * 1.5)}% de daño de ese tipo y le ignora ${Math.round(st.elemPierce * 100)}% de resistencia al monstruo. <b>Defensa:</b> recibe ${Math.round(st.elemDef * 100)}% menos daño de cualquiera y otro ${Math.round(st.elemDefVs * 100)}% menos de los monstruos de su mismo elemento.</div>
-                 <div class="tbh-tipfoot">Más engarces del mismo tipo suben todo (con tope). Si otro elemento supera a este, el héroe cambia. Cada monstruo resiste algunos tipos y es débil a otros: gris = resistido.</div>`;
+              : `<div class="tbh-tipname" style="color:${D.color}">Elementos del equipo</div><div>${Object.entries(st.elems).map(([k, v]) => `<div><b style="color:${DMG_TYPES[k].color}">${esc(DMG_TYPES[k].name)}</b>: ${Math.round(v * 10) / 10} pts · ${Math.round(st.mix[k] * 100)}% de su ataque · ignora ${Math.round(st.pierce[k] * 100)}% de resistencia · ${Math.round(st.elemDefVs(k) * 100)}% menos daño de monstruos de ${esc(DMG_TYPES[k].name.toLowerCase())}</div>`).join('')}</div>
+                 <div>Cada item aporta su elemento y el héroe los suma: pega con la mezcla, recibe <b>${Math.round(st.elemDef * 100)}%</b> menos daño de cualquiera y se defiende más de los monstruos del mismo elemento que lleva.</div>
+                 <div class="tbh-tipfoot">Sacar un item cambia la mezcla. Cada monstruo resiste algunos tipos y es débil a otros: gris = resistido.</div>`;
         this.tip.hidden = false; this.moveTip(e); return;
       }
       if (t === 'stage') {
@@ -677,7 +699,7 @@ export class UI {
     titles.starter = 'ST<span class="tbh-sq">²</span> Bejermancia'; titles.opt = 'Ajustes'; titles.camp = 'Campaña'; titles.heroes = 'Héroe';
     const body = {
       heroes: () => this.rHeroes(), camp: () => this.rCamp(),
-      runes: () => this.rRunes(), pets: () => this.rPets(), up: () => this.rUp(), opt: () => this.rOpt(), ach: () => this.rAch(),
+      runes: () => this.rRunes(), cube: () => this.rCube(), pets: () => this.rPets(), up: () => this.rUp(), opt: () => this.rOpt(), ach: () => this.rAch(),
     }[view]();
     return `<div class="tbh-head"><b>${titles[view]}</b>${view === 'starter' ? '' : '<button data-act="close">✕</button>'}</div><div class="tbh-body">${body}</div>`;
   }
@@ -1147,6 +1169,62 @@ ${one}
       return `<div class="tbh-rarm"><b style="color:${col}">${this.ico(this.runeIco({ arm, fx: {} }), 14)} ${name}</b>${rows}</div>`;
     }).join('');
     return `<div class="tbh-runepts">${this.ico('rune', 16)} <b>${g.runeAvail()}</b> puntos para gastar</div><div class="tbh-rarms">${arms}</div>`;
+  }
+
+  // El Cubículo: alquimia, síntesis, crafteo, decoración y remoción
+  rCube() {
+    const g = this.g, s = g.s;
+    if (!g.cubeUnlocked()) return `<div class="tbh-step">${CUBE_NAME} se abre cuando un héroe llega al nivel ${CUBE_OPEN_LEVEL}. Ahí vas a poder desarmar objetos, combinarlos, craftear y engarzar gemas.</div>`;
+    const lvl = g.cubeLevel(), xp = g.cubeXp(), a = cubeXpFor(lvl), b = lvl >= CUBE_MAX ? a : cubeXpFor(lvl + 1);
+    const pct = b > a ? Math.min(100, ((xp - a) / (b - a)) * 100) : 100;
+    const fn = g.cubeFnOpen(this.cubeFn) ? this.cubeFn || 'alch' : 'alch', info = CUBE_FUNCS.find((f) => f.id === fn);
+    this.cubeFn = fn;
+    const G = Math.max(1, Math.min(this.cubeG || s.bestG + 1, s.bestG + 1));
+    const gold = (n) => `<b>${fmt(n)}</b> oro`;
+    const tabs = CUBE_FUNCS.map((f) => { const open = g.cubeFnOpen(f.id);
+      return `<button class="${f.id === fn ? 'on' : ''}" data-act="cubefn" data-f="${f.id}" ${open ? '' : 'disabled'} title="${open ? esc(f.text) : `Se abre con el Cubículo nivel ${f.lvl}`}">${open ? '' : '🔒 '}${f.name}${open ? '' : ` <small>nv ${f.lvl}</small>`}</button>`; }).join('');
+    const itemRow = (it, extra = '') => `<span style="color:${RARITIES[it.rarity].color}">${this.itemIco(it, 20)} ${esc(it.name)}</span> <small>nv ${it.ilvl} · ${esc(RARITIES[it.rarity].name)}${extra}</small>`;
+    const Gpick = `<div class="tbh-row tbh-center">Nivel del objeto: <button data-act="cubeg" data-d="-5">−5</button><button data-act="cubeg" data-d="-1">−</button><b> ${G} </b><button data-act="cubeg" data-d="1">+</button><button data-act="cubeg" data-d="5">+5</button></div>`;
+    let body = '';
+    if (fn === 'alch') {
+      const inv = [...s.inventory].sort((x, y) => y.rarity - x.rarity).slice(0, 40);
+      body = `<div class="tbh-row tbh-center">${RARITIES.slice(0, 5).map((r) => `<button data-act="alchbelow" data-r="${r.id}" title="Desarma todo lo de ${esc(r.name)} o menos que no esté bloqueado ni le sirva a nadie">≤ ${esc(r.name)}</button>`).join('')}</div>
+        <div class="tbh-bcards">${inv.map((it) => `<div class="tbh-bcard"><div class="tbh-bmain">${itemRow(it, ` · ${CUBE_XP_ITEM[it.rarity]} EXP`)}</div><button data-act="alch" data-id="${it.id}" ${it.locked ? 'disabled title="Está bloqueado"' : ''}>+${fmt(g.sellValue(it))}</button></div>`).join('') || '<div class="tbh-step">El bolso está vacío.</div>'}</div>`;
+    } else if (fn === 'synth') {
+      const r = Math.min(this.cubeRar || 0, RARITIES.length - 2), pick = g.synthPick(r), cost = g.synthCost(r);
+      const odds = SYNTH_ODDS[r], tot = odds.reduce((x, [, w]) => x + w, 0);
+      const outs = odds.map(([d, w]) => `${d === 0 ? 'Falla (queda igual)' : (d === 2 ? '★ ' : '') + RARITIES[r + d].name}: ${(w / tot * 100).toFixed(w / tot < 0.01 ? 2 : 1).replace('.', ',')}%`).join(' · ');
+      const have = s.inventory.filter((x) => x.rarity === r && !x.locked).length;
+      body = `<div class="tbh-row tbh-center">${RARITIES.slice(0, 9).map((q) => `<button class="${q.id === r ? 'on' : ''}" data-act="cuberar" data-r="${q.id}" style="color:${q.color}">${esc(q.name)}</button>`).join('')}</div>${Gpick}
+        <div class="tbh-baginfo">Usa los 9 que menos sirven de <b style="color:${RARITIES[r].color}">${esc(RARITIES[r].name)}</b> (tenés ${have}). Costo: ${gold(cost)}.<br><small>${outs}</small></div>
+        <div class="tbh-row tbh-center"><button data-act="synth" ${pick.length >= 9 && s.gold >= cost ? '' : 'disabled'}>Sintetizar 9 → 1</button></div>`;
+    } else if (fn === 'craft') {
+      const t = g.craftTramo(G), od = CRAFT_TRAMOS[t].odds, cost = g.craftCost(G);
+      body = `${Gpick}<div class="tbh-row tbh-center"><button class="${this.cubeAcc ? '' : 'on'}" data-act="cubeacc" data-v="0">Equipo</button><button class="${this.cubeAcc ? 'on' : ''}" data-act="cubeacc" data-v="1">Accesorios</button></div>
+        <div class="tbh-baginfo">Costo: ${gold(cost)}. Probabilidades: ${od.map((p, i) => p ? `<span style="color:${RARITIES[i].color}">${esc(RARITIES[i].name)} ${String(p).replace('.', ',')}%</span>` : '').filter(Boolean).join(' · ')}</div>
+        <div class="tbh-row tbh-center"><button data-act="craft" ${s.gold >= cost && s.inventory.length < g.invCap() ? '' : 'disabled'}>Craftear</button></div>`;
+    } else {
+      const all = [...s.inventory.map((it) => ({ it, w: '' })), ...s.heroes.flatMap((h) => Object.values(h.equip).filter(Boolean).map((it) => ({ it, w: ` · equipado: ${CLASSES[h.cls].name}` })))]
+        .filter(({ it }) => g.gemSlots(it) > 0).sort((x, y) => y.it.rarity - x.it.rarity).slice(0, 40);
+      const sel = g.findItem(this.cubeItem)?.it;
+      const list = `<div class="tbh-bcards">${all.map(({ it, w }) => `<div class="tbh-bcard ${it.id === this.cubeItem ? 'on' : ''}"><div class="tbh-bmain">${itemRow(it, `${w} · gemas ${g.gemsOn(it).length}/${g.gemSlots(it)}`)}</div><button data-act="cubeitem" data-id="${it.id}">${it.id === this.cubeItem ? 'Elegido' : 'Elegir'}</button></div>`).join('') || '<div class="tbh-step">No hay objetos con lugar para gemas.</div>'}</div>`;
+      let panel = '<div class="tbh-baginfo">Elegí un objeto de la lista.</div>';
+      if (sel && fn === 'deco') {
+        const tier = this.cubeTier ?? 1, cost = g.gemCost(sel, tier);
+        panel = `<div class="tbh-baginfo">${itemRow(sel)}<br>Gemas ${g.gemsOn(sel).length}/${g.gemSlots(sel)}</div>
+          <div class="tbh-row tbh-center">${GEMS.map((x) => `<button class="${(this.cubeGem || 'ruby') === x.id ? 'on' : ''}" data-act="cubegem" data-id="${x.id}" title="${esc(MODS[x.mod].name)}">${x.name}<small> ${esc(MODS[x.mod].name)}</small></button>`).join('')}</div>
+          <div class="tbh-row tbh-center">${GEM_TIERS.map((n, i) => `<button class="${i === tier ? 'on' : ''}" data-act="cubetier" data-t="${i}">${n}</button>`).join('')}</div>
+          <div class="tbh-row tbh-center"><button data-act="deco" ${g.gemsOn(sel).length < g.gemSlots(sel) && s.gold >= cost ? '' : 'disabled'}>Engarzar · ${fmt(cost)} oro</button></div>`;
+      } else if (sel) {
+        const gems = (sel.sockets || []).map((m, i) => ({ m, i })).filter(({ m }) => m.g);
+        panel = `<div class="tbh-baginfo">${itemRow(sel)}</div>${gems.map(({ m, i }) => `<div class="tbh-bcard"><div class="tbh-bmain">${esc(GEMS.find((x) => x.id === m.g)?.name || 'Gema')} ${esc(GEM_TIERS[m.tier || 0])} <small>${this.modText(m)}</small></div><button data-act="ungem" data-i="${i}" ${s.gold >= g.removeCost(m, sel) ? '' : 'disabled'}>Quitar · ${fmt(g.removeCost(m, sel))}</button></div>`).join('') || '<div class="tbh-step">Este objeto no tiene gemas engarzadas.</div>'}`;
+      }
+      body = `${panel}${list}`;
+    }
+    return `<div class="tbh-runepts">${this.ico('tab_cube', 16)} ${CUBE_NAME} · nivel <b>${lvl}</b>${lvl >= CUBE_MAX ? ' (máx.)' : ` · ${fmt(xp)} / ${fmt(b)} EXP`}</div>
+      <div class="tbh-xp"><i style="width:${pct}%"></i></div>
+      <div class="tbh-row tbh-center tbh-cubetabs">${tabs}</div><div class="tbh-baginfo"><small>${esc(info.text)}</small></div>
+      ${this.cubeMsg ? `<div class="tbh-baginfo tbh-ok">${this.cubeMsg}</div>` : ''}${body}`;
   }
 
   rPets() {

@@ -4,7 +4,7 @@ import {
   TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
-  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, areaLevel,
+  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, CUBE_OPEN_LEVEL, CUBE_MAX, CUBE_XP_ITEM, cubeXpFor, CUBE_FUNCS, SYNTH_ODDS, CRAFT_TRAMOS, CRAFT_ACC, GEM_SLOTS, GEMS, areaLevel,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
 
@@ -308,22 +308,24 @@ export class Game {
       spd *= 1 + 0.5 * miss;
     }
     const cd = CLASS_DMG[h.cls] || { type: 'phys', critD: 1.5 };
-    // Elemento: nadie nace con uno. Lo define el engarce elemental (Fuego / Frío / Rayo) más alto de lo que lleva puesto
-    const ep = { fire: mods.firep, cold: mods.coldp, light: mods.lightp };
-    let elem = null, ePts = 0;
-    for (const k of Object.keys(ep)) if (ep[k] >= ELEM_MIN && ep[k] > ePts) { elem = k; ePts = ep[k]; }
+    // Elementos: nadie nace con uno. Cada item con un engarce de Fuego / Frío / Rayo aporta el suyo y el héroe suma todos los que lleva:
+    // pega con la mezcla (por ejemplo 60 % fuego + 40 % frío) y se defiende de cada uno según los puntos que junta.
+    const ep = { fire: mods.firep, cold: mods.coldp, light: mods.lightp }, elems = {};
+    let elem = null, ePts = 0, eTot = 0;
+    for (const k of Object.keys(ep)) if (ep[k] >= ELEM_MIN) { elems[k] = ep[k]; eTot += ep[k]; if (ep[k] > ePts) { elem = k; ePts = ep[k]; } }
     const typeMult = { phys: 1 + mods.physp / 100, fire: 1 + mods.firep / 100, cold: 1 + mods.coldp / 100, light: 1 + mods.lightp / 100, chaos: 1 };
-    if (elem) typeMult[elem] += 0.5 * ePts / 100;   // maestría: +50 % extra sobre lo que ya suman los engarces
+    const pierce = {}, mix = {};
+    for (const k of Object.keys(elems)) { typeMult[k] += 0.5 * elems[k] / 100; pierce[k] = Math.min(0.25, elems[k] / 200); mix[k] = elems[k] / eTot; }   // maestría: +50 % extra; y le resta resistencia al monstruo
+    const atkMult = elem ? Object.keys(mix).reduce((a, k) => a + mix[k] * typeMult[k], 0) : typeMult.phys;
     return {
-      elem, elemPts: ePts,
-      elemPierce: elem ? Math.min(0.25, ePts / 200) : 0,       // ataque: ignora parte de la resistencia del monstruo a su elemento
-      elemDef: elem ? Math.min(0.12, ePts / 300) : 0,          // defensa: menos daño recibido de cualquier enemigo
-      elemDefVs: elem ? Math.min(0.2, ePts / 200) : 0,         // y más todavía contra los enemigos de su mismo elemento
+      elem, elemPts: eTot, elems, mix: elem ? mix : null, pierce, atkMult,
+      elemDef: Math.min(0.12, eTot / 300),                      // defensa: menos daño recibido de cualquier enemigo
+      elemDefVs: (k) => Math.min(0.2, (elems[k] || 0) / 200),   // y más todavía contra los monstruos de ese mismo elemento
       // esquiva: sale de la velocidad (los rápidos esquivan más), con tope de 15 %
       dodge: Math.min(25, Math.max(0, (spd - 0.5) * 7) + P.dodge),
       atk, maxHp, crit: Math.min(crit, 75), spd, reach: c.reach, aoe: c.aoe || 0, kid: c.kid || 0,
       // «papá no se rinde»: cuanto menos vida le queda, más aguanta; y con el otro papá al lado reparten los golpes
-      dr: Math.min(0.6, (c.dr || 0) + P.dr + (elem ? Math.min(0.12, ePts / 300) : 0) + (c.grit ? c.grit * Math.min(1, Math.max(0, 1 - (this.rt[i]?.hp ?? maxHp) / maxHp)) : 0) + (duo ? 0.3 : 0)), lifesteal: (c.lifesteal || 0) + P.lifesteal,
+      dr: Math.min(0.6, (c.dr || 0) + P.dr + Math.min(0.12, eTot / 300) + (c.grit ? c.grit * Math.min(1, Math.max(0, 1 - (this.rt[i]?.hp ?? maxHp) / maxHp)) : 0) + (duo ? 0.3 : 0)), lifesteal: (c.lifesteal || 0) + P.lifesteal,
       killHeal: (c.killHeal || 0) + P.killHeal, healP: P.healP,
       type: elem || 'phys',
       critD: cd.critD + mods.critd / 100 + (this.upMult('critd') - 1) + P.critD,
@@ -381,7 +383,7 @@ export class Game {
     for (const e of targets) {
       // área: el objetivo recibe todo; los demás, menos (50 % en las explosiones, 70 % en los poderes que cubren todo el frente)
       const mult = e === primary || !primary ? 1 : sk.area === 'cleave' ? 0.5 : sk.area === 'all' ? 0.7 : 1;
-      if (base) for (let k = 0; k < (sk.hits || 1); k++) this.hitEnemy(e, base * mult * (0.95 + this.rng() * 0.1), crit && e === primary, sk.type, false, st.elem === sk.type ? st.elemPierce : 0);
+      if (base) for (let k = 0; k < (sk.hits || 1); k++) this.hitEnemy(e, base * mult * (0.95 + this.rng() * 0.1), crit && e === primary, sk.type, false, st);
       if (sk.stun) {
         // Resistencia a aturdimiento en cadena: si ya está aturdido, el nuevo golpe apenas lo prolonga
         const add = e.stun > 0.04 ? sk.stun * 0.18 : sk.stun;
@@ -422,8 +424,8 @@ export class Game {
       if (!tg) { sm.cd = 0.3; continue; }
       sm.cd = 0.9; sm.hitT = this.time;
       const crit = this.rng() * 100 < st.crit;
-      const dmg = st.atk * sm.mult * (crit ? st.critD : 1) * (st.typeMult[st.type] || 1) * (0.9 + this.rng() * 0.2);
-      this.hitEnemy(tg, dmg, crit, st.type, false, st.elemPierce);
+      const dmg = st.atk * sm.mult * (crit ? st.critD : 1) * st.atkMult * (0.9 + this.rng() * 0.2);
+      this.hitEnemy(tg, dmg, crit, st.type, false, st, true);
       this.emit('summonHit', { owner: sm.owner, x: this.heroX(sm.owner) + 14, tx: tg.x, crit });
     }
     this.summons = this.summons.filter((sm) => sm.t > 0);
@@ -687,8 +689,8 @@ export class Game {
       r.cd = (1 / st.spd) * (r.inkT > 0 ? 1.4 : 1) * (0.88 + this.rng() * 0.24);   // ±12 %: los que tienen la misma velocidad no pegan sincronizados (mismo promedio)
       r.atk = 0.2;
       const crit = this.rng() * 100 < st.crit;
-      const dmg = st.atk * (crit ? st.critD : 1) * (st.typeMult[st.type] || 1) * (0.9 + this.rng() * 0.2);
-      this.hitEnemy(target, dmg, crit, st.type, false, st.elemPierce);
+      const dmg = st.atk * (crit ? st.critD : 1) * st.atkMult * (0.9 + this.rng() * 0.2);
+      this.hitEnemy(target, dmg, crit, st.type, false, st, true);
       if (st.aoe) {
         for (const e of this.enemies) {
           if (e !== target && Math.abs(e.x - target.x) < 30 && e.hp > 0) this.hitEnemy(e, dmg * st.aoe, false, st.type);
@@ -857,9 +859,13 @@ export class Game {
   }
 
   // Aplica daño con la resistencia del monstruo al tipo (fuego, frío, rayo, caos, físico)
-  hitEnemy(e, dmg, crit, type = 'phys', dot = false, pierce = 0) {
-    let res = ENEMY_RES[e.kind]?.[type] || 0;
-    if (pierce && res > 0) res = Math.max(0, res - pierce);   // elemento del héroe: le resta resistencia al monstruo
+  hitEnemy(e, dmg, crit, type = 'phys', dot = false, hs = null, mixed = false) {
+    const R = ENEMY_RES[e.kind] || {};
+    let res = R[type] || 0;
+    if (hs?.elem) {   // elementos del héroe: le restan resistencia al monstruo; en el ataque básico la resistencia es la mezcla de sus elementos
+      const eff = (k) => { const r = R[k] || 0; return r > 0 ? Math.max(0, r - (hs.pierce[k] || 0)) : r; };
+      res = mixed && hs.mix ? Object.keys(hs.mix).reduce((a, k) => a + hs.mix[k] * eff(k), 0) : eff(type);
+    }
     dmg *= 1 - res;
     if (e.dr) dmg *= 1 - e.dr;                                                    // élite blindado
     if (this.enemies.some((o) => o !== e && o.elite === 'escudero' && o.hp > 0 && Math.abs(o.x - e.x) < 40)) dmg *= 0.7;   // lo cubre un escudero
@@ -888,7 +894,8 @@ export class Game {
     const ev = hs?.dodge || 0;
     if (ev > 0 && this.rng() * 100 < ev) { const ss = (this.s.stats ||= {}); ss.dodges = (ss.dodges || 0) + 1; this.emit('dodgeHero', { i, x: this.heroX(i) }); return; }
     dmg *= 1 - (hs?.dr || 0);   // escudo de clase + pasivas + elemento
-    if (kind && hs?.elem && enemyElem(kind) === hs.elem) dmg *= 1 - hs.elemDefVs;   // enemigo de su mismo elemento
+    const ek = kind && hs?.elem ? enemyElem(kind) : null;
+    if (ek) dmg *= 1 - hs.elemDefVs(ek);   // enemigo de un elemento que el héroe también lleva
     if (r.shield > 0) { const ab = Math.min(r.shield, dmg); r.shield -= ab; dmg -= ab; if (dmg <= 0) { r.hit = 0.05; return; } }   // Égida
     r.hp -= dmg;
     r.hit = 0.15;
@@ -1052,7 +1059,7 @@ export class Game {
   // Así un engarce de FUEGO % vale solo si el héroe pega fuego, y un +ATK % se compara bien contra un +ATK plano.
   heroPower(i) {
     const st = this.heroStats(i), c = CLASSES[this.s.heroes[i].cls], m = this.itemMods()[i];
-    const dps = st.atk * st.spd * (1 + (Math.min(st.crit, 75) / 100) * (st.critD - 1)) * (st.typeMult[st.type] || 1) * (1 + (st.castSpd - 1) * 0.35);
+    const dps = st.atk * st.spd * (1 + (Math.min(st.crit, 75) / 100) * (st.critD - 1)) * st.atkMult * (1 + (st.castSpd - 1) * 0.35);
     const w = c.aggro >= 2 || c.heal ? 0.55 : 0.4;   // tanques y sanadora valoran más la vida
     return Math.pow(Math.max(1, dps), 1 - w) * Math.pow(Math.max(1, st.maxHp), w) * (1 + (m.goldp + m.xpp) * 0.0015);
   }
@@ -1282,6 +1289,106 @@ export class Game {
     this.rt.forEach((_, i) => this.clampHp(i));
     this.emit('dirty');
     return true;
+  }
+
+  // ---------- El Cubículo ----------
+  cubeUnlocked() { return this.maxHeroLevel() >= CUBE_OPEN_LEVEL; }
+  cubeXp() { return this.s.cube?.xp || 0; }
+  cubeLevel() { let l = 1; while (l < CUBE_MAX && this.cubeXp() >= cubeXpFor(l + 1)) l++; return l; }
+  cubeFnOpen(id) { return this.cubeUnlocked() && this.cubeLevel() >= (CUBE_FUNCS.find((f) => f.id === id)?.lvl || 1); }
+  cubeAddXp(n) {
+    const c = (this.s.cube ||= { xp: 0 }), before = this.cubeLevel();
+    c.xp += n;
+    const now = this.cubeLevel();
+    if (now > before) { const f = CUBE_FUNCS.filter((x) => x.lvl > before && x.lvl <= now).map((x) => x.name); this.say(`¡El Cubículo sube a nivel ${now}!${f.length ? ' Se abrió: ' + f.join(', ') : ''}`, '#ffb02e'); }
+  }
+  // valor de venta de un objeto típico de ese nivel y rareza (sirve para poner precio a las recetas sin tocar el azar)
+  refValue(G, rar) {
+    const base = 2.2 * Math.pow(TUNING.itemG, Math.max(1, G) - 1) * RARITIES[rar].mult;
+    return this.sellValue({ stats: { atk: Math.round(base), hp: Math.round(base * 3) }, ilvl: G, sockets: [] });
+  }
+  findItem(id) {
+    const inv = this.s.inventory.find((x) => x.id === id); if (inv) return { it: inv, where: 'bag' };
+    for (const h of [...this.s.heroes, ...Object.values(this.s.bench || {})]) for (const [k, x] of Object.entries(h.equip || {})) if (x && x.id === id) return { it: x, where: 'equip', hero: h, key: k };
+    return null;
+  }
+  // Alquimia: desarma objetos del bolso (oro de venta + EXP del Cubículo)
+  alchemize(ids) {
+    if (!this.cubeFnOpen('alch')) return null;
+    let gold = 0, xp = 0, n = 0;
+    for (const id of ids) {
+      const idx = this.s.inventory.findIndex((x) => x.id === id && !x.locked); if (idx < 0) continue;
+      const it = this.s.inventory[idx]; gold += this.sellValue(it); xp += CUBE_XP_ITEM[it.rarity]; n++; this.s.inventory.splice(idx, 1);
+    }
+    if (!n) return null;
+    this.s.gold += gold; this.s.stats ||= {}; this.s.stats.sold = (this.s.stats.sold || 0) + n;
+    this.cubeAddXp(xp); this.emit('dirty');
+    return { gold, xp, n };
+  }
+  alchemizeBelow(rar) { return this.alchemize(this.s.inventory.filter((it) => it.rarity <= rar && !it.locked && !this.improvesSomeone(it)).map((it) => it.id)); }
+  // los 9 que menos sirven de esa rareza (primero los que no mejoran a nadie, después los de menor puntaje)
+  synthPick(rar) {
+    return this.s.inventory.filter((it) => it.rarity === rar && !it.locked)
+      .sort((a, b) => (this.improvesSomeone(a) ? 1 : 0) - (this.improvesSomeone(b) ? 1 : 0) || this.itemScore(a) - this.itemScore(b)).slice(0, 9);
+  }
+  synthCost(rar) { return Math.round(this.synthPick(rar).reduce((a, it) => a + this.sellValue(it), 0) * 0.5); }
+  synthesize(rar, G) {
+    if (!this.cubeFnOpen('synth') || rar >= RARITIES.length - 1) return null;
+    const pick = this.synthPick(rar), cost = this.synthCost(rar);
+    if (pick.length < 9 || this.s.gold < cost) return null;
+    G = Math.max(1, Math.min(Math.round(G), this.s.bestG + 1, 200));
+    const odds = SYNTH_ODDS[rar], tot = odds.reduce((a, [, w]) => a + w, 0);
+    let t = this.rng() * tot, up = odds[0][0];
+    for (const [d, w] of odds) { t -= w; if (t <= 0) { up = d; break; } }
+    const ids = new Set(pick.map((x) => x.id)), xp = pick.reduce((a, it) => a + CUBE_XP_ITEM[it.rarity], 0);
+    this.s.inventory = this.s.inventory.filter((x) => !ids.has(x.id));
+    this.s.gold -= cost;
+    const to = Math.min(RARITIES.length - 1, rar + up);
+    const top = Math.max(1, ...this.s.heroes.map((h) => h.level || 1));
+    const slotIds = Object.keys(SLOTS).filter((k) => top >= slotUnlockLevel(k));
+    const it = this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)], G, to);
+    this.s.inventory.push(it);
+    this.cubeAddXp(xp); this.emit('dirty');
+    return { it, up, fail: up === 0, star: up === 2, cost };
+  }
+  craftTramo(G) { return CRAFT_TRAMOS.findIndex((t) => G <= t.to); }
+  craftCost(G) { return Math.round(5 * this.refValue(G, 2)); }
+  craft(G, acc) {
+    if (!this.cubeFnOpen('craft')) return null;
+    G = Math.max(1, Math.min(Math.round(G), this.s.bestG + 1, 200));
+    const cost = this.craftCost(G);
+    if (this.s.gold < cost || this.s.inventory.length >= this.invCap()) return null;
+    const odds = CRAFT_TRAMOS[this.craftTramo(G)].odds, tot = odds.reduce((a, b) => a + b, 0);
+    let t = this.rng() * tot, rar = 1;
+    for (let r = 0; r < odds.length; r++) { t -= odds[r]; if (t <= 0) { rar = r; break; } }
+    const top = Math.max(1, ...this.s.heroes.map((h) => h.level || 1));
+    const slotIds = Object.keys(SLOTS).filter((k) => (acc ? CRAFT_ACC.includes(k) : !CRAFT_ACC.includes(k)) && top >= slotUnlockLevel(k));
+    const it = this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)] || 'weapon', G, rar);
+    this.s.gold -= cost; this.s.inventory.push(it); this.emit('dirty');
+    return { it, cost };
+  }
+  gemSlots(it) { return GEM_SLOTS[it.rarity] || 0; }
+  gemsOn(it) { return (it.sockets || []).filter((m) => m && m.g); }
+  gemCost(it, tier) { return Math.round(3 * this.refValue(it.ilvl || 1, Math.min(tier + 1, RARITIES.length - 1))); }
+  decorate(itemId, gemId, tier) {
+    const f = this.findItem(itemId), gem = GEMS.find((x) => x.id === gemId);
+    if (!f || !gem || !this.cubeFnOpen('deco') || this.gemsOn(f.it).length >= this.gemSlots(f.it)) return null;
+    const cost = this.gemCost(f.it, tier);
+    if (this.s.gold < cost) return null;
+    const v = Math.round(MODS[gem.mod].base * (1 + (tier + 1) * 0.35) * (0.9 + this.rng() * 0.3) * 10) / 10;
+    this.s.gold -= cost;
+    (f.it.sockets ||= []).push({ t: gem.mod, v, g: gem.id, tier });
+    this.invalidate(); this.emit('dirty');
+    return { cost, v, mod: gem.mod };
+  }
+  removeCost(m, it) { return Math.round(this.gemCost(it, m.tier || 0) * 0.5); }
+  removeGem(itemId, idx) {
+    const f = this.findItem(itemId); if (!f || !this.cubeFnOpen('remove')) return null;
+    const m = f.it.sockets?.[idx]; if (!m || !m.g) return null;
+    const cost = this.removeCost(m, f.it); if (this.s.gold < cost) return null;
+    this.s.gold -= cost; f.it.sockets.splice(idx, 1);
+    this.invalidate(); this.s.heroes.forEach((_, i) => this.clampHp(i)); this.emit('dirty');
+    return { cost };
   }
 
   // ---------- Runas ----------
