@@ -2,7 +2,7 @@
 import { Campfire } from './select.js';
 import { Intro } from './intro.js';
 import { playLore, loreSeen, markLoreSeen, playBossIntro } from './lore.js';
-import { openHowTo, howtoSeen } from './howto.js';
+import { openHowTo, howtoOff, setHowtoOff } from './howto.js';
 import { tbhDialog } from './dialog.js';
 import { sfx } from './sfx.js';
 import { BAG_PAGE } from './engine.js';
@@ -328,6 +328,7 @@ export class UI {
       case 'toastclose': this.toastEl.hidden = true; break;
       case 'lore': this.toastEl.hidden = true; playLore({ assets: this.assets }); break;
       case 'howto': openHowTo({ assets: this.assets, sprites: this.sprites }); break;
+      case 'howtoauto': setHowtoOff(!howtoOff()); break;
       case 'lorelater': this.toastEl.hidden = true; markLoreSeen(); break;
       case 'export': this.cb.onExport?.(); break;
       case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
@@ -543,7 +544,7 @@ export class UI {
         onPlay: () => {
           const go = () => { this.introDone = true; this.intro?.destroy(); this.intro = null; this.panel.innerHTML = ''; };
           // la primera vez, antes de elegir héroe: la historia y después la guía «cómo se juega»
-          const guide = () => { if (howtoSeen()) go(); else openHowTo({ assets: this.assets, sprites: this.sprites, first: true, onDone: go }); };
+          const guide = () => { if (howtoOff()) go(); else openHowTo({ assets: this.assets, sprites: this.sprites, first: true, onDone: go }); };
           if (loreSeen()) guide(); else playLore({ assets: this.assets, onDone: guide });
         },
         onLore: () => playLore({ assets: this.assets }),
@@ -1192,6 +1193,7 @@ ${one}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
         ${row('Cómo se juega', '<button data-act="howto">📖 Ver la guía</button>')}
+        ${row('Guía al empezar<br><small>antes de elegir héroe</small>', `<button data-act="howtoauto" class="${howtoOff() ? '' : 'on'}">${howtoOff() ? 'No se muestra' : 'Se muestra'}</button>`)}
         ${row('La historia', '<button data-act="lore">📜 Verla de nuevo</button>')}
         ${row('Borrar progreso <small>empieza de cero</small>', '<button data-act="reset" class="danger">Borrar todo</button>')}
       </div>

@@ -1320,3 +1320,7 @@ html.tbh-menu-open .st2r-mini ol, html.tbh-menu-open .st2r-mini p, html.tbh-menu
 html.tbh-menu-open .st2r-mini-head { margin: 0; }
 @media (max-width: 1100px) { html.tbh-menu-open .st2r-nav, html.tbh-menu-open .st2r-mini { display: none; } }
 @media (max-height: 800px) { .st2r-mini li:nth-child(n+4):not(.is-me):not(.st2r-mini-gap) { display: none; } }
+.tbh-howto-ov .tbh-ht-skip { top: 2px; right: 2px; padding: 2px 12px; min-height: 30px; font-size: 13px; border-width: 6px; border-image-width: 6px; opacity: 1; }
+.tbh-ht-off { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: #cfc6a4; cursor: pointer; margin-top: -4px; }
+.tbh-ht-off input { width: 16px; height: 16px; accent-color: #ffd34a; cursor: pointer; }
+.tbh-ht-off:hover { color: #ffe27a; }

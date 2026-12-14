@@ -6,9 +6,10 @@ import { Renderer } from './render.js';
 import { RARITIES, ASSET_V, KILLS_PER_STAGE, DIFFICULTIES, ACTS } from './data.js';
 import { sfx } from './sfx.js';
 
-const KEY = 'tbh-howto-seen';
-export const howtoSeen = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return true; } };
-export const markHowtoSeen = () => { try { localStorage.setItem(KEY, '1'); } catch { /* sin guardado */ } };
+// La guía aparece cada vez que se llega a elegir héroe, salvo que la persona diga «ya sé jugar» (se guarda esa elección).
+const OFF_KEY = 'tbh-howto-off';
+export const howtoOff = () => { try { return localStorage.getItem(OFF_KEY) === '1'; } catch { return true; } };
+export const setHowtoOff = (off) => { try { if (off) localStorage.setItem(OFF_KEY, '1'); else localStorage.removeItem(OFF_KEY); } catch { /* sin guardado */ } };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[c]);
 
@@ -92,11 +93,12 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', 'Cómo se juega');
   root.innerHTML = `<div class="tbh-howto">
-    <button type="button" class="tbh-ht-skip" data-ht="skip">${first ? 'Saltar' : 'Cerrar'} ✕</button>
+    <button type="button" class="tbh-ht-skip" data-ht="skip">${first ? 'Saltar guía ▸▸' : 'Cerrar ✕'}</button>
     <div class="tbh-ht-title"></div>
     <div class="tbh-ht-gfx"></div>
     <div class="tbh-ht-text"></div>
     <div class="tbh-ht-nav"><button type="button" data-ht="prev">◀ Anterior</button><div class="tbh-ht-dots">${slides.map((_, i) => `<i data-i="${i}"></i>`).join('')}</div><button type="button" class="go" data-ht="next">Siguiente ▶</button></div>
+    ${first ? '<label class="tbh-ht-off"><input type="checkbox" data-ht-off> Ya sé jugar: no volver a mostrar esta guía</label>' : ''}
   </div>`;
   document.body.appendChild(root);
   const $ = (q) => root.querySelector(q);
@@ -143,7 +145,7 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
     document.removeEventListener('keydown', onKey, true);
     root.classList.add('out');
     setTimeout(() => root.remove(), 220);
-    if (first) markHowtoSeen();
+    if (first && root.querySelector('[data-ht-off]')?.checked) setHowtoOff(true);   // «ya sé jugar»: no vuelve a aparecer (se reactiva en Ajustes)
     onDone(finished);
   };
   const go = (d) => { const n = i + d; if (n < 0) return; if (n >= slides.length) { close(true); return; } i = n; sfx.play('click'); render(); };
