@@ -342,7 +342,7 @@ export class Renderer {
         if (a.cls === 'chef' && this.sprites.hasAnim('chef', 'attack2')) { this.chefAlt = !this.chefAlt; if (this.chefAlt) an = 'attack2'; }
         this.setAnim(h, an, g.time);
         if (CLASSES[a.cls].reach >= 60) this.recoil.set(h, g.time);
-        else if (!this.dash.get(h) && a.tx - a.x > 16) this.dash.set(h, { t0: g.time, dist: Math.min(30, a.tx - a.x - 12), wind: 0.1 });   // se arrima al enemigo y vuelve
+        else if (!this.dash.get(h) && a.tx - a.x > 16 && a.cls !== 'dad') this.dash.set(h, { t0: g.time, dist: Math.min(30, a.tx - a.x - 12), wind: 0.1 });   // se arrima al enemigo y vuelve
       }
       this.onAttack(a);
     });
@@ -384,7 +384,7 @@ export class Renderer {
       const h = g.s.heroes[s.hero];
       if (h) {
         const key = h.cls;
-        const prefer = ({ shield_charge: 'charge', frying_pan: 'attack2', fireball: 'cast', ice_orb: 'cast', blessing: 'cast', wrath: 'cast', trap: 'trap', rapid_fire: 'shoot', arrow_rain: 'shoot', hook: 'cast', frost_bolt: 'shoot', aegis: 'cast', feast: 'cast', net: 'cast', otro_papa: 'cast', upa_pedro: 'attack' }[s.id]) || 'attack';
+        const prefer = ({ shield_charge: 'charge', frying_pan: 'attack2', fireball: 'cast', ice_orb: 'cast', blessing: 'cast', wrath: 'cast', trap: 'trap', rapid_fire: 'shoot', arrow_rain: 'shoot', hook: 'cast', frost_bolt: 'shoot', aegis: 'cast', feast: 'cast', net: 'cast', otro_papa: 'cast', upa_pedro: 'cast' }[s.id]) || 'attack';
         const anim = this.sprites.hasAnim(key, prefer) ? prefer : (this.sprites.hasAnim(key, 'attack2') ? 'attack2' : 'attack');
         // ulti: primero el corte de cine (con la acción en pausa) y recién al volver estalla el poder en el campo
         if (ULTIS.includes(s.id) && this.ultiCut(s.id, CLASSES[h.cls].color)) {
@@ -492,7 +492,9 @@ export class Renderer {
     if (!hero) return;
     const far = (tx - x) > 18;
     const dist = Math.max(far ? 34 : 16, Math.min(96, (tx - x) - 2));
-    this.dash.set(hero, { t0: this.g.time, dist, wind: 0.2 });
+    // el Padre de Pedro no embiste: pega un salto en arco y cae sobre el enemigo (así no se mueve igual que el Caballero y el Cocinero)
+    const dad = hero.cls === 'dad';
+    this.dash.set(hero, dad ? { t0: this.g.time, dist: Math.min(dist, 40), wind: 0.22, arc: 11 } : { t0: this.g.time, dist, wind: 0.2 });
     this.setAnim(hero, 'attack', this.g.time + 0.2);
   }
 
@@ -512,7 +514,7 @@ export class Renderer {
       fx.shake(0.9);
     };
     const atlas = this.sprites.hasAnim(a.cls, 'attack');   // con atlas, el destello del arma ya viene dibujado
-    if (CLASSES[a.cls].reach < 60) this.lungeAt(g_hero(this, a.hero), a.x, a.tx);
+    if (CLASSES[a.cls].reach < 60) this.lungeAt(g_hero(this, a.hero), a.x, a.tx);   // (el Padre de Pedro salta en arco, ver lungeAt)
     switch (a.cls) {
       case 'knight':
         if (!atlas) slash('#cfe4ff', 7);
@@ -1676,7 +1678,7 @@ export class Renderer {
     if (st && (st.name === 'block' || st.name === 'dodge') && now >= st.t0 && now - st.t0 < (S.animLength(key, st.name) || 0.4)) return st;   // bloquear/esquivar tapan el 'golpe'
     if (r.hit > 0.09 && S.hasAnim(key, 'hit')) return { name: 'hit', t0: now - (0.15 - r.hit) };
     const dash = this.dash.get(h);
-    if (dash && !r.dead && now - dash.t0 < (dash.wind || 0.12) && S.hasAnim(key, 'run')) return { name: 'run', t0: dash.t0 };
+    if (dash && !dash.arc && !r.dead && now - dash.t0 < (dash.wind || 0.12) && S.hasAnim(key, 'run')) return { name: 'run', t0: dash.t0 };
     const busy = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'victory', 'block', 'dodge'];
     if (st && busy.includes(st.name) && now >= st.t0 && now - st.t0 < (S.animLength(key, st.name) || 0.35)) return st;
     return { name: this.moving ? (S.hasAnim(key, 'run') ? 'run' : 'walk') : 'idle', t0: 0 };
@@ -1820,13 +1822,13 @@ export class Renderer {
     const hasAtlas = this.sprites.hasAnim(h.cls, 'attack');
     let x = (this.hx[i] = this.hx[i] === undefined ? g.heroX(i) : smooth(this.hx[i], g.heroX(i), dt, 14));
     // embestida del cuerpo a cuerpo
-    let dashRun = false;
+    let dashRun = false, arcY = 0;
     const d = this.dash.get(h);
     if (d) {
       const wind = d.wind || 0.12, hold = wind + 0.14, back = 0.2;
       const t = g.time - d.t0;
       const k = t < wind ? t / wind : t < hold ? 1 : Math.max(0, 1 - (t - hold) / back);
-      if (t > hold + back) this.dash.delete(h); else { x += snap(d.dist * k); dashRun = t < wind; }
+      if (t > hold + back) this.dash.delete(h); else { x += snap(d.dist * k); dashRun = t < wind && !d.arc; if (d.arc) arcY = -snap(d.arc * Math.sin(Math.PI * Math.min(1, t / (hold + back * 0.4)))); }
     }
     const sd = this.side.get(h);
     if (sd !== undefined) {
@@ -1907,7 +1909,7 @@ export class Renderer {
     }
     const lunge = !hasAtlas && r.atk > 0 && c.reach < 60 ? 5 : 0;
     const breath = !going && !r.dead ? -snap(Math.sin(g.time * 2.6 + i * 1.7) * 0.7) : 0;   // respiración sutil
-    const y = GROUND_Y + bob + breath + hopY + (pose?.y || 0) + (FOOT_FIX[h.cls]?.[an.name] || 0);
+    const y = GROUND_Y + bob + breath + hopY + arcY + (pose?.y || 0) + (FOOT_FIX[h.cls]?.[an.name] || 0);
     const st = g.heroStats(i);
     // anticipación y estiramiento al atacar: se encoge un instante y se estira al soltar el golpe
     let sqx = 1, sqy = 1;
