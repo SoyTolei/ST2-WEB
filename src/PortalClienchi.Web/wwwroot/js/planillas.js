@@ -599,7 +599,7 @@ function updateSistemaUi() {
   if (showLegalProducts) {
     // Botones al instante desde la config; Referral + catálogo se precargan en segundo plano.
     syncLegalMenuProducts(planillasConfig);
-    void loadReferralModule().then((mod) => mod.prefetchLegalCatalog?.());
+    loadReferralModule().then((mod) => mod.prefetchLegalCatalog?.()).catch(() => {});
   }
 
   if (oportunidadBtn) {
@@ -1529,8 +1529,14 @@ async function revealView(name, historyMode = "push") {
     } else {
       openReferralShell(historyMode);
     }
+    let mod;
     try {
-      const mod = await loadReferralModule();
+      mod = await loadReferralModule();
+    } catch {
+      moduleLoadFailed("plan-referral-loading", "Referral I+D");
+      return;
+    }
+    try {
       pendingLegalProductId = null;
       await mod.openReferral({ legalProductId });
       showView("referral", { history: historyMode });
@@ -1545,7 +1551,13 @@ async function revealView(name, historyMode = "push") {
       showView("menu", { history: "replace" });
       return;
     }
-    const mod = await loadOportunidadModule();
+    let mod;
+    try {
+      mod = await loadOportunidadModule();
+    } catch {
+      goBackToPlanillasMenu();
+      return;
+    }
     if (name === "oportunidadCargar") {
       mod.openOportunidadCargar();
       showView("oportunidadCargar", { history: historyMode });
@@ -1692,8 +1704,13 @@ function bindEvents() {
   });
 
   document.querySelector('[data-plan-modulo="referral"]')?.addEventListener("pointerenter", () => {
-    void loadReferralModule();
+    loadReferralModule().catch(() => {});
   }, { passive: true });
+
+  // «Salir al menú» del Referral funciona aunque el módulo no haya cargado (si cargó, lo maneja el módulo)
+  document.querySelector("[data-plan-back-referral]")?.addEventListener("click", () => {
+    if (!referralModuleReady) goBackToPlanillasMenu();
+  });
 
   document.querySelectorAll("[data-plan-ai-url]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1728,7 +1745,7 @@ function bindEvents() {
   });
 
   document.getElementById("plan-legal-menu-products")?.addEventListener("pointerenter", () => {
-    void loadReferralModule();
+    loadReferralModule().catch(() => {});
   }, { passive: true });
 
   document.addEventListener("st2:open-blanqueo-from-alert", () => {
@@ -1838,12 +1855,36 @@ const planillasContext = {
 
 let referralModulePromise = null;
 let oportunidadModulePromise = null;
+let referralModuleReady = false;
+
+/**
+ * Import dinámico con reintentos. Si Cloudflare corta un pedido (429/1015) o falla la red, el módulo no llegaba,
+ * la promesa fallida quedaba guardada para siempre y el módulo se veía a medio armar (Referral sin stepper y sin
+ * «Salir al menú»). Los reintentos usan otra dirección porque el navegador recuerda el import fallido.
+ */
+async function importWithRetry(first, retry, tries = 4) {
+  for (let n = 0; ; n++) {
+    try {
+      return await (n === 0 ? first() : retry(n));
+    } catch (err) {
+      if (n >= tries - 1) throw err;
+      await new Promise((r) => setTimeout(r, 900 * 2 ** n));
+    }
+  }
+}
 
 function loadReferralModule() {
   if (!referralModulePromise) {
-    referralModulePromise = import("./planillas-referral.js").then((mod) => {
+    referralModulePromise = importWithRetry(
+      () => import("./planillas-referral.js"),
+      (n) => import(`./planillas-referral.js?retry=${n}-${Date.now()}`),
+    ).then((mod) => {
       mod.initReferralModule(planillasContext);
+      referralModuleReady = true;
       return mod;
+    }).catch((err) => {
+      referralModulePromise = null;   // la próxima vez se vuelve a intentar
+      throw err;
     });
   }
   return referralModulePromise;
@@ -1851,12 +1892,32 @@ function loadReferralModule() {
 
 function loadOportunidadModule() {
   if (!oportunidadModulePromise) {
-    oportunidadModulePromise = import("./planillas-oportunidad.js").then((mod) => {
+    oportunidadModulePromise = importWithRetry(
+      () => import("./planillas-oportunidad.js"),
+      (n) => import(`./planillas-oportunidad.js?retry=${n}-${Date.now()}`),
+    ).then((mod) => {
       mod.initOportunidadModule(planillasContext);
       return mod;
+    }).catch((err) => {
+      oportunidadModulePromise = null;
+      throw err;
     });
   }
   return oportunidadModulePromise;
+}
+
+/** Si un módulo no se pudo cargar: aviso en su pantalla de carga y vuelta al menú (nunca queda a medio armar). */
+function moduleLoadFailed(loadingId, label) {
+  const box = document.getElementById(loadingId);
+  const text = box?.querySelector("p");
+  if (box && text) {
+    const prev = text.textContent;
+    box.classList.remove("hidden");
+    text.textContent = `No se pudo cargar ${label}. Volvé a intentar en unos segundos.`;
+    setTimeout(() => { text.textContent = prev; box.classList.add("hidden"); goBackToPlanillasMenu(); }, 2600);
+  } else {
+    goBackToPlanillasMenu();
+  }
 }
 
 export function goPlanillasHome({ history = "replace" } = {}) {
@@ -2172,8 +2233,8 @@ export function initPlanillas() {
     });
     await applyEntryRoute();
     setTimeout(() => {
-      void loadReferralModule();
-      void loadOportunidadModule();
+      loadReferralModule().catch(() => {});
+      loadOportunidadModule().catch(() => {});
     }, 2500);
   });
 }

@@ -195,7 +195,17 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = ctx =>
     {
         var file = ctx.File.Name;
-        if (file.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+        // JS/CSS pedidos con la versión del deploy vivo (?v=<commit>, la pone el import map): no cambian nunca, se
+        // guardan un año. Antes iban sin caché y cada F5 volvía a pedir todos los módulos; unas pocas recargas seguidas
+        // pasaban el límite de pedidos de Cloudflare (error 1015). Otra versión (vieja) o sin versión: sin caché.
+        if ((file.EndsWith(".js", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+            && ctx.Context.Request.Query.TryGetValue("v", out var reqVersion)
+            && string.Equals(reqVersion.ToString(), St2WebBuild.GetBuild(), StringComparison.Ordinal)
+            && !string.Equals(reqVersion.ToString(), "local", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        }
+        else if (file.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
             || file.EndsWith(".js", StringComparison.OrdinalIgnoreCase)
             || file.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
             || file.EndsWith(".ico", StringComparison.OrdinalIgnoreCase))

@@ -130,10 +130,17 @@ function updateSqlHint() {
 
 function loadReferralDialogs() {
   if (!referralDialogsPromise) {
-    referralDialogsPromise = import("./planillas-referral-dialogs.js").then((mod) => {
-      mod.initReferralDialogs();
-      return mod;
-    });
+    // con un reintento: si Cloudflare corta el pedido, la promesa fallida no queda guardada para siempre
+    referralDialogsPromise = import("./planillas-referral-dialogs.js")
+      .catch(() => new Promise((r) => setTimeout(r, 1200)).then(() => import(`./planillas-referral-dialogs.js?retry=${Date.now()}`)))
+      .then((mod) => {
+        mod.initReferralDialogs();
+        return mod;
+      })
+      .catch((err) => {
+        referralDialogsPromise = null;
+        throw err;
+      });
   }
   return referralDialogsPromise;
 }
