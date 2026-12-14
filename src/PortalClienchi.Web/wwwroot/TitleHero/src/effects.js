@@ -6,6 +6,19 @@ import { tinyText } from './tinyfont.js';
 import { loadImage, fetchJson } from './loader.js';
 import { snap } from './px.js';
 
+// Atlas de efectos (scripts/bejermancia_fx_atlas.py): las ~43 hojas juntas en 2 imágenes + 1 índice. Se pide una sola vez
+// por página (la demo de la portada y el juego lo comparten). Antes eran ~90 pedidos sueltos y Cloudflare baneaba (1015).
+const ATLAS = { p: null };
+function loadAtlas(base, v) {
+  if (!ATLAS.p) {
+    ATLAS.p = fetchJson(`${base}atlas.json${v}`).then((j) => ({
+      sheets: j.sheets || {},
+      imgs: (j.images || []).map((f) => { const im = new Image(); loadImage(`${base}${f}${v}`, im, { first: true }); return im; }),
+    })).catch(() => null);
+  }
+  return ATLAS.p;
+}
+
 // Texto pixel nítido en la grilla del juego: la fuente TBHPixel tiene 12 px por em (grilla de 85 en 1020), así que a 12px
 // cada punto de la letra es un píxel exacto. Se binariza (sin suavizado) y se le pone contorno negro; queda en caché.
 const TXT = new Map();
@@ -75,7 +88,7 @@ export class Fx {
   loadSheet(key, pngUrl, jsonUrl, { now = false } = {}) {
     const entry = { img: new Image(), frames: [], ok: false, started: false, pivot: { x: 0.5, y: 0.5 }, pngUrl, jsonUrl };
     this.sheets[key] = entry;
-    if (now) this.startSheet(entry);
+    if (now || /\.png(\?|$)/.test(pngUrl)) this.startSheet(entry);   // con el atlas todo sale de 3 pedidos: se arranca ya
     else {
       (this._warm ||= []).push(entry);
       if (!this._warmT) this._warmT = setTimeout(() => this.warmNext(), 6000);
@@ -90,6 +103,24 @@ export class Fx {
   startSheet(entry) {
     if (entry.started) return;
     entry.started = true;
+    // primero el atlas; si no está (o falta esta hoja), los archivos sueltos de siempre
+    const m = /^(.*\/)([^/?]+)\.png(\?.*)?$/.exec(entry.pngUrl);
+    if (m) {
+      loadAtlas(m[1], m[3] || '').then((a) => {
+        const sh = a?.sheets[m[2]];
+        if (!sh) { this.startLoose(entry); return; }
+        const img = a.imgs[sh.a];
+        entry.img = img;
+        entry.frames = sh.f.map(([x, y, w, h, dur, px, py]) => ({ x, y, w, h, dur: (dur || 60) / 1000, px, py }));
+        if (entry.frames[0]) entry.pivot = { x: entry.frames[0].px, y: entry.frames[0].py };
+        if (img.complete && img.naturalWidth > 0) entry.ok = true;
+        else img.addEventListener('load', () => { entry.ok = true; });
+      });
+      return;
+    }
+    this.startLoose(entry);
+  }
+  startLoose(entry) {
     const img = entry.img;
     fetchJson(entry.jsonUrl).then((j) => {
       const list = Array.isArray(j.frames) ? j.frames : Object.values(j.frames || {});
