@@ -58,6 +58,7 @@ LINES = {
     'hj_priest': (HEROE_JP['priest'], 'ja', '[shouting] 巫女、見参！'),
     'hj_hunter': (HEROE_JP['hunter'], 'ja', '[shouting] 狩人、見参！'),
     'hj_chef': (HEROE_JP['chef'], 'ja', '[shouting] 料理人、見参！'),
+    'hj_dad': (HEROE_JP['dad'], 'ja', '[shouting] パパ、見参！'),
     'hj_fisher': (HEROE_JP['fisher'], 'ja', '[shouting] 釣り師、見参！'),
     # festejo al vencer a un jefe (pantallazo de anime en el portal)
     'w_knight': (HEROE_JP['knight'], 'ja', '[shouting] 我らの勝利だ！！'),
@@ -84,6 +85,7 @@ LINES = {
     'ht_priest': (E, 'es', '[epic] La voz que calma.'),
     'ht_hunter': (E, 'es', '[epic] Rastreador de errores.'),
     'ht_chef': (E, 'es', '[epic] El cocinero de la Mesa.'),
+    'ht_dad': (E, 'es', '[epic] Soporte con el nene upa.'),
     'ht_fisher': (E, 'es', '[epic] Pescador de tickets.'),
     'h_knight': (E, 'es', '[epic] Primera línea de la Mesa. [confident] Atiende antes del segundo ring. Con él, ningún cliente queda en espera.'),
     'h_ranger': (E, 'es', '[epic] Especialista en acceso remoto. [confident] Entra a la pe ce del cliente y resuelve antes de que termine de explicar.'),
@@ -91,6 +93,7 @@ LINES = {
     'h_priest': (E, 'es', '[epic] La voz que calma. [confident] Con una sola llamada, el cliente más furioso corta agradeciendo.'),
     'h_hunter': (E, 'es', '[epic] Rastreador de errores. [intense] Sigue un error por mil líneas de log hasta encontrar su guarida.'),
     'h_chef': (E, 'es', '[epic] El cocinero de la Mesa. [confident] Resuelve con lo que haya en la heladera. Y la solución siempre sale caliente.'),
+    'h_dad': (E, 'es', '[epic] Soporte con el nene upa. [confident] Atiende con Pedro en brazos y, cuando el ticket se complica, llama al otro papá. Dos padres, cero tickets en espera.'),
     'h_fisher': (E, 'es', '[epic] Pescador de tickets. [confident] Del mar de pendientes saca justo el que importa. Y tiene un filet de merluza a mano.'),
     'l11': (N, 'es', 'Siete héroes para salvar la Mesa.'),
     'l12': (N, 'es', 'Ningún cliente se queda sin respuesta.'),

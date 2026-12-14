@@ -11,7 +11,7 @@ export function defaultSprites(base = 'assets/') {
     goblinking: 0.77, bear: 0.72, crabking: 0.8, ghostsailor: 0.72, skelking: 0.77,
     deathknight: 0.74, lavalord: 0.78, obsidian: 0.65, firewall: 0.76, antivirus: 0.72, voidemp: 0.75, devourer: 0.7 };   // líderes y élites de cada acto (los otros, al armarse)
   const s = {};
-  const HERO_SCALE = { chef: 0.48, dad: 0.55, yoel: 0.55 };
+  const HERO_SCALE = { chef: 0.48 };
   for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher', 'dad']) s[h] = atlas(h, HERO_SCALE[h]);
   s.yoel = atlas('yoel', HERO_SCALE.yoel);   // el otro papá de la ulti del Padre de Pedro
   for (const e of ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'skeleton', 'bat', 'ghost', 'spider', 'imp', 'salamander', 'golem', 'hellhound', 'cultist', 'shadow', 'voideye', 'voiddemon', 'crab', 'stonewolf', 'gull', 'jelly', 'drowned', 'scarecrow', 'octopus', 'mimic', 'scorpion', 'echo', 'shaman', 'boar', 'siren', 'hermit', 'skarcher', 'necro', 'firelem', 'brute', 'voidmage', 'voidworm', 'printer', 'crtzombie', 'drone', 'sqlslime', 'serverrack', 'secbot', 'goblinking', 'bear', 'crabking', 'ghostsailor', 'skelking', 'deathknight', 'lavalord', 'obsidian', 'firewall', 'antivirus', 'voidemp', 'devourer']) {

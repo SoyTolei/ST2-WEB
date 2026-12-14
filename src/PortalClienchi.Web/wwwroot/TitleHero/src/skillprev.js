@@ -32,10 +32,9 @@ export class SkillPreview {
 
   setup(cls) {
     const g = this.g, s = g.s;
-    // la ulti de grupo (escudo, banquete) se ve mejor con alguien al lado
-    const mate = cls === 'knight' ? 'ranger' : 'knight';
-    s.heroes = [cls, mate].map((c) => ({ cls: c, level: 30, xp: 0, equip: {}, skills: {} }));
-    s.unlocked[cls] = true; s.unlocked[mate] = true;
+    // solo el héroe elegido: así la vista previa muestra únicamente su ataque y su poder
+    s.heroes = [{ cls, level: 30, xp: 0, equip: {}, skills: {} }];
+    s.unlocked[cls] = true;
     g.invalidate();
     g.resetRuntime();
     g.transit = 0; g.depart = null;

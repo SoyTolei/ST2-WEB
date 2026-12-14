@@ -18,10 +18,11 @@ const HEROES = [
   ['hunter', 'El', 'Rastreador de errores', ''],
   ['chef', 'El', 'El cocinero de la Mesa', ''],
   ['fisher', 'El', 'Pescador de tickets', ''],
+  ['dad', 'El', 'Soporte con el nene upa', ''],
 ];
 // el nombre en japonés que grita la presentación (騎士、見参! = «¡el Caballero ha llegado!»)
 const BOSS_JP = { treant: 'エント長老', leviathan: 'リヴァイアサン', lich: 'リッチ', dragon: '赤竜', titan: '混沌の巨人', aibukowski: 'ブコウスキー' };   // «降臨» = desciende
-const HERO_JP = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師' };
+const HERO_JP = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師', dad: 'パパ' };
 // [jefe, escena, nombre, lo que es en el reino]
 const BOSSES = [
   ['treant', '0-2', 'Ent Anciano', 'Ese ticket abierto hace tanto tiempo que echó raíces.'],
