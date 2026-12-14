@@ -760,7 +760,7 @@ export class UI {
     const arrows = s.heroes.length > 1 ? `<span class="tbh-form" title="Formación: el héroe de la izquierda recibe más golpes"><button data-act="move" data-hero="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>‹</button><button data-act="move" data-hero="${i}" data-dir="1" ${i === s.heroes.length - 1 ? 'disabled' : ''}>›</button></span>` : '';
     const equipBox = `<div class="tbh-eqbox" data-drop="hero" data-hero="${i}">
       <div class="tbh-eqcol">${L}</div>
-        <div class="tbh-eqmid"><div class="tbh-facewrap">${this.skillOrb(i, 0)}<div class="tbh-facecol"><div class="tbh-eqtitle"><span class="tbh-eqname" style="color:${cc.color}">${cc.name}</span> <span class="tbh-eqlvl">Nv. ${h.level}</span></div>
+        <div class="tbh-eqmid"><div class="tbh-facewrap">${this.skillOrb(i, 0)}<div class="tbh-facecol"><div class="tbh-eqtitle${cc.name.length > 14 ? ' long' : ''}"><span class="tbh-eqname" style="color:${cc.color}">${cc.name}</span> <span class="tbh-eqlvl">Nv. ${h.level}</span></div>
         <div class="tbh-facebox" data-loop="forward">${this.faceFrames(h.cls)}</div>
         ${this.hpBar(i)}<div class="tbh-barrow"><span class="tbh-barlbl xp">EXP</span><div class="tbh-xp" title="Experiencia"><i style="width:${h.level >= MAX_LEVEL ? 100 : Math.min(100, (h.xp / need) * 100)}%"></i></div></div></div>${this.skillOrb(i, 1)}</div></div>
       <div class="tbh-eqcol">${Rr}</div></div>

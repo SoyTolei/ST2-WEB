@@ -1380,3 +1380,6 @@ html.tbh-menu-open .st2r-mini-head { margin: 0; }
 .tbh-optrow.col { flex-direction: column; align-items: stretch; gap: 6px; }
 .tbh-optrow.col small { opacity: .7; font-weight: normal; }
 .tbh-optrow.col .tbh-storylist { max-width: 100%; justify-content: flex-start; }
+
+/* El título del héroe se ajusta al ancho del retrato (solo nombres largos, como «El Padre de Pedro» pasan a dos líneas en vez de empujar los íconos del poder y la ulti contra los objetos) */
+.tbh-facecol > .tbh-eqtitle.long { width: 0; min-width: 100%; flex-wrap: wrap; white-space: normal; text-align: center; row-gap: 0; column-gap: 6px; }
