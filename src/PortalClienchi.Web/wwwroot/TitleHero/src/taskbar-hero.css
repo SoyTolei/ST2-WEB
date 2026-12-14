@@ -544,7 +544,7 @@ main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; }
 .tbh-panel.tbh-starter .tbh-cc-info { margin-block: auto; }
 /* Pantallas bajas (notebooks): tarjetas de la portada solo con su título. */
 @media (max-height: 760px) {
-  .tbh-intro-card span { display: none; }
+  .tbh-intro-cardtx small { display: none; }
   .tbh-panel.tbh-starter .tbh-intro-demo { width: min(100%, calc((var(--tbh-panel-max, 9999px) - 255px) * 292 / 80)); }
 }
 
@@ -1210,7 +1210,7 @@ html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { margin-top: 44px;
 .tbh-wide3 .tbh-facewrap { gap: 14px; }
 .tbh-wide3 .tbh-facewrap .tbh-orb { zoom: 1.25; }
 .tbh-wide3 .tbh-facecol .tbh-barrow { width: 151px; }
-@media (max-height: 820px) {
+@media (max-height: 920px) {   /* notebooks y 17": versión compacta (con el retrato grande el menú no entraba y quedaba cortado) */
   .tbh-wide3 .tbh-facebox { zoom: 1.1; }
   .tbh-wide3 .tbh-eqcol { grid-template-columns: repeat(2, 42px); gap: 5px; }
   .tbh-wide3 .tbh-eqcol .tbh-cell.eq { width: 42px; height: 42px; }
@@ -1306,3 +1306,17 @@ html.tbh-mobile .tbh-root button.tbh-intro-snd img { width: 18px; height: 18px; 
   background: #0a1028; border: 7px solid transparent; border-image: url('../assets/ui/btn.png') 14 / 7px stretch; border-radius: 0; padding: 4px 10px; min-height: 34px; image-rendering: pixelated; }
 .tbh-camp-exit:hover { border-image-source: url('../assets/ui/btn_on.png'); background: #1a2a5a; }
 @media (max-width: 640px) { .tbh-camp-exit { font-size: 11px; padding: 2px 6px; min-height: 26px; left: 4px; top: 4px; } }
+
+/* ─── 14/12: pantallas chicas (notebook 14", 17" al 125 %) ─── */
+/* los títulos se achican para no tocar el botón Volver ni el ranking de los costados */
+html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-title { font-size: clamp(30px, min(5vw, (100vw - 640px) / 11.6), 84px); letter-spacing: 4px; }
+main .tbh-intro-title { font-size: clamp(26px, min(52px, (100vw - 640px) / 11.6), 52px); }
+@media (max-width: 1500px) { .st2r-mini { width: 250px; font-size: 13px; } .st2r-mini li i { font-size: 11px; } }
+/* con un menú abierto: botón y ranking pasan a ser solo íconos (si no, el menú los pisaba) */
+html.tbh-menu-open .st2r-back span { display: none; }
+html.tbh-menu-open .st2r-back { gap: 0; padding: 0; }
+html.tbh-menu-open .st2r-mini { width: auto; padding: 0 2px; }
+html.tbh-menu-open .st2r-mini ol, html.tbh-menu-open .st2r-mini p, html.tbh-menu-open .st2r-mini small, html.tbh-menu-open .st2r-mini-head b { display: none; }
+html.tbh-menu-open .st2r-mini-head { margin: 0; }
+@media (max-width: 1100px) { html.tbh-menu-open .st2r-nav, html.tbh-menu-open .st2r-mini { display: none; } }
+@media (max-height: 800px) { .st2r-mini li:nth-child(n+4):not(.is-me):not(.st2r-mini-gap) { display: none; } }
