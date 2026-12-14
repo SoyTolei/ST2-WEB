@@ -3,6 +3,8 @@ import { Campfire } from './select.js';
 import { Intro } from './intro.js';
 import { playLore, loreSeen, markLoreSeen, playBossIntro } from './lore.js';
 import { openHowTo, howtoOff, setHowtoOff } from './howto.js';
+import { playEnding } from './ending.js';
+import { ALL_KEYS, sceneTitle } from './ending_data.js';
 import { tbhDialog } from './dialog.js';
 import { sfx } from './sfx.js';
 import { BAG_PAGE } from './engine.js';
@@ -76,6 +78,7 @@ export class UI {
     });
     game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras apagar a la IA Bukowski se abre <b>El Vacío Final</b>, el último acto. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
     game.on('boss', (p) => this.bossArrive(p?.kind));
+    game.on('story', ({ key }) => setTimeout(() => this.playStory(key), 2600));   // escena de final, después del festejo del jefe
     // quienes ya venían jugando: aviso (una vez) de que hay historia nueva
     if (game.s.started && !loreSeen()) setTimeout(() => this.toast('<b>Nuevo:</b> la historia de Bejermancia y la presentación de sus héroes. <button data-act="lore">Verla</button> <button data-act="lorelater">Después</button>', 20000), 2500);
     if (game.s.runesReset) { delete game.s.runesReset; setTimeout(() => this.toast('<b>Runas nuevas:</b> el árbol ahora tiene 4 ramas más fuertes. Te devolvimos todos los puntos para que los repartas de nuevo. <button data-act="toastclose">OK</button>', 15000), 1500); }
@@ -329,6 +332,7 @@ export class UI {
       case 'lore': this.toastEl.hidden = true; playLore({ assets: this.assets }); break;
       case 'howto': openHowTo({ assets: this.assets, sprites: this.sprites }); break;
       case 'howtoauto': setHowtoOff(!howtoOff()); break;
+      case 'story': this.playStory(d.key); break;
       case 'lorelater': this.toastEl.hidden = true; markLoreSeen(); break;
       case 'export': this.cb.onExport?.(); break;
       case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
@@ -559,6 +563,17 @@ export class UI {
       onChoose: (cls) => { this.g.chooseStarter(cls); this.dirty = true; this.force = true; },
       // «Volver al inicio»: de la hoguera a la pantalla principal (título, demo y ¡Jugar!)
       onExit: () => { this.campfire?.destroy(); this.campfire = null; this.introDone = false; this.panel.innerHTML = ''; this.dirty = true; this.force = true; },
+    });
+  }
+  // Escenas de final (act / dificultad / final del juego): el juego queda en pausa mientras pasan; si llegan dos juntas, van en fila
+  playStory(key) {
+    this.storyQ ||= [];
+    if (this.storyOn) { this.storyQ.push(key); return; }
+    this.storyOn = true; this.g.freeze = 1e9;
+    const st = this.g.s.settings || {};
+    playEnding({
+      key, assets: this.assets, party: this.g.s.heroes.map((h) => h.cls), muted: st.music === false && st.sound === false,
+      onDone: () => { this.g.freeze = 0; this.storyOn = false; this.dirty = true; const n = this.storyQ.shift(); if (n) setTimeout(() => this.playStory(n), 400); },
     });
   }
   hideStarter() {
@@ -1193,6 +1208,7 @@ ${one}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
         ${row('Cómo se juega', '<button data-act="howto">📖 Ver la guía</button>')}
+        ${(() => { const seen = ALL_KEYS.filter((k) => this.g.s.story?.[k]); return seen.length ? row('Escenas desbloqueadas<br><small>tocá una para verla de nuevo</small>', `<div class="tbh-storylist">${seen.map((k) => `<button data-act="story" data-key="${k}">${esc(sceneTitle(k))}</button>`).join('')}</div>`) : ''; })()}
         ${row('Guía al empezar<br><small>antes de elegir héroe</small>', `<button data-act="howtoauto" class="${howtoOff() ? '' : 'on'}">${howtoOff() ? 'No se muestra' : 'Se muestra'}</button>`)}
         ${row('La historia', '<button data-act="lore">📜 Verla de nuevo</button>')}
         ${row('Borrar progreso <small>empieza de cero</small>', '<button data-act="reset" class="danger">Borrar todo</button>')}

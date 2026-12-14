@@ -84,6 +84,7 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
       gfx: `<div class="tbh-ht-row wrap">${ACTS.map((a, i) => `<div class="tbh-ht-act"><b>${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}</b><small>${a.secret ? '???' : esc(a.name)}</small></div>`).join('')}</div>
         <div class="tbh-ht-rar diff">${DIFFICULTIES.map((d) => `<span>${esc(d)}</span>`).join('')}</div>`,
       text: `Recorré los <b>6 actos</b>, vencé a cada jefe y después volvé a hacerlo en dificultades más duras: <b>${DIFFICULTIES.join(', ')}</b>.<br>
+        Cada acto y cada dificultad cierran con una <b>escena narrada</b>, hasta el gran final: tenés una historia por descubrir.<br>
         <b>Tips:</b> el juego avanza <b>solo con esta pestaña abierta</b> · no tengas miedo de probar mejoras · si te cuesta, subí de nivel o equipate mejor y reintentá · tu avance queda en el <b>ranking</b>.`,
     },
   ];

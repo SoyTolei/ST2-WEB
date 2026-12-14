@@ -45,7 +45,7 @@ const LEVI_LINE = 'Despertó en las aguas negras del Mar del Silver. Con cada ol
 // En las presentaciones de jefe del juego la voz suena solo si el sonido del juego está prendido.
 const VOICE_V = 7;   // subir al regenerar las voces o la música (se cachean un año)
 const LEVEL = () => Math.max(0.15, Math.min(1, (sfx.vol || 0.12) / 0.17));
-function makeSound(assets) {
+export function makeSound(assets) {
   const cache = new Map();
   let cur = null, gen = 0, muted = false, blocked = false, music = null;
   const src = (id, retry) => `${assets}voice/${id}.mp3?v=${VOICE_V}${retry ? '&r=' + retry : ''}`;
@@ -106,8 +106,8 @@ function makeSound(assets) {
       for (const id of ids) { if (g !== gen) return; await this.say(id, true); }
     },
     stop(keep) { if (!keep) gen++; if (cur) { const a = cur; cur = null; a.pause(); } },
-    music(id) {
-      const a = retrying(new Audio(src(id)), id); a.volume = 0; a.muted = muted; music = a;
+    music(id, url = null) {   // url: otra ruta (las músicas de los finales viven en assets/music)
+      const a = retrying(new Audio(url || src(id)), id); a.volume = 0; a.muted = muted; music = a;
       const go = (left) => tryPlay(a).then((ok) => {
         if (music !== a) return;
         if (ok) return this.fade(a, 0.42 * LEVEL(), 2500);

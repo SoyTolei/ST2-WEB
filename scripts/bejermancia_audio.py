@@ -81,6 +81,11 @@ MUSIC = {
     'act5':   (M + ', synthwave cyber city data world theme, retro futuristic arpeggios, neon night', 60000),
     'act3':   (M + ', otherworldly cosmic void theme, eerie choir pads, epic final dungeon', 60000),
     'boss':   (M + ', fast intense boss battle theme, heavy drums, urgent and epic', 60000),
+    # finales (14/12): fondo de las escenas narradas y tema del final del juego
+    'end':    ('cinematic emotional orchestral underscore for a narrated story scene, soft piano and warm strings, slow and bittersweet but hopeful, '
+               'gentle harp arpeggios, spacious, not too busy so a narrator can speak over it, seamless loop, instrumental, no vocals', 60000),
+    'final':  ('epic emotional orchestral finale for a fantasy video game ending, begins quiet with solo piano and soft strings, slowly builds with warm French horns, '
+               'a hopeful choir and triumphant brass, rising to a glorious heroic climax, then resolves peacefully and warmly, bittersweet farewell feeling, instrumental, no vocals', 75000),
 }
 
 

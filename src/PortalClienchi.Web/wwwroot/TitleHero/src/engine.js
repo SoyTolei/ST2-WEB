@@ -61,6 +61,7 @@ export function newState() {
     ach: {},                              // logros conseguidos: id -> fecha
     bestG: 1,
     finished: false,
+    story: {},                            // escenas de final ya vistas: 'act:d-a', 'diff:d', 'final'
     secretSeen: false,
     lastSeen: Date.now(),
   };
@@ -160,6 +161,7 @@ export class Game {
     this.enemies = this.enemies.filter((e) => !e.summon);   // los esqueletos del nigromante se deshacen con él
     this.pendingRevive = true;   // los caídos vuelven al llegar a la fase nueva (su fantasmita cruza el portal con el grupo)
     const s = this.s, l = this.cur();
+    const was = { d: l.d, a: l.a, s: l.s, farm: !!s.farm };   // dónde estaba al vencer (para la escena de final)
     const before = s.cleared;
     s.cleared = Math.max(s.cleared, globalStage(l));
     if (before < SECOND_SLOT_STAGE && s.cleared >= SECOND_SLOT_STAGE) { this.say('¡Acto 2 superado! Se abrió el slot 2: suma un segundo héroe.', '#ffb02e'); this.emit('slotopen'); }
@@ -202,6 +204,13 @@ export class Game {
       this.enemies = [];
       this.transitTotal = TRANSIT_SEC; this.transit = TRANSIT_SEC;
       this.emit('portal', { label: this.locLabel() });
+    }
+    // al vencer al jefe de un acto de la campaña: escena de final (una sola vez cada una)
+    if (!was.farm && was.s === BOSS_STAGE) {
+      const diffDone = was.a === ACTS_PER_DIFF - 1;
+      const key = diffDone ? (was.d === 3 ? 'final' : `diff:${was.d}`) : `act:${was.d}-${was.a}`;
+      const seen = (s.story ||= {});
+      if (!seen[key]) { seen[key] = Date.now(); this.emit('story', { key }); }
     }
     this.emit('stage');
   }

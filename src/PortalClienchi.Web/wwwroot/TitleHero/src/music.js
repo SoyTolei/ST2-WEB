@@ -46,7 +46,7 @@ class Music {
 
   step() {
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
-    const lore = !!document.querySelector('.tbh-lore');   // la historia tiene su propia música
+    const lore = !!document.querySelector('.tbh-lore, .tbh-end');   // la historia tiene su propia música
     if (lore !== this.muted) { this.muted = lore; this.sync(); }
     const top = this.level();
     if (this.cur) {
