@@ -2,7 +2,7 @@
 //   import { mount } from './src/index.js';
 //   const hero = mount(document.getElementById('tbh'), { dock: 'bottom', sprites: {...} });
 import { Game, newState } from './engine.js';
-import { W, H, VIEW_H, stageZone, ACTS, ASSET_V } from './data.js';
+import { W, H, VIEW_H, stageZone, ACTS, ASSET_V, GAME_VERSION } from './data.js';
 import { loadImage, installImgRetry } from './loader.js';
 import { Renderer, Sprites } from './render.js';
 import { UI } from './ui.js';
@@ -13,6 +13,8 @@ import { music } from './music.js';
 import { sfx } from './sfx.js';
 
 export function mount(container, opts = {}) {
+  const title = document.querySelector('main .tbh-intro-title');
+  if (title && !title.querySelector('.tbh-ver')) { const v = document.createElement('small'); v.className = 'tbh-ver'; v.textContent = `v${GAME_VERSION}`; title.appendChild(v); }
   const {
     saveKey = 'taskbar-hero-save',
     dock = 'bottom',          // 'bottom' = fijo abajo de la página tipo barra de tareas | 'inline' = dentro del contenedor

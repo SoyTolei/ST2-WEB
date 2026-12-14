@@ -477,8 +477,9 @@ html.tbh-mobile .tbh-panel.tbh-mid { width: calc(100vw - 8px); max-width: calc(1
 
 /* ===== Intro ===== */
 .tbh-intro { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 8px 12px; line-height: 1.3; background: radial-gradient(ellipse at 50% 0%, #1c2350, #070a1c 70%); }
-.tbh-intro-title { font-family: 'TBHPixel', 'Courier New', monospace; font-weight: normal; font-size: 34px; letter-spacing: 3px; color: #ffe27a; text-shadow: 3px 3px 0 #7a1a1a, 5px 5px 0 #000; white-space: nowrap; }
-main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; }
+.tbh-intro-title { position: relative; font-family: 'TBHPixel', 'Courier New', monospace; font-weight: normal; font-size: 34px; letter-spacing: 3px; color: #ffe27a; text-shadow: 3px 3px 0 #7a1a1a, 5px 5px 0 #000; white-space: nowrap; }
+main .tbh-intro-title { font-size: 52px; letter-spacing: 4px; position: relative; }
+.tbh-intro-title .tbh-ver { position: absolute; right: 2px; bottom: -26px; font-size: 14px; letter-spacing: 1px; color: #e9d9a8; text-shadow: 1px 1px 0 #000; opacity: .85; }
 .tbh-back { margin: 10px 0 0; }
 .tbh-back a { color: #ffe27a; font-family: 'TBHPixel', monospace; font-size: 14px; text-shadow: 2px 2px 0 #000; text-decoration: none; }
 

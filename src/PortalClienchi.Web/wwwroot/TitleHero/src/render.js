@@ -1085,7 +1085,7 @@ export class Renderer {
     this.drawPets(dt);
     this.petsTick(dt);
     for (let k = order.length - 1; k >= 0; k--) this.drawHero(order[k], dt);
-    this.drawSummons();
+    this.drawSummons(dt);
     ctx.restore();
     this.drawGround(true);
     this.drawProps(true);
@@ -1794,22 +1794,30 @@ export class Renderer {
     return a.off;
   }
 
-  // Yoel, «El Padre de Valentino»: llega corriendo junto al dueño, pega cada tanto y se va cuando se acaba la ulti
-  drawSummons() {
+  // Yoel, «El Padre de Valentino»: llega corriendo junto al dueño, lo acompaña (camina, corre al portal, salta con él), pega cada tanto y se va cuando se acaba la ulti
+  drawSummons(dt) {
     const { ctx, g } = this;
+    this.sumSt ||= new WeakMap();
     for (const sm of g.summons || []) {
-      const owner = g.s.heroes[sm.owner];
-      if (!owner || !this.sprites.ensure(sm.cls)?.ok) continue;
+      const owner = g.s.heroes[sm.owner], P = this.heroPos?.[sm.owner];
+      if (!owner || !P || P.hide || P.dead || !this.sprites.ensure(sm.cls)?.ok) continue;
       const age = g.time - sm.born;
-      const x0 = (this.hx[sm.owner] ?? g.heroX(sm.owner)) + 26;
       const arrive = Math.max(0, 1 - age / 0.6);
-      const x = x0 + arrive * 70;
-      const alpha = Math.min(1, age / 0.25) * Math.min(1, Math.max(0, sm.t) / 0.5);
+      // se queda un paso adelante del dueño y lo sigue con un resorte (así corre al portal y se mueve con el grupo)
+      const st = this.sumSt.get(sm) || { x: P.x + 26 + 70 };
+      const want = P.x + 26 + arrive * 70;
+      st.x = smooth(st.x, want, dt || 1 / 60, 9);
+      this.sumSt.set(sm, st);
       const hitting = g.time - sm.hitT < 0.5;
-      const run = arrive > 0 && this.sprites.hasAnim(sm.cls, 'walk');
-      const anim = hitting ? 'attack' : run ? 'walk' : 'idle';
+      const moving = arrive > 0 || P.going || Math.abs(want - st.x) > 1.5;
+      const anim = hitting ? 'attack' : moving ? (P.run && this.sprites.hasAnim(sm.cls, 'run') ? 'run' : 'walk') : 'idle';
+      const rate = anim === 'walk' ? 2.7 : anim === 'run' ? 2.2 : anim === 'idle' ? 1.7 : 1.35;
+      let x = st.x, y = GROUND_Y + 1 + (P.arcY || 0) * 0.5;
+      if (hitting) { const k = (g.time - sm.hitT) / 0.5; x += snap(Math.sin(Math.min(1, k * 1.6) * Math.PI) * 6); }
+      else if (!moving) y += Math.sin(g.time * 3.1 + sm.born) > 0.7 ? -1 : 0;   // un saltito de contento
+      const alpha = Math.min(1, age / 0.25) * Math.min(1, Math.max(0, sm.t) / 0.5);
       ctx.globalAlpha = alpha;
-      this.sprites.draw(ctx, sm.cls, x, GROUND_Y + 1, g.time, { anim, t: hitting ? g.time - sm.hitT : g.time });
+      this.sprites.draw(ctx, sm.cls, x, y, g.time, { anim, t: hitting ? g.time - sm.hitT : g.time + sm.born, rate });
       ctx.globalAlpha = 1;
     }
   }
@@ -1847,7 +1855,7 @@ export class Renderer {
       this.evade.set(h, ev); x += ev.off;
     }
     if (c.reach < 60 && h.cls !== 'chef') x -= 10;   // el caballero espera un poco atrás; el cocinero se queda en su puesto para no pisar al grupo
-    if (this.heroHidden) { this.hpShown.set(h, r.hp); return; }
+    if (this.heroHidden) { this.hpShown.set(h, r.hp); (this.heroPos ||= [])[i] = { x, hide: true }; return; }
     let entering = false;
     if (this.entry && !r.dead) {   // entra corriendo desde la derecha de la pantalla, uno detrás del otro
       const k = (g.time - this.entry.t0 - g.heroOrder().indexOf(i) * 0.14) / 0.85;
@@ -1872,7 +1880,7 @@ export class Renderer {
         this.hop.set(h, { t0: g.time, h: 3 });
         if (this.fx.on) this.fx.burst(mx(x), GROUND_Y + 1, 6, { speed: 24, angle: -Math.PI / 2, spread: 2.6, colors: ['#c8bca0', '#e8dcc0'], life: 0.35, drag: 3, size: 1 });
       });
-      if (pose.hide) { this.hpShown.set(h, r.hp); return; }
+      if (pose.hide) { this.hpShown.set(h, r.hp); (this.heroPos ||= [])[i] = { x: pose.x, hide: true }; return; }
     }
     const rcT = this.recoil.get(h);            // retroceso al disparar / lanzar
     if (rcT !== undefined) { const k = (g.time - rcT) / 0.16; if (k < 1) x -= snap(3 * (1 - k)); }
@@ -1887,6 +1895,7 @@ export class Renderer {
     const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory', 'block', 'dodge'].includes(an.name);
     const going = (dashRun || entering || wd.mv || (g.transit > 0 && this.portalStyle !== 'beam') || this.moving || Math.abs(this.advH[i]?.v || 0) > 3) && !r.dead;
     if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun || entering) && this.sprites.hasAnim(h.cls, 'run') ? 'run' : 'walk', t0: 0 };
+    (this.heroPos ||= [])[i] = { x, going, run: g.transit > 0 || this.moving || dashRun || entering, dead: !!r.dead, hide: false, arcY };   // para que el aliado invocado lo acompañe
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
     const stepHz = g.transit > 0 ? 7.5 : an.name === 'run' ? 6 : 4.4;
     const stepPh = (g.time + i * 0.37) * stepHz;

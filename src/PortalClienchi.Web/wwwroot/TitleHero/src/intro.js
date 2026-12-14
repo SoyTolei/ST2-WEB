@@ -1,7 +1,7 @@
 // Intro del juego: título animado + una demo REAL del juego corriendo (un grupo de ejemplo peleando por los 6 actos) + resumen de cómo se juega.
 import { Game, newState } from './engine.js';
 import { Renderer } from './render.js';
-import { GAME_TITLE, ACTS, PETS, TRANSIT_SEC, KILLS_PER_STAGE, SKILLS } from './data.js';
+import { GAME_TITLE, GAME_VERSION, ACTS, PETS, TRANSIT_SEC, KILLS_PER_STAGE, SKILLS } from './data.js';
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
 
 // Grupos de 3 con un cuerpo a cuerpo adelante y apoyo o distancia atrás. El cazador, el cocinero y el pescador entran en varios.
@@ -34,7 +34,7 @@ export class Intro {
       return `<span class="${sup ? 'tbh-sq' : ''}" style="animation-delay:${(i * 0.08).toFixed(2)}s">${ch}</span>`;
     }).join('');
     host.innerHTML = `<div class="tbh-intro">
-      <div class="tbh-intro-title">${letters}</div>
+      <div class="tbh-intro-title">${letters}<small class="tbh-ver">v${GAME_VERSION}</small></div>
       <div class="tbh-intro-demo"><canvas class="tbh-intro-cv"></canvas>
         <div class="tbh-hudinfo">
           <div class="tbh-plate">
