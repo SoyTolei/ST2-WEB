@@ -7,11 +7,13 @@ export function defaultSprites(base = 'assets/') {
   const BOSS_SCALE = { treant: 0.47, lich: 0.84, dragon: 0.8, titan: 0.72, leviathan: 0.65, aibukowski: 0.52 };   // más grandes: que impongan
   const ENEMY_SCALE = { wolf: 0.62, hellhound: 0.75, golem: 0.8, slime: 0.6, mushroom: 0.78, ghost: 0.75, bat: 0.75, cultist: 0.95, stonewolf: 0.68, gull: 0.73, jelly: 0.59, drowned: 0.8, crab: 0.67, scarecrow: 0.44, octopus: 0.39, mimic: 0.34, scorpion: 0.37, echo: 0.47,
     shaman: 0.85, boar: 0.9, siren: 0.85, hermit: 0.85, skarcher: 0.9, necro: 0.9, firelem: 0.95, brute: 1.0, voidmage: 0.85, voidworm: 0.9,
-    printer: 0.8, crtzombie: 0.9, drone: 0.75, sqlslime: 0.75, serverrack: 0.95, secbot: 0.9 };
+    printer: 0.8, crtzombie: 0.9, drone: 0.75, sqlslime: 0.75, serverrack: 0.95, secbot: 0.9,
+    goblinking: 0.77, bear: 0.72, crabking: 0.8, ghostsailor: 0.72, skelking: 0.77,
+    deathknight: 0.74, lavalord: 0.78, obsidian: 0.65, firewall: 0.76, antivirus: 0.72, voidemp: 0.75, devourer: 0.7 };   // líderes y élites de cada acto (los otros, al armarse)
   const s = {};
   const HERO_SCALE = { chef: 0.48 };
   for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher']) s[h] = atlas(h, HERO_SCALE[h]);
-  for (const e of ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'skeleton', 'bat', 'ghost', 'spider', 'imp', 'salamander', 'golem', 'hellhound', 'cultist', 'shadow', 'voideye', 'voiddemon', 'crab', 'stonewolf', 'gull', 'jelly', 'drowned', 'scarecrow', 'octopus', 'mimic', 'scorpion', 'echo', 'shaman', 'boar', 'siren', 'hermit', 'skarcher', 'necro', 'firelem', 'brute', 'voidmage', 'voidworm', 'printer', 'crtzombie', 'drone', 'sqlslime', 'serverrack', 'secbot']) {
+  for (const e of ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'skeleton', 'bat', 'ghost', 'spider', 'imp', 'salamander', 'golem', 'hellhound', 'cultist', 'shadow', 'voideye', 'voiddemon', 'crab', 'stonewolf', 'gull', 'jelly', 'drowned', 'scarecrow', 'octopus', 'mimic', 'scorpion', 'echo', 'shaman', 'boar', 'siren', 'hermit', 'skarcher', 'necro', 'firelem', 'brute', 'voidmage', 'voidworm', 'printer', 'crtzombie', 'drone', 'sqlslime', 'serverrack', 'secbot', 'goblinking', 'bear', 'crabking', 'ghostsailor', 'skelking', 'deathknight', 'lavalord', 'obsidian', 'firewall', 'antivirus', 'voidemp', 'devourer']) {
     s['enemy_' + e] = atlas('enemy_' + e, ENEMY_SCALE[e]);
   }
   // fantasmita de cada héroe (PixelLab): flota en vez de estirar el sprite del héroe

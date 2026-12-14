@@ -5,7 +5,7 @@ export const W = 292;          // ancho lógico del canvas (un poco más de reco
 export const H = 60;           // alto lógico del juego (franja baja, como una barra de tareas)
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
-export const ASSET_V = 58;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const ASSET_V = 59;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -50,8 +50,10 @@ export const TRANSIT_SEC = 3.6;       // duración del portal que aparece al ter
 // Medio ancho de cada enemigo en la pantalla (px, medido de su dibujo): se frena a esa distancia del héroe del frente
 // para no quedar encimado, y los que vienen atrás hacen fila en vez de amontonarse.
 export const ENEMY_HALF = {"slime": 7, "goblin": 9, "wolf": 16, "mushroom": 8, "beetle": 14, "skeleton": 8, "bat": 9, "ghost": 7, "spider": 12, "imp": 9, "salamander": 8, "golem": 10, "hellhound": 17, "cultist": 11, "shadow": 15, "voideye": 8, "voiddemon": 9, "crab": 8, "stonewolf": 12, "gull": 11, "jelly": 7, "drowned": 5, "scarecrow": 9, "octopus": 11, "mimic": 11, "scorpion": 14, "echo": 9, "shaman": 8, "boar": 13, "siren": 8, "hermit": 11, "skarcher": 8, "necro": 8, "firelem": 9, "brute": 11, "voidmage": 8, "voidworm": 9, "printer": 10, "crtzombie": 8, "drone": 9, "sqlslime": 9, "serverrack": 9, "secbot": 9, "aibukowski": 16, "treant": 12, "lich": 9, "dragon": 25, "titan": 13, "leviathan": 19};
+Object.assign(ENEMY_HALF, { goblinking: 19, bear: 17, crabking: 19, ghostsailor: 18, skelking: 18, deathknight: 22, lavalord: 24, obsidian: 24, firewall: 20, antivirus: 22, voidemp: 22, devourer: 24 });   // líderes y élites (14/12)
 // Enemigos que pegan a distancia (alcance desde su posición hacia el frente)
 export const ENEMY_RANGE = {
+  ghostsailor: 70, antivirus: 92, voidemp: 96, devourer: 70, firewall: 60,   // líderes y élites que pegan de más lejos
   skeleton: 78, bat: 86, ghost: 82, cultist: 90, shadow: 84, imp: 72, voideye: 88,
   lich: 100, dragon: 110, voiddemon: 95,
   drowned: 82, leviathan: 110, gull: 70,
@@ -116,49 +118,50 @@ export const ENEMY_RES = {
 // ---------- Habilidades activas ----------
 // kind 'cd' = por enfriamiento (s), 'count' = cada N ataques básicos. dmg en % del ATK. area: single | cleave | all | party.
 export const SKILL_MAX = 10;
-export const skillCost = (lvl) => Math.floor(500 * Math.pow(2.2, lvl - 1));   // subir al nv. 10 ≈ 270 mil de oro (antes 38 mil: el usuario la quiere cara, sin exagerar)
+// 14/12: poderes y ultis mucho más caros (el usuario: «se suben con pocas monedas»). Poder nv. 10 ≈ 2,3 millones; ulti nv. 10 ≈ 30 millones.
+export const skillCost = (lvl, ult = false) => Math.floor((ult ? 8000 : 1500) * Math.pow(ult ? 2.6 : 2.5, lvl - 1));
 export const skillMult = (lvl) => 1 + 0.07 * (lvl - 1);       // +9% por nivel (como el original: 270% -> 495% en nv. 10)
 export const SKILLS = {
   knight: [
-    { id: 'shield_charge', name: 'Carga de escudo', kind: 'cd', cd: 8, dmg: 340, type: 'phys', area: 'single', stun: 0.14, unlock: 1,
+    { id: 'shield_charge', name: 'Carga de escudo', kind: 'cd', cd: 9, dmg: 340, type: 'phys', area: 'single', stun: 0.14, unlock: 1,
       text: 'Embiste al enemigo del frente: 340% de daño físico y lo aturde un instante.' },
-    { id: 'aegis', name: 'Campo Égida', kind: 'cd', cd: 120, area: 'party', shield: 0.25, dur: 6, unlock: 20,
+    { id: 'aegis', name: 'Campo Égida', kind: 'cd', cd: 150, area: 'party', shield: 0.25, dur: 6, unlock: 20,
       text: 'Escudo para todo el grupo: absorbe 25% de la vida máx. durante 6 s.' },
   ],
   ranger: [
     { id: 'rapid_fire', name: 'Fuego rápido', kind: 'count', n: 4, dmg: 95, hits: 3, type: 'phys', area: 'single', unlock: 1,
       text: 'Cada 4 ataques dispara 3 flechas de 95%.' },
-    { id: 'arrow_rain', name: 'Lluvia de flechas', kind: 'cd', cd: 120, dmg: 170, type: 'phys', area: 'all', unlock: 20,
+    { id: 'arrow_rain', name: 'Lluvia de flechas', kind: 'cd', cd: 150, dmg: 170, type: 'phys', area: 'all', unlock: 20,
       text: 'Una lluvia de flechas golpea a todos los enemigos (170%).' },
   ],
   sorcerer: [
-    { id: 'fireball', name: 'Bola de fuego', kind: 'cd', cd: 7, dmg: 340, type: 'fire', area: 'cleave', unlock: 1,
+    { id: 'fireball', name: 'Bola de fuego', kind: 'cd', cd: 8, dmg: 340, type: 'fire', area: 'cleave', unlock: 1,
       text: 'Explota al impactar: 340% de daño de fuego en área.' },
-    { id: 'ice_orb', name: 'Orbe de hielo', kind: 'cd', cd: 120, dmg: 320, type: 'cold', area: 'all', slow: 0.9, unlock: 20,
+    { id: 'ice_orb', name: 'Orbe de hielo', kind: 'cd', cd: 150, dmg: 320, type: 'cold', area: 'all', slow: 0.9, unlock: 20,
       text: 'Orbe gélido: 320% de frío a todos y los ralentiza un instante.' },
   ],
   priest: [
-    { id: 'blessing', name: 'Bendición de poder', kind: 'cd', cd: 16, area: 'party', buff: 0.4, dur: 8, unlock: 10,
+    { id: 'blessing', name: 'Bendición de poder', kind: 'cd', cd: 18, area: 'party', buff: 0.4, dur: 8, unlock: 10,
       text: 'El grupo gana +40% de ATK durante 8 s.' },
-    { id: 'wrath', name: 'Ira del cielo', kind: 'cd', cd: 120, dmg: 380, type: 'light', area: 'all', unlock: 20,
+    { id: 'wrath', name: 'Ira del cielo', kind: 'cd', cd: 150, dmg: 380, type: 'light', area: 'all', unlock: 20,
       text: 'Rayos del cielo golpean a todos los enemigos (380%).' },
   ],
   hunter: [
-    { id: 'frost_bolt', name: 'Virote de escarcha', kind: 'cd', cd: 5, dmg: 480, type: 'cold', area: 'single', stun: 0.12, stunKind: 'ice', unlock: 1,
+    { id: 'frost_bolt', name: 'Virote de escarcha', kind: 'cd', cd: 6, dmg: 480, type: 'cold', area: 'single', stun: 0.12, stunKind: 'ice', unlock: 1,
       text: '480% de frío y congela al objetivo un instante.' },
-    { id: 'trap', name: 'Trampa explosiva', kind: 'cd', cd: 120, dmg: 900, type: 'phys', area: 'cleave', unlock: 20,
+    { id: 'trap', name: 'Trampa explosiva', kind: 'cd', cd: 150, dmg: 900, type: 'phys', area: 'cleave', unlock: 20,
       text: 'Coloca una trampa que explota en área (900%).' },
   ],
   chef: [
-    { id: 'frying_pan', name: 'Sartenazo', kind: 'cd', cd: 8, dmg: 380, type: 'phys', area: 'single', stun: 0.12, unlock: 1,
+    { id: 'frying_pan', name: 'Sartenazo', kind: 'cd', cd: 9, dmg: 380, type: 'phys', area: 'single', stun: 0.12, unlock: 1,
       text: 'Un sartenazo: 380% de daño físico y aturde al objetivo un instante.' },
-    { id: 'feast', name: 'Banquete', kind: 'cd', cd: 120, area: 'party', heal: 0.4, buff: 0.25, dur: 7, unlock: 20,
+    { id: 'feast', name: 'Banquete', kind: 'cd', cd: 150, area: 'party', heal: 0.4, buff: 0.25, dur: 7, unlock: 20,
       text: 'Cura 40% de la vida de todo el grupo y da +25% de ATK durante 7 s.' },
   ],
   fisher: [
-    { id: 'hook', name: 'Anzuelo', kind: 'cd', cd: 8, dmg: 280, type: 'phys', area: 'single', slow: 1.2, unlock: 1,
+    { id: 'hook', name: 'Anzuelo', kind: 'cd', cd: 9, dmg: 280, type: 'phys', area: 'single', slow: 1.2, unlock: 1,
       text: 'Lanza el anzuelo: 280% de daño y ralentiza al objetivo un momento.' },
-    { id: 'net', name: 'Red de pesca', kind: 'cd', cd: 120, dmg: 230, type: 'cold', area: 'all', slow: 1.6, unlock: 20,
+    { id: 'net', name: 'Red de pesca', kind: 'cd', cd: 150, dmg: 230, type: 'cold', area: 'all', slow: 1.6, unlock: 20,
       text: 'Una red cae sobre todos los enemigos: 230% de frío y los ralentiza.' },
   ],
 };
@@ -180,6 +183,10 @@ export const SLOTS = {
 // Posiciones de equipo (ring1 y ring2 aceptan anillos)
 export const EQUIP_KEYS = ['weapon', 'shield', 'helmet', 'armor', 'gloves', 'boots', 'amulet', 'earring', 'bracelet', 'ring1', 'ring2'];
 export const keyType = (k) => (k.startsWith('ring') ? 'ring' : k);
+// 14/12: los casilleros de equipo se abren con el nivel del héroe (antes a los 45 min ya tenía los 11 llenos).
+// Arma y pecho desde el principio; el resto de a uno, más o menos uno por acto.
+export const EQUIP_UNLOCK = { weapon: 1, armor: 1, helmet: 4, shield: 8, gloves: 12, boots: 16, amulet: 20, ring1: 24, earring: 28, bracelet: 32, ring2: 36 };
+export const slotUnlockLevel = (type) => EQUIP_UNLOCK[type === 'ring' ? 'ring1' : type] ?? 1;
 export const reqLevel = (G) => Math.min(MAX_LEVEL, Math.max(1, Math.floor(G * 0.5)));   // nivel de héroe requerido: sigue al nivel real del grupo (~0,55 por fase) y nunca pasa del máximo
 
 
@@ -270,14 +277,14 @@ export function genRunes() {
     for (let d = 1; d <= RUNE_DEPTH; d++) {
       const big = d % 4 === 0, extra = d % 4 === 3;
       switch (arm) {
-        case 0: if (extra) mk(arm, d, { dropP: 0.05 }, '+5% botín'); else { const v = big ? 0.15 : 0.06; mk(arm, d, { goldP: v }, '+' + pct(v) + '% oro'); } break;
-        case 1: if (extra) mk(arm, d, { speedP: 0.03 }, '+3% vel. ataque'); else { const v = big ? 0.15 : 0.06; mk(arm, d, { xpP: v }, '+' + pct(v) + '% EXP'); } break;
-        case 2: if (extra) mk(arm, d, { critAdd: 3 }, '+3% crítico'); else { const v = big ? 0.1 : 0.04; mk(arm, d, { atkP: v }, '+' + pct(v) + '% ATK'); } break;
-        default: { const v = big ? 0.12 : extra ? 0.07 : 0.04; mk(arm, d, { hpP: v }, '+' + pct(v) + '% vida'); }
+        case 0: if (extra) mk(arm, d, { dropP: 0.03 }, '+3% botín'); else { const v = big ? 0.10 : 0.04; mk(arm, d, { goldP: v }, '+' + pct(v) + '% oro'); } break;
+        case 1: if (extra) mk(arm, d, { speedP: 0.02 }, '+2% vel. ataque'); else { const v = big ? 0.10 : 0.04; mk(arm, d, { xpP: v }, '+' + pct(v) + '% EXP'); } break;
+        case 2: if (extra) mk(arm, d, { critAdd: 2 }, '+2% crítico'); else { const v = big ? 0.07 : 0.03; mk(arm, d, { atkP: v }, '+' + pct(v) + '% ATK'); } break;
+        default: { const v = big ? 0.08 : extra ? 0.05 : 0.03; mk(arm, d, { hpP: v }, '+' + pct(v) + '% vida'); }
       }
     }
   }
-  [[0, { goldP: 0.35, dropP: 0.1 }, '+35% oro / +10% botín'], [1, { xpP: 0.35, speedP: 0.06 }, '+35% EXP / +6% vel.'], [2, { atkP: 0.3, critAdd: 8 }, '+30% ATK / +8% crítico'], [3, { hpP: 0.4 }, '+40% vida']]
+  [[0, { goldP: 0.25, dropP: 0.06 }, '+25% oro / +6% botín'], [1, { xpP: 0.25, speedP: 0.04 }, '+25% EXP / +4% vel.'], [2, { atkP: 0.2, critAdd: 5 }, '+20% ATK / +5% crítico'], [3, { hpP: 0.25 }, '+25% vida']]
     .forEach(([arm, fx, label]) => mk(arm, RUNE_DEPTH + 1, fx, '★ ' + label, 5, 1));
   return nodes;
 }
@@ -310,18 +317,18 @@ export const CLASS_LOOT = {
 };
 
 export const ACTS = [
-  { name: 'Los Campos de Saint Catalina', art: 0, sky: ['#16324a', '#2f6b4f'], ground: '#2b4a2e', enemies: ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'scarecrow', 'shaman', 'boar'], boss: 'treant', terrain: 'grass',
+  { name: 'Los Campos de Saint Catalina', leader: 'goblinking', elite: 'bear', art: 0, sky: ['#16324a', '#2f6b4f'], ground: '#2b4a2e', enemies: ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'scarecrow', 'shaman', 'boar'], boss: 'treant', terrain: 'grass',
     zones: ['La Pradera de Finky', 'El Bosque de los Susurros', 'El Claro Sagrado'] },
-  { name: 'Mar del Silver', art: 4, sky: ['#1a2a5a', '#ff8a5a'], ground: '#a89060', enemies: ['stonewolf', 'gull', 'crab', 'drowned', 'jelly', 'octopus', 'siren', 'hermit'], boss: 'leviathan', terrain: 'sea',
+  { name: 'Mar del Silver', leader: 'crabking', elite: 'ghostsailor', art: 4, sky: ['#1a2a5a', '#ff8a5a'], ground: '#a89060', enemies: ['stonewolf', 'gull', 'crab', 'drowned', 'jelly', 'octopus', 'siren', 'hermit'], boss: 'leviathan', terrain: 'sea',
     zones: ['La Rambla de los Lobos', 'El Puerto Oxidado', 'El Filo del Acantilado'] },
-  { name: 'La Mazmora Roiters', art: 1, sky: ['#1b1b2f', '#3a2f55'], ground: '#34304a', enemies: ['skeleton', 'bat', 'ghost', 'spider', 'mimic', 'skarcher', 'necro'],  boss: 'lich',   terrain: 'dungeon',
+  { name: 'La Mazmora Roiters', leader: 'skelking', elite: 'deathknight', art: 1, sky: ['#1b1b2f', '#3a2f55'], ground: '#34304a', enemies: ['skeleton', 'bat', 'ghost', 'spider', 'mimic', 'skarcher', 'necro'],  boss: 'lich',   terrain: 'dungeon',
     zones: ['La Cripta Olvidada', 'Los Pasillos del Eco', 'La Cámara del Liche'] },
-  { name: 'Tierras del Fuego', art: 2,     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander', 'scorpion', 'firelem', 'brute'], boss: 'dragon', terrain: 'lava',
+  { name: 'Tierras del Fuego', leader: 'lavalord', elite: 'obsidian', art: 2,     sky: ['#3a1410', '#8a3a1a'], ground: '#4a2418', enemies: ['imp', 'golem', 'hellhound', 'salamander', 'scorpion', 'firelem', 'brute'], boss: 'dragon', terrain: 'lava',
     zones: ['Las Llanuras de Ceniza', 'Los Ríos de Lava', 'El Nido del Dragón'] },
   // Acto V (12/12): mundo tecnológico. Oficinas de neón, servidores y la base de datos; su jefe, la IA Bukowski, lo arma el usuario.
-  { name: 'La Ciudad de los Datos', art: 5, sky: ['#070a1e', '#3a1050'], ground: '#1a1a2e', enemies: ['printer', 'crtzombie', 'drone', 'sqlslime', 'serverrack', 'secbot'], boss: 'aibukowski', terrain: 'tech',
+  { name: 'La Ciudad de los Datos', leader: 'firewall', elite: 'antivirus', art: 5, sky: ['#070a1e', '#3a1050'], ground: '#1a1a2e', enemies: ['printer', 'crtzombie', 'drone', 'sqlslime', 'serverrack', 'secbot'], boss: 'aibukowski', terrain: 'tech',
     zones: ['Las Oficinas de Neón', 'La Sala de Servidores', 'La Base de Datos Profunda'] },
-  { name: 'El Vacío Final', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye', 'echo', 'voidmage', 'voidworm'], boss: 'titan', terrain: 'void', secret: true,
+  { name: 'El Vacío Final', leader: 'voidemp', elite: 'devourer', art: 3, sky: ['#0a0414', '#2a1048'], ground: '#1a1030', enemies: ['cultist', 'shadow', 'voiddemon', 'voideye', 'echo', 'voidmage', 'voidworm'], boss: 'titan', terrain: 'void', secret: true,
     zones: ['La Grieta del Abismo', 'Las Islas Flotantes', 'El Núcleo del Caos'] },
 ];
 
@@ -338,6 +345,10 @@ export const ENEMY_NAMES = {
   printer: 'Impresora poseída', crtzombie: 'Monitor zombi', drone: 'Dron de cableado', sqlslime: 'Inyección SQL', serverrack: 'Rack de servidores', secbot: 'Bot de seguridad', aibukowski: 'BUK-0WSK1',
   necro: 'Nigromante', firelem: 'Elemental de fuego', brute: 'Demonio bruto', voidmage: 'Mago del vacío', voidworm: 'Gusano del vacío',
   stonewolf: 'Lobo de piedra', gull: 'Gaviota gigante', crab: 'Cangrejo del puerto', jelly: 'Aguaviva', drowned: 'Ahogado', leviathan: 'Leviatán',
+  // líderes y élites de cada acto (14/12)
+  goblinking: 'Rey Goblin', bear: 'Oso acorazado', crabking: 'Capitán Cangrejo', ghostsailor: 'Marinero fantasma',
+  skelking: 'Rey Esqueleto', deathknight: 'Caballero de la muerte', lavalord: 'Señor de la lava', obsidian: 'Centinela de obsidiana',
+  firewall: 'Rey del Firewall', antivirus: 'Guardián Antivirus', voidemp: 'Emperador del Vacío', devourer: 'Devoraestrellas',
 };
 
 export const ENEMY_LOOK = {
@@ -349,16 +360,19 @@ export const ENEMY_LOOK = {
   printer: '#e8e8f0', crtzombie: '#7aa86a', drone: '#ff8a2a', sqlslime: '#5aff7a', serverrack: '#3ad0ff', secbot: '#7fe0ff', aibukowski: '#ff3ad0',
   shaman: '#7aff5a', boar: '#8a5a3a', siren: '#3ad0b0', hermit: '#e06a3a', skarcher: '#d8d0b8', necro: '#7aff8a', firelem: '#ff8a2a', brute: '#e03a2a', voidmage: '#c06bff', voidworm: '#9a6ad8',
   crab: '#e0553a', stonewolf: '#9a948a', gull: '#f0f0f0', jelly: '#ff7ae6', drowned: '#5affd0', leviathan: '#2a8aff',
+  goblinking: '#8ac24a', bear: '#8a5a3a', crabking: '#e0553a', ghostsailor: '#5affd0', skelking: '#e6e6d6', deathknight: '#5a8aff',
+  lavalord: '#ff6a2a', obsidian: '#ff4a2a', firewall: '#3ad0ff', antivirus: '#ff4a6a', voidemp: '#c06bff', devourer: '#9a6ad8',
 };
 
 export const UPGRADES = {
-  atk:   { name: 'Fuerza',        desc: '+10% de daño por nivel',       base: 40,  growth: 1.55, per: 0.10 },
-  hp:    { name: 'Vitalidad',     desc: '+10% de vida por nivel',       base: 40,  growth: 1.55, per: 0.10 },
-  speed: { name: 'Celeridad',     desc: '+4% vel. de ataque por nivel', base: 80,  growth: 1.6,  per: 0.04, max: 40 },
-  gold:  { name: 'Avaricia',      desc: '+10% de oro por nivel',        base: 60,  growth: 1.55, per: 0.10 },
-  drop:  { name: 'Suerte',        desc: '+4% prob. de botín por nivel', base: 100, growth: 1.65, per: 0.04, max: 30 },
-  xp:    { name: 'Sabiduría',     desc: '+10% de EXP por nivel',        base: 60,  growth: 1.55, per: 0.10 },
-  critd: { name: 'Brutalidad',    desc: '+5% de daño crítico por nivel',  base: 90, growth: 1.55, per: 0.05, max: 60 },
+  // 14/12: antes +10% por nivel a costo bajo (a las 3 h ya eran ×3 en todo). Ahora +5% y bastante más caras.
+  atk:   { name: 'Fuerza',        desc: '+7% de daño por nivel',        base: 90,  growth: 1.6,  per: 0.07 },
+  hp:    { name: 'Vitalidad',     desc: '+7% de vida por nivel',        base: 90,  growth: 1.6,  per: 0.07 },
+  speed: { name: 'Celeridad',     desc: '+2% vel. de ataque por nivel', base: 300, growth: 1.7,  per: 0.02, max: 30 },
+  gold:  { name: 'Avaricia',      desc: '+5% de oro por nivel',         base: 160, growth: 1.62, per: 0.05 },
+  drop:  { name: 'Suerte',        desc: '+2% prob. de botín por nivel', base: 350, growth: 1.75, per: 0.02, max: 25 },
+  xp:    { name: 'Sabiduría',     desc: '+6% de EXP por nivel',         base: 160, growth: 1.62, per: 0.06 },
+  critd: { name: 'Brutalidad',    desc: '+3% de daño crítico por nivel',  base: 300, growth: 1.65, per: 0.03, max: 40 },
   bag:   { name: 'Bolso',         desc: '+1 página de inventario (28 casilleros)', base: 1500, growth: 8, per: 1, max: 2 },
 };
 
@@ -399,70 +413,95 @@ export const STATUS = {
 };
 // Logros: se revisan solos; dan oro (en fases de la etapa actual) o puntos de runa
 export const ACHIEVEMENTS = [
-  { id: 'k100',   name: 'Primera guardia',      text: 'Derrotá 100 monstruos',            stat: 'kills',   n: 100,   reward: { gold: 20 } },
-  { id: 'k1000',  name: 'Mesa de ayuda',        text: 'Derrotá 1.000 monstruos',          stat: 'kills',   n: 1000,  reward: { runes: 2 } },
-  { id: 'k10000', name: 'Atención ininterrumpida', text: 'Derrotá 10.000 monstruos',      stat: 'kills',   n: 10000, reward: { runes: 4 } },
-  { id: 'e1',     name: 'Cliente difícil',      text: 'Derrotá a un enemigo élite',       stat: 'elites',  n: 1,     reward: { gold: 30 } },
-  { id: 'e50',    name: 'Cazaélites',           text: 'Derrotá 50 élites',                stat: 'elites',  n: 50,    reward: { runes: 2 } },
-  { id: 'l10',    name: 'Ronda cerrada',        text: 'Derrotá 10 líderes de oleada',     stat: 'leaders', n: 10,    reward: { gold: 60 } },
-  { id: 'l100',   name: 'Fin de turno',         text: 'Derrotá 100 líderes de oleada',    stat: 'leaders', n: 100,   reward: { runes: 3 } },
-  { id: 'b1',     name: 'Primer ticket cerrado', text: 'Vencé a tu primer jefe',          stat: 'bosses',  n: 1,     reward: { runes: 1 } },
-  { id: 'b5',     name: 'Escalamiento',         text: 'Vencé a 5 jefes',                  stat: 'bosses',  n: 5,     reward: { runes: 2 } },
-  { id: 'b20',    name: 'Leyenda de la Mesa',   text: 'Vencé a los 24 jefes del juego',   stat: 'bosses',  n: 24,    reward: { runes: 5 } },
-  { id: 'nd',     name: 'Sin bajas',            text: 'Vencé a un jefe sin que caiga nadie', stat: 'cleanBoss', n: 1,  reward: { runes: 2 } },
-  { id: 'leg',    name: '¡Eso es legendario!',  text: 'Encontrá un objeto legendario o mejor', stat: 'legend', n: 1,  reward: { gold: 80 } },
-  { id: 'st100',  name: 'Pirómano',             text: 'Aplicá 100 estados elementales',   stat: 'status',  n: 100,   reward: { gold: 40 } },
-  { id: 'pet1',   name: 'Compañía',             text: 'Conseguí una mascota',             stat: 'pets',    n: 1,     reward: { runes: 1 } },
-  { id: 'full',   name: 'La Mesa completa',     text: 'Jugá con 3 héroes',                stat: 'party',   n: 3,     reward: { runes: 1 } },
-  { id: 'nm',     name: 'Pesadilla',            text: 'Llegá a Pesadilla',                stat: 'diff',    n: 1,     reward: { runes: 2 } },
-  { id: 'hell',   name: 'Bajada al Infierno',   text: 'Llegá a Infierno',                 stat: 'diff',    n: 2,     reward: { runes: 3 } },
-  { id: 'torm',   name: 'Tormento',             text: 'Llegá a Tormento',                 stat: 'diff',    n: 3,     reward: { runes: 4 } },
+  // 14/12: más logros y más difíciles (en el acto 1 ya se juntaban 10). Los primeros: unos pocos fáciles; el resto, recorrido largo.
+  { id: 'k250',   name: 'Primera guardia',      text: 'Derrotá 250 monstruos',            stat: 'kills',   n: 250,    reward: { gold: 20 } },
+  { id: 'k2500',  name: 'Mesa de ayuda',        text: 'Derrotá 2.500 monstruos',          stat: 'kills',   n: 2500,   reward: { runes: 2 } },
+  { id: 'k25000', name: 'Atención ininterrumpida', text: 'Derrotá 25.000 monstruos',      stat: 'kills',   n: 25000,  reward: { runes: 3 } },
+  { id: 'k100000', name: 'Sin descanso',        text: 'Derrotá 100.000 monstruos',        stat: 'kills',   n: 100000, reward: { runes: 5 } },
+  { id: 'e1',     name: 'Cliente difícil',      text: 'Derrotá a un enemigo élite',       stat: 'elites',  n: 1,      reward: { gold: 30 } },
+  { id: 'e40',    name: 'Cazaélites',           text: 'Derrotá 40 élites',                stat: 'elites',  n: 40,     reward: { gold: 100 } },
+  { id: 'e100',   name: 'Casos escalados',      text: 'Derrotá 100 élites',               stat: 'elites',  n: 100,    reward: { runes: 3 } },
+  { id: 'e500',   name: 'Gerente de cuentas',   text: 'Derrotá 500 élites',               stat: 'elites',  n: 500,    reward: { runes: 5 } },
+  { id: 'l25',    name: 'Ronda cerrada',        text: 'Derrotá 25 líderes de oleada',     stat: 'leaders', n: 25,     reward: { gold: 80 } },
+  { id: 'l150',   name: 'Fin de turno',         text: 'Derrotá 150 líderes de oleada',    stat: 'leaders', n: 150,    reward: { runes: 3 } },
+  { id: 'l600',   name: 'Cierre de mes',        text: 'Derrotá 600 líderes de oleada',    stat: 'leaders', n: 600,    reward: { runes: 5 } },
+  { id: 'b1',     name: 'Primer ticket cerrado', text: 'Vencé a tu primer jefe',          stat: 'bosses',  n: 1,      reward: { runes: 1 } },
+  { id: 'b6',     name: 'Escalamiento',         text: 'Vencé a 6 jefes',                  stat: 'bosses',  n: 6,      reward: { runes: 2 } },
+  { id: 'b12',    name: 'Mesa de dos turnos',   text: 'Vencé a 12 jefes',                 stat: 'bosses',  n: 12,     reward: { runes: 3 } },
+  { id: 'b20',    name: 'Leyenda de la Mesa',   text: 'Vencé a los 24 jefes del juego',   stat: 'bosses',  n: 24,     reward: { runes: 5 } },
+  { id: 'nd',     name: 'Sin bajas',            text: 'Vencé a un jefe sin que caiga nadie', stat: 'cleanBoss', n: 1,   reward: { runes: 2 } },
+  { id: 'nd8',    name: 'Impecable',            text: 'Vencé a 8 jefes sin que caiga nadie', stat: 'cleanBoss', n: 8,   reward: { runes: 4 } },
+  { id: 'leg10',  name: 'Brillo dorado',        text: 'Encontrá 10 objetos legendarios o mejores', stat: 'legend', n: 10, reward: { gold: 100 } },
+  { id: 'imm',    name: '¡Eso es inmortal!',    text: 'Encontrá un objeto Inmortal o mejor', stat: 'immortal', n: 1,    reward: { gold: 120 } },
+  { id: 'arc',    name: 'Eso no estaba en el manual', text: 'Encontrá un objeto Arcana o mejor', stat: 'arcana', n: 1,  reward: { runes: 2 } },
+  { id: 'cel',    name: 'Bajado del cielo',     text: 'Encontrá un objeto Celestial o mejor', stat: 'celestial', n: 1,   reward: { runes: 4 } },
+  { id: 'found250', name: 'Coleccionista',      text: 'Encontrá 250 objetos',             stat: 'found',   n: 250,    reward: { gold: 60 } },
+  { id: 'found3000', name: 'Depósito lleno',    text: 'Encontrá 3.000 objetos',           stat: 'found',   n: 3000,   reward: { runes: 3 } },
+  { id: 'sold400', name: 'Remate de depósito',  text: 'Vendé 400 objetos',                stat: 'sold',    n: 400,    reward: { gold: 60 } },
+  { id: 'sold3000', name: 'Liquidación total',  text: 'Vendé 3.000 objetos',              stat: 'sold',    n: 3000,   reward: { runes: 2 } },
+  { id: 'gear8',  name: 'Primer set',           text: 'Tené 8 casilleros de equipo ocupados', stat: 'equipped', n: 8,    reward: { gold: 60 } },
+  { id: 'gear11', name: 'Equipo completo',      text: 'Tené los 11 casilleros de equipo ocupados', stat: 'equipped', n: 11, reward: { runes: 2 } },
+  { id: 'st500',  name: 'Pirómano',             text: 'Aplicá 500 estados elementales',   stat: 'status',  n: 500,    reward: { gold: 60 } },
+  { id: 'st5000', name: 'Alquimista',           text: 'Aplicá 5.000 estados elementales', stat: 'status',  n: 5000,   reward: { runes: 3 } },
+  { id: 'pet1',   name: 'Compañía',             text: 'Conseguí una mascota',             stat: 'pets',    n: 1,      reward: { runes: 1 } },
+  { id: 'pet5',   name: 'Manada',               text: 'Conseguí 5 mascotas',              stat: 'pets',    n: 5,      reward: { runes: 2 } },
+  { id: 'pet10',  name: 'Zoológico de la Mesa', text: 'Conseguí las 10 mascotas',         stat: 'pets',    n: 10,     reward: { runes: 4 } },
+  { id: 'full',   name: 'La Mesa completa',     text: 'Jugá con 3 héroes',                stat: 'party',   n: 3,      reward: { runes: 1 } },
+  { id: 'nm',     name: 'Pesadilla',            text: 'Llegá a Pesadilla',                stat: 'diff',    n: 1,      reward: { runes: 2 } },
+  { id: 'hell',   name: 'Bajada al Infierno',   text: 'Llegá a Infierno',                 stat: 'diff',    n: 2,      reward: { runes: 3 } },
+  { id: 'torm',   name: 'Tormento',             text: 'Llegá a Tormento',                 stat: 'diff',    n: 3,      reward: { runes: 4 } },
   // Los temáticos (los de cada jefe cuentan victorias en cualquier dificultad)
-  { id: 'bent',   name: 'Ticket podado',        text: 'Vencé al Ent Anciano',             stat: 'b_treant',     n: 1,  reward: { gold: 60 } },
-  { id: 'blevi',  name: 'Cola en cero',         text: 'Vencé al Leviatán',                stat: 'b_leviathan',  n: 1,  reward: { runes: 1 } },
-  { id: 'blich',  name: 'Backup restaurado',    text: 'Vencé al Lich',                    stat: 'b_lich',       n: 1,  reward: { runes: 1 } },
-  { id: 'bdrag',  name: 'Responder a todos',    text: 'Vencé al Dragón Rojo',             stat: 'b_dragon',     n: 1,  reward: { runes: 1 } },
-  { id: 'bbuk',   name: 'Fuera de horario',     text: 'Desconectá a BUK-0WSK1',           stat: 'b_aibukowski', n: 1,  reward: { runes: 2 } },
-  { id: 'btit',   name: 'Rollback',             text: 'Vencé al Titán del Caos',          stat: 'b_titan',      n: 1,  reward: { runes: 2 } },
+  { id: 'bent',   name: 'Ticket podado',        text: 'Vencé al Ent Anciano',             stat: 'b_treant',     n: 1, reward: { gold: 60 } },
+  { id: 'blevi',  name: 'Cola en cero',         text: 'Vencé al Leviatán',                stat: 'b_leviathan',  n: 1, reward: { runes: 1 } },
+  { id: 'blich',  name: 'Backup restaurado',    text: 'Vencé al Lich',                    stat: 'b_lich',       n: 1, reward: { runes: 1 } },
+  { id: 'bdrag',  name: 'Responder a todos',    text: 'Vencé al Dragón Rojo',             stat: 'b_dragon',     n: 1, reward: { runes: 1 } },
+  { id: 'bbuk',   name: 'Fuera de horario',     text: 'Desconectá a BUK-0WSK1',           stat: 'b_aibukowski', n: 1, reward: { runes: 2 } },
+  { id: 'btit',   name: 'Rollback',             text: 'Vencé al Titán del Caos',          stat: 'b_titan',      n: 1, reward: { runes: 2 } },
   { id: 'bbuk4',  name: 'Desenchufado',         text: 'Vencé a BUK-0WSK1 en las 4 dificultades', stat: 'b_aibukowski', n: 4, reward: { runes: 3 } },
-  { id: 'ult50',  name: 'Modo anime',           text: 'Lanzá 50 ultis',                   stat: 'ultis',   n: 50,    reward: { runes: 1 } },
-  { id: 'ult500', name: 'Opening completo',     text: 'Lanzá 500 ultis',                  stat: 'ultis',   n: 500,   reward: { runes: 3 } },
-  { id: 'dod',    name: 'Ni me tocó',           text: 'Esquivá 500 golpes',               stat: 'dodges',  n: 500,   reward: { gold: 80 } },
-  { id: 'wipe1',  name: 'Se cayó el sistema',   text: 'Que caiga todo el grupo (pasa)',   stat: 'wipes',   n: 1,     reward: { gold: 25 } },
-  { id: 'wipe25', name: 'Reinicio y sigo',      text: 'Levantate de 25 caídas del grupo', stat: 'wipes',   n: 25,    reward: { runes: 1 } },
-  { id: 'sold',   name: 'Remate de depósito',   text: 'Vendé 200 objetos',                stat: 'sold',    n: 200,   reward: { gold: 60 } },
-  { id: 'arc',    name: 'Eso no estaba en el manual', text: 'Encontrá un objeto Arcana o mejor', stat: 'arcana', n: 1, reward: { runes: 2 } },
-  { id: 'cel',    name: 'Bajado del cielo',     text: 'Encontrá un objeto Celestial o mejor', stat: 'celestial', n: 1, reward: { runes: 4 } },
-  { id: 'rich',   name: 'Aguinaldo',            text: 'Juntá 1.000.000 de oro',           stat: 'gold',    n: 1e6,   reward: { runes: 1 } },
-  { id: 'rich2',  name: 'Dólar blue',           text: 'Juntá 1.000.000.000 de oro',       stat: 'gold',    n: 1e9,   reward: { runes: 3 } },
-  { id: 'lv50',   name: 'Semi senior',          text: 'Llevá un héroe al nivel 50',       stat: 'maxlvl',  n: 50,    reward: { runes: 1 } },
-  { id: 'lv100',  name: 'Senior',               text: 'Llevá un héroe al nivel 100',      stat: 'maxlvl',  n: 100,   reward: { runes: 3 } },
-  { id: 'pas',    name: 'Especialista',         text: 'Subí una pasiva al máximo',        stat: 'passMax', n: 1,     reward: { gold: 60 } },
-  { id: 'skm',    name: 'Dominio total',        text: 'Subí una habilidad al máximo',     stat: 'skMax',   n: 1,     reward: { runes: 2 } },
-  { id: 'pet10',  name: 'Zoológico de la Mesa', text: 'Conseguí las 10 mascotas',         stat: 'pets',    n: 10,    reward: { runes: 4 } },
+  { id: 'ult100', name: 'Modo anime',           text: 'Lanzá 100 ultis',                  stat: 'ultis',   n: 100,    reward: { runes: 1 } },
+  { id: 'ult600', name: 'Opening completo',     text: 'Lanzá 600 ultis',                  stat: 'ultis',   n: 600,    reward: { runes: 3 } },
+  { id: 'ult3000', name: 'Temporada entera',    text: 'Lanzá 3.000 ultis',                stat: 'ultis',   n: 3000,   reward: { runes: 5 } },
+  { id: 'dod1500', name: 'Ni me tocó',          text: 'Esquivá 1.500 golpes',             stat: 'dodges',  n: 1500,   reward: { gold: 80 } },
+  { id: 'dod10000', name: 'Intocable',          text: 'Esquivá 10.000 golpes',            stat: 'dodges',  n: 10000,  reward: { runes: 3 } },
+  { id: 'wipe1',  name: 'Se cayó el sistema',   text: 'Que caiga todo el grupo (pasa)',   stat: 'wipes',   n: 1,      reward: { gold: 25 } },
+  { id: 'wipe25', name: 'Reinicio y sigo',      text: 'Levantate de 25 caídas del grupo', stat: 'wipes',   n: 25,     reward: { runes: 1 } },
+  { id: 'wipe100', name: 'Resiliente',          text: 'Levantate de 100 caídas del grupo', stat: 'wipes',  n: 100,    reward: { runes: 2 } },
+  { id: 'rich',   name: 'Aguinaldo',            text: 'Juntá 1.000.000 de oro',           stat: 'gold',    n: 1e6,    reward: { runes: 1 } },
+  { id: 'rich2',  name: 'Dólar blue',           text: 'Juntá 1.000.000.000 de oro',       stat: 'gold',    n: 1e9,    reward: { runes: 3 } },
+  { id: 'rich3',  name: 'Fondo de inversión',   text: 'Juntá 1.000.000.000.000 de oro',   stat: 'gold',    n: 1e12,   reward: { runes: 5 } },
+  { id: 'lv25',   name: 'Junior',               text: 'Llevá un héroe al nivel 25',       stat: 'maxlvl',  n: 25,     reward: { gold: 50 } },
+  { id: 'lv50',   name: 'Semi senior',          text: 'Llevá un héroe al nivel 50',       stat: 'maxlvl',  n: 50,     reward: { runes: 1 } },
+  { id: 'lv75',   name: 'Senior',               text: 'Llevá un héroe al nivel 75',       stat: 'maxlvl',  n: 75,     reward: { runes: 2 } },
+  { id: 'lv100',  name: 'Arquitecto',           text: 'Llevá un héroe al nivel 100',      stat: 'maxlvl',  n: 100,    reward: { runes: 4 } },
+  { id: 'pas',    name: 'Especialista',         text: 'Subí una pasiva al máximo',        stat: 'passMax', n: 1,      reward: { gold: 60 } },
+  { id: 'pas3',   name: 'Multiespecialista',    text: 'Subí tres pasivas al máximo',      stat: 'passMax', n: 3,      reward: { runes: 3 } },
+  { id: 'skm',    name: 'Dominio total',        text: 'Subí una habilidad al máximo',     stat: 'skMax',   n: 1,      reward: { runes: 2 } },
+  { id: 'skm2',   name: 'Maestro del oficio',   text: 'Subí poder y ulti de un héroe al máximo', stat: 'skMax', n: 2,   reward: { runes: 4 } },
+  { id: 'up60',   name: 'Inversionista',        text: 'Sumá 60 niveles de mejoras',       stat: 'upsTotal', n: 60,    reward: { gold: 100 } },
+  { id: 'up250',  name: 'Capitalista',          text: 'Sumá 250 niveles de mejoras',      stat: 'upsTotal', n: 250,   reward: { runes: 4 } },
 ];
 
 // ---------- Pasivas de cada héroe (idea de la guía de Task Bar Hero) ----------
 // 1 punto cada 4 niveles del héroe. 6 pasivas por clase, hasta 5 niveles cada una; la de cada escalón se abre al haber
 // gastado 5 puntos más (0, 5, 10, 15, 20, 25). Reiniciarlas es gratis.
 // stat: atkP / hpP (fracción), crit / dodge (puntos de %), critD (suma al multiplicador), spdP, dr, lifesteal, cast, killHeal, healP
-export const PASSIVE_EVERY = 4;
+export const PASSIVE_EVERY = 4;   // antes 4 (14/12)
 export const PASSIVE_MAX = 5;
 export const PASSIVES = {
-  knight:   [{ id: 'k1', name: 'Vitalidad', stat: 'hpP', per: 0.024 }, { id: 'k2', name: 'Fuerza', stat: 'atkP', per: 0.018 }, { id: 'k3', name: 'Coraza', stat: 'dr', per: 0.012 },
-             { id: 'k4', name: 'Bloqueo', stat: 'dodge', per: 0.5 }, { id: 'k5', name: 'Sed de batalla', stat: 'killHeal', per: 0.0036 }, { id: 'k6', name: 'Inquebrantable', stat: 'hpP', per: 0.042 }],
-  ranger:   [{ id: 'r1', name: 'Velocidad', stat: 'spdP', per: 0.018 }, { id: 'r2', name: 'Puntería', stat: 'crit', per: 1 }, { id: 'r3', name: 'Flechas pesadas', stat: 'atkP', per: 0.024 },
-             { id: 'r4', name: 'Esquiva', stat: 'dodge', per: 1 }, { id: 'r5', name: 'Robo de vida', stat: 'lifesteal', per: 0.0048 }, { id: 'r6', name: 'Ráfaga', stat: 'spdP', per: 0.03 }],
-  sorcerer: [{ id: 's1', name: 'Poder arcano', stat: 'atkP', per: 0.024 }, { id: 's2', name: 'Crítico', stat: 'crit', per: 1 }, { id: 's3', name: 'Daño crítico', stat: 'critD', per: 0.048 },
-             { id: 's4', name: 'Lanzamiento', stat: 'cast', per: 0.03 }, { id: 's5', name: 'Escudo arcano', stat: 'hpP', per: 0.024 }, { id: 's6', name: 'Concentración', stat: 'atkP', per: 0.042 }],
-  priest:   [{ id: 'p1', name: 'Plegaria', stat: 'healP', per: 0.036 }, { id: 'p2', name: 'Vida', stat: 'hpP', per: 0.024 }, { id: 'p3', name: 'Lanzamiento', stat: 'cast', per: 0.03 },
-             { id: 'p4', name: 'Coraza sagrada', stat: 'dr', per: 0.012 }, { id: 'p5', name: 'Fe', stat: 'atkP', per: 0.024 }, { id: 'p6', name: 'Santuario', stat: 'healP', per: 0.06 }],
-  hunter:   [{ id: 'h1', name: 'Crítico', stat: 'crit', per: 1 }, { id: 'h2', name: 'Fuerza', stat: 'atkP', per: 0.024 }, { id: 'h3', name: 'Daño crítico', stat: 'critD', per: 0.06 },
-             { id: 'h4', name: 'Esquiva', stat: 'dodge', per: 0.5 }, { id: 'h5', name: 'Recarga rápida', stat: 'spdP', per: 0.018 }, { id: 'h6', name: 'Instinto', stat: 'atkP', per: 0.042 }],
-  chef:     [{ id: 'c1', name: 'Buen comer', stat: 'hpP', per: 0.03 }, { id: 'c2', name: 'Sartén pesada', stat: 'atkP', per: 0.024 }, { id: 'c3', name: 'Delantal', stat: 'dr', per: 0.012 },
-             { id: 'c4', name: 'Bocado', stat: 'killHeal', per: 0.0036 }, { id: 'c5', name: 'Fuego alto', stat: 'cast', per: 0.03 }, { id: 'c6', name: 'Banquete eterno', stat: 'hpP', per: 0.042 }],
-  fisher:   [{ id: 'f1', name: 'Paciencia', stat: 'spdP', per: 0.018 }, { id: 'f2', name: 'Caña reforzada', stat: 'atkP', per: 0.024 }, { id: 'f3', name: 'Vida', stat: 'hpP', per: 0.024 },
-             { id: 'f4', name: 'Escurridizo', stat: 'dodge', per: 0.5 }, { id: 'f5', name: 'Carnada', stat: 'cast', per: 0.03 }, { id: 'f6', name: 'Marea alta', stat: 'atkP', per: 0.042 }],
+  knight:   [{ id: 'k1', name: 'Vitalidad', stat: 'hpP', per: 0.0192 }, { id: 'k2', name: 'Fuerza', stat: 'atkP', per: 0.0144 }, { id: 'k3', name: 'Coraza', stat: 'dr', per: 0.0096 },
+             { id: 'k4', name: 'Bloqueo', stat: 'dodge', per: 0.4 }, { id: 'k5', name: 'Sed de batalla', stat: 'killHeal', per: 0.0028 }, { id: 'k6', name: 'Inquebrantable', stat: 'hpP', per: 0.0336 }],
+  ranger:   [{ id: 'r1', name: 'Velocidad', stat: 'spdP', per: 0.0144 }, { id: 'r2', name: 'Puntería', stat: 'crit', per: 0.8 }, { id: 'r3', name: 'Flechas pesadas', stat: 'atkP', per: 0.0192 },
+             { id: 'r4', name: 'Esquiva', stat: 'dodge', per: 0.8 }, { id: 'r5', name: 'Robo de vida', stat: 'lifesteal', per: 0.0038 }, { id: 'r6', name: 'Ráfaga', stat: 'spdP', per: 0.024 }],
+  sorcerer: [{ id: 's1', name: 'Poder arcano', stat: 'atkP', per: 0.0192 }, { id: 's2', name: 'Crítico', stat: 'crit', per: 0.8 }, { id: 's3', name: 'Daño crítico', stat: 'critD', per: 0.0384 },
+             { id: 's4', name: 'Lanzamiento', stat: 'cast', per: 0.024 }, { id: 's5', name: 'Escudo arcano', stat: 'hpP', per: 0.0192 }, { id: 's6', name: 'Concentración', stat: 'atkP', per: 0.0336 }],
+  priest:   [{ id: 'p1', name: 'Plegaria', stat: 'healP', per: 0.0288 }, { id: 'p2', name: 'Vida', stat: 'hpP', per: 0.0192 }, { id: 'p3', name: 'Lanzamiento', stat: 'cast', per: 0.024 },
+             { id: 'p4', name: 'Coraza sagrada', stat: 'dr', per: 0.0096 }, { id: 'p5', name: 'Fe', stat: 'atkP', per: 0.0192 }, { id: 'p6', name: 'Santuario', stat: 'healP', per: 0.048 }],
+  hunter:   [{ id: 'h1', name: 'Crítico', stat: 'crit', per: 0.8 }, { id: 'h2', name: 'Fuerza', stat: 'atkP', per: 0.0192 }, { id: 'h3', name: 'Daño crítico', stat: 'critD', per: 0.048 },
+             { id: 'h4', name: 'Esquiva', stat: 'dodge', per: 0.4 }, { id: 'h5', name: 'Recarga rápida', stat: 'spdP', per: 0.0144 }, { id: 'h6', name: 'Instinto', stat: 'atkP', per: 0.0336 }],
+  chef:     [{ id: 'c1', name: 'Buen comer', stat: 'hpP', per: 0.024 }, { id: 'c2', name: 'Sartén pesada', stat: 'atkP', per: 0.0192 }, { id: 'c3', name: 'Delantal', stat: 'dr', per: 0.0096 },
+             { id: 'c4', name: 'Bocado', stat: 'killHeal', per: 0.0028 }, { id: 'c5', name: 'Fuego alto', stat: 'cast', per: 0.024 }, { id: 'c6', name: 'Banquete eterno', stat: 'hpP', per: 0.0336 }],
+  fisher:   [{ id: 'f1', name: 'Paciencia', stat: 'spdP', per: 0.0144 }, { id: 'f2', name: 'Caña reforzada', stat: 'atkP', per: 0.0192 }, { id: 'f3', name: 'Vida', stat: 'hpP', per: 0.0192 },
+             { id: 'f4', name: 'Escurridizo', stat: 'dodge', per: 0.4 }, { id: 'f5', name: 'Carnada', stat: 'cast', per: 0.024 }, { id: 'f6', name: 'Marea alta', stat: 'atkP', per: 0.0336 }],
 };
 // nivel esperado de un héroe en una fase (medido en la simulación): si lo pasa por más de 6, gana menos EXP
 export const areaLevel = (G) => Math.min(100, Math.round(G <= 50 ? G * 0.96 : G <= 100 ? 48 + (G - 50) * 0.62 : 79 + (G - 100) * 0.38));

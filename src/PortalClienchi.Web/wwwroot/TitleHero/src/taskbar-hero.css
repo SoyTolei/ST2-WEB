@@ -1230,3 +1230,6 @@ html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { margin-top: 44px;
 .tbh-root button.tbh-intro-snd:hover { filter: brightness(1.2); transform: translateY(-1px); }
 html.tbh-mobile .tbh-root button.tbh-intro-snd { width: 40px; height: 28px; border-width: 4px; border-image-width: 9px 12px; }
 html.tbh-mobile .tbh-root button.tbh-intro-snd img { width: 18px; height: 18px; }
+/* casilleros de equipo que todavía no se abrieron: candado y tooltip con el nivel */
+.tbh-cell.eq.lockd { cursor: help; background: #0d0b07; border-color: #30291a; }
+.tbh-cell.eq.lockd > * { opacity: .55; }

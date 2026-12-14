@@ -3,7 +3,7 @@ import {
   W, FRONT_X, SPAWN_X, SCROLL_SPEED, HERO_GAP, KILLS_PER_STAGE, MAX_OFFLINE_SEC, MAX_LEVEL,
   TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
-  EQUIP_KEYS, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
+  EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
   DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, areaLevel,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
@@ -296,7 +296,7 @@ export class Game {
       killHeal: (c.killHeal || 0) + P.killHeal, healP: P.healP,
       type: cd.type,
       critD: cd.critD + mods.critd / 100 + (this.upMult('critd') - 1) + P.critD,
-      castSpd: 1 + mods.cast / 100 + P.cast,
+      castSpd: Math.min(1.8, 1 + mods.cast / 100 + P.cast),   // tope: la carga de poderes y ultis no pasa de ×1,8
       // multiplicador por tipo de daño (socket de tipo + FÍSICO % de inscripción)
       typeMult: { phys: 1 + mods.physp / 100, fire: 1 + mods.firep / 100, cold: 1 + mods.coldp / 100, light: 1 + mods.lightp / 100, chaos: 1 },
     };
@@ -328,7 +328,7 @@ export class Game {
     if (!h || !sk || !this.skillUnlocked(i, sk)) return false;
     const lvl = this.skillLvl(i, id);
     if (lvl >= SKILL_MAX) return false;
-    const cost = skillCost(lvl);
+    const cost = skillCost(lvl, sk.unlock >= 20);
     if (this.s.gold < cost) return false;
     this.s.gold -= cost;
     (h.skills ||= {})[id] = lvl + 1;
@@ -382,7 +382,7 @@ export class Game {
     this.skillList(i).forEach((sk) => {
       if (!this.skillUnlocked(i, sk)) return;
       if (sk.kind === 'cd') {
-        if (r.cds[sk.id] === undefined) r.cds[sk.id] = sk.cd * (0.3 + this.rng() * 0.4);   // no salen todas a la vez
+        if (r.cds[sk.id] === undefined) r.cds[sk.id] = sk.cd * (0.45 + this.rng() * 0.4);   // no salen todas a la vez
         if (!engaged) return;
         r.cds[sk.id] -= dt * st.castSpd;
         if (r.cds[sk.id] > 0) return;
@@ -413,7 +413,10 @@ export class Game {
     const solo = G <= 10 ? 0.9 - 0.12 * (G - 1) / 9 : G <= 20 ? 0.62 - 0.12 * (G - 11) / 9
       : G <= 50 ? 0.64 + 0.14 * (G - 21) / 29 : G <= 60 ? 0.8 + 0.2 * (G - 51) / 9 : 1;
     const late = LATE[Math.max(0, Math.min(Math.round(G), LATE.length - 1))];
-    const soloHp = solo * late.h, soloAtk = solo * late.a;
+    // 14/12: mejoras, pasivas y runas aflojadas (eran muy fuertes), así que la curva de los enemigos se suaviza desde la fase 12:
+    // sin esto el acto 4 en adelante se volvía una pared (la simulación pasaba de 48 a más de 100 horas).
+    const ease = Math.max(0.2, Math.pow(0.98, Math.max(0, G - 12))), easeA = Math.max(0.3, Math.pow(0.988, Math.max(0, G - 12)));
+    const soloHp = solo * late.h * ease, soloAtk = solo * late.a * easeA;
     return {
       hp: 56 * g(TUNING.hpG) * (boss ? (G <= 10 ? 12 : G <= 20 ? 11.25 : G > 40 && G <= 50 ? 12 : 20) : 1) * soloHp,
       atk: 4.4 * g(TUNING.atkG) * (boss ? (G <= 10 ? 2.35 : 2.6) : 1) * soloAtk,
@@ -434,6 +437,8 @@ export class Game {
       case 'gold': return s.gold || 0;
       case 'maxlvl': return Math.max(0, ...s.heroes.map((h) => h.level || 0));
       case 'passMax': return Math.max(0, ...s.heroes.map((h) => Object.values(h.passives || {}).filter((l) => l >= PASSIVE_MAX).length));
+      case 'equipped': return Math.max(0, ...s.heroes.map((h) => Object.values(h.equip || {}).filter(Boolean).length));
+      case 'upsTotal': return Object.keys(UPGRADES).reduce((a, k) => a + (k === 'bag' ? 0 : this.upLevel(k)), 0);
       case 'skMax': return Math.max(0, ...s.heroes.map((h) => Object.values(h.skills || {}).filter((l) => l >= SKILL_MAX).length));
       default: return ss[a.stat] || 0;
     }
@@ -460,17 +465,8 @@ export class Game {
     if (this.freeze > 0) { this.freeze -= dt; return; }     // hit stop: todo se congela un instante
     this.time += dt;
     if (this.buff.t > 0) this.buff.t -= dt;
-    // Perdió con el jefe: entrena en la fase 9 (doble EXP) hasta subir un nivel, o como mucho 4 min, y vuelve a desafiarlo solo.
-    if (s.bossWait) {
-      s.bossTrain ||= { lvl: this.topLevel(), t: 0 };
-      s.bossTrain.t += dt;
-      if (this.topLevel() > s.bossTrain.lvl || s.bossTrain.t > 240) {
-        s.bossWait = false; s.bossTrain = null;
-        const l = this.cur();
-        if (l.s === BOSS_STAGE) this.say(`¡Revancha contra ${ENEMY_NAMES[ACTS[l.a].boss]}!`, '#ffb02e');
-        this.emit('dirty');
-      }
-    }
+    // (14/12) Ya no hay «entrenando»: si el jefe te gana volvés a la fase 9 como en cualquier derrota. Partidas viejas con la espera: se limpia.
+    if (s.bossWait) { s.bossWait = false; s.bossTrain = null; }
 
     for (const f of this.fx) f.t += dt;
     this.fx = this.fx.filter((f) => f.t < f.life);
@@ -669,15 +665,17 @@ export class Game {
     const key = this.locLabel();
     this.wipes = this.wipes?.key === key ? { key, n: this.wipes.n + 1 } : { key, n: 1 };
     if (wasBoss && !s.farm) {
+      // el jefe te ganó: se vuelve a la fase 9 (hay que completarla otra vez para que el jefe reaparezca)
       const name = ENEMY_NAMES[ACTS[this.cur().a].boss];
-      s.bossWait = true; s.bossTrain = { lvl: this.topLevel(), t: 0 };
-      this.say(`${name} te ganó. Entrenás en la fase 9 (doble EXP) hasta subir de nivel y después, revancha.`, '#ff5555');
-      this.emit('hint', { text: `<b>${name} te ganó.</b> Entrenás en la fase 9 hasta subir de nivel y vas a la revancha solo.` + (this.wipeTip() ? '<br>' + this.wipeTip() : '') });
+      s.loc.s = Math.max(1, BOSS_STAGE - 1); s.fellBack = globalStage(s.loc);
+      this.say(`${name} te ganó. Volvés a ${this.locLabel()}.`, '#ff5555');
+      this.emit('hint', { text: `<b>${name} te ganó.</b> Volvés a la fase 9: subí de nivel, equipate y volvé a por él.` + (this.wipeTip() ? '<br>' + this.wipeTip() : '') });
     } else {
-      // retrocede UNA fase; si vuelve a caer en la fase a la que retrocedió, se queda ahí
+      // primera caída en una fase: se reinicia esa fase (con la EXP y el botín que ya juntaste). Si cae dos veces seguidas
+      // en la misma, retrocede UNA fase para farmear algo más fácil; si vuelve a caer en la que retrocedió, se queda ahí.
       const here = globalStage(s.loc);
-      if (!s.farm && s.loc.s > 1 && s.fellBack !== here) { s.loc.s--; s.fellBack = globalStage(s.loc); this.say('Tu grupo fue derrotado. Retrocedes a ' + this.locLabel() + '.', '#ff5555'); }
-      else this.say('Tu grupo fue derrotado. Seguís en ' + this.locLabel() + '.', '#ff5555');
+      if (!s.farm && s.loc.s > 1 && this.wipes.n >= 2 && s.fellBack !== here) { s.loc.s--; s.fellBack = globalStage(s.loc); this.say('Tu grupo cayó dos veces. Retrocedés a ' + this.locLabel() + '.', '#ff5555'); }
+      else this.say('Tu grupo fue derrotado. Reintentás ' + this.locLabel() + '.', '#ff5555');
       if (this.wipes.n >= 2 && this.wipeTip()) this.emit('hint', { text: `<b>Otra vez derrotado en ${key}.</b> ` + this.wipeTip() });
     }
     this.rt.forEach((r, i) => { r.dead = false; r.hp = this.heroStats(i).maxHp; });
@@ -735,12 +733,14 @@ export class Game {
     for (let i = 0; i < n; i++) {
       const pool = l.d === 0 ? act.enemies.filter((k) => !LATE_ENEMIES.has(k)) : act.enemies;   // los nuevos aparecen desde Pesadilla
       const kind = pool[Math.floor(this.rng() * pool.length)];   // cada uno de un tipo al azar (mezcla)
-      const e = this.makeEnemy(kind, st, false, i, x);
-      e.hold = hold;
-      // el último de la fase es el líder de la oleada; además, de vez en cuando, uno sale élite
+      // el último de la fase es el líder de la oleada; además, de vez en cuando, uno sale élite.
+      // 14/12: cada acto tiene su propio líder (coronado) y su élite, con dibujo propio (antes eran un común agrandado).
       const last = !hold && i === n - 1 && s.kills + n >= KILLS_PER_STAGE && this.leaderAt !== G;
+      const isElite = !last && G >= 2 && !eliteDone && this.rng() < ELITE_CHANCE;
+      const e = this.makeEnemy(last && act.leader ? act.leader : isElite && act.elite ? act.elite : kind, st, false, i, x);
+      e.hold = hold;
       if (last) { this.leaderAt = G; this.makeLeader(e); this.emit('leader', { x: e.x }); }
-      else if (G >= 2 && !eliteDone && this.rng() < ELITE_CHANCE) { eliteDone = true; this.makeElite(e); }
+      else if (isElite) { eliteDone = true; this.makeElite(e); }
       this.enemies.push(e);
       x += 30 + Math.floor(this.rng() * 26);                                  // se separan: no vienen pegados
     }
@@ -881,7 +881,9 @@ export class Game {
     for (let k = 0; k < drops; k++) {
       const it = this.rollItem(this.curG(), k === 0 ? CHESTS[chest].min : 0);
       bestRarity = Math.max(bestRarity, it.rarity);
+      ss.found = (ss.found || 0) + 1;
       if (it.rarity >= 3) ss.legend = (ss.legend || 0) + 1;
+      if (it.rarity >= 4) ss.immortal = (ss.immortal || 0) + 1;
       if (it.rarity >= 5) ss.arcana = (ss.arcana || 0) + 1;
       if (it.rarity >= 7) ss.celestial = (ss.celestial || 0) + 1;
       this.addItem(it, e.x, k === 0 ? chest : 'normal');
@@ -970,7 +972,9 @@ export class Game {
 
   rollItem(G, minRarity = 0) {
     G = Math.max(1, Math.round(G));
-    const slotIds = Object.keys(SLOTS);
+    // solo caen objetos de casilleros que algún héroe del grupo ya tiene abiertos
+    const top = Math.max(1, ...this.s.heroes.map((h) => h.level || 1));
+    const slotIds = Object.keys(SLOTS).filter((k) => top >= slotUnlockLevel(k));
     return this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)], G, Math.max(minRarity, this.rollRarity().id));
   }
 
@@ -1034,12 +1038,13 @@ export class Game {
   equipKeyFor(it, heroIdx) {
     const eq = this.s.heroes[heroIdx].equip;
     if (it.slot !== 'ring') return it.slot;
+    if (this.s.heroes[heroIdx].level < EQUIP_UNLOCK.ring2) return 'ring1';   // el 2º anillo todavía no se abrió
     if (!eq.ring1) return 'ring1';
     if (!eq.ring2) return 'ring2';
     return this.powerWith(heroIdx, 'ring1', it) >= this.powerWith(heroIdx, 'ring2', it) ? 'ring1' : 'ring2';   // reemplaza el anillo que menos aporta
   }
   fitsClass(it, cls) { return !it.cls || it.cls === cls; }
-  canEquip(it, heroIdx) { const h = this.s.heroes[heroIdx]; return !!h && this.fitsClass(it, h.cls) && h.level >= (it.req || 1); }
+  canEquip(it, heroIdx) { const h = this.s.heroes[heroIdx]; return !!h && this.fitsClass(it, h.cls) && h.level >= (it.req || 1) && h.level >= slotUnlockLevel(it.slot); }
   equip(itemId, heroIdx) {
     const s = this.s;
     const idx = s.inventory.findIndex((x) => x.id === itemId);
@@ -1098,7 +1103,7 @@ export class Game {
     // 1) Hueco vacío: entra el mejor objeto de ese tipo, aunque no “gane” por puntaje contra otra pieza.
     for (const i of order) {
       for (const key of EQUIP_KEYS) {
-        if (this.s.heroes[i].equip[key]) continue;
+        if (this.s.heroes[i].equip[key] || this.s.heroes[i].level < (EQUIP_UNLOCK[key] ?? 1)) continue;
         let best = null, sc = -1;
         for (const it of this.s.inventory) {
           if (!fits(it, key) || !this.canEquip(it, i)) continue;

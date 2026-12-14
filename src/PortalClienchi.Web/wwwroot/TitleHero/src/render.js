@@ -2122,12 +2122,12 @@ export class Renderer {
     const hk = e.hit > 0 ? e.hit / 0.06 : 0;
     const shake = hk > 0.35 ? (Math.floor(g.time * 90) % 2 ? 1 : -1) : 0;
     const jAmt = jigAmt * (walking ? 1 : 0.55);
-    const big = standIn ? 2.3 : e.mini ? 0.6 : e.leader ? 1.45 : e.elite ? 1.22 : 1;   // el líder de la oleada y los élites, más grandes (el jefe provisorio, mucho más)
+    const big = standIn ? 2.3 : e.mini ? 0.6 : e.leader ? 1.04 : e.elite ? 1 : 1;   // el líder de la oleada y los élites, más grandes (el jefe provisorio, mucho más)
     const sxm = (1 - (jig - 0.5) * 0.28 * jAmt) * (1 + 0.1 * hk) * big;
     let sym = (1 + (jig - 0.5) * 0.36 * jAmt) * (1 - 0.1 * hk) * big;
     let sxb = 1;
     if (e.boss && !walking && e.atkAnim <= 0) { const b = Math.sin(g.time * 1.7 + (e.slot || 0)) * 0.025; sym *= 1 + b; sxb = 1 - b * 0.5; }   // respira pesado
-    const sh0 = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.45 : e.elite ? 1.22 : 1);
+    const sh0 = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.04 : e.elite ? 1 : 1);
     this.enemyLife(e, ex, y, dt, walking, sh0, phase);
     this.eliteAura(e, ex, y, sh0, dt);
     if (walking && AFTER.has(e.kind)) for (let k = 3; k >= 1; k--) S.draw(ctx, key, ex + lunge + sway + k * 4, y, g.time, { anim: an.name, t: an.t, flip: true, alpha: 0.22 * (1 - k / 4) * emerge });   // ecos de los espectrales
@@ -2156,7 +2156,7 @@ export class Renderer {
       ctx.beginPath(); ctx.ellipse(ex + lunge + sway, y - sh0 * 0.45, 10 + 4 * pulse, sh0 * 0.4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
-    const sh = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.45 : e.elite ? 1.22 : 1);
+    const sh = (S.height(key) || (e.boss ? 27 : 13)) * (standIn ? 2.3 : e.leader ? 1.04 : e.elite ? 1 : 1);
     this.statusFx(e, ex, y, sh, dt);
     if (stunned) {                                   // estrellitas (aturdido) o cristales (congelado) girando sobre la cabeza
       const ice = e.stunKind === 'ice';
@@ -2171,7 +2171,7 @@ export class Renderer {
     }
     if (e.slow > 0 && this.fx.on && Math.random() < 0.3) this.fx.add({ x: mx(ex) + (Math.random() - 0.5) * 10, y: GROUND_Y - Math.random() * 14, vy: -8, life: 0.4, color: '#7fd0ff', glow: true });
     const bw = e.boss ? 30 : e.leader ? 22 : e.elite ? 18 : 14;
-    const top = Math.max((e.boss ? 7 : 3) - TOP, y - sh - (e.boss ? 10 : 9));
+    const top = Math.max((e.boss ? 7 : 3) - TOP + (e.leader || e.elite ? 12 : 0), y - sh - (e.boss ? 10 : 9));   // líder y élite: lugar arriba para su corona/calavera
     this.bar(ex - bw / 2, top, bw, 2, e.hp / e.maxHp, e.boss ? '#ffb02e' : e.elite ? ELITE_AFFIXES[e.elite].color : e.leader ? '#ffffff' : '#ff5a5a', e, !!e.boss);
     // marca arriba de la barra (PixelLab): corona dorada del líder, calavera con el color del élite; flotan y brillan
     const mxp = Math.round(ex), mbob = Math.round(Math.sin(g.time * 3 + (e.slot || 0)) * 1), myp = Math.round(top) - 2 + mbob;

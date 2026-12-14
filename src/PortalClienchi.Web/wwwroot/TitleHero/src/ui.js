@@ -8,7 +8,7 @@ import { BAG_PAGE } from './engine.js';
 import {
   CLASSES, FREE_CLASSES, SLOTS, RARITIES, UPGRADES, upgradeCost, xpToNext, KILLS_PER_STAGE, MAX_LEVEL,
   DIFFICULTIES, BOSS_STAGE, PETS, RUNES, RUNE_ARMS, RUNE_UNLOCK_LEVEL, ACTS, STAGES_PER_DIFF, TOTAL_STAGES,
-  ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES, ACHIEVEMENTS, PASSIVES, PASSIVE_MAX, PASSIVE_EVERY,
+  ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES, ACHIEVEMENTS, PASSIVES, PASSIVE_MAX, PASSIVE_EVERY,
 } from './data.js';
 
 const fmt = (n) => {
@@ -379,6 +379,11 @@ export class UI {
         this.tip.innerHTML = this.runeTipHtml(n);
         this.tip.hidden = false; this.moveTip(e); return;
       }
+      if (t === 'eqlock') {
+        const n = SLOTS[keyType(tipEl.dataset.slot)].name;
+        this.tip.innerHTML = `<div class="tbh-tipname">${this.ico('lock', 14)} ${esc(n)}</div><div>Se abre al llegar al <b>nivel ${tipEl.dataset.lvl}</b>.</div>`;
+        this.tip.hidden = false; this.moveTip(e); return;
+      }
       if (t === 'slot') {
         const k = +tipEl.dataset.slot;
         this.tip.innerHTML = `<div class="tbh-tipname">${this.ico('lock', 14)} Slot ${k + 1}</div><div>${this.slotNote(k)}</div>`;
@@ -442,7 +447,7 @@ export class UI {
   tryEquip(id, hero) {
     const g = this.g, it = g.s.inventory.find((x) => x.id === id);
     if (!it) return false;
-    if (!g.canEquip(it, hero)) { this.toast(`${esc(CLASSES[g.s.heroes[hero].cls].name)} necesita <b>nivel ${it.req}</b> para usar ${esc(it.name)}.`, 3500); return false; }
+    if (!g.canEquip(it, hero)) { this.toast(`${esc(CLASSES[g.s.heroes[hero].cls].name)} necesita <b>nivel ${Math.max(it.req || 1, slotUnlockLevel(it.slot))}</b> para usar ${esc(it.name)}.`, 3500); return false; }
     g.equip(id, hero); sfx.play('equip'); this.selItem = null; this.dirty = true; this.force = true;
     return true;
   }
@@ -466,7 +471,7 @@ export class UI {
     const zi = g.stageInfo();
     // cartel de arriba: dónde estás (con lo que falta para la próxima fase), oro, piedras del alma y puntos de runa
     this.setText('actn', ['I', 'II', 'III', 'IV', 'V', 'VI'][l.a] || String(l.a + 1));
-    this.setText('locd', `Etapa ${DIFFICULTIES[l.d]} · ${l.a + 1}-${l.s}${s.farm ? ' ⟲' : ''}${boss && g.isHolding() ? ' · entrenando' : ''}`);
+    this.setText('locd', `Etapa ${DIFFICULTIES[l.d]} · ${l.a + 1}-${l.s}${s.farm ? ' ⟲' : ''}`);
     this.setText('locz', zi.zoneName || '');
     // fila de rombos: fases superadas, la actual (se va llenando con los monstruos) y el jefe al final
     const pips = this.root.querySelector('[data-k="pips"]');
@@ -716,12 +721,13 @@ export class UI {
         return `<div class="tbh-hsel ${k === i ? 'on' : ''}" data-act="selhero" data-i="${k}" data-drop="hero" data-hero="${k}" ${s.heroes.length > 1 ? 'draggable="true" data-drag="hsel"' : ''} title="${k === i ? 'Tocalo de nuevo para ver Formación y héroes' : 'Elegir'}${s.heroes.length > 1 ? ' · arrastralo sobre otro para cambiarlos de lugar' : ''}">${this.port(hk.cls, 1)}<span><b>${CLASSES[hk.cls].name}</b><br>Nv. ${hk.level}</span>${nw ? `<i class="tbh-newb" title="Cayeron cosas para este héroe">+${nw}</i>` : ''}</div>`;
       }
       if (k < slots) return `<div class="tbh-hsel free" data-act="subtab" data-t="party"><span class="tbh-plus">+</span><span><b>Slot libre</b><br>Elige un héroe</span></div>`;
-      return `<div class="tbh-hsel locked" data-tip="slot" data-slot="${k}">${this.ico('lock', 18)}<span><b>Slot ${k + 1}</b><br>${k === 1 ? 'Jefe del acto II' : 'Terminar Normal'}</span></div>`;
+      return `<div class="tbh-hsel locked" data-tip="slot" data-slot="${k}">${this.ico('lock', 18)}<span><b>Slot ${k + 1}</b></span></div>`;   // limpio: el cuándo se abre sale al pasar el mouse (tooltip 'slot')
     }).join('');
 
     // --- equipo (como la ficha de un RPG): 6 casilleros a la izquierda, retrato al centro, 6 a la derecha
     const cell = (k) => {
       const it = h.equip[k], t = keyType(k), sl = SLOTS[t];
+      if (!it && h.level < (EQUIP_UNLOCK[k] ?? 1)) return `<div class="tbh-cell eq empty lockd" data-tip="eqlock" data-slot="${k}" data-lvl="${EQUIP_UNLOCK[k]}">${this.ico('lock', 18)}</div>`;
       if (!it) return `<div class="tbh-cell eq empty" title="${sl.name}: vacío">${this.slotIco(t, 26)}</div>`;
       const main = it.stats.atk ? fmt(it.stats.atk) : it.stats.hp ? fmt(it.stats.hp) : it.stats.crit + '%';
       return `<div class="tbh-cell eq item" style="--c:${RARITIES[it.rarity].color}" draggable="true" data-drag="eq" data-hero="${i}" data-slot="${k}">${this.itemIco(it, 26)}<i>${main}</i></div>`;
@@ -957,7 +963,7 @@ ${one}
       return p.join(' · ');
     };
     const rows = g.skillList(i).map((sk, k) => {
-      const unlocked = g.skillUnlocked(i, sk), lvl = g.skillLvl(i, sk.id), max = lvl >= SKILL_MAX, cost = skillCost(lvl);
+      const unlocked = g.skillUnlocked(i, sk), lvl = g.skillLvl(i, sk.id), max = lvl >= SKILL_MAX, cost = skillCost(lvl, sk.unlock >= 20);
       const ico = `<img class="tbh-skico" src="${this.skillIcon(sk.id)}" width="28" height="28" alt="">`;
       const kind = k === 0 ? 'Poder' : 'Ulti';
       if (!unlocked) return `<div class="tbh-sk2 dim" data-tip="skill" data-hero="${i}" data-sk="${sk.id}">${ico}<div class="tbh-sk2main"><b>${sk.name}</b> <small>${kind}</small><div class="tbh-sk2fx">Se abre al nivel ${sk.unlock} del héroe</div></div>${this.ico('lock', 16)}</div>`;
@@ -1047,7 +1053,7 @@ ${one}
         ${s.farm ? '<button data-act="leavefarm">Saltar a mi campaña</button>' : ''}
         ${s.bossWait ? '<button data-act="boss">Desafiar al jefe ahora</button>' : ''}
       </div>
-      ${s.bossWait ? '<div class="tbh-small">Entrenando en la fase 9 para la revancha: al subir de nivel (o en 4 min) vuelve a desafiar al jefe solo.</div>' : ''}
+
 `;
   }
 
