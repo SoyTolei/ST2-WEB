@@ -200,7 +200,7 @@ app.UseStaticFiles(new StaticFileOptions
         // pasaban el límite de pedidos de Cloudflare (error 1015). Otra versión (vieja) o sin versión: sin caché.
         if ((file.EndsWith(".js", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
             && ctx.Context.Request.Query.TryGetValue("v", out var reqVersion)
-            && string.Equals(reqVersion.ToString(), St2WebBuild.GetBuild(), StringComparison.Ordinal)
+            && string.Equals(reqVersion.ToString(), St2WebBuild.GetShortBuild(), StringComparison.Ordinal)   // el HTML usa los primeros 7 caracteres del commit
             && !string.Equals(reqVersion.ToString(), "local", StringComparison.OrdinalIgnoreCase))
         {
             ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
