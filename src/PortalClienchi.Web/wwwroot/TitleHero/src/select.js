@@ -2,6 +2,7 @@
 // Al tocar uno libre: se para, camina con ease hasta el fuego → ficha. Al confirmar: teletransporte y arranca.
 // Bloqueados: grisados visibles + candado a los pies.
 import { CLASSES, SKILLS, FREE_CLASSES, ASSET_V } from './data.js';
+import { SkillPreview } from './skillprev.js';
 import { loadImage } from './loader.js';
 
 const SW = 400, SH = 224;
@@ -66,7 +67,8 @@ export class Campfire {
     this.raf = requestAnimationFrame(this.loop);
   }
 
-  destroy() { cancelAnimationFrame(this.raf); this.host.innerHTML = ''; }
+  prevHide() { this.prev?.hide(); }
+  destroy() { cancelAnimationFrame(this.raf); this.prev?.destroy(); this.host.innerHTML = ''; }
 
   heroH(h) {
     const sit = !h.standing && !h.walking && !h.target && h.rising <= 0;
@@ -103,7 +105,7 @@ export class Campfire {
 
   pick(h) {
     if (this.sel === h || this.leaving) return;
-    this.card.hidden = true; this.cardFor = null;
+    this.card.hidden = true; this.prevHide(); this.cardFor = null;
     if (this.sel) this.seat(this.sel);
     this.sel = h;
     this.hint.hidden = true;
@@ -137,7 +139,7 @@ export class Campfire {
   confirm(h) {
     if (!h?.free || this.leaving) return;
     this.leaving = { cls: h.cls, t: 0, h, phase: 'open' };
-    this.card.hidden = true;
+    this.card.hidden = true; this.prevHide();
     h.hide = 0;
     this.portal = { t: 0 };
     this.burst(PORTAL.x, PORTAL.y + 10, 22, ['#9fe0ff', '#ffffff', '#c06bff', '#7fd0ff']);
@@ -146,7 +148,7 @@ export class Campfire {
   back() {
     if (this.leaving) return;
     if (this.sel) this.seat(this.sel);
-    this.sel = null; this.card.hidden = true; this.cardFor = null; this.hint.hidden = false;
+    this.sel = null; this.card.hidden = true; this.prevHide(); this.cardFor = null; this.hint.hidden = false;
   }
 
   step(dt) {
@@ -224,7 +226,7 @@ export class Campfire {
     const art = `<img class="tbh-cc-img ${h.free ? '' : 'locked'}" style="aspect-ratio:${ar}" src="${this.assets}portraits/${h.cls}.png?v=${ASSET_V}" alt="${esc(c.name)}">`;
     const stats = `<div class="tbh-cc-stats"><span>HP <b>${c.hp}</b></span><span>ATK <b>${c.atk}</b></span><span>VEL <b>${c.spd}</b></span><span>${c.reach >= 60 ? 'Distancia' : 'Cuerpo a cuerpo'}</span></div>`;
     // cada habilidad con su ícono (PixelLab) y si es Poder o Ulti
-    const skills = sk.map((s, k) => `<div class="tbh-cc-sk"><img src="${this.assets}ui/skills/${s.id}.png?v=${ASSET_V}" width="36" height="36" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(s.name)}</b> <em>${k ? 'Ulti' : 'Poder'}</em><span>${esc(s.text)}</span></div></div>`).join('');
+    const skills = sk.map((s, k) => `<div class="tbh-cc-sk" data-k="${k}" tabindex="0" title="Pasá el mouse para ver cómo se ve"><img src="${this.assets}ui/skills/${s.id}.png?v=${ASSET_V}" width="36" height="36" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(s.name)}</b> <em>${k ? 'Ulti' : 'Poder'}</em><span>${esc(s.text)}</span></div></div>`).join('');
     const foot = h.free
       ? `<button data-camp="choose" class="tbh-cc-go">¡Empezar con ${esc(c.name)}!</button>`
       : `<div class="tbh-cc-lock"><img src="${this.assets}ui/icons/lock.png" width="16" height="16" alt=""> ${esc(this.lockText(h.cls))}</div>`;
@@ -232,6 +234,16 @@ export class Campfire {
       <div class="tbh-cc-name" style="color:${c.color}">${esc(c.name)}</div>
       <div class="tbh-cc-desc">${esc(c.desc)}</div>${stats}<div class="tbh-cc-sub">Habilidades</div>${skills}
       <div class="tbh-cc-foot">${foot}<button data-camp="back">Volver</button></div></div>`;
+    // al pasar el mouse (o tocar) por una habilidad: mini demo con el motor real lanzándola
+    this.prevHide();
+    this.card.querySelectorAll('.tbh-cc-sk').forEach((row) => {
+      const k = +row.dataset.k, s0 = sk[k];
+      const open = () => { this.prev ||= new SkillPreview(this.host.querySelector('.tbh-camp'), this.S); this.prev.show(h.cls, s0, k > 0, row); };
+      row.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') open(); });
+      row.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') this.prevHide(); });
+      row.addEventListener('focus', open); row.addEventListener('blur', () => this.prevHide());
+      row.addEventListener('click', () => { if (this.prev && !this.prev.el.hidden && this.prev.skill === s0) this.prevHide(); else open(); });   // en celular: tocar
+    });
     // se muestra recién con el retrato listo (máx. medio segundo), así aparece armada de una
     const img = this.card.querySelector('.tbh-cc-img'), sel = h;
     const show = () => { if (this.sel === sel && !this.leaving) this.card.hidden = false; };

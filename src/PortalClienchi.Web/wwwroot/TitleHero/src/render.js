@@ -1069,7 +1069,7 @@ export class Renderer {
       ctx.fillStyle = '#fff';
       pixelText(ctx, '¡El grupo cayó!', Math.round(W / 2), Math.round(H / 2), '#ffd0b0');
     }
-    this.drawHud();
+    if (!this.noHud) this.drawHud();   // noHud: la vista previa de habilidades no lleva cartel de fase ni oro
   }
 
   // Cartel de arriba (acto, etapa, zona, rombos de fases, oro y runas) dibujado en pixel art dentro del lienzo,
