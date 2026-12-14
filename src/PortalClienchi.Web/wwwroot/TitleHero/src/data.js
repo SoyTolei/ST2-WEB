@@ -6,7 +6,7 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.2';
+export const GAME_VERSION = '3.3';
 export const ASSET_V = 78;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
@@ -501,6 +501,15 @@ export const ACHIEVEMENTS = [
 // stat: atkP / hpP (fracción), crit / dodge (puntos de %), critD (suma al multiplicador), spdP, dr, lifesteal, cast, killHeal, healP
 export const PASSIVE_EVERY = 4;   // antes 4 (14/12)
 export const PASSIVE_MAX = 5;
+export const PASSIVE_FREE = 3;   // las 3 primeras (las básicas) se pueden subir desde el inicio; las otras 3 siguen por escalones (15, 20 y 25 puntos)
+// Elemento del héroe: sale de sus engarces de Fuego / Frío / Rayo (mínimo un engarce). Sin ellos no tiene elemento.
+export const ELEM_MIN = 5;
+// Elemento de un monstruo: el tipo que más resiste (≥ 30 %); sirve para la defensa del héroe contra los de su mismo elemento
+export function enemyElem(kind) {
+  let best = null, v = 0.3;
+  for (const t of ['fire', 'cold', 'light', 'chaos']) { const r = ENEMY_RES[kind]?.[t] || 0; if (r >= v) { best = t; v = r; } }
+  return best;
+}
 export const PASSIVES = {
   knight:   [{ id: 'k1', name: 'Vitalidad', stat: 'hpP', per: 0.0192 }, { id: 'k2', name: 'Fuerza', stat: 'atkP', per: 0.0144 }, { id: 'k3', name: 'Coraza', stat: 'dr', per: 0.0096 },
              { id: 'k4', name: 'Bloqueo', stat: 'dodge', per: 0.4 }, { id: 'k5', name: 'Sed de batalla', stat: 'killHeal', per: 0.0028 }, { id: 'k6', name: 'Inquebrantable', stat: 'hpP', per: 0.0336 }],

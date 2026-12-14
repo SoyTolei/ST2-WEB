@@ -4,7 +4,7 @@ import {
   TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
-  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, areaLevel,
+  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, areaLevel,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
 
@@ -155,6 +155,13 @@ export class Game {
   reviveFallen() {
     const full = this.priestAlive();
     this.rt.forEach((r, i) => { if (r.dead) { r.dead = false; r.hp = this.heroStats(i).maxHp * (full ? 1 : 0.6); this.emit('revive', { i }); } });
+    // cruzar el portal también repone un poco a los que siguen en pie (más si venían de un jefe)
+    const frac = this.depart?.s === BOSS_STAGE ? 0.35 : 0.2;
+    this.rt.forEach((r, i) => {
+      if (r.dead || r.hp <= 0) return;
+      const m = this.heroStats(i).maxHp, add = Math.min(m - r.hp, m * frac);
+      if (add >= 1) { r.hp += add; this.pushNum({ k: 'num', x: this.heroX(i), y: 46, text: '+' + Math.round(add), heal: true, t: 0, life: 0.8 }); }
+    });
   }
 
   completeStage() {
@@ -301,18 +308,28 @@ export class Game {
       spd *= 1 + 0.5 * miss;
     }
     const cd = CLASS_DMG[h.cls] || { type: 'phys', critD: 1.5 };
+    // Elemento: nadie nace con uno. Lo define el engarce elemental (Fuego / Frío / Rayo) más alto de lo que lleva puesto
+    const ep = { fire: mods.firep, cold: mods.coldp, light: mods.lightp };
+    let elem = null, ePts = 0;
+    for (const k of Object.keys(ep)) if (ep[k] >= ELEM_MIN && ep[k] > ePts) { elem = k; ePts = ep[k]; }
+    const typeMult = { phys: 1 + mods.physp / 100, fire: 1 + mods.firep / 100, cold: 1 + mods.coldp / 100, light: 1 + mods.lightp / 100, chaos: 1 };
+    if (elem) typeMult[elem] += 0.5 * ePts / 100;   // maestría: +50 % extra sobre lo que ya suman los engarces
     return {
+      elem, elemPts: ePts,
+      elemPierce: elem ? Math.min(0.25, ePts / 200) : 0,       // ataque: ignora parte de la resistencia del monstruo a su elemento
+      elemDef: elem ? Math.min(0.12, ePts / 300) : 0,          // defensa: menos daño recibido de cualquier enemigo
+      elemDefVs: elem ? Math.min(0.2, ePts / 200) : 0,         // y más todavía contra los enemigos de su mismo elemento
       // esquiva: sale de la velocidad (los rápidos esquivan más), con tope de 15 %
       dodge: Math.min(25, Math.max(0, (spd - 0.5) * 7) + P.dodge),
       atk, maxHp, crit: Math.min(crit, 75), spd, reach: c.reach, aoe: c.aoe || 0, kid: c.kid || 0,
       // «papá no se rinde»: cuanto menos vida le queda, más aguanta; y con el otro papá al lado reparten los golpes
-      dr: Math.min(0.6, (c.dr || 0) + P.dr + (c.grit ? c.grit * Math.min(1, Math.max(0, 1 - (this.rt[i]?.hp ?? maxHp) / maxHp)) : 0) + (duo ? 0.3 : 0)), lifesteal: (c.lifesteal || 0) + P.lifesteal,
+      dr: Math.min(0.6, (c.dr || 0) + P.dr + (elem ? Math.min(0.12, ePts / 300) : 0) + (c.grit ? c.grit * Math.min(1, Math.max(0, 1 - (this.rt[i]?.hp ?? maxHp) / maxHp)) : 0) + (duo ? 0.3 : 0)), lifesteal: (c.lifesteal || 0) + P.lifesteal,
       killHeal: (c.killHeal || 0) + P.killHeal, healP: P.healP,
-      type: cd.type,
+      type: elem || 'phys',
       critD: cd.critD + mods.critd / 100 + (this.upMult('critd') - 1) + P.critD,
       castSpd: Math.min(1.8, 1 + mods.cast / 100 + P.cast),   // tope: la carga de poderes y ultis no pasa de ×1,8
       // multiplicador por tipo de daño (socket de tipo + FÍSICO % de inscripción)
-      typeMult: { phys: 1 + mods.physp / 100, fire: 1 + mods.firep / 100, cold: 1 + mods.coldp / 100, light: 1 + mods.lightp / 100, chaos: 1 },
+      typeMult,
     };
   }
 
@@ -324,7 +341,7 @@ export class Game {
   }
   passiveSpent(h) { return Object.values(h.passives || {}).reduce((a, b) => a + b, 0); }
   passivePts(h) { return Math.floor(h.level / PASSIVE_EVERY) - this.passiveSpent(h); }
-  passiveOpen(h, k) { return this.passiveSpent(h) >= k * PASSIVE_MAX; }   // la k-ésima (0..5) se abre con 5 puntos gastados por escalón
+  passiveOpen(h, k) { return k < PASSIVE_FREE || this.passiveSpent(h) >= k * PASSIVE_MAX; }   // la k-ésima (0..5) se abre con 5 puntos gastados por escalón
   buyPassive(i, id) {
     const h = this.s.heroes[i], list = PASSIVES[h?.cls] || [], k = list.findIndex((p) => p.id === id);
     if (k < 0 || this.passivePts(h) < 1 || !this.passiveOpen(h, k) || (h.passives?.[id] || 0) >= PASSIVE_MAX) return false;
@@ -364,7 +381,7 @@ export class Game {
     for (const e of targets) {
       // área: el objetivo recibe todo; los demás, menos (50 % en las explosiones, 70 % en los poderes que cubren todo el frente)
       const mult = e === primary || !primary ? 1 : sk.area === 'cleave' ? 0.5 : sk.area === 'all' ? 0.7 : 1;
-      if (base) for (let k = 0; k < (sk.hits || 1); k++) this.hitEnemy(e, base * mult * (0.95 + this.rng() * 0.1), crit && e === primary, sk.type);
+      if (base) for (let k = 0; k < (sk.hits || 1); k++) this.hitEnemy(e, base * mult * (0.95 + this.rng() * 0.1), crit && e === primary, sk.type, false, st.elem === sk.type ? st.elemPierce : 0);
       if (sk.stun) {
         // Resistencia a aturdimiento en cadena: si ya está aturdido, el nuevo golpe apenas lo prolonga
         const add = e.stun > 0.04 ? sk.stun * 0.18 : sk.stun;
@@ -406,7 +423,7 @@ export class Game {
       sm.cd = 0.9; sm.hitT = this.time;
       const crit = this.rng() * 100 < st.crit;
       const dmg = st.atk * sm.mult * (crit ? st.critD : 1) * (st.typeMult[st.type] || 1) * (0.9 + this.rng() * 0.2);
-      this.hitEnemy(tg, dmg, crit, st.type);
+      this.hitEnemy(tg, dmg, crit, st.type, false, st.elemPierce);
       this.emit('summonHit', { owner: sm.owner, x: this.heroX(sm.owner) + 14, tx: tg.x, crit });
     }
     this.summons = this.summons.filter((sm) => sm.t > 0);
@@ -602,7 +619,7 @@ export class Game {
           for (let k = 0; k < alive.length; k++) { roll -= weights[k]; if (roll <= 0) { target = alive[k]; break; } }
           this.emit('enemyAttack', { kind: e.kind, boss: e.boss, x: e.x, hx: this.heroX(target), hero: target, ranged: !!range });
           const hpBefore = this.rt[target]?.hp || 0;
-          this.damageHero(target, e.atk * (range ? 0.85 : 1) * (e.charge ? 2 : 1));
+          this.damageHero(target, e.atk * (range ? 0.85 : 1) * (e.charge ? 2 : 1), e.kind);
           if (e.charge) { e.charge = false; this.emit('charge', { x: e.x }); }
           if (e.jam && this.rt[target]) { this.rt[target].inkT = 1.5; this.emit('jam', { i: target, x: this.heroX(target) }); }
           if (e.kind === 'siren' && this.rt[target]) { this.rt[target].inkT = 2; this.emit('song', { i: target, x: this.heroX(target) }); }
@@ -671,7 +688,7 @@ export class Game {
       r.atk = 0.2;
       const crit = this.rng() * 100 < st.crit;
       const dmg = st.atk * (crit ? st.critD : 1) * (st.typeMult[st.type] || 1) * (0.9 + this.rng() * 0.2);
-      this.hitEnemy(target, dmg, crit, st.type);
+      this.hitEnemy(target, dmg, crit, st.type, false, st.elemPierce);
       if (st.aoe) {
         for (const e of this.enemies) {
           if (e !== target && Math.abs(e.x - target.x) < 30 && e.hp > 0) this.hitEnemy(e, dmg * st.aoe, false, st.type);
@@ -840,8 +857,9 @@ export class Game {
   }
 
   // Aplica daño con la resistencia del monstruo al tipo (fuego, frío, rayo, caos, físico)
-  hitEnemy(e, dmg, crit, type = 'phys', dot = false) {
-    const res = ENEMY_RES[e.kind]?.[type] || 0;
+  hitEnemy(e, dmg, crit, type = 'phys', dot = false, pierce = 0) {
+    let res = ENEMY_RES[e.kind]?.[type] || 0;
+    if (pierce && res > 0) res = Math.max(0, res - pierce);   // elemento del héroe: le resta resistencia al monstruo
     dmg *= 1 - res;
     if (e.dr) dmg *= 1 - e.dr;                                                    // élite blindado
     if (this.enemies.some((o) => o !== e && o.elite === 'escudero' && o.hp > 0 && Math.abs(o.x - e.x) < 40)) dmg *= 0.7;   // lo cubre un escudero
@@ -864,11 +882,13 @@ export class Game {
     this.emit('status', { x: e.x, st, boss: e.boss });
   }
 
-  damageHero(i, dmg) {
+  damageHero(i, dmg, kind) {
     const r = this.rt[i];
-    const ev = this.heroStats(i)?.dodge || 0;
+    const hs = this.heroStats(i);
+    const ev = hs?.dodge || 0;
     if (ev > 0 && this.rng() * 100 < ev) { const ss = (this.s.stats ||= {}); ss.dodges = (ss.dodges || 0) + 1; this.emit('dodgeHero', { i, x: this.heroX(i) }); return; }
-    dmg *= 1 - (this.heroStats(i)?.dr || 0);   // escudo de clase + pasivas
+    dmg *= 1 - (hs?.dr || 0);   // escudo de clase + pasivas + elemento
+    if (kind && hs?.elem && enemyElem(kind) === hs.elem) dmg *= 1 - hs.elemDefVs;   // enemigo de su mismo elemento
     if (r.shield > 0) { const ab = Math.min(r.shield, dmg); r.shield -= ab; dmg -= ab; if (dmg <= 0) { r.hit = 0.05; return; } }   // Égida
     r.hp -= dmg;
     r.hit = 0.15;
@@ -1282,10 +1302,26 @@ export class Game {
     if (l > 0) return 'owned';
     return n.parent === 0 || this.runeLvl(n.parent) > 0 ? 'buyable' : 'locked';
   }
+  // Para saltear: las runas anteriores sin abrir (a nivel 1 cada una) + la que se quiere. Devuelve ids en orden.
+  runePath(id) {
+    const out = [];
+    for (let k = id; k > 0 && this.runeLvl(k) === 0; k = RUNES[k].parent) out.unshift(k);
+    return out;
+  }
+  runePathCost(id) { return this.runePath(id).reduce((a, k) => a + RUNES[k].cost, 0); }
   buyRune(id) {
     const n = RUNES[id];
     if (!n || id === 0 || !this.runesUnlocked()) return false;
     const st = this.runeState(id);
+    if (st === 'locked') {   // saltea: abre todo el camino hasta esa runa si alcanzan los puntos
+      const path = this.runePath(id);
+      if (this.runeAvail() < this.runePathCost(id)) return false;
+      for (const k of path) this.s.runes[k] = 1;
+      this.invalidate();
+      this.say(`Runa: ${n.label} (saltaste ${path.length - 1} anteriores por ${path.reduce((a, k) => a + RUNES[k].cost, 0)} pts)`, '#c06bff');
+      this.emit('dirty');
+      return true;
+    }
     if ((st !== 'buyable' && st !== 'owned') || this.runeAvail() < this.runeCost(id)) return false;
     this.s.runes[id] = this.runeLvl(id) + 1;
     this.invalidate();

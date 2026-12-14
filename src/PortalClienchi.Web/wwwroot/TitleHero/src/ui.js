@@ -414,8 +414,11 @@ export class UI {
              <div class="tbh-tipfoot">Más probabilidad: guantes, botas y joyas con CRIT, runas de Ataque y la mascota Chispa. Más daño: engarces DAÑO CRIT % y la mejora Brutalidad.</div>`
           : t === 'dodge'
             ? `<div class="tbh-tipname">Esquiva</div><div><b>${st.dodge.toFixed(0)}%</b> de no recibir un golpe. Sale de la velocidad (VEL): los rápidos esquivan más, hasta 15%.</div>`
-            : `<div class="tbh-tipname" style="color:${D.color}">Daño de ${esc(D.name)}</div><div>Es el tipo de daño de este héroe. Cada monstruo resiste algunos tipos y es débil a otros: si lo resiste, el número sale <b style="color:#9aa0ac">gris</b> y pega menos; si es débil, pega más.</div>
-               <div class="tbh-tipfoot">Los engarces del mismo tipo (por ejemplo ${esc(D.name.toUpperCase())} %) suben este daño. Los de otro tipo no le sirven a este héroe.</div>`;
+            : !st.elem
+              ? `<div class="tbh-tipname">Sin elemento</div><div>Este héroe pega daño físico: todavía no lleva engarces elementales. El elemento sale de lo que se pone en el equipo: el engarce de <b style="color:#ff9a2a">FUEGO %</b>, <b style="color:#7fd0ff">FRÍO %</b> o <b style="color:#ffee55">RAYO %</b> más alto define cuál es.</div>
+                 <div class="tbh-tipfoot">Con un elemento: su ataque cambia de tipo, pega más, ignora parte de la resistencia del monstruo y recibe menos daño.</div>`
+              : `<div class="tbh-tipname" style="color:${D.color}">Elemento: ${esc(D.name)} (${st.elemPts} pts)</div><div>Sale de los engarces de ${esc(D.name.toUpperCase())} % que lleva puestos. <b>Ataque:</b> pega ${esc(D.name.toLowerCase())} con +${Math.round(st.elemPts * 1.5)}% de daño de ese tipo y le ignora ${Math.round(st.elemPierce * 100)}% de resistencia al monstruo. <b>Defensa:</b> recibe ${Math.round(st.elemDef * 100)}% menos daño de cualquiera y otro ${Math.round(st.elemDefVs * 100)}% menos de los monstruos de su mismo elemento.</div>
+                 <div class="tbh-tipfoot">Más engarces del mismo tipo suben todo (con tope). Si otro elemento supera a este, el héroe cambia. Cada monstruo resiste algunos tipos y es débil a otros: gris = resistido.</div>`;
         this.tip.hidden = false; this.moveTip(e); return;
       }
       if (t === 'stage') {
@@ -764,7 +767,7 @@ export class UI {
         <div class="tbh-facebox" data-loop="forward">${this.faceFrames(h.cls)}</div>
         ${this.hpBar(i)}<div class="tbh-barrow"><span class="tbh-barlbl xp">EXP</span><div class="tbh-xp" title="Experiencia"><i style="width:${h.level >= MAX_LEVEL ? 100 : Math.min(100, (h.xp / need) * 100)}%"></i></div></div></div>${this.skillOrb(i, 1)}</div></div>
       <div class="tbh-eqcol">${Rr}</div></div>
-      <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · <span data-tip="crit" data-hero="${i}">CRIT <b>${st.crit.toFixed(0)}%</b> ×<b>${st.critD.toFixed(2).replace('.', ',')}</b></span> · VEL <b>${st.spd.toFixed(1)}</b> · <span data-tip="dodge" data-hero="${i}">ESQ <b>${st.dodge.toFixed(0)}%</b></span> · <span data-tip="dmg" data-hero="${i}">${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${DMG_TYPES[st.type].name}</span></span> ${arrows}</div>`;
+      <div class="tbh-statline">ATK <b>${fmt(st.atk)}</b> · HP <b>${fmt(st.maxHp)}</b> · <span data-tip="crit" data-hero="${i}">CRIT <b>${st.crit.toFixed(0)}%</b> ×<b>${st.critD.toFixed(2).replace('.', ',')}</b></span> · VEL <b>${st.spd.toFixed(1)}</b> · <span data-tip="dodge" data-hero="${i}">ESQ <b>${st.dodge.toFixed(0)}%</b></span> · <span data-tip="dmg" data-hero="${i}">${this.ico('dmg_' + st.type, 14)}<span style="color:${DMG_TYPES[st.type].color}">${st.elem ? DMG_TYPES[st.type].name : 'Sin elemento'}</span></span> ${arrows}</div>`;
 
     // Pantalla ancha: tres columnas (inventario a la izquierda, el héroe con sus habilidades al medio, formación a la derecha)
     // «Formación y héroes» no ocupa lugar fijo: se abre al tocar el héroe elegido o un slot libre (deformaba todo y obligaba a scrollear)
@@ -900,8 +903,9 @@ export class UI {
       const l = h.passives?.[p.id] || 0, open = g.passiveOpen(h, k), max = l >= PASSIVE_MAX, can = open && !max && pts > 0;
       const pips = '●'.repeat(l) + '○'.repeat(PASSIVE_MAX - l);
       const now = l ? `${fmtS(p, l)} ${what[p.stat]}` : `${fmtS(p, 1)} ${what[p.stat]} por nivel`;
-      const tip = open ? now : `Se abre con ${k * PASSIVE_MAX} puntos gastados`;
-      return `<div class="tbh-sk2 ${open ? '' : 'dim'}" title="${tip}"><div class="tbh-pasnum">${k + 1}</div><div class="tbh-sk2main"><b>${p.name}</b> <small>${pips}</small><div class="tbh-sk2fx">${open ? now : `🔒 ${k * PASSIVE_MAX} puntos gastados`}</div></div>
+      const full = `${fmtS(p, PASSIVE_MAX)} ${what[p.stat]} al máximo`;
+      const tip = open ? `${now} · ${full}` : `Se abre con ${k * PASSIVE_MAX} puntos gastados · ${now} · ${full}`;
+      return `<div class="tbh-sk2 ${open ? '' : 'dim'}" title="${tip}"><div class="tbh-pasnum">${k + 1}</div><div class="tbh-sk2main"><b>${p.name}</b> <small>${pips}</small><div class="tbh-sk2fx">${open ? now : `${now} · 🔒 se abre con ${k * PASSIVE_MAX} pts gastados`}</div></div>
         <button data-act="passive" data-hero="${i}" data-id="${p.id}" ${can ? '' : 'disabled'}>${max ? 'MAX' : '▲ 1'}</button></div>`;
     }).join('');
     if (compact) return `<div class="tbh-skills tbh-pasgrid">${rows}</div>`;   // la cabecera va en la línea de las pestañas
@@ -1102,8 +1106,9 @@ ${one}
     const g = this.g, st = g.runeState(n.id), lvl = g.runeLvl(n.id);
     const arm = n.arm < 0 ? 'Raíz' : RUNE_ARMS[n.arm];
     const col = n.arm < 0 ? '#ffe27a' : ARM_COLORS[n.arm];
-    const cost = st === 'maxed' ? 'MAX' : `${g.runeCost(n.id)} pts`;
-    const state = st === 'locked' ? 'Bloqueada: abrí la anterior del mismo brazo' : st === 'buyable' ? 'Lista para subir' : st === 'maxed' ? 'Nivel máximo' : 'Puede subir más';
+    const skip = st === 'locked' ? g.runePath(n.id) : null;
+    const cost = st === 'maxed' ? 'MAX' : skip ? `${g.runePathCost(n.id)} pts (${skip.length} runas del camino)` : `${g.runeCost(n.id)} pts`;
+    const state = st === 'locked' ? (g.runeAvail() >= g.runePathCost(n.id) ? 'Podés saltear hasta acá: abre las anteriores en nivel 1' : `Bloqueada: faltan ${g.runePathCost(n.id) - g.runeAvail()} pts para saltear hasta acá`) : st === 'buyable' ? 'Lista para subir' : st === 'maxed' ? 'Nivel máximo' : 'Puede subir más';
     const labels = { goldP: 'Oro', xpP: 'EXP', atkP: 'ATK', hpP: 'Vida', dropP: 'Botín', speedP: 'Vel. ataque', critAdd: 'Crítico', offlineP: 'Offline' };
     const fmtFx = (v, mul) => {
       const tot = typeof v === 'number' ? v * mul : v;
@@ -1129,14 +1134,15 @@ ${one}
       const col = ARM_COLORS[arm];
       const rows = RUNES.filter((n) => n.arm === arm).sort((a, b) => a.depth - b.depth).map((n) => {
         const st = g.runeState(n.id), lvl = g.runeLvl(n.id);
-        const can = (st === 'buyable' || st === 'owned') && g.runeAvail() >= g.runeCost(n.id);
+        const locked = st === 'locked', price = locked ? g.runePathCost(n.id) : g.runeCost(n.id);
+        const can = (st === 'buyable' || st === 'owned' || locked) && g.runeAvail() >= price;
         const mine = lvl > 0 || st === 'maxed';
         const dim = !mine && !can;
         // ficha simple: ícono, el bono y el nivel en puntitos; el costo solo si se puede comprar; el detalle, en el cartel
         const pips = n.max > 1 ? `<em>${'●'.repeat(lvl)}${'○'.repeat(n.max - lvl)}</em>` : `<em>${lvl ? '★' : '☆'}</em>`;
         const label = n.max === 1 ? 'Piedra angular' : esc(n.label);
         return `<div class="tbh-rt${mine ? ' mine' : ''}${can ? ' can' : ''}${dim ? ' dim' : ''}${n.max === 1 ? ' key' : ''}" style="--c:${col}" data-tip="rune" data-id="${n.id}" ${can ? `data-act="rune"` : ''}>
-          ${this.ico(this.runeIco(n), 20)}<span>${label}</span>${pips}${can ? `<b>${g.runeCost(n.id)}</b>` : ''}</div>`;
+          ${this.ico(this.runeIco(n), 20)}<span>${label}</span>${pips}${can || (locked && !mine) ? `<b${locked ? ' title="Costo de saltear hasta acá"' : ''}>${price}</b>` : ''}</div>`;
       }).join('');
       return `<div class="tbh-rarm"><b style="color:${col}">${this.ico(this.runeIco({ arm, fx: {} }), 14)} ${name}</b>${rows}</div>`;
     }).join('');
