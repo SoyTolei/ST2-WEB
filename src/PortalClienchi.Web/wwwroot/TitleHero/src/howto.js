@@ -73,10 +73,18 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
         Al elegir tu héroe, pasá el mouse sobre sus habilidades para ver una <b>demo</b> de lo que hacen.`,
     },
     {
+      title: 'El Taller de Crafteo',
+      gfx: `<div class="tbh-ht-row">${[['tab_cube', 'Crafteo', 'equipo nuevo por oro'], ['tab_inv', 'Síntesis', '9 iguales → 1 mejor'], ['gold', 'Alquimia', 'desarmá lo que sobra'], ['mat_gema', 'Gemas', 'engarzá un elemento']]
+        .map(([i, n, t]) => `<div class="tbh-ht-chip big">${ic(i, 40)}<b>${n}</b><small>${t}</small></div>`).join('')}</div>`,
+      text: `Con un héroe nivel 4 se abre el <b>Taller</b> (menú de abajo). Ahí <b>desarmás</b> los objetos que te sobran, <b>combinás 9 iguales en 1 de rareza mayor</b>, <b>creás equipo</b> pagando oro y <b>engarzás gemas</b>.<br>
+        Las gemas de <b>Fuego, Frío y Rayo</b> dan elemento: cada héroe pega con la mezcla de lo que lleva puesto.<br>
+        <span class="tbh-ht-note">Cada objeto que usás sube el nivel del Taller y se abren recetas nuevas. La primera vez que lo abras te lo explica de nuevo, cortito.</span>`,
+    },
+    {
       title: 'Y mucho más para descubrir',
       gfx: `<div class="tbh-ht-row">${[['tab_runes', 'Runas', 'un árbol de bonus permanentes'], ['tab_heroes', 'Pasivas', 'puntos por nivel de cada héroe'], ['tab_pets', 'Mascotas', 'compañeras con bonus'], ['tab_ach', 'Logros', 'premios por hazañas']]
         .map(([i, n, s]) => `<div class="tbh-ht-chip big">${ic(i, 40)}<b>${n}</b><small>${s}</small></div>`).join('')}</div>`,
-      text: `A medida que avances se abren más cosas: <b>runas</b>, <b>pasivas</b>, <b>mascotas</b>, nuevos <b>héroes</b> para tu grupo (hasta 3) y <b>logros</b> con premios.<br>
+      text: `A medida que avances se abren más cosas: el <b>Taller</b>, <b>runas</b>, <b>pasivas</b>, <b>mascotas</b>, nuevos <b>héroes</b> para tu grupo (hasta 3) y <b>logros</b> con premios.<br>
         No hace falta entender todo de entrada: el juego te va avisando cuando algo nuevo está disponible.`,
     },
     {

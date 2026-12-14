@@ -1291,7 +1291,7 @@ export class Game {
     return true;
   }
 
-  // ---------- El Cubículo ----------
+  // ---------- El Taller ----------
   cubeUnlocked() { return this.maxHeroLevel() >= CUBE_OPEN_LEVEL; }
   cubeXp() { return this.s.cube?.xp || 0; }
   cubeLevel() { let l = 1; while (l < CUBE_MAX && this.cubeXp() >= cubeXpFor(l + 1)) l++; return l; }
@@ -1300,7 +1300,7 @@ export class Game {
     const c = (this.s.cube ||= { xp: 0 }), before = this.cubeLevel();
     c.xp += n;
     const now = this.cubeLevel();
-    if (now > before) { const f = CUBE_FUNCS.filter((x) => x.lvl > before && x.lvl <= now).map((x) => x.name); this.say(`¡El Cubículo sube a nivel ${now}!${f.length ? ' Se abrió: ' + f.join(', ') : ''}`, '#ffb02e'); }
+    if (now > before) { const f = CUBE_FUNCS.filter((x) => x.lvl > before && x.lvl <= now).map((x) => x.name); this.say(`¡El Taller sube a nivel ${now}!${f.length ? ' Se abrió: ' + f.join(', ') : ''}`, '#ffb02e'); }
   }
   // valor de venta de un objeto típico de ese nivel y rareza (sirve para poner precio a las recetas sin tocar el azar)
   refValue(G, rar) {
@@ -1312,7 +1312,7 @@ export class Game {
     for (const h of [...this.s.heroes, ...Object.values(this.s.bench || {})]) for (const [k, x] of Object.entries(h.equip || {})) if (x && x.id === id) return { it: x, where: 'equip', hero: h, key: k };
     return null;
   }
-  // Alquimia: desarma objetos del bolso (oro de venta + EXP del Cubículo)
+  // Alquimia: desarma objetos del bolso (oro de venta + EXP del Taller)
   alchemize(ids) {
     if (!this.cubeFnOpen('alch')) return null;
     let gold = 0, xp = 0, n = 0;
@@ -1332,10 +1332,14 @@ export class Game {
       .sort((a, b) => (this.improvesSomeone(a) ? 1 : 0) - (this.improvesSomeone(b) ? 1 : 0) || this.itemScore(a) - this.itemScore(b)).slice(0, 9);
   }
   synthCost(rar) { return Math.round(this.synthPick(rar).reduce((a, it) => a + this.sellValue(it), 0) * 0.5); }
-  synthesize(rar, G) {
+  synthCostOf(pick) { return Math.round(pick.reduce((a, it) => a + this.sellValue(it), 0) * 0.5); }
+  synthesize(rar, G, chosen) {
     if (!this.cubeFnOpen('synth') || rar >= RARITIES.length - 1) return null;
-    const pick = this.synthPick(rar), cost = this.synthCost(rar);
-    if (pick.length < 9 || this.s.gold < cost) return null;
+    let pick = this.synthPick(rar);
+    if (chosen) pick = chosen.map((id) => this.s.inventory.find((x) => x.id === id && !x.locked && x.rarity === rar)).filter(Boolean);   // los 9 que armó el jugador
+    const cost = this.synthCostOf(pick);
+    if (pick.length < 9 || new Set(pick.map((x) => x.id)).size < 9 || this.s.gold < cost) return null;
+    pick = pick.slice(0, 9);
     G = Math.max(1, Math.min(Math.round(G), this.s.bestG + 1, 200));
     const odds = SYNTH_ODDS[rar], tot = odds.reduce((a, [, w]) => a + w, 0);
     let t = this.rng() * tot, up = odds[0][0];

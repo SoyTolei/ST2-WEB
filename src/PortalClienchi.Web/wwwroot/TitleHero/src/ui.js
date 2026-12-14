@@ -37,7 +37,7 @@ const PARTY_LINE = {
 const SKILL_ART = new Set(['shield_charge', 'aegis', 'rapid_fire', 'arrow_rain', 'fireball', 'ice_orb', 'blessing', 'wrath', 'frost_bolt', 'trap', 'frying_pan', 'feast', 'hook', 'net', 'upa_pedro', 'otro_papa']);
 const TABS = [
   // orden pedido por el usuario: Héroe, Mejoras, Runas, Mascotas, Campaña, Ajustes
-  ['heroes', 'Héroe'], ['up', 'Mejoras'], ['runes', 'Runas'], ['cube', 'Cubículo'],
+  ['heroes', 'Héroe'], ['up', 'Mejoras'], ['runes', 'Runas'], ['cube', 'Taller'],
   ['pets', 'Mascotas'], ['camp', 'Campaña'], ['ach', 'Logros'], ['opt', 'Ajustes'],
 ];
 
@@ -161,6 +161,10 @@ export class UI {
       e.preventDefault();
       this.onClick({ type: 'pointerdown', target: node });
     });
+    this._on(this.root, 'pointerdown', () => { this.ptrDown = true; }, true);
+    this._on(document, 'pointerup', () => { this.ptrDown = false; }, true);
+    this._on(document, 'pointercancel', () => { this.ptrDown = false; }, true);
+    this._on(window, 'resize', () => { this.force = true; this.dirty = true; });   // al cambiar el tamaño se vuelve a medir el lugar de los costados
     this._on(this.root, 'change', (e) => this.onChange(e));
     this._on(this.root, 'dblclick', (e) => this.onDbl(e));
     this.tip = document.createElement('div'); this.tip.className = 'tbh-tip'; this.tip.hidden = true; this.root.appendChild(this.tip);
@@ -326,28 +330,60 @@ export class UI {
       }
       case 'leavefarm': g.leaveFarm(); break;
       case 'boss': g.challengeBoss(); break;
-      case 'rune': g.buyRune(+d.id); break;
-      case 'cubefn': this.cubeFn = d.f; this.cubeMsg = ''; break;
-      case 'cubeg': this.cubeG = Math.max(1, Math.min(g.s.bestG + 1, (this.cubeG || g.s.bestG + 1) + +d.d)); break;
-      case 'cuberar': this.cubeRar = +d.r; break;
-      case 'cubeacc': this.cubeAcc = d.v === '1'; break;
-      case 'cubeitem': this.cubeItem = +d.id; break;
+      case 'rune': g.buyRune(+d.id); this.runeArm = null; break;
+      case 'runearm': this.runeArm = +d.id; break;
+      case 'runecancel': this.runeArm = null; break;
+      case 'runeskip': g.buyRune(this.runeArm); this.runeArm = null; break;
+      case 'cubehelp': this.cubeHelp = !this.cubeHelp; break;
+      case 'cubemenu': this.cubeMenu = this.cubeMenu === d.m ? null : d.m; break;
+      case 'cubefn': this.cubeFn = d.f; this.cubeMsg = ''; this.cubeSlots = []; this.cubeItem = null; this.cubeResult = null; this.cubeMenu = null; break;
+      case 'cuberange': this.cubeT = +d.t; this.cubeMenu = null; break;
+      case 'cubeinc': this.cubeInclude = !this.cubeInclude; break;
+      case 'cubeacc': this.cubeAcc = !this.cubeAcc; break;
       case 'cubegem': this.cubeGem = d.id; break;
       case 'cubetier': this.cubeTier = +d.t; break;
-      case 'alch': { const r = g.alchemize([+d.id]); this.cubeMsg = r ? `Desarmado: +${fmt(r.gold)} oro · +${r.xp} EXP del Cubículo` : ''; if (r) sfx.play('sell'); break; }
-      case 'alchbelow': { const r = g.alchemizeBelow(+d.r); this.cubeMsg = r ? `Desarmaste ${r.n} objetos: +${fmt(r.gold)} oro · +${fmt(r.xp)} EXP del Cubículo` : 'No había nada para desarmar (lo bloqueado y lo que le sirve a alguien se conserva).'; if (r) sfx.play('sell'); break; }
-      case 'synth': {
-        const r = g.synthesize(this.cubeRar || 0, this.cubeG || g.s.bestG + 1);
-        this.cubeMsg = !r ? '' : r.fail ? `La síntesis falló: el objeto sale igual (${esc(RARITIES[r.it.rarity].name)}).` : `${r.star ? '¡Gran éxito! ' : ''}Salió <b style="color:${RARITIES[r.it.rarity].color}">${esc(r.it.name)}</b> (${esc(RARITIES[r.it.rarity].name)}, nv. ${r.it.ilvl}).`;
+      case 'cubepick': {   // un objeto del bolso va a la grilla (síntesis y alquimia: hasta 9) o al centro (decoración y remoción)
+        const id = +d.id, fn = this.cubeFn || 'alch';
+        if (fn === 'deco' || fn === 'remove') this.cubeItem = id;
+        else { const sl = (this.cubeSlots ||= []); const k = sl.indexOf(id); if (k >= 0) sl.splice(k, 1); else if (sl.length < 9) sl.push(id); }
         break;
       }
-      case 'craft': {
-        const r = g.craft(this.cubeG || g.s.bestG + 1, !!this.cubeAcc);
-        this.cubeMsg = r ? `Salió <b style="color:${RARITIES[r.it.rarity].color}">${esc(r.it.name)}</b> (${esc(RARITIES[r.it.rarity].name)}, nv. ${r.it.ilvl}).` : '';
+      case 'cubeunpick': this.cubeSlots = (this.cubeSlots || []).filter((x) => x !== +d.id); if (this.cubeItem === +d.id) this.cubeItem = null; break;
+      case 'cubeundo': this.cubeSlots = []; this.cubeItem = null; this.cubeResult = null; this.cubeMsg = ''; break;
+      case 'cubefill': {
+        const fn = this.cubeFn || 'alch', inc = !!this.cubeInclude;
+        const free = g.s.inventory.filter((it) => !it.locked && (inc || !g.improvesSomeone(it)));
+        if (fn === 'alch') this.cubeSlots = free.sort((x, y) => g.itemScore(x) - g.itemScore(y)).slice(0, 9).map((x) => x.id);
+        else if (fn === 'synth') {
+          const first = g.s.inventory.find((x) => x.id === (this.cubeSlots || [])[0]);
+          const rars = first ? [first.rarity] : [...Array(9).keys()].reverse();
+          const r = rars.find((q) => free.filter((x) => x.rarity === q).length >= 9);
+          this.cubeSlots = r === undefined ? [] : free.filter((x) => x.rarity === r).sort((x, y) => g.itemScore(x) - g.itemScore(y)).slice(0, 9).map((x) => x.id);
+          if (r === undefined) this.cubeMsg = 'No hay 9 objetos de la misma rareza para combinar.';
+        }
         break;
       }
-      case 'deco': { const r = g.decorate(this.cubeItem, this.cubeGem || 'ruby', this.cubeTier ?? 1); this.cubeMsg = r ? `Gema engarzada: +${r.v} ${MODS[r.mod].name}` : ''; break; }
-      case 'ungem': { const r = g.removeGem(this.cubeItem, +d.i); this.cubeMsg = r ? `Gema quitada (tarifa ${fmt(r.cost)} de oro).` : ''; break; }
+      case 'cubego': {
+        const fn = this.cubeFn || 'alch', G = this.cubeLevelG(), sl = this.cubeSlots || [];
+        this.cubeResult = null; this.cubeMsg = '';
+        if (fn === 'alch') { const r = g.alchemize(sl); if (r) { this.cubeMsg = `Desarmado: +${fmt(r.gold)} oro · +${fmt(r.xp)} EXP del Taller`; this.cubeSlots = []; sfx.play('sell'); } }
+        else if (fn === 'synth') {
+          const rar = g.s.inventory.find((x) => x.id === sl[0])?.rarity ?? 0;
+          const r = g.synthesize(rar, G, sl);
+          if (r) { this.cubeSlots = []; this.cubeResult = r.it; this.cubeMsg = r.fail ? `La síntesis falló: el objeto sale igual (${esc(RARITIES[r.it.rarity].name)}).` : `${r.star ? '¡Gran éxito! ' : ''}Salió ${esc(RARITIES[r.it.rarity].name)} nv. ${r.it.ilvl}.`; }
+        } else if (fn === 'craft') {
+          const r = g.craft(G, !!this.cubeAcc);
+          if (r) { this.cubeResult = r.it; this.cubeMsg = `Salió ${esc(RARITIES[r.it.rarity].name)} nv. ${r.it.ilvl}.`; }
+        } else if (fn === 'deco') {
+          const r = g.decorate(this.cubeItem, this.cubeGem || 'ruby', this.cubeTier ?? 1);
+          if (r) this.cubeMsg = `Gema engarzada: +${r.v} ${MODS[r.mod].name}`;
+        } else if (fn === 'remove') {
+          const r = g.removeGem(this.cubeItem, +(this.cubeGemIdx ?? -1));
+          if (r) { this.cubeMsg = `Gema quitada (tarifa ${fmt(r.cost)} de oro).`; this.cubeGemIdx = null; }
+        }
+        break;
+      }
+      case 'cubegemidx': this.cubeGemIdx = +d.i; break;
       case 'move': g.moveHero(+d.hero, +d.dir); break;
       case 'close': this.tab = null; break;
       case 'toastclose': this.toastEl.hidden = true; break;
@@ -408,6 +444,17 @@ export class UI {
         this.tip.innerHTML = this.runeTipHtml(n);
         this.tip.hidden = false; this.moveTip(e); return;
       }
+      if (t === 'pas') {
+        const h = g.s.heroes[+tipEl.dataset.hero], list = PASSIVES[h?.cls] || [], k = list.findIndex((x) => x.id === tipEl.dataset.id), p = list[k];
+        if (!p) { this.tip.hidden = true; return; }
+        const l = h.passives?.[p.id] || 0, open = g.passiveOpen(h, k), num = (x) => String(+x.toFixed(x < 1 ? 2 : 1));
+        const what = { atkP: 'ATK', hpP: 'vida', crit: 'crítico', dodge: 'esquiva', critD: 'daño crítico', spdP: 'vel. de ataque', dr: 'menos daño recibido', lifesteal: 'robo de vida', cast: 'vel. de habilidades', killHeal: 'vida al matar', healP: 'curación' };
+        const v = (n) => (p.stat === 'crit' || p.stat === 'dodge' ? `+${num(p.per * n)}%` : `+${num(p.per * n * 100)}%`);
+        this.tip.innerHTML = `<div class="tbh-tipname">${esc(p.name)} <small>${k < PASSIVE_FREE ? 'Básica' : 'De poder'}</small></div>
+          <div>${esc(what[p.stat])}: <b>${v(1)}</b> por nivel · <b>${v(PASSIVE_MAX)}</b> al máximo</div>${l ? `<div>Ahora: <b class="up">${v(l)}</b> (${l}/${PASSIVE_MAX})</div>` : ''}
+          <div class="tbh-tipfoot">${open ? 'Se sube con los puntos que ganás cada ' + PASSIVE_EVERY + ' niveles' : `${this.ico('lock', 12)} Se abre al gastar <b>${k * PASSIVE_MAX}</b> puntos en pasivas`}</div>`;
+        this.tip.hidden = false; this.moveTip(e); return;
+      }
       if (t === 'eqlock') {
         const n = SLOTS[keyType(tipEl.dataset.slot)].name;
         this.tip.innerHTML = `<div class="tbh-tipname">${this.ico('lock', 14)} ${esc(n)}</div><div>Se abre al llegar al <b>nivel ${tipEl.dataset.lvl}</b>.</div>`;
@@ -425,7 +472,7 @@ export class UI {
         const trig = sk.kind === 'cd' ? `Recarga cada ${sk.cd}s` : `Cada ${sk.n} ataques básicos`;
         const ult = sk.unlock >= 20;
         this.tip.innerHTML = `<div class="tbh-tipskill"><img src="${this.skillIcon(sk.id)}" width="44" height="44" alt=""><div><div class="tbh-tipname">${esc(sk.name)}</div><div class="tbh-small">${ult ? 'Ulti · ' : 'Poder · '}${unlocked ? trig : `Se abre al nivel ${sk.unlock}`}</div></div></div><div>${esc(sk.text)}</div>
-          <div class="tbh-tipfoot">${unlocked ? 'Se lanza sola en combate' : 'Subí de nivel al héroe para destapar la Ulti'}</div>`;
+          <div class="tbh-tipfoot">${unlocked ? 'Se lanza sola en combate · cada nivel suma +7% de efecto' : 'Subí de nivel al héroe para destapar la Ulti'}</div>`;
         this.tip.hidden = false; this.moveTip(e); return;
       }
       if (t === 'crit' || t === 'dodge' || t === 'dmg') {   // explicación de las estadísticas del héroe
@@ -533,6 +580,7 @@ export class UI {
     this.tickCamp();
     if (!this.dirty) return;
     const now = performance.now();
+    if (this.ptrDown && !this.force) return;   // con el botón del mouse apretado no se redibuja: si no, el clic se perdía
     if (!this.force && now - this.lastRender < (this.tab === 'heroes' ? 280 : 600)) return;
     if (this.dragging && now - (this.dragT || 0) < 1500) return;
     this.dragging = false;
@@ -556,6 +604,7 @@ export class UI {
     const keep = ['.tbh-body', '.tbh-runewrap', '.tbh-h3col.party', '.tbh-h3col.bag'].map((q) => [q, this.panel.querySelector(q)?.scrollTop || 0, this.panel.querySelector(q)?.scrollLeft || 0]);
     const ta = this.panel.querySelector('.tbh-save')?.value;
     this.panel.innerHTML = this.renderPanel(view);
+    this.updateRoom();
     for (const [q, top, left] of keep) { const el = this.panel.querySelector(q); if (el) { el.scrollTop = top; el.scrollLeft = left; } }
     const ta2 = this.panel.querySelector('.tbh-save');
     if (ta2 && ta) ta2.value = ta;
@@ -688,6 +737,16 @@ export class UI {
   setHtml(k, html) {
     const el = this.root.querySelector(`[data-k="${k}"]`);
     if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  }
+  // ¿Entran a los costados del menú abierto el botón «Volver a ST²» y el ranking en vivo? Si entran, se ven completos; si no, pasan a íconos.
+  updateRoom() {
+    const r = this.panel.getBoundingClientRect(), W = window.innerWidth, root = document.documentElement;
+    const open = !this.panel.hidden && r.width > 0, mobile = root.classList.contains('tbh-mobile');
+    root.classList.toggle('tbh-room-l', open && !mobile && r.left >= 250);
+    root.classList.toggle('tbh-room-r', open && !mobile && W - r.right >= (W <= 1500 ? 272 : 312));
+    const rr = W - r.right;   // entre 175 px y el ancho completo: el ranking se achica justo para entrar (con letra más chica) en vez de pasar a ícono
+    root.classList.toggle('tbh-room-rs', open && !mobile && rr >= 175 && rr < (W <= 1500 ? 272 : 312));
+    root.style.setProperty('--st2-rw', Math.max(150, Math.floor(rr - 20)) + 'px');
   }
   setText(k, v) {
     const el = this.root.querySelector(`[data-k="${k}"]`);
@@ -926,8 +985,7 @@ export class UI {
       const pips = '●'.repeat(l) + '○'.repeat(PASSIVE_MAX - l);
       const now = l ? `${fmtS(p, l)} ${what[p.stat]}` : `${fmtS(p, 1)} ${what[p.stat]} por nivel`;
       const full = `${fmtS(p, PASSIVE_MAX)} ${what[p.stat]} al máximo`;
-      const tip = open ? `${now} · ${full}` : `Se abre con ${k * PASSIVE_MAX} puntos gastados · ${now} · ${full}`;
-      return `<div class="tbh-sk2 ${open ? '' : 'dim'}" title="${tip}"><div class="tbh-pasnum">${k + 1}</div><div class="tbh-sk2main"><b>${p.name}</b> <small>${pips}</small><div class="tbh-sk2fx">${open ? now : `${now} · 🔒 se abre con ${k * PASSIVE_MAX} pts gastados`}</div></div>
+      return `<div class="tbh-sk2 ${open ? '' : 'dim'}" data-tip="pas" data-hero="${i}" data-id="${p.id}"><div class="tbh-pasnum">${k + 1}</div><div class="tbh-sk2main"><b>${p.name}</b> <small>${pips}</small><div class="tbh-sk2fx">${open ? now : `${now} · 🔒 se abre con ${k * PASSIVE_MAX} pts gastados`}</div></div>
         <button data-act="passive" data-hero="${i}" data-id="${p.id}" ${can ? '' : 'disabled'}>${max ? 'MAX' : '▲ 1'}</button></div>`;
     }).join('');
     if (compact) return `<div class="tbh-skills tbh-pasgrid">${rows}</div>`;   // la cabecera va en la línea de las pestañas
@@ -1017,7 +1075,7 @@ ${one}
       const kind = k === 0 ? 'Poder' : 'Ulti';
       if (!unlocked) return `<div class="tbh-sk2 dim" data-tip="skill" data-hero="${i}" data-sk="${sk.id}">${ico}<div class="tbh-sk2main"><b>${sk.name}</b> <small>${kind}</small><div class="tbh-sk2fx">Se abre al nivel ${sk.unlock} del héroe</div></div>${this.ico('lock', 16)}</div>`;
       return `<div class="tbh-sk2" data-tip="skill" data-hero="${i}" data-sk="${sk.id}">${ico}<div class="tbh-sk2main"><b>${sk.name}</b> <small>${kind} · Nv. ${lvl}/${SKILL_MAX}</small><div class="tbh-sk2fx">${short(sk, lvl)}</div></div>
-        <button data-act="skill" data-hero="${i}" data-id="${sk.id}" ${max || g.s.gold < cost ? 'disabled' : ''} title="Cada nivel: +7% de efecto">${max ? 'MAX' : '▲ ' + this.coin(cost)}</button></div>`;
+        <button data-act="skill" data-hero="${i}" data-id="${sk.id}" ${max || g.s.gold < cost ? 'disabled' : ''}>${max ? 'MAX' : '▲ ' + this.coin(cost)}</button></div>`;
     });
     return rows.length ? `<div class="tbh-skills">${rows.join('')}</div>` : '';
   }
@@ -1157,74 +1215,109 @@ ${one}
       const rows = RUNES.filter((n) => n.arm === arm).sort((a, b) => a.depth - b.depth).map((n) => {
         const st = g.runeState(n.id), lvl = g.runeLvl(n.id);
         const locked = st === 'locked', price = locked ? g.runePathCost(n.id) : g.runeCost(n.id);
-        const can = (st === 'buyable' || st === 'owned' || locked) && g.runeAvail() >= price;
+        const can = (st === 'buyable' || st === 'owned') && g.runeAvail() >= price;
+        const skip = locked && g.runeAvail() >= price;   // se puede saltear hasta acá, pero pide confirmar
         const mine = lvl > 0 || st === 'maxed';
-        const dim = !mine && !can;
+        const dim = !mine && !can && !skip;
         // ficha simple: ícono, el bono y el nivel en puntitos; el costo solo si se puede comprar; el detalle, en el cartel
         const pips = n.max > 1 ? `<em>${'●'.repeat(lvl)}${'○'.repeat(n.max - lvl)}</em>` : `<em>${lvl ? '★' : '☆'}</em>`;
         const label = n.max === 1 ? 'Piedra angular' : esc(n.label);
-        return `<div class="tbh-rt${mine ? ' mine' : ''}${can ? ' can' : ''}${dim ? ' dim' : ''}${n.max === 1 ? ' key' : ''}" style="--c:${col}" data-tip="rune" data-id="${n.id}" ${can ? `data-act="rune"` : ''}>
-          ${this.ico(this.runeIco(n), 20)}<span>${label}</span>${pips}${can || (locked && !mine) ? `<b${locked ? ' title="Costo de saltear hasta acá"' : ''}>${price}</b>` : ''}</div>`;
+        return `<div class="tbh-rt${mine ? ' mine' : ''}${can ? ' can' : ''}${skip ? ' skip' : ''}${this.runeArm === n.id ? ' armed' : ''}${dim ? ' dim' : ''}${n.max === 1 ? ' key' : ''}" style="--c:${col}" data-tip="rune" data-id="${n.id}" ${can ? `data-act="rune"` : skip ? `data-act="runearm"` : ''}>
+          ${this.ico(this.runeIco(n), 20)}<span>${mine ? '✔ ' : ''}${label}</span>${pips}${can || (locked && !mine) ? `<b class="${locked ? 'far' : ''}">${price}</b>` : ''}</div>`;
       }).join('');
       return `<div class="tbh-rarm"><b style="color:${col}">${this.ico(this.runeIco({ arm, fx: {} }), 14)} ${name}</b>${rows}</div>`;
     }).join('');
-    return `<div class="tbh-runepts">${this.ico('rune', 16)} <b>${g.runeAvail()}</b> puntos para gastar</div><div class="tbh-rarms">${arms}</div>`;
+    const arm = this.runeArm != null && RUNES[this.runeArm] && g.runeState(this.runeArm) === 'locked' ? this.runeArm : null;
+    const armBar = arm != null ? `<div class="tbh-runearm">Saltear hasta <b>${esc(RUNES[arm].label)}</b> (${RUNE_ARMS[RUNES[arm].arm]}): abre ${g.runePath(arm).length} runas por <b>${g.runePathCost(arm)}</b> puntos.<button data-act="runeskip">Confirmar</button><button data-act="runecancel">Cancelar</button></div>` : '';
+    return `<div class="tbh-runepts">${this.ico('rune', 16)} <b>${g.runeAvail()}</b> puntos para gastar</div>${armBar}<div class="tbh-runekey"><span class="k1">✔ ya la tenés</span><span class="k2">verde: podés subirla</span><span class="k3">punteada: saltear (pide confirmar)</span></div><div class="tbh-rarms">${arms}</div>`;
   }
 
-  // El Cubículo: alquimia, síntesis, crafteo, decoración y remoción
+  // nivel (G) del objeto que sale, según el rango elegido: el más alto del tramo al que ya llegaste
+  cubeLevelG() {
+    const g = this.g, t = Math.min(this.cubeT ?? 99, CRAFT_TRAMOS.length - 1), top = g.s.bestG + 1;
+    const lo = t === 0 ? 1 : CRAFT_TRAMOS[t - 1].to;
+    return Math.max(1, Math.min(top, CRAFT_TRAMOS[t].to, Math.max(lo, top)));
+  }
+  // El Taller, a lo Cubo de TBH: modo y rango arriba, grilla de 3×3, Auto Fill y confirmar, y el detalle abajo
   rCube() {
     const g = this.g, s = g.s;
-    if (!g.cubeUnlocked()) return `<div class="tbh-step">${CUBE_NAME} se abre cuando un héroe llega al nivel ${CUBE_OPEN_LEVEL}. Ahí vas a poder desarmar objetos, combinarlos, craftear y engarzar gemas.</div>`;
+    if (!g.cubeUnlocked()) return `<div class="tbh-step">${CUBE_NAME} se abre cuando un héroe llega al nivel ${CUBE_OPEN_LEVEL}. Ahí vas a poder craftear, combinar, desarmar objetos y engarzar gemas.</div>`;
     const lvl = g.cubeLevel(), xp = g.cubeXp(), a = cubeXpFor(lvl), b = lvl >= CUBE_MAX ? a : cubeXpFor(lvl + 1);
     const pct = b > a ? Math.min(100, ((xp - a) / (b - a)) * 100) : 100;
-    const fn = g.cubeFnOpen(this.cubeFn) ? this.cubeFn || 'alch' : 'alch', info = CUBE_FUNCS.find((f) => f.id === fn);
+    const fn = g.cubeFnOpen(this.cubeFn) ? this.cubeFn || 'craft' : 'alch';
     this.cubeFn = fn;
-    const G = Math.max(1, Math.min(this.cubeG || s.bestG + 1, s.bestG + 1));
-    const gold = (n) => `<b>${fmt(n)}</b> oro`;
-    const tabs = CUBE_FUNCS.map((f) => { const open = g.cubeFnOpen(f.id);
-      return `<button class="${f.id === fn ? 'on' : ''}" data-act="cubefn" data-f="${f.id}" ${open ? '' : 'disabled'} title="${open ? esc(f.text) : `Se abre con el Cubículo nivel ${f.lvl}`}">${open ? '' : '🔒 '}${f.name}${open ? '' : ` <small>nv ${f.lvl}</small>`}</button>`; }).join('');
-    const itemRow = (it, extra = '') => `<span style="color:${RARITIES[it.rarity].color}">${this.itemIco(it, 20)} ${esc(it.name)}</span> <small>nv ${it.ilvl} · ${esc(RARITIES[it.rarity].name)}${extra}</small>`;
-    const Gpick = `<div class="tbh-row tbh-center">Nivel del objeto: <button data-act="cubeg" data-d="-5">−5</button><button data-act="cubeg" data-d="-1">−</button><b> ${G} </b><button data-act="cubeg" data-d="1">+</button><button data-act="cubeg" data-d="5">+5</button></div>`;
-    let body = '';
-    if (fn === 'alch') {
-      const inv = [...s.inventory].sort((x, y) => y.rarity - x.rarity).slice(0, 40);
-      body = `<div class="tbh-row tbh-center">${RARITIES.slice(0, 5).map((r) => `<button data-act="alchbelow" data-r="${r.id}" title="Desarma todo lo de ${esc(r.name)} o menos que no esté bloqueado ni le sirva a nadie">≤ ${esc(r.name)}</button>`).join('')}</div>
-        <div class="tbh-bcards">${inv.map((it) => `<div class="tbh-bcard"><div class="tbh-bmain">${itemRow(it, ` · ${CUBE_XP_ITEM[it.rarity]} EXP`)}</div><button data-act="alch" data-id="${it.id}" ${it.locked ? 'disabled title="Está bloqueado"' : ''}>+${fmt(g.sellValue(it))}</button></div>`).join('') || '<div class="tbh-step">El bolso está vacío.</div>'}</div>`;
-    } else if (fn === 'synth') {
-      const r = Math.min(this.cubeRar || 0, RARITIES.length - 2), pick = g.synthPick(r), cost = g.synthCost(r);
-      const odds = SYNTH_ODDS[r], tot = odds.reduce((x, [, w]) => x + w, 0);
-      const outs = odds.map(([d, w]) => `${d === 0 ? 'Falla (queda igual)' : (d === 2 ? '★ ' : '') + RARITIES[r + d].name}: ${(w / tot * 100).toFixed(w / tot < 0.01 ? 2 : 1).replace('.', ',')}%`).join(' · ');
-      const have = s.inventory.filter((x) => x.rarity === r && !x.locked).length;
-      body = `<div class="tbh-row tbh-center">${RARITIES.slice(0, 9).map((q) => `<button class="${q.id === r ? 'on' : ''}" data-act="cuberar" data-r="${q.id}" style="color:${q.color}">${esc(q.name)}</button>`).join('')}</div>${Gpick}
-        <div class="tbh-baginfo">Usa los 9 que menos sirven de <b style="color:${RARITIES[r].color}">${esc(RARITIES[r].name)}</b> (tenés ${have}). Costo: ${gold(cost)}.<br><small>${outs}</small></div>
-        <div class="tbh-row tbh-center"><button data-act="synth" ${pick.length >= 9 && s.gold >= cost ? '' : 'disabled'}>Sintetizar 9 → 1</button></div>`;
-    } else if (fn === 'craft') {
-      const t = g.craftTramo(G), od = CRAFT_TRAMOS[t].odds, cost = g.craftCost(G);
-      body = `${Gpick}<div class="tbh-row tbh-center"><button class="${this.cubeAcc ? '' : 'on'}" data-act="cubeacc" data-v="0">Equipo</button><button class="${this.cubeAcc ? 'on' : ''}" data-act="cubeacc" data-v="1">Accesorios</button></div>
-        <div class="tbh-baginfo">Costo: ${gold(cost)}. Probabilidades: ${od.map((p, i) => p ? `<span style="color:${RARITIES[i].color}">${esc(RARITIES[i].name)} ${String(p).replace('.', ',')}%</span>` : '').filter(Boolean).join(' · ')}</div>
-        <div class="tbh-row tbh-center"><button data-act="craft" ${s.gold >= cost && s.inventory.length < g.invCap() ? '' : 'disabled'}>Craftear</button></div>`;
-    } else {
-      const all = [...s.inventory.map((it) => ({ it, w: '' })), ...s.heroes.flatMap((h) => Object.values(h.equip).filter(Boolean).map((it) => ({ it, w: ` · equipado: ${CLASSES[h.cls].name}` })))]
-        .filter(({ it }) => g.gemSlots(it) > 0).sort((x, y) => y.it.rarity - x.it.rarity).slice(0, 40);
-      const sel = g.findItem(this.cubeItem)?.it;
-      const list = `<div class="tbh-bcards">${all.map(({ it, w }) => `<div class="tbh-bcard ${it.id === this.cubeItem ? 'on' : ''}"><div class="tbh-bmain">${itemRow(it, `${w} · gemas ${g.gemsOn(it).length}/${g.gemSlots(it)}`)}</div><button data-act="cubeitem" data-id="${it.id}">${it.id === this.cubeItem ? 'Elegido' : 'Elegir'}</button></div>`).join('') || '<div class="tbh-step">No hay objetos con lugar para gemas.</div>'}</div>`;
-      let panel = '<div class="tbh-baginfo">Elegí un objeto de la lista.</div>';
-      if (sel && fn === 'deco') {
-        const tier = this.cubeTier ?? 1, cost = g.gemCost(sel, tier);
-        panel = `<div class="tbh-baginfo">${itemRow(sel)}<br>Gemas ${g.gemsOn(sel).length}/${g.gemSlots(sel)}</div>
-          <div class="tbh-row tbh-center">${GEMS.map((x) => `<button class="${(this.cubeGem || 'ruby') === x.id ? 'on' : ''}" data-act="cubegem" data-id="${x.id}" title="${esc(MODS[x.mod].name)}">${x.name}<small> ${esc(MODS[x.mod].name)}</small></button>`).join('')}</div>
-          <div class="tbh-row tbh-center">${GEM_TIERS.map((n, i) => `<button class="${i === tier ? 'on' : ''}" data-act="cubetier" data-t="${i}">${n}</button>`).join('')}</div>
-          <div class="tbh-row tbh-center"><button data-act="deco" ${g.gemsOn(sel).length < g.gemSlots(sel) && s.gold >= cost ? '' : 'disabled'}>Engarzar · ${fmt(cost)} oro</button></div>`;
-      } else if (sel) {
-        const gems = (sel.sockets || []).map((m, i) => ({ m, i })).filter(({ m }) => m.g);
-        panel = `<div class="tbh-baginfo">${itemRow(sel)}</div>${gems.map(({ m, i }) => `<div class="tbh-bcard"><div class="tbh-bmain">${esc(GEMS.find((x) => x.id === m.g)?.name || 'Gema')} ${esc(GEM_TIERS[m.tier || 0])} <small>${this.modText(m)}</small></div><button data-act="ungem" data-i="${i}" ${s.gold >= g.removeCost(m, sel) ? '' : 'disabled'}>Quitar · ${fmt(g.removeCost(m, sel))}</button></div>`).join('') || '<div class="tbh-step">Este objeto no tiene gemas engarzadas.</div>'}`;
+    const info = CUBE_FUNCS.find((f) => f.id === fn), top = s.bestG + 1, hasRange = fn === 'craft' || fn === 'synth';
+    if (this.cubeT === undefined) this.cubeT = Math.max(0, CRAFT_TRAMOS.findIndex((t) => top <= t.to));
+    const G = this.cubeLevelG(), tr = Math.min(this.cubeT, CRAFT_TRAMOS.length - 1);
+    const rangeName = (i) => i === 0 ? 'Nv. 1~10' : i === CRAFT_TRAMOS.length - 1 ? `Nv. ${CRAFT_TRAMOS[i - 1].to}+` : `Nv. ${CRAFT_TRAMOS[i - 1].to}~${CRAFT_TRAMOS[i].to}`;
+    const order = ['craft', 'synth', 'alch', 'deco', 'remove'];
+    const modeMenu = this.cubeMenu === 'mode' ? `<div class="tbh-cb-menu">${order.map((id) => { const f = CUBE_FUNCS.find((x) => x.id === id), open = g.cubeFnOpen(id);
+      return `<button data-act="cubefn" data-f="${id}" ${open ? '' : 'disabled'}>${open ? '' : '🔒 '}${f.name}${open ? '' : ` <small>nv ${f.lvl}</small>`}</button>`; }).join('')}</div>` : '';
+    const rangeMenu = this.cubeMenu === 'range' && hasRange ? `<div class="tbh-cb-menu r">${CRAFT_TRAMOS.map((_, i) => { const lo = i === 0 ? 1 : CRAFT_TRAMOS[i - 1].to;
+      return `<button data-act="cuberange" data-t="${i}" ${lo <= top ? '' : 'disabled'}>${rangeName(i)}</button>`; }).join('')}</div>` : '';
+    const top2 = `<div class="tbh-cb-top"><div class="tbh-cb-drop"><button data-act="cubemenu" data-m="mode">${this.ico('tab_cube', 16)}<span>${info.name}</span><i>▾</i></button>${modeMenu}</div>
+      <div class="tbh-cb-drop"><button data-act="cubemenu" data-m="range" ${hasRange ? '' : 'disabled'}><span>${hasRange ? rangeName(tr) : '—'}</span><i>${this.cubeMenu === 'range' ? '▴' : '▾'}</i></button>${rangeMenu}</div></div>`;
+    const bar = `<div class="tbh-cb-lv"><b>Nv.${lvl}</b><div class="tbh-cb-bar"><i style="width:${pct}%"></i></div><small>${lvl >= CUBE_MAX ? 'máx.' : `${fmt(xp)} / ${fmt(b)}`}</small></div>`;
+    const cell = (inner = '', cls = '', attrs = '') => `<div class="tbh-cb-cell ${cls}" ${attrs}>${inner}</div>`;
+    const itemCell = (it, id) => it ? cell(this.itemIco(it, 32), 'on', `style="--c:${RARITIES[it.rarity].color}" data-act="cubeunpick" data-id="${it.id}" title="${esc(it.name)} · ${esc(RARITIES[it.rarity].name)} nv ${it.ilvl} (click para sacarlo)"`) : cell();
+    let cells = Array(9).fill(''), cost = 0, can = false, go = 'Confirmar', detail = '';
+    const gold = (n) => `<span class="${s.gold >= n ? 'ok' : 'no'}">Oro x ${fmt(n)}</span>`;
+    const sl = (this.cubeSlots || []).map((id) => s.inventory.find((x) => x.id === id)).filter(Boolean);
+    if (fn === 'craft') {
+      cost = g.craftCost(G);
+      const od = CRAFT_TRAMOS[g.craftTramo(G)].odds;
+      cells[0] = cell(this.ico('gold', 28), 'on mat', 'title="Material: oro"');
+      cells[4] = this.cubeResult ? itemCell(this.cubeResult).replace('data-act="cubeunpick"', '') : cell(`<span class="tbh-cb-q">${this.cubeAcc ? '💍' : '🥋'}</span>`, 'on big', 'data-act="cubeacc" title="Click para cambiar: equipo / accesorios"');
+      can = s.gold >= cost && s.inventory.length < g.invCap(); go = 'Craftear';
+      detail = `<b>Crafteo aleatorio ${rangeName(tr)} (${this.cubeAcc ? 'Accesorios' : 'Equipo'})</b><div class="tbh-cb-sub">${gold(cost)}</div><small>${od.map((p, i) => p ? `<span style="color:${RARITIES[i].color}">${esc(RARITIES[i].name)} ${String(p).replace('.', ',')}%</span>` : '').filter(Boolean).join(' · ')}</small>`;
+    } else if (fn === 'synth' || fn === 'alch') {
+      for (let k = 0; k < 9; k++) cells[k] = itemCell(sl[k]);
+      if (this.cubeResult && fn === 'synth' && !sl.length) cells[4] = itemCell(this.cubeResult).replace('data-act="cubeunpick"', '');
+      if (fn === 'synth') {
+        const rar = sl[0]?.rarity, same = sl.length === 9 && sl.every((x) => x.rarity === rar && !x.locked);
+        cost = same ? g.synthCostOf(sl) : 0; can = same && s.gold >= cost && rar < RARITIES.length - 1; go = 'Sintetizar';
+        const odds = rar !== undefined && rar < 9 ? SYNTH_ODDS[rar] : null, tot = odds ? odds.reduce((x, [, w]) => x + w, 0) : 1;
+        detail = `<b>Síntesis ${rangeName(tr)}: 9 objetos iguales → 1 de rareza mayor</b><div class="tbh-cb-sub">${sl.length}/9${same ? ' · ' + gold(cost) : ''}</div><small>${odds ? odds.map(([d, w]) => `${d === 0 ? 'Falla (queda igual)' : (d === 2 ? '★ ' : '') + RARITIES[rar + d].name}: ${(w / tot * 100).toFixed(w / tot < 0.01 ? 2 : 1).replace('.', ',')}%`).join(' · ') : 'Poné 9 de la misma rareza (o Auto Fill).'}</small>`;
+      } else {
+        const gold2 = sl.reduce((x, it) => x + g.sellValue(it), 0), xp2 = sl.reduce((x, it) => x + CUBE_XP_ITEM[it.rarity], 0);
+        can = sl.length > 0; go = 'Desarmar';
+        detail = `<b>Alquimia: desarma hasta 9 objetos</b><div class="tbh-cb-sub">${sl.length}/9 · +${fmt(gold2)} oro · +${fmt(xp2)} EXP</div><small>Lo bloqueado no entra.</small>`;
       }
-      body = `${panel}${list}`;
+    } else {
+      const sel = g.findItem(this.cubeItem)?.it;
+      cells[4] = sel ? itemCell(sel) : cell('', 'on big');
+      if (fn === 'deco') {
+        const gem = GEMS.find((x) => x.id === (this.cubeGem || 'ruby')), tier = this.cubeTier ?? 1;
+        cells[0] = cell(`<span class="tbh-cb-q">◆</span>`, 'on mat', `title="${gem.name}"`);
+        cost = sel ? g.gemCost(sel, tier) : 0; can = !!sel && g.gemsOn(sel).length < g.gemSlots(sel) && s.gold >= cost; go = 'Engarzar';
+        detail = `<b>Decoración: ${gem.name} ${GEM_TIERS[tier].toLowerCase()} (${esc(MODS[gem.mod].name)})</b><div class="tbh-cb-sub">${sel ? `Gemas ${g.gemsOn(sel).length}/${g.gemSlots(sel)} · ${gold(cost)}` : 'Elegí un objeto de abajo.'}</div>
+          <div class="tbh-cb-pills">${GEMS.map((x) => `<button class="${x.id === gem.id ? 'on' : ''}" data-act="cubegem" data-id="${x.id}" title="${esc(MODS[x.mod].name)}">${x.name}</button>`).join('')}</div>
+          <div class="tbh-cb-pills">${GEM_TIERS.map((n, i) => `<button class="${i === tier ? 'on' : ''}" data-act="cubetier" data-t="${i}">${n}</button>`).join('')}</div>`;
+      } else {
+        const gems = (sel?.sockets || []).map((m, i) => ({ m, i })).filter(({ m }) => m.g);
+        const gi = gems.some(({ i }) => i === this.cubeGemIdx) ? this.cubeGemIdx : gems[0]?.i;
+        this.cubeGemIdx = gi; const cur = gems.find(({ i }) => i === gi);
+        cost = cur ? g.removeCost(cur.m, sel) : 0; can = !!cur && s.gold >= cost; go = 'Quitar';
+        detail = `<b>Remoción: saca una gema (se destruye)</b><div class="tbh-cb-sub">${sel ? (cur ? gold(cost) : 'Este objeto no tiene gemas.') : 'Elegí un objeto de abajo.'}</div>
+          <div class="tbh-cb-pills">${gems.map(({ m, i }) => `<button class="${i === gi ? 'on' : ''}" data-act="cubegemidx" data-i="${i}">${esc(GEMS.find((x) => x.id === m.g)?.name || 'Gema')} ${esc(this.modText(m))}</button>`).join('')}</div>`;
+      }
     }
-    return `<div class="tbh-runepts">${this.ico('tab_cube', 16)} ${CUBE_NAME} · nivel <b>${lvl}</b>${lvl >= CUBE_MAX ? ' (máx.)' : ` · ${fmt(xp)} / ${fmt(b)} EXP`}</div>
-      <div class="tbh-xp"><i style="width:${pct}%"></i></div>
-      <div class="tbh-row tbh-center tbh-cubetabs">${tabs}</div><div class="tbh-baginfo"><small>${esc(info.text)}</small></div>
-      ${this.cubeMsg ? `<div class="tbh-baginfo tbh-ok">${this.cubeMsg}</div>` : ''}${body}`;
+    const grid = `<div class="tbh-cb-stone"><div class="tbh-cb-grid">${cells.map((c) => c || cell()).join('')}</div></div>`;
+    const inc = `<label class="tbh-cb-inc" data-act="cubeinc"><i class="${this.cubeInclude ? 'on' : ''}">${this.cubeInclude ? '✔' : ''}</i> Incluir objetos que le sirven al grupo</label>`;
+    const buttons = `<div class="tbh-cb-btns">${fn === 'synth' || fn === 'alch' ? `<button data-act="cubefill">Auto Fill</button>` : `<button data-act="cubeundo">Limpiar</button>`}<button class="go" data-act="cubego" ${can ? '' : 'disabled'}>${go}</button></div>`;
+    // bolso para elegir lo que entra al cubo (el equipo puesto aparece solo en decoración y remoción)
+    const picked = new Set([...(this.cubeSlots || []), this.cubeItem]);
+    const pool = [...s.inventory].sort((x, y) => y.rarity - x.rarity || g.itemScore(y) - g.itemScore(x));
+    const eq = (fn === 'deco' || fn === 'remove') ? s.heroes.flatMap((h) => Object.values(h.equip).filter(Boolean)) : [];
+    const showPool = fn === 'synth' || fn === 'alch' || fn === 'deco' || fn === 'remove';
+    const poolHtml = showPool ? `<div class="tbh-cb-pool">${[...pool, ...eq].filter((it) => (fn === 'deco' || fn === 'remove' ? g.gemSlots(it) > 0 : true)).slice(0, 56).map((it) => {
+      const r = RARITIES[it.rarity];
+      return `<div class="tbh-cell item ${picked.has(it.id) ? 'sel' : ''}" style="--c:${r.color}" ${it.locked ? '' : `data-act="cubepick" data-id="${it.id}"`} title="${esc(it.name)} · ${esc(r.name)} nv ${it.ilvl}">${this.itemIco(it, 28)}${it.locked ? '<b class="tbh-x">🔒</b>' : ''}</div>`; }).join('') || '<div class="tbh-step">No hay objetos para usar acá.</div>'}</div>` : '';
+    if (!s.settings.cubeSeen) { s.settings.cubeSeen = true; this.cubeHelp = true; }   // la primera vez se explica solo; después queda el «?»
+    const help = !!this.cubeHelp;
+    const helpHtml = help ? `<div class="tbh-cb-help"><b>¿Qué es el Taller de Crafteo?</b> El taller del Soporte: ahí desarmás objetos para sacar oro, combinás 9 iguales en 1 mejor, creás equipo nuevo por oro y engarzás gemas (las de Fuego, Frío y Rayo le dan elemento al héroe). Cada objeto que usás sube el nivel del Taller y se abren más recetas. Elegí el modo arriba a la izquierda.<button data-act="cubehelp">Entendido</button></div>` : `<button class="tbh-cb-q2" data-act="cubehelp" title="Qué es el Taller">?</button>`;
+    return `<div class="tbh-cube">${helpHtml}${top2}${bar}${grid}${buttons}${fn === 'synth' || fn === 'alch' ? inc : ''}
+      <div class="tbh-cb-info">${detail}${this.cubeMsg ? `<div class="tbh-cb-msg">${this.cubeMsg}</div>` : ''}</div>${poolHtml}</div>`;
   }
 
   rPets() {
