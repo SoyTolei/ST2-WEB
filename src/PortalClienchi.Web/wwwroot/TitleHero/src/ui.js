@@ -2,6 +2,7 @@
 import { Campfire } from './select.js';
 import { Intro } from './intro.js';
 import { playLore, loreSeen, markLoreSeen, playBossIntro } from './lore.js';
+import { openHowTo, howtoSeen } from './howto.js';
 import { tbhDialog } from './dialog.js';
 import { sfx } from './sfx.js';
 import { BAG_PAGE } from './engine.js';
@@ -326,6 +327,7 @@ export class UI {
       case 'close': this.tab = null; break;
       case 'toastclose': this.toastEl.hidden = true; break;
       case 'lore': this.toastEl.hidden = true; playLore({ assets: this.assets }); break;
+      case 'howto': openHowTo({ assets: this.assets, sprites: this.sprites }); break;
       case 'lorelater': this.toastEl.hidden = true; markLoreSeen(); break;
       case 'export': this.cb.onExport?.(); break;
       case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
@@ -540,7 +542,9 @@ export class UI {
         iconBase: this.iconBase,
         onPlay: () => {
           const go = () => { this.introDone = true; this.intro?.destroy(); this.intro = null; this.panel.innerHTML = ''; };
-          if (loreSeen()) go(); else playLore({ assets: this.assets, onDone: go });   // la primera vez, antes de elegir héroe: la historia
+          // la primera vez, antes de elegir héroe: la historia y después la guía «cómo se juega»
+          const guide = () => { if (howtoSeen()) go(); else openHowTo({ assets: this.assets, sprites: this.sprites, first: true, onDone: go }); };
+          if (loreSeen()) guide(); else playLore({ assets: this.assets, onDone: guide });
         },
         onLore: () => playLore({ assets: this.assets }),
         getSound: () => this.g.s.settings.music !== false,
@@ -1185,6 +1189,7 @@ ${one}
         ${row('Volumen', `<input type="range" min="0" max="100" step="5" value="${vol}" data-chg="vol" ${st.sound ? '' : 'disabled'}><b>${vol}%</b>`)}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
+        ${row('Cómo se juega', '<button data-act="howto">📖 Ver la guía</button>')}
         ${row('La historia', '<button data-act="lore">📜 Verla de nuevo</button>')}
         ${row('Borrar progreso <small>empieza de cero</small>', '<button data-act="reset" class="danger">Borrar todo</button>')}
       </div>

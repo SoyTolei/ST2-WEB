@@ -1247,3 +1247,57 @@ html.tbh-mobile .tbh-root button.tbh-intro-snd img { width: 18px; height: 18px; 
 .tbh-skprev-foot { margin-top: 6px; font-size: 12px; color: #d8cfae; }
 .tbh-skprev-foot small { color: #9fb0d8; font-size: 11px; }
 @media (max-width: 640px) { .tbh-skprev { width: 72%; left: 14% !important; } }
+/* ─── Guía «cómo se juega» (howto.js) ─── */
+.tbh-howto-ov { position: fixed; inset: 0; z-index: 100003; display: grid; place-items: center; padding: 12px; box-sizing: border-box; background: rgba(4, 6, 16, .86); animation: tbhcardin .2s ease-out; }
+.tbh-howto-ov.out { opacity: 0; transition: opacity .2s; }
+.tbh-howto { position: relative; width: min(940px, 100%); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 8px 14px 14px;
+  background: #0b1130; border: 18px solid transparent; border-image: url('../assets/ui/panel.png') 36 / 18px stretch; background-clip: padding-box; color: #f1e3b8; text-align: center;
+  font-family: 'TBHPixel', 'Courier New', monospace; box-shadow: 0 14px 50px rgba(0, 0, 0, .7); }
+.tbh-howto.turn .tbh-ht-gfx, .tbh-howto.turn .tbh-ht-text, .tbh-howto.turn .tbh-ht-title { animation: tbhcardin .22s ease-out; }
+.tbh-ht-skip { position: absolute; top: -6px; right: -6px; z-index: 2; padding: 2px 8px; min-height: 0; font-size: 12px; opacity: .8; }
+.tbh-ht-title { font-size: 26px; color: #ffe27a; text-shadow: 2px 2px 0 #7a1a1a, 4px 4px 0 #000; padding: 0 40px; line-height: 1.15; }
+.tbh-ht-gfx { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.tbh-ht-text { font-size: 16px; line-height: 1.55; max-width: 760px; margin: 0 auto; color: #e8dcb4; }
+.tbh-ht-text b { color: #ffe27a; font-weight: normal; }
+.tbh-ht-note { color: #9fd8ff; font-size: 14px; }
+.tbh-ht-live { width: min(100%, 600px); border: 4px solid #5a4520; box-shadow: 0 0 0 2px #000, 0 8px 24px rgba(0, 0, 0, .6); line-height: 0; background: #000; }
+.tbh-ht-cv { width: 100%; height: auto; display: block; image-rendering: pixelated; aspect-ratio: 292 / 80; }
+.tbh-ht-row { display: flex; gap: 12px; align-items: stretch; justify-content: center; flex-wrap: wrap; }
+.tbh-ht-row.wrap { max-width: 760px; }
+.tbh-ht-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 96px; padding: 8px 10px; background: #0f1738; border: 3px solid #3a3f58; box-shadow: 0 0 0 2px #000; }
+.tbh-ht-chip.big { min-width: 150px; padding: 10px 14px; }
+.tbh-ht-chip img, .tbh-ht-step img { image-rendering: pixelated; }
+.tbh-ht-chip b { font-weight: normal; color: #ffe27a; font-size: 14px; }
+.tbh-ht-chip small, .tbh-ht-step small { font-size: 11px; color: #a9b4d8; max-width: 150px; line-height: 1.3; }
+.tbh-ht-flow { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.tbh-ht-step { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 150px; padding: 10px 8px; background: #0f1738; border: 3px solid #5a4520; box-shadow: 0 0 0 2px #000; }
+.tbh-ht-step b { font-weight: normal; color: #ffe27a; font-size: 14px; }
+.tbh-ht-arrow { color: #e6c35a; font-size: 18px; animation: tbhblink 1.2s steps(2) infinite; }
+.tbh-ht-pips { display: flex; gap: 8px; }
+.tbh-ht-pips i { width: 18px; height: 18px; transform: rotate(45deg); border: 3px solid #6a7090; background: #10162e; box-sizing: border-box; }
+.tbh-ht-pips i.done { background: #ffd34a; border-color: #fff3b0; }
+.tbh-ht-pips i.boss { border-color: #ff5a5a; background: #3a1018; box-shadow: 0 0 8px #ff3a3a; }
+.tbh-ht-boss { width: 30px; height: 30px; background: radial-gradient(circle at 50% 40%, #ff7a5a, #8a1a1a 70%); border: 3px solid #000; box-sizing: border-box; border-radius: 50% 50% 40% 40%; }
+.tbh-ht-item { display: grid; place-items: center; width: 58px; height: 58px; background: #0a0e1e; border: 4px solid var(--c); box-shadow: 0 0 0 2px #000, 0 0 12px color-mix(in srgb, var(--c) 45%, transparent); }
+.tbh-ht-item img { image-rendering: pixelated; }
+.tbh-ht-rar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.tbh-ht-rar span { padding: 2px 9px; font-size: 12px; color: #0a0a12; background: var(--c, #e6c35a); border: 2px solid #000; }
+.tbh-ht-rar.diff span { background: #2a3260; color: #f1e3b8; }
+.tbh-ht-act { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 118px; padding: 6px 4px; background: #0f1738; border: 3px solid #3a3f58; box-shadow: 0 0 0 2px #000; }
+.tbh-ht-act b { color: #ffe27a; font-weight: normal; font-size: 18px; }
+.tbh-ht-act small { font-size: 10px; color: #a9b4d8; line-height: 1.2; }
+.tbh-ht-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
+.tbh-ht-nav button { min-width: 120px; }
+.tbh-ht-nav .go { font-size: 15px; min-width: 190px; }
+.tbh-ht-dots { display: flex; gap: 8px; }
+.tbh-ht-dots i { width: 12px; height: 12px; background: #2a3150; border: 2px solid #000; cursor: pointer; }
+.tbh-ht-dots i.on { background: #ffd34a; box-shadow: 0 0 6px #ffd34a; }
+@media (max-width: 700px) {
+  .tbh-ht-title { font-size: 19px; padding: 0 28px; } .tbh-ht-text { font-size: 13px; } .tbh-ht-step { width: 130px; }
+  .tbh-ht-nav button { min-width: 0; padding: 0 8px; font-size: 12px; } .tbh-ht-nav .go { min-width: 0; } .tbh-ht-dots { gap: 5px; } .tbh-ht-dots i { width: 9px; height: 9px; }
+  .tbh-ht-arrow { display: none; }
+}
+.tbh-howto-ov button { font-family: 'TBHPixel', 'Courier New', monospace; font-size: 14px; color: #fff3d0; cursor: pointer; background: #0a1028; border: 7px solid transparent; border-image: url('../assets/ui/btn.png') 14 / 7px stretch; border-radius: 0; padding: 3px 12px; min-height: 36px; text-shadow: 1px 1px 0 #000; image-rendering: pixelated; }
+.tbh-howto-ov button:hover { border-image-source: url('../assets/ui/btn_on.png'); background: #1a2a5a; }
+.tbh-howto-ov .tbh-ht-nav .go { border-image-source: url('../assets/ui/btn_on.png'); background: #1a2a5a; animation: tbhplaypulse 1.6s ease-in-out infinite; }
+.tbh-howto-ov .tbh-ht-skip { min-height: 0; padding: 0 8px; font-size: 11px; border-width: 5px; border-image-width: 5px; }
