@@ -13,13 +13,13 @@ const RISE = 0.5;                    // lo que tarda en pararse (animación «st
 // Sentados en ronda alrededor del fuego (dejando el frente libre para ver la hoguera)
 const LAYOUT = [
   ['fisher', 200, 96],
-  ['ranger', 136, 104],
-  ['knight', 264, 104],
-  ['sorcerer', 112, 140],
-  ['chef', 288, 140],
-  ['dad', 200, 208],
-  ['hunter', 146, 176],
-  ['priest', 254, 176],
+  ['ranger', 142, 100],
+  ['knight', 258, 100],
+  ['sorcerer', 108, 134],
+  ['chef', 292, 134],
+  ['hunter', 116, 170],
+  ['priest', 284, 170],
+  ['dad', 200, 194],
 ];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

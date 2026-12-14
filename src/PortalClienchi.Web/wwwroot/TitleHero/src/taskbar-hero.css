@@ -341,6 +341,7 @@ main { position: relative; z-index: 1; }
 .tbh-face-hunter   { width: 165px; margin-left: -38px; margin-top: -6px; }
 .tbh-face-chef     { width: 128px; margin-left: -12px; margin-top: -2px; }   /* entero de la cintura para arriba, con la sartén (antes se cortaba) */
 .tbh-face-fisher   { width: 186px; margin-left: -59px; margin-top: 1px; }   /* busto como caballero, arquero y sacerdotisa */
+.tbh-face-dad      { width: 150px; margin-left: -22px; margin-top: -2px; }   /* los dos padres, de la cabeza al pecho */
 .tbh-orbs { display: flex; gap: 14px; justify-content: center; margin: 6px 0 2px; align-items: flex-start; }
 .tbh-facewrap .tbh-orb { flex: none; }
 .tbh-orb-tag { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); font-size: 8px; color: #e9d9a8; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
