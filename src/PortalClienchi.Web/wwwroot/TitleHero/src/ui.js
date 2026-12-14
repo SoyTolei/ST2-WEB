@@ -556,6 +556,8 @@ export class UI {
       assets: this.assets,
       lockText: (cls) => { const u = this.g.unlockInfo(cls); return `Bloqueado: llega a ${stageName(u.stage)} y págalo con ${fmt(u.cost)} de oro.`; },
       onChoose: (cls) => { this.g.chooseStarter(cls); this.dirty = true; this.force = true; },
+      // «Volver al inicio»: de la hoguera a la pantalla principal (título, demo y ¡Jugar!)
+      onExit: () => { this.campfire?.destroy(); this.campfire = null; this.introDone = false; this.panel.innerHTML = ''; this.dirty = true; this.force = true; },
     });
   }
   hideStarter() {

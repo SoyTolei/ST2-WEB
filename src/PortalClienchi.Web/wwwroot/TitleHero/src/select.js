@@ -26,10 +26,10 @@ const easeOut = (t) => 1 - (1 - t) * (1 - t);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export class Campfire {
-  constructor(host, sprites, { assets = 'assets/', lockText = () => '', onChoose = () => {} } = {}) {
-    this.host = host; this.S = sprites; this.assets = assets; this.lockText = lockText; this.onChoose = onChoose;
+  constructor(host, sprites, { assets = 'assets/', lockText = () => '', onChoose = () => {}, onExit = null } = {}) {
+    this.host = host; this.S = sprites; this.assets = assets; this.lockText = lockText; this.onChoose = onChoose; this.onExit = onExit;
     host.innerHTML = `<div class="tbh-camp"><canvas class="tbh-campcv" width="${SW}" height="${SH}"></canvas>
-      <div class="tbh-camptitle">Elige a tu héroe</div><div class="tbh-camphint">Toca un héroe para conocerlo</div>
+      ${onExit ? '<button type="button" class="tbh-camp-exit" data-camp-exit>◀ Volver al inicio</button>' : ''}<div class="tbh-camptitle">Elige a tu héroe</div><div class="tbh-camphint">Toca un héroe para conocerlo</div>
       <div class="tbh-campcard" hidden></div></div>`;
     this.cv = host.querySelector('canvas'); this.ctx = this.cv.getContext('2d'); this.ctx.imageSmoothingEnabled = false;
     this.card = host.querySelector('.tbh-campcard');
@@ -62,6 +62,7 @@ export class Campfire {
       if (b.dataset.camp === 'back') this.back();
       else if (b.dataset.camp === 'choose' && this.sel) this.confirm(this.sel);
     });
+    host.querySelector('[data-camp-exit]')?.addEventListener('click', () => { if (!this.leaving) this.onExit?.(); });   // vuelve a la pantalla principal
     this.last = performance.now();
     this.loop = (now) => { this.raf = requestAnimationFrame(this.loop); this.step(Math.min(0.05, (now - this.last) / 1000)); this.last = now; this.draw(); };
     this.raf = requestAnimationFrame(this.loop);

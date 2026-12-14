@@ -1301,3 +1301,8 @@ html.tbh-mobile .tbh-root button.tbh-intro-snd img { width: 18px; height: 18px; 
 .tbh-howto-ov button:hover { border-image-source: url('../assets/ui/btn_on.png'); background: #1a2a5a; }
 .tbh-howto-ov .tbh-ht-nav .go { border-image-source: url('../assets/ui/btn_on.png'); background: #1a2a5a; animation: tbhplaypulse 1.6s ease-in-out infinite; }
 .tbh-howto-ov .tbh-ht-skip { min-height: 0; padding: 0 8px; font-size: 11px; border-width: 5px; border-image-width: 5px; }
+/* hoguera: volver a la pantalla principal */
+.tbh-camp-exit { position: absolute; left: 8px; top: 6px; z-index: 7; line-height: 1.2; font-family: 'TBHPixel', 'Courier New', monospace; font-size: 14px; color: #fff3d0; cursor: pointer; text-shadow: 1px 1px 0 #000;
+  background: #0a1028; border: 7px solid transparent; border-image: url('../assets/ui/btn.png') 14 / 7px stretch; border-radius: 0; padding: 4px 10px; min-height: 34px; image-rendering: pixelated; }
+.tbh-camp-exit:hover { border-image-source: url('../assets/ui/btn_on.png'); background: #1a2a5a; }
+@media (max-width: 640px) { .tbh-camp-exit { font-size: 11px; padding: 2px 6px; min-height: 26px; left: 4px; top: 4px; } }
