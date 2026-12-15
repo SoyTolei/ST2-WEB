@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.12';
-export const ASSET_V = 79;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.13';
+export const ASSET_V = 80;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -29,7 +29,7 @@ export const CLASSES = {
               desc: 'Tanque cuerpo a cuerpo. Escudo: -25% de daño recibido, atrae a los enemigos y se cura 4% al matar.' },
   ranger:   { name: 'Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 80,  atk: 9,  spd: 1.35, reach: 120, color: '#6fd36f',
               desc: 'Arquero ágil: ataque muy rápido a distancia.' },
-  sorcerer: { name: 'Hechicera', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 95,  atk: 11, spd: 0.7, reach: 100, color: '#b07bff', aoe: 0.3, dr: 0.15,
+  sorcerer: { name: 'Hechicera Ajam', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 95,  atk: 11, spd: 0.7, reach: 100, color: '#3ad0c0', aoe: 0.3, dr: 0.15,
               desc: 'Magia en área: 30% de daño a los enemigos pegados al objetivo. Escudo arcano: -15% de daño recibido.' },
   priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 151, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
               desc: 'Cura al aliado más herido, da +12% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },

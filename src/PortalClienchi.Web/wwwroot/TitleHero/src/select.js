@@ -13,10 +13,10 @@ const RISE = 0.5;                    // lo que tarda en pararse (animación «st
 // Sentados en ronda alrededor del fuego (dejando el frente libre para ver la hoguera)
 const LAYOUT = [
   ['fisher', 200, 90],
-  ['ranger', 142, 100],
-  ['knight', 258, 100],
-  ['sorcerer', 108, 134],
-  ['chef', 292, 134],
+  ['ranger', 148, 100],
+  ['knight', 252, 100],
+  ['sorcerer', 96, 134],
+  ['chef', 300, 134],
   ['hunter', 116, 170],
   ['priest', 284, 170],
   ['dad', 200, 194],
