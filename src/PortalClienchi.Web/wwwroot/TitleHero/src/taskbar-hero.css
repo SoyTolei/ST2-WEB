@@ -1530,3 +1530,21 @@ html.tbh-room-rs .st2r-mini { width: var(--st2-rw); font-size: 11px; } html.tbh-
 .tbh-cb-top .tbh-cb-cell { width: 60px; height: 60px; }
 .tbh-cb-side { flex: 1 1 200px; }
 .tbh-cb-col > button, .tbh-cb-col > .tbh-cb-rec { min-height: 38px; }
+
+.tbh-cb-col > button.jewel { border-color: #3ad0c0; color: #aaf5ec; background: #0d2a2a; }
+.tbh-cb-col > button.jewel.on { border-color: #7fffe8; background: #14443f; color: #fff; }
+.tbh-cb-gem { font-size: 18px; width: 28px; text-align: center; }
+.tbh-cb-btns { flex-direction: row; }
+.tbh-cell .tbh-slotup { position: absolute; right: -3px; top: -4px; z-index: 3; font-size: 11px; line-height: 1; padding: 1px 3px; color: #052a10; background: #5fe05f; border: 1px solid #000; animation: tbhorbpulse 1s steps(2) infinite; cursor: help; }
+
+/* runas: tres aspectos muy distintos */
+.tbh-rt.st-own, .tbh-rt.st-max { background: #7a5a12; border: 2px solid #ffe27a; color: #fff6d0; box-shadow: none; opacity: 1; filter: none; }
+.tbh-rt.st-own em, .tbh-rt.st-max em { color: #ffe27a; }
+.tbh-rt.st-own .mk, .tbh-rt.st-max .mk { color: #fff; }
+.tbh-rt.st-own.st-can { background: #7a5a12; border: 2px solid #5fe05f; }
+.tbh-rt.st-can:not(.st-own) { background: #0c1f12; border: 2px solid #5fe05f; color: #d8ffd8; }
+.tbh-rt.st-lock, .tbh-rt.st-skip { background: #0b0e18; border: 2px solid #1c2236; color: #7a8094; opacity: .55; filter: grayscale(1); }
+.tbh-rt.st-skip:hover { opacity: .9; border-color: #8a7ab0; }
+.tbh-runesum { text-align: center; font-size: 14px; color: #e9d9a8; margin: 4px 0 2px; }
+.tbh-runesum b { color: #ffe27a; font-weight: normal; } .tbh-runesum b.g { color: #7fff7f; }
+.tbh-rarm > b small { font-size: 11px; color: #cfc6a4; }

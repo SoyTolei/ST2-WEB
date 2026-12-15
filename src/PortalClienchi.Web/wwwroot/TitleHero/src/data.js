@@ -6,7 +6,7 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.10';
+export const GAME_VERSION = '3.11';
 export const ASSET_V = 79;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
@@ -244,6 +244,7 @@ export const DIFFICULTIES = ['Normal', 'Pesadilla', 'Infierno', 'Tormento'];
 export const STAGES_PER_ACT = 10;
 export const ACTS_PER_DIFF = 6;                       // el acto 6 (El Vacío Final) es secreto: aparece al vencer al jefe del acto 5 (la IA Bukowski)
 export const STAGES_PER_DIFF = 60;
+export const PET_OPEN_STAGE = 50;   // las mascotas se pueden liberar desde el acto 6 (al vencer al jefe del acto 5)
 export const TOTAL_STAGES = 240;
 export const SECRET_ACT_G = 50;                      // stage global (5-10 de Normal) cuyo jefe revela el acto 6
 export const BOSS_STAGE = 10;
@@ -265,6 +266,7 @@ export const PETS = [
   { kind: 'hellhound', name: 'Cerbi',     d: 3, need: 680, bonus: { atkP: 0.08 },   text: '+8% ATK' },
   { kind: 'drone',     name: 'Wifi',      d: 2, need: 380, bonus: { goldP: 0.05, dropP: 0.04 }, text: '+5% oro y +4% botín' },   // la décima: el dron de la Ciudad de los Datos
 ];
+PETS.forEach((p) => { p.need *= 2; });   // 15/12: el doble de monstruos para cada mascota
 
 // Árbol de runas: 4 ramas × 12 nodos + 1 piedra angular por rama. Cada 3er nodo trae un extra de la rama y cada 4º es grande.
 //  Oro: oro + botín · Experiencia: EXP + velocidad de ataque · Ataque: ATK + crítico · Vida: solo vida (más grande).
@@ -538,15 +540,17 @@ export const areaLevel = (G) => Math.min(100, Math.round(G <= 50 ? G * 0.96 : G 
 // Cada receta tiene un % de salir bien: si falla se pierde la mitad de lo que se puso y el oro, y la próxima vez sube la chance.
 export const CUBE_NAME = 'El Cubo';
 export const CUBE_OPEN_LEVEL = 4;   // nivel de héroe
-export const FORGE_TIERS = [   // n = cuántos objetos hay que poner en la grilla · minRar = rareza mínima de cada uno · rar = rareza del resultado
-  { name: 'Común',   rar: 2, n: 2, minRar: 0, chance: 0.9,  g: 1,  sockets: 2 },   // g = desde qué fase de la campaña se puede forjar
-  { name: 'Fino',    rar: 3, n: 4, minRar: 1, chance: 0.75, g: 10, sockets: 2 },
-  { name: 'Mayor',   rar: 4, n: 6, minRar: 2, chance: 0.6,  g: 30, sockets: 3 },
-  { name: 'Maestro', rar: 5, n: 8, minRar: 3, chance: 0.45, g: 50, sockets: 3 },
+export const FORGE_TIERS = [   // n = cuántos objetos hay que poner en la grilla (3 → 8 = todo el bloque) · minRar = rareza mínima de cada uno · rar = rareza del resultado · chance = probabilidad base
+  { name: 'Común',    rar: 2, n: 3, minRar: 0, chance: 0.55, g: 1,  sockets: 2 },   // g = desde qué fase de la campaña se puede forjar
+  { name: 'Buena',    rar: 2, n: 4, minRar: 0, chance: 0.45, g: 1,  sockets: 2 },
+  { name: 'Fina',     rar: 3, n: 5, minRar: 1, chance: 0.35, g: 8,  sockets: 2 },
+  { name: 'Mayor',    rar: 3, n: 6, minRar: 1, chance: 0.25, g: 14, sockets: 3 },
+  { name: 'Superior', rar: 4, n: 7, minRar: 1, chance: 0.14, g: 24, sockets: 3 },
+  { name: 'Maestra',  rar: 5, n: 8, minRar: 2, chance: 0.06, g: 36, sockets: 3 },   // la última pide todo el bloque y casi nunca sale
 ];
-export const FORGE_PITY = 0.1;   // cada fallo seguido suma 10 % a la próxima
-// [clase, casillero, nombre, engarces fijos]. El casillero define el escalón: cabeza y pies = Común, manos y secundaria = Fino, pecho = Mayor, arma = Maestro.
-const SLOT_TIER = { helmet: 0, boots: 0, gloves: 1, shield: 1, armor: 2, weapon: 3 };
+export const FORGE_PITY = 0.04;   // cada fallo seguido suma 4 % a la próxima (hasta +20 %)
+// [clase, casillero, nombre, engarces fijos]. El casillero define el escalón (pide 3, 4, 5, 6, 7 u 8 objetos): cabeza, pies, manos, secundaria, pecho y arma.
+const SLOT_TIER = { helmet: 0, boots: 1, gloves: 2, shield: 3, armor: 4, weapon: 5 };
 const FORGE_RAW = [
   ['knight', 'weapon', 'Hacha del Trueno', 'lightp atkp critd'], ['knight', 'shield', 'Tarja de Brasas', 'firep hpp'], ['knight', 'helmet', 'Yelmo del Centinela', 'physp hpp'],
   ['knight', 'armor', 'Peto del Dragón Rojo', 'firep hpp atkp'], ['knight', 'gloves', 'Guanteletes de Forja', 'physp crit'], ['knight', 'boots', 'Grebas de Hierro Negro', 'physp hpp'],
@@ -566,7 +570,7 @@ const FORGE_RAW = [
   ['dad', 'armor', 'Camisa del Asado Dominguero', 'firep hpp atkp'], ['dad', 'gloves', 'Guantes de Parrilla Maestra', 'firep crit'], ['dad', 'boots', 'Ojotas Imparables', 'physp cast'],
   // joyas: sirven para cualquier héroe
   [null, 'amulet', 'Amuleto del Ticket Cerrado', 'atkp crit', 1], [null, 'ring', 'Anillo del Cable Rojo', 'firep atkp', 1], [null, 'earring', 'Pendiente de Frecuencia', 'lightp cast', 1],
-  [null, 'bracelet', 'Brazalete de Hielo Seco', 'coldp hpp', 1], [null, 'amulet', 'Colgante de Guardia Nocturna', 'hpp xpp lightp', 2], [null, 'ring', 'Sello del Administrador', 'goldp xpp physp', 2],
+  [null, 'bracelet', 'Brazalete de Hielo Seco', 'coldp hpp', 1], [null, 'amulet', 'Colgante de Guardia Nocturna', 'hpp xpp lightp', 3], [null, 'ring', 'Sello del Administrador', 'goldp xpp physp', 3],
 ];
 export const FORGE = FORGE_RAW.map(([cls, slot, name, mods, jt], k) => ({
   id: 'f' + k, cls, slot, name, mods: mods.split(' '), tier: cls ? SLOT_TIER[slot] : jt,

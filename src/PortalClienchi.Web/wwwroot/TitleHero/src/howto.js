@@ -77,7 +77,7 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
       gfx: `<div class="tbh-ht-flow">${step(ic('tab_cube', 48), 'Elegís', 'Un objeto único de tu héroe')}${arrow}
         ${step(ic('tab_inv', 48), 'Ponés objetos', 'De tu bolso, en la grilla')}${arrow}
         ${step(ic('tab_heroes', 48), 'Forjás', 'En el medio ves cómo queda')}</div>`,
-      text: `Con un héroe <b>nivel 4</b> se abre el <b>Cubo</b> (menú de abajo). Elegís qué forjar, <b>vas poniendo objetos</b> en la grilla (los que te sobran) y en el centro ves el objeto que queda.<br>
+      text: `Al terminar el <b>acto 2</b> se abre el <b>Cubo</b> (menú de abajo). Elegís qué forjar, <b>vas poniendo objetos</b> en la grilla (los que te sobran) y en el centro ves el objeto que queda.<br>
         Cada receta tiene un <b>% de salir bien</b>: si falla perdés la mitad de lo que pusiste, pero la próxima chance sube.<br>
         <span class="tbh-ht-note">Los objetos forjados traen engarces de Fuego, Frío o Rayo: así armás el elemento de tu héroe.</span>`,
     },

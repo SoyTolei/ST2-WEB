@@ -4,7 +4,7 @@ import {
   TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
-  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, CUBE_OPEN_LEVEL, FORGE, FORGE_TIERS, FORGE_PITY, areaLevel,
+  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, PET_OPEN_STAGE, FORGE, FORGE_TIERS, FORGE_PITY, areaLevel,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
 
@@ -239,7 +239,7 @@ export class Game {
   slotsMax() { return Math.min(3, 1 + (this.slot2Open() ? 1 : 0) + (this.slot3Open() ? 1 : 0)); }
   // ---------- Mascotas activas ----------
   petSlots() { return Math.max(1, this.s.heroes.length); }
-  petOpen(p) { return this.s.cleared >= (p.d || 0) * STAGES_PER_DIFF; }   // ya llegaste a la dificultad de esa mascota
+  petOpen(p) { return this.s.cleared >= PET_OPEN_STAGE; }   // ya llegaste a la dificultad de esa mascota
   checkPet(p) {
     const s = this.s;
     if (s.pets[p.kind] || !this.petOpen(p) || (s.petKills[p.kind] || 0) < p.need) return;
@@ -1310,7 +1310,7 @@ export class Game {
   }
 
   // ---------- El Cubo ----------
-  cubeUnlocked() { return this.maxHeroLevel() >= CUBE_OPEN_LEVEL; }
+  cubeUnlocked() { return this.s.cleared >= SECOND_SLOT_STAGE; }   // se abre al terminar el acto 2 (cuando el bolso empieza a llenarse)
   frags() { return this.s.frags || 0; }
   // valor de venta de un objeto típico de ese nivel y rareza (sirve para poner precio a las recetas)
   refValue(G, rar) {
