@@ -6,7 +6,7 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.5';
+export const GAME_VERSION = '3.6';
 export const ASSET_V = 78;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
@@ -533,48 +533,43 @@ for (const list of Object.values(PASSIVES)) list.forEach((p, k) => { if (k >= PA
 // nivel esperado de un héroe en una fase (medido en la simulación): si lo pasa por más de 6, gana menos EXP
 export const areaLevel = (G) => Math.min(100, Math.round(G <= 50 ? G * 0.96 : G <= 100 ? 48 + (G - 50) * 0.62 : 79 + (G - 100) * 0.38));
 
-// ---------- El Taller de Crafteo (versión propia del Cubo de TBH) ----------
-// Se abre con un héroe nivel 4 y sube de nivel con los objetos que le das. Cada nivel abre una función.
+// ---------- El Taller de Crafteo ----------
+// Se abre con un héroe nivel 4. Dos cosas: DESARMAR objetos (da Fragmentos) y FORJAR objetos únicos de cada héroe (cuestan Fragmentos y oro,
+// y tienen un % de salir bien: si falla se pierde el oro y la mitad de los Fragmentos, y la próxima vez sube la chance).
 export const CUBE_NAME = 'Taller de Crafteo';
 export const CUBE_OPEN_LEVEL = 4;   // nivel de héroe
-export const CUBE_MAX = 25;
-export const CUBE_XP_ITEM = [2, 6, 18, 54, 162, 518, 1658, 5803, 20311, 71089];   // EXP de Taller por objeto, según rareza
-const CUBE_PTS = [[1, 0], [5, 405], [8, 2255], [10, 4955], [15, 26805], [20, 106055], [25, 306305]];   // EXP acumulada de la guía original
-export const CUBE_XP_K = 0.4;   // se ajusta acá si sube muy lento o muy rápido
-export function cubeXpFor(level) {   // EXP total necesaria para llegar a ese nivel (entre los puntos conocidos, crecimiento geométrico)
-  if (level <= 1) return 0;
-  for (let i = 1; i < CUBE_PTS.length; i++) {
-    const [l1, x1] = CUBE_PTS[i - 1], [l2, x2] = CUBE_PTS[i];
-    if (level <= l2) {
-      const t = (level - l1) / (l2 - l1), a = Math.max(1, x1);
-      return Math.round(CUBE_XP_K * (x1 === 0 ? x2 * t * t : a * Math.pow(x2 / a, t)));
-    }
-  }
-  return Math.round(CUBE_XP_K * CUBE_PTS[CUBE_PTS.length - 1][1]);
-}
-export const CUBE_FUNCS = [
-  { id: 'alch',   name: 'Alquimia',   lvl: 1,  text: 'Desarmá objetos en oro y EXP del Taller. Lo bloqueado y lo que le sirve a alguien del grupo no se toca en lote.' },
-  { id: 'synth',  name: 'Síntesis',   lvl: 1,  text: 'Combiná 9 objetos de la misma rareza en 1 de la rareza siguiente. Vos elegís el nivel del resultado. Desde Inmortal puede fallar; un gran éxito salta dos rarezas.' },
-  { id: 'craft',  name: 'Crafteo',    lvl: 5,  text: 'Pagá oro y salí con un objeto o accesorio al azar del nivel que elijas. Mejor fuente de accesorios.' },
-  { id: 'deco',   name: 'Decoración', lvl: 8,  text: 'Engarzá una gema que da 1 stat en un objeto. Las gemas de Fuego, Frío y Rayo le dan elemento al héroe que lo lleva.' },
-  { id: 'remove', name: 'Remoción',   lvl: 10, text: 'Sacá una gema engarzada (la gema se destruye y se cobra una tarifa de oro).' },
+export const FRAG_VALUE = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];   // Fragmentos que da desarmar un objeto, según rareza
+export const FORGE_TIERS = [
+  { name: 'Común',   rar: 2, frags: 40,   chance: 0.9,  g: 1,  sockets: 2 },   // rarezas: Raro, Legendario, Inmortal, Arcana
+  { name: 'Fino',    rar: 3, frags: 120,  chance: 0.75, g: 10, sockets: 2 },   // g = desde qué fase de la campaña se puede forjar
+  { name: 'Mayor',   rar: 4, frags: 360,  chance: 0.6,  g: 30, sockets: 3 },
+  { name: 'Maestro', rar: 5, frags: 1000, chance: 0.45, g: 50, sockets: 3 },
 ];
-// Síntesis: de qué rareza sale qué. [saltos de rareza, peso]; fallar = quedarse igual. Por debajo de Inmortal nunca falla.
-export const SYNTH_ODDS = [
-  [[1, 95], [2, 4.8]], [[1, 96], [2, 3.8]], [[1, 98], [2, 2.4]], [[1, 99], [2, 0.99]],
-  [[0, 50], [1, 50], [2, 0.25]], [[0, 67], [1, 33], [2, 0.17]], [[0, 77], [1, 23], [2, 0.08]], [[0, 83], [1, 17], [2, 0.02]], [[0, 91], [1, 9.1]],
+export const FORGE_PITY = 0.1;   // cada fallo seguido suma 10 % a la próxima
+// [clase, casillero, nombre, engarces fijos]. El casillero define el escalón: cabeza y pies = Común, manos y secundaria = Fino, pecho = Mayor, arma = Maestro.
+const SLOT_TIER = { helmet: 0, boots: 0, gloves: 1, shield: 1, armor: 2, weapon: 3 };
+const FORGE_RAW = [
+  ['knight', 'weapon', 'Hacha del Trueno', 'lightp atkp critd'], ['knight', 'shield', 'Tarja de Brasas', 'firep hpp'], ['knight', 'helmet', 'Yelmo del Centinela', 'physp hpp'],
+  ['knight', 'armor', 'Peto del Dragón Rojo', 'firep hpp atkp'], ['knight', 'gloves', 'Guanteletes de Forja', 'physp crit'], ['knight', 'boots', 'Grebas de Hierro Negro', 'physp hpp'],
+  ['ranger', 'weapon', 'Arco del Viento Gélido', 'coldp crit critd'], ['ranger', 'shield', 'Carcaj de Escarcha', 'coldp atkp'], ['ranger', 'helmet', 'Capucha del Rastreador', 'physp crit'],
+  ['ranger', 'armor', 'Cota de Hojas Plateadas', 'lightp hpp crit'], ['ranger', 'gloves', 'Manoplas de Precisión', 'crit critd'], ['ranger', 'boots', 'Botas de Sigilo', 'physp cast'],
+  ['sorcerer', 'weapon', 'Bastón del Fénix', 'firep atkp critd'], ['sorcerer', 'shield', 'Grimorio de Cenizas', 'firep cast'], ['sorcerer', 'helmet', 'Caperuza Estelar', 'lightp cast'],
+  ['sorcerer', 'armor', 'Túnica del Eclipse', 'coldp hpp atkp'], ['sorcerer', 'gloves', 'Mitones de Chispa', 'lightp crit'], ['sorcerer', 'boots', 'Sandalias de Brasa', 'firep hpp'],
+  ['priest', 'weapon', 'Báculo del Amanecer', 'lightp atkp cast'], ['priest', 'shield', 'Égida Bendecida', 'lightp hpp'], ['priest', 'helmet', 'Corona de Luz', 'lightp xpp'],
+  ['priest', 'armor', 'Alba del Santuario', 'hpp lightp cast'], ['priest', 'gloves', 'Guantes de Plegaria', 'cast hpp'], ['priest', 'boots', 'Sandalias del Peregrino', 'lightp cast'],
+  ['hunter', 'weapon', 'Ballesta del Trueno Quebrado', 'lightp crit critd'], ['hunter', 'shield', 'Virotes Envenenados', 'physp critd'], ['hunter', 'helmet', 'Capucha del Acechador', 'physp crit'],
+  ['hunter', 'armor', 'Cota de Cuero Negro', 'physp hpp crit'], ['hunter', 'gloves', 'Manoplas del Gatillo', 'crit critd'], ['hunter', 'boots', 'Botas de Emboscada', 'physp cast'],
+  ['chef', 'weapon', 'Sartén del Chef Ardiente', 'firep atkp hpp'], ['chef', 'shield', 'Tapa de Olla Reforzada', 'physp hpp'], ['chef', 'helmet', 'Gorro del Maestro Cocinero', 'firep xpp'],
+  ['chef', 'armor', 'Delantal de Banquete', 'hpp firep atkp'], ['chef', 'gloves', 'Guantes de Horno', 'firep crit'], ['chef', 'boots', 'Zuecos de Cocina', 'physp hpp'],
+  ['fisher', 'weapon', 'Caña del Mar Profundo', 'coldp atkp critd'], ['fisher', 'shield', 'Red de Marea', 'coldp hpp'], ['fisher', 'helmet', 'Gorro de Capitán', 'coldp xpp'],
+  ['fisher', 'armor', 'Chaleco del Viejo Lobo de Mar', 'hpp coldp atkp'], ['fisher', 'gloves', 'Guantes de Pesca Helada', 'coldp crit'], ['fisher', 'boots', 'Botas de Gomón', 'physp hpp'],
+  ['dad', 'weapon', 'Chancleta Legendaria', 'physp atkp critd'], ['dad', 'shield', 'Cochecito Blindado', 'physp hpp'], ['dad', 'helmet', 'Gorra de Papá Ejemplar', 'physp goldp'],
+  ['dad', 'armor', 'Camisa del Asado Dominguero', 'firep hpp atkp'], ['dad', 'gloves', 'Guantes de Parrilla Maestra', 'firep crit'], ['dad', 'boots', 'Ojotas Imparables', 'physp cast'],
+  // joyas: sirven para cualquier héroe
+  [null, 'amulet', 'Amuleto del Ticket Cerrado', 'atkp crit', 1], [null, 'ring', 'Anillo del Cable Rojo', 'firep atkp', 1], [null, 'earring', 'Pendiente de Frecuencia', 'lightp cast', 1],
+  [null, 'bracelet', 'Brazalete de Hielo Seco', 'coldp hpp', 1], [null, 'amulet', 'Colgante de Guardia Nocturna', 'hpp xpp lightp', 2], [null, 'ring', 'Sello del Administrador', 'goldp xpp physp', 2],
 ];
-// Crafteo: probabilidad (%) de cada rareza (Común…Beyond) según el tramo de nivel del objeto
-export const CRAFT_TRAMOS = [
-  { to: 10,  odds: [0, 50, 40, 8, 2, 0, 0] }, { to: 20,  odds: [0, 30, 52, 13, 4.5, 0.5, 0] }, { to: 30,  odds: [0, 18.01, 56.01, 18.01, 7, 0.9, 0.07] },
-  { to: 40,  odds: [0, 11, 55, 23, 9, 1.8, 0.2] }, { to: 50,  odds: [0, 7, 53, 26, 11, 2.8, 0.2] }, { to: 65,  odds: [0, 1.5, 51.5, 29, 14, 3.8, 0.2] },
-  { to: 80,  odds: [0, 0, 49.5, 30, 16.5, 3.8, 0.2] }, { to: 9999, odds: [0, 0, 48, 30, 18, 3.8, 0.2] },
-];
-export const CRAFT_ACC = ['amulet', 'earring', 'bracelet', 'ring'];
-export const GEM_SLOTS = [0, 1, 1, 2, 2, 3, 3, 3, 3, 3];   // gemas que acepta un objeto según su rareza
-export const GEM_TIERS = ['Menor', 'Común', 'Pura', 'Brillante', 'Encantada', 'Astral'];   // rareza de la gema (sube el valor y el costo)
-export const GEMS = [
-  { id: 'ruby', name: 'Rubí', mod: 'firep' }, { id: 'sapphire', name: 'Zafiro', mod: 'coldp' }, { id: 'topaz', name: 'Topacio', mod: 'lightp' },
-  { id: 'amethyst', name: 'Amatista', mod: 'physp' }, { id: 'garnet', name: 'Granate', mod: 'critd' }, { id: 'emerald', name: 'Esmeralda', mod: 'cast' },
-  { id: 'obsidian', name: 'Obsidiana', mod: 'atkp' }, { id: 'amber', name: 'Ámbar', mod: 'hpp' },
-];
+export const FORGE = FORGE_RAW.map(([cls, slot, name, mods, jt], k) => ({
+  id: 'f' + k, cls, slot, name, mods: mods.split(' '), tier: cls ? SLOT_TIER[slot] : jt,
+  icon: cls ? CLASS_LOOT[cls][slot][0] : { amulet: 'Amuleto', ring: 'Anillo', earring: 'Pendiente', bracelet: 'Brazalete' }[slot],
+}));

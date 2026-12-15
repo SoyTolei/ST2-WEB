@@ -74,11 +74,12 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
     },
     {
       title: 'El Taller de Crafteo',
-      gfx: `<div class="tbh-ht-row">${[['tab_cube', 'Crafteo', 'equipo nuevo por oro'], ['tab_inv', 'Síntesis', '9 iguales → 1 mejor'], ['gold', 'Alquimia', 'desarmá lo que sobra'], ['mat_gema', 'Gemas', 'engarzá un elemento']]
-        .map(([i, n, t]) => `<div class="tbh-ht-chip big">${ic(i, 40)}<b>${n}</b><small>${t}</small></div>`).join('')}</div>`,
-      text: `Con un héroe nivel 4 se abre el <b>Taller</b> (menú de abajo). Ahí <b>desarmás</b> los objetos que te sobran, <b>combinás 9 iguales en 1 de rareza mayor</b>, <b>creás equipo</b> pagando oro y <b>engarzás gemas</b>.<br>
-        Las gemas de <b>Fuego, Frío y Rayo</b> dan elemento: cada héroe pega con la mezcla de lo que lleva puesto.<br>
-        <span class="tbh-ht-note">Cada objeto que usás sube el nivel del Taller y se abren recetas nuevas. La primera vez que lo abras te lo explica de nuevo, cortito.</span>`,
+      gfx: `<div class="tbh-ht-flow">${step(ic('tab_inv', 48), 'Desarmás', 'Los objetos que te sobran')}${arrow}
+        ${step(ic('mat_gema', 48), 'Fragmentos', 'Lo que sale de desarmar')}${arrow}
+        ${step(ic('tab_cube', 48), 'Forjás', 'Un objeto único de tu héroe')}</div>`,
+      text: `Con un héroe <b>nivel 4</b> se abre el <b>Taller</b> (menú de abajo). Primero <b>desarmás</b> lo que no usás para juntar <b>fragmentos</b>; después los gastás, con un poco de oro, para <b>forjar objetos únicos</b> de cada héroe.<br>
+        Cada receta tiene un <b>% de salir bien</b>: si falla perdés el oro y la mitad de los fragmentos, pero la próxima chance sube.<br>
+        <span class="tbh-ht-note">Los objetos forjados traen engarces de Fuego, Frío o Rayo: así armás el elemento de tu héroe.</span>`,
     },
     {
       title: 'Y mucho más para descubrir',

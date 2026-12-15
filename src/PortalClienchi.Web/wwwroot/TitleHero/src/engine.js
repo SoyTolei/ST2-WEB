@@ -4,7 +4,7 @@ import {
   TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
-  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, CUBE_OPEN_LEVEL, CUBE_MAX, CUBE_XP_ITEM, cubeXpFor, CUBE_FUNCS, SYNTH_ODDS, CRAFT_TRAMOS, CRAFT_ACC, GEM_SLOTS, GEMS, areaLevel,
+  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, CUBE_OPEN_LEVEL, FRAG_VALUE, FORGE, FORGE_TIERS, FORGE_PITY, areaLevel,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
 
@@ -1291,108 +1291,55 @@ export class Game {
     return true;
   }
 
-  // ---------- El Taller ----------
+  // ---------- El Taller de Crafteo ----------
   cubeUnlocked() { return this.maxHeroLevel() >= CUBE_OPEN_LEVEL; }
-  cubeXp() { return this.s.cube?.xp || 0; }
-  cubeLevel() { let l = 1; while (l < CUBE_MAX && this.cubeXp() >= cubeXpFor(l + 1)) l++; return l; }
-  cubeFnOpen(id) { return this.cubeUnlocked() && this.cubeLevel() >= (CUBE_FUNCS.find((f) => f.id === id)?.lvl || 1); }
-  cubeAddXp(n) {
-    const c = (this.s.cube ||= { xp: 0 }), before = this.cubeLevel();
-    c.xp += n;
-    const now = this.cubeLevel();
-    if (now > before) { const f = CUBE_FUNCS.filter((x) => x.lvl > before && x.lvl <= now).map((x) => x.name); this.say(`¡El Taller sube a nivel ${now}!${f.length ? ' Se abrió: ' + f.join(', ') : ''}`, '#ffb02e'); }
-  }
-  // valor de venta de un objeto típico de ese nivel y rareza (sirve para poner precio a las recetas sin tocar el azar)
+  frags() { return this.s.frags || 0; }
+  // valor de venta de un objeto típico de ese nivel y rareza (sirve para poner precio a las recetas)
   refValue(G, rar) {
     const base = 2.2 * Math.pow(TUNING.itemG, Math.max(1, G) - 1) * RARITIES[rar].mult;
     return this.sellValue({ stats: { atk: Math.round(base), hp: Math.round(base * 3) }, ilvl: G, sockets: [] });
   }
-  findItem(id) {
-    const inv = this.s.inventory.find((x) => x.id === id); if (inv) return { it: inv, where: 'bag' };
-    for (const h of [...this.s.heroes, ...Object.values(this.s.bench || {})]) for (const [k, x] of Object.entries(h.equip || {})) if (x && x.id === id) return { it: x, where: 'equip', hero: h, key: k };
-    return null;
-  }
-  // Alquimia: desarma objetos del bolso (oro de venta + EXP del Taller)
-  alchemize(ids) {
-    if (!this.cubeFnOpen('alch')) return null;
-    let gold = 0, xp = 0, n = 0;
-    for (const id of ids) {
-      const idx = this.s.inventory.findIndex((x) => x.id === id && !x.locked); if (idx < 0) continue;
-      const it = this.s.inventory[idx]; gold += this.sellValue(it); xp += CUBE_XP_ITEM[it.rarity]; n++; this.s.inventory.splice(idx, 1);
-    }
-    if (!n) return null;
-    this.s.gold += gold; this.s.stats ||= {}; this.s.stats.sold = (this.s.stats.sold || 0) + n;
-    this.cubeAddXp(xp); this.emit('dirty');
-    return { gold, xp, n };
-  }
-  alchemizeBelow(rar) { return this.alchemize(this.s.inventory.filter((it) => it.rarity <= rar && !it.locked && !this.improvesSomeone(it)).map((it) => it.id)); }
-  // los 9 que menos sirven de esa rareza (primero los que no mejoran a nadie, después los de menor puntaje)
-  synthPick(rar) {
-    return this.s.inventory.filter((it) => it.rarity === rar && !it.locked)
-      .sort((a, b) => (this.improvesSomeone(a) ? 1 : 0) - (this.improvesSomeone(b) ? 1 : 0) || this.itemScore(a) - this.itemScore(b)).slice(0, 9);
-  }
-  synthCost(rar) { return Math.round(this.synthPick(rar).reduce((a, it) => a + this.sellValue(it), 0) * 0.5); }
-  synthCostOf(pick) { return Math.round(pick.reduce((a, it) => a + this.sellValue(it), 0) * 0.5); }
-  synthesize(rar, G, chosen) {
-    if (!this.cubeFnOpen('synth') || rar >= RARITIES.length - 1) return null;
-    let pick = this.synthPick(rar);
-    if (chosen) pick = chosen.map((id) => this.s.inventory.find((x) => x.id === id && !x.locked && x.rarity === rar)).filter(Boolean);   // los 9 que armó el jugador
-    const cost = this.synthCostOf(pick);
-    if (pick.length < 9 || new Set(pick.map((x) => x.id)).size < 9 || this.s.gold < cost) return null;
-    pick = pick.slice(0, 9);
-    G = Math.max(1, Math.min(Math.round(G), this.s.bestG + 1, 200));
-    const odds = SYNTH_ODDS[rar], tot = odds.reduce((a, [, w]) => a + w, 0);
-    let t = this.rng() * tot, up = odds[0][0];
-    for (const [d, w] of odds) { t -= w; if (t <= 0) { up = d; break; } }
-    const ids = new Set(pick.map((x) => x.id)), xp = pick.reduce((a, it) => a + CUBE_XP_ITEM[it.rarity], 0);
+  // Desarmar: lo del bolso que no está bloqueado ni le sirve a nadie del grupo se convierte en Fragmentos
+  dismantleList(maxRar) { return this.s.inventory.filter((it) => it.rarity <= maxRar && !it.locked && !this.improvesSomeone(it)); }
+  dismantleGain(list) { return list.reduce((a, it) => a + FRAG_VALUE[it.rarity], 0); }
+  dismantle(maxRar) {
+    if (!this.cubeUnlocked()) return null;
+    const list = this.dismantleList(maxRar); if (!list.length) return null;
+    const ids = new Set(list.map((x) => x.id)), n = this.dismantleGain(list);
     this.s.inventory = this.s.inventory.filter((x) => !ids.has(x.id));
-    this.s.gold -= cost;
-    const to = Math.min(RARITIES.length - 1, rar + up);
-    const top = Math.max(1, ...this.s.heroes.map((h) => h.level || 1));
-    const slotIds = Object.keys(SLOTS).filter((k) => top >= slotUnlockLevel(k));
-    const it = this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)], G, to);
-    this.s.inventory.push(it);
-    this.cubeAddXp(xp); this.emit('dirty');
-    return { it, up, fail: up === 0, star: up === 2, cost };
+    this.s.frags = this.frags() + n;
+    this.s.stats ||= {}; this.s.stats.sold = (this.s.stats.sold || 0) + list.length;
+    this.emit('dirty');
+    return { n: list.length, frags: n };
   }
-  craftTramo(G) { return CRAFT_TRAMOS.findIndex((t) => G <= t.to); }
-  craftCost(G) { return Math.round(5 * this.refValue(G, 2)); }
-  craft(G, acc) {
-    if (!this.cubeFnOpen('craft')) return null;
-    G = Math.max(1, Math.min(Math.round(G), this.s.bestG + 1, 200));
-    const cost = this.craftCost(G);
-    if (this.s.gold < cost || this.s.inventory.length >= this.invCap()) return null;
-    const odds = CRAFT_TRAMOS[this.craftTramo(G)].odds, tot = odds.reduce((a, b) => a + b, 0);
-    let t = this.rng() * tot, rar = 1;
-    for (let r = 0; r < odds.length; r++) { t -= odds[r]; if (t <= 0) { rar = r; break; } }
-    const top = Math.max(1, ...this.s.heroes.map((h) => h.level || 1));
-    const slotIds = Object.keys(SLOTS).filter((k) => (acc ? CRAFT_ACC.includes(k) : !CRAFT_ACC.includes(k)) && top >= slotUnlockLevel(k));
-    const it = this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)] || 'weapon', G, rar);
-    this.s.gold -= cost; this.s.inventory.push(it); this.emit('dirty');
-    return { it, cost };
+  // Forjar
+  forgeG() { return Math.max(1, Math.min(this.s.bestG + 1, 200)); }
+  forgeOpen(r) { return this.s.bestG + 1 >= FORGE_TIERS[r.tier].g; }
+  forgeHas(r) { return this.s.heroes.some((h) => h.cls === r.cls) || !!this.s.bench?.[r.cls] || !!this.s.unlocked?.[r.cls]; }
+  forgeChance(r) { return Math.min(1, FORGE_TIERS[r.tier].chance + (this.s.forgePity?.[r.id] || 0)); }
+  forgeCost(r) { const t = FORGE_TIERS[r.tier]; return { frags: t.frags, gold: Math.round(2 * this.refValue(this.forgeG(), t.rar)) }; }
+  forgeCan(r) { const c = this.forgeCost(r); return this.cubeUnlocked() && this.forgeOpen(r) && this.frags() >= c.frags && this.s.gold >= c.gold && this.s.inventory.length < this.invCap(); }
+  forgeItem(r, G) {
+    const t = FORGE_TIERS[r.tier];
+    const it = this.makeItem(r.slot, G, t.rar);
+    it.name = r.name; it.icon = r.icon; it.forged = r.id; it.cls = r.cls || null;
+    it.sockets = r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10 }));   // engarces fijos, un poco mejores que el promedio
+    return it;
   }
-  gemSlots(it) { return GEM_SLOTS[it.rarity] || 0; }
-  gemsOn(it) { return (it.sockets || []).filter((m) => m && m.g); }
-  gemCost(it, tier) { return Math.round(3 * this.refValue(it.ilvl || 1, Math.min(tier + 1, RARITIES.length - 1))); }
-  decorate(itemId, gemId, tier) {
-    const f = this.findItem(itemId), gem = GEMS.find((x) => x.id === gemId);
-    if (!f || !gem || !this.cubeFnOpen('deco') || this.gemsOn(f.it).length >= this.gemSlots(f.it)) return null;
-    const cost = this.gemCost(f.it, tier);
-    if (this.s.gold < cost) return null;
-    const v = Math.round(MODS[gem.mod].base * (1 + (tier + 1) * 0.35) * (0.9 + this.rng() * 0.3) * 10) / 10;
-    this.s.gold -= cost;
-    (f.it.sockets ||= []).push({ t: gem.mod, v, g: gem.id, tier });
-    this.invalidate(); this.emit('dirty');
-    return { cost, v, mod: gem.mod };
-  }
-  removeCost(m, it) { return Math.round(this.gemCost(it, m.tier || 0) * 0.5); }
-  removeGem(itemId, idx) {
-    const f = this.findItem(itemId); if (!f || !this.cubeFnOpen('remove')) return null;
-    const m = f.it.sockets?.[idx]; if (!m || !m.g) return null;
-    const cost = this.removeCost(m, f.it); if (this.s.gold < cost) return null;
-    this.s.gold -= cost; f.it.sockets.splice(idx, 1);
-    this.invalidate(); this.s.heroes.forEach((_, i) => this.clampHp(i)); this.emit('dirty');
-    return { cost };
+  forge(id) {
+    const r = FORGE.find((x) => x.id === id);
+    if (!r || !this.forgeCan(r)) return null;
+    const c = this.forgeCost(r), chance = this.forgeChance(r), p = (this.s.forgePity ||= {});
+    this.s.gold -= c.gold;
+    if (this.rng() < chance) {
+      this.s.frags = this.frags() - c.frags; p[r.id] = 0;
+      const it = this.forgeItem(r, this.forgeG());
+      this.s.inventory.push(it); this.emit('dirty');
+      return { ok: true, it };
+    }
+    this.s.frags = this.frags() - Math.ceil(c.frags / 2); p[r.id] = Math.min(0.5, (p[r.id] || 0) + FORGE_PITY);
+    this.emit('dirty');
+    return { ok: false, lost: Math.ceil(c.frags / 2) };
   }
 
   // ---------- Runas ----------
