@@ -1498,4 +1498,11 @@ html.tbh-room-rs .st2r-mini { width: var(--st2-rw); font-size: 11px; } html.tbh-
 @media (max-width: 900px) { .tbh-cb-layout { grid-template-columns: 1fr 1fr; } .tbh-cb-work { grid-column: 1 / -1; } .tbh-cb-top { flex-wrap: wrap; } }
 .tbh-cb-col { flex-wrap: nowrap; justify-content: flex-start; }
 .tbh-cube { position: relative; }
-.tbh-cube > .tbh-cb-q2 { position: absolute; right: 0; top: -30px; z-index: 2; min-height: 24px; }
+
+
+.tbh-cb-poolh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 0; }
+.tbh-cb-poolh .tbh-cb-q2 { align-self: auto; min-width: 26px; min-height: 22px; padding: 0 6px; font-size: 12px; }
+.tbh-cb-pool { min-height: 64px; align-content: start; }
+.tbh-cb-empty { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 4px 10px; font-size: 12px; color: #cfc6a4; }
+.tbh-cb-pool:has(.tbh-cb-empty) { display: flex; justify-content: center; }
+.tbh-cb-side .tbh-cb-btns button { white-space: nowrap; font-size: 12px; }
