@@ -13,7 +13,7 @@ export const markLoreSeen = () => { try { localStorage.setItem(LORE_SEEN_KEY, '1
 const HEROES = [
   ['knight', 'El', 'Primera línea de la Mesa', ''],
   ['ranger', 'El', 'Especialista en acceso remoto', ''],
-  ['sorcerer', 'La', 'Maestra y maga de las bases de datos', ''],
+  ['sorcerer', 'La', 'Maestra del desinterés y maga de la palabra', ''],
   ['priest', 'La', 'La voz que calma', ''],
   ['hunter', 'El', 'Rastreador de errores', ''],
   ['chef', 'El', 'El cocinero de la Mesa', ''],

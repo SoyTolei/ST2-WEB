@@ -89,7 +89,7 @@ LINES = {
     'ht_fisher': (E, 'es', '[epic] Pescador de tickets.'),
     'h_knight': (E, 'es', '[epic] Primera línea de la Mesa. [confident] Atiende antes del segundo ring. Con él, ningún cliente queda en espera.'),
     'h_ranger': (E, 'es', '[epic] Especialista en acceso remoto. [confident] Entra a la pe ce del cliente y resuelve antes de que termine de explicar.'),
-    'h_sorcerer': (E, 'es', '[epic] Maga de las bases de datos. [mysterious] Restaura bases que todos daban por perdidas. [whispers] No preguntes cómo.'),
+    'h_sorcerer': (E, 'es', '[epic] Maestra del desinterés y maga de la palabra. [flatly] Te responde «ajá», y te mata por dentro. [whispers] No preguntes cómo.'),
     'h_priest': (E, 'es', '[epic] La voz que calma. [confident] Con una sola llamada, el cliente más furioso corta agradeciendo.'),
     'h_hunter': (E, 'es', '[epic] Rastreador de errores. [intense] Sigue un error por mil líneas de log hasta encontrar su guarida.'),
     'h_chef': (E, 'es', '[epic] El cocinero de la Mesa. [confident] Resuelve con lo que haya en la heladera. Y la solución siempre sale caliente.'),

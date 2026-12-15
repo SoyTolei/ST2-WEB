@@ -282,6 +282,7 @@ export class Campfire {
     const S = this.S, sel = this.sel === h, hov = this.hover === h;
     const sit = !h.standing && !h.walking && !h.target && h.rising <= 0;
     const hasSit = S.hasAnim('sit_' + h.cls, 'seated');
+    if (sit && !hasSit) return;   // el dibujo sentado todavía no cargó: no se muestra parado (se veía un «refresh» al entrar y que se sentaran de golpe)
     const x = Math.round(h.x + (h.shake > 0 ? Math.sin(t * 60) * 2 : 0));
     const bob = h.walking ? Math.sin(t * 14) * 1.2 : (sit ? Math.sin(t * 2.2 + h.hx) * 0.4 : Math.sin(t * 3 + h.hx) * 0.6);
     const y = Math.round(h.y + bob);
@@ -318,6 +319,7 @@ export class Campfire {
 
   drawName(ctx, h) {
     if (h.hide > 0.7) return;
+    if (!h.standing && !h.walking && !h.target && h.rising <= 0 && !this.S.hasAnim('sit_' + h.cls, 'seated')) return;   // todavía no está dibujado
     const sel = this.sel === h, hov = this.hover === h;
     const hh = this.heroH(h);
     const txt = CLASSES[h.cls].name;

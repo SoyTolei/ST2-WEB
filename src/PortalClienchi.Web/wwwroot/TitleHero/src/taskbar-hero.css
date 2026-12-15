@@ -338,7 +338,7 @@ main { position: relative; z-index: 1; }
 .tbh-face-priest   { width: 177px; margin-left: -31px; margin-top: -14px; }
 .tbh-face-ranger   { width: 172px; margin-left: -32px; margin-top: -7px; }
 .tbh-face-knight   { width: 151px; margin-left: -23px; margin-top: -3px; }
-.tbh-face-sorcerer { width: 168px; margin-left: -36px; margin-top: -20px; }   /* Hechicera Ajam: de la cabeza al pecho */
+.tbh-face-sorcerer { width: 122px; margin-left: -10px; margin-top: -8px; }   /* Hechicera Ajam: de la cabeza al pecho */
 .tbh-face-hunter   { width: 165px; margin-left: -38px; margin-top: -6px; }
 .tbh-face-chef     { width: 128px; margin-left: -12px; margin-top: -2px; }   /* entero de la cintura para arriba, con la sartén (antes se cortaba) */
 .tbh-face-fisher   { width: 186px; margin-left: -59px; margin-top: 1px; }   /* busto como caballero, arquero y sacerdotisa */
