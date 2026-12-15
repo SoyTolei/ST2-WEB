@@ -245,9 +245,10 @@ main { position: relative; z-index: 1; }
 .tbh-campcard[hidden] { display: none; }
 @keyframes tbhfade { from { opacity: 0; transform: translateY(8px); } }
 .tbh-cc-art { flex: none; display: flex; align-items: flex-end; justify-content: center; }
-.tbh-cc-img { height: min(60vh, 400px); width: auto; max-width: min(42vw, 280px); object-fit: contain; object-position: bottom center; image-rendering: pixelated; filter: drop-shadow(0 0 14px rgba(255, 170, 70, .45)); animation: tbhfloat 2.4s steps(6) infinite; }
+.tbh-cc-img { height: min(60vh, 400px); width: auto; max-width: min(42vw, 280px); object-fit: contain; object-position: bottom center; image-rendering: pixelated; filter: drop-shadow(0 0 14px rgba(255, 170, 70, .45)); animation: tbhportglow 2.8s ease-in-out infinite; }
 .tbh-cc-img.locked { filter: grayscale(1) brightness(0.78) contrast(1.05) drop-shadow(0 0 10px rgba(140, 150, 180, .55)); opacity: .92; }
-@keyframes tbhfloat { 50% { transform: translateY(-4px); } }
+/* el retrato queda quieto y solo brilla (antes usaba tbhfloat, que otra regla redefinía con opacidad y desplazamiento: los hacía desaparecer) */
+@keyframes tbhportglow { 0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 170, 70, .35)) brightness(1); } 50% { filter: drop-shadow(0 0 22px rgba(255, 200, 110, .85)) brightness(1.1); } }
 .tbh-cc-info { display: flex; flex-direction: column; gap: 6px; max-width: 360px; flex: 1 1 0; min-width: 0; }
 .tbh-cc-name { font-size: 22px; text-shadow: 2px 2px 0 #000; }
 .tbh-cc-desc { color: #e9d9a8; }
@@ -341,7 +342,7 @@ main { position: relative; z-index: 1; }
 .tbh-face-hunter   { width: 165px; margin-left: -38px; margin-top: -6px; }
 .tbh-face-chef     { width: 128px; margin-left: -12px; margin-top: -2px; }   /* entero de la cintura para arriba, con la sartén (antes se cortaba) */
 .tbh-face-fisher   { width: 186px; margin-left: -59px; margin-top: 1px; }   /* busto como caballero, arquero y sacerdotisa */
-.tbh-face-dad      { width: 150px; margin-left: -22px; margin-top: -2px; }   /* los dos padres, de la cabeza al pecho */
+.tbh-face-dad      { width: 110px; margin-left: -3px; margin-top: 0; }   /* los dos padres enteros, de la cabeza a la cintura (a 150 px el de atrás se salía por la derecha) */
 .tbh-orbs { display: flex; gap: 14px; justify-content: center; margin: 6px 0 2px; align-items: flex-start; }
 .tbh-facewrap .tbh-orb { flex: none; }
 .tbh-orb-tag { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); font-size: 8px; color: #e9d9a8; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
@@ -1506,3 +1507,5 @@ html.tbh-room-rs .st2r-mini { width: var(--st2-rw); font-size: 11px; } html.tbh-
 .tbh-cb-empty { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 4px 10px; font-size: 12px; color: #cfc6a4; }
 .tbh-cb-pool:has(.tbh-cb-empty) { display: flex; justify-content: center; }
 .tbh-cb-side .tbh-cb-btns button { white-space: nowrap; font-size: 12px; }
+
+.tbh-cc-img.locked { animation: none; }

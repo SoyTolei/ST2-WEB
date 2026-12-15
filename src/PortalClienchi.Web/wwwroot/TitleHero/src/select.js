@@ -12,7 +12,7 @@ const PORTAL = { x: 202, y: 34 };    // al confirmar se abre un portal al final 
 const RISE = 0.5;                    // lo que tarda en pararse (animación «stand» de PixelLab)
 // Sentados en ronda alrededor del fuego (dejando el frente libre para ver la hoguera)
 const LAYOUT = [
-  ['fisher', 200, 96],
+  ['fisher', 200, 90],
   ['ranger', 142, 100],
   ['knight', 258, 100],
   ['sorcerer', 108, 134],
@@ -324,9 +324,13 @@ export class Campfire {
     ctx.font = '9px TBHPixel, monospace'; ctx.textAlign = 'center';
     const x = Math.round(h.x), y = Math.round(h.y - hh - 5);
     ctx.globalAlpha = h.hide > 0 ? 1 - h.hide : 1;
+    // cartelito oscuro detrás del nombre (con el color de la clase en el borde) para que se lea sobre cualquier fondo
+    const w = Math.ceil(ctx.measureText(txt).width), col = !h.free ? '#8a8a92' : CLASSES[h.cls].color;
+    ctx.fillStyle = 'rgba(6, 8, 20, 0.78)'; ctx.fillRect(x - w / 2 - 4, y - 9, w + 8, 12);
+    ctx.fillStyle = col; ctx.fillRect(x - w / 2 - 4, y + 3, w + 8, 1); ctx.fillRect(x - w / 2 - 4, y - 10, w + 8, 1);
     ctx.fillStyle = '#000';
     for (const [ox, oy] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [0, 1]]) ctx.fillText(txt, x + ox, y + oy);
-    ctx.fillStyle = !h.free ? '#a8a49a' : sel ? '#ffffff' : hov ? '#ffe9a8' : '#e9d9a8';
+    ctx.fillStyle = !h.free ? '#b8b4aa' : sel ? '#ffffff' : hov ? '#fff3c8' : '#f3e6b8';
     ctx.fillText(txt, x, y);
     ctx.globalAlpha = 1;
   }
