@@ -1309,7 +1309,7 @@ export class Game {
     return true;
   }
 
-  // ---------- El Taller de Crafteo ----------
+  // ---------- El Cubo ----------
   cubeUnlocked() { return this.maxHeroLevel() >= CUBE_OPEN_LEVEL; }
   frags() { return this.s.frags || 0; }
   // valor de venta de un objeto típico de ese nivel y rareza (sirve para poner precio a las recetas)
@@ -1317,7 +1317,7 @@ export class Game {
     const base = 2.2 * Math.pow(TUNING.itemG, Math.max(1, G) - 1) * RARITIES[rar].mult;
     return this.sellValue({ stats: { atk: Math.round(base), hp: Math.round(base * 3) }, ilvl: G, sockets: [] });
   }
-  // Forjar: el jugador va poniendo objetos en la grilla del Taller y en el medio se ve el objeto que queda.
+  // Forjar: el jugador va poniendo objetos en la grilla del Cubo y en el medio se ve el objeto que queda.
   forgeG() { return Math.max(1, Math.min(this.s.bestG + 1, 200)); }
   forgeOpen(r) { return this.s.bestG + 1 >= FORGE_TIERS[r.tier].g; }
   forgeChance(r) { return Math.min(1, FORGE_TIERS[r.tier].chance + (this.s.forgePity?.[r.id] || 0)); }

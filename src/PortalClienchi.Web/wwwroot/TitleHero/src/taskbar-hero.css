@@ -1472,3 +1472,30 @@ html.tbh-room-rs .st2r-mini { width: var(--st2-rw); font-size: 11px; } html.tbh-
 .tbh-gal .tbh-galtabs button small { color: #cfc6a4; }
 .tbh-gal .tbh-storylist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 100%; }
 .tbh-root .tbh-gal .tbh-storylist button { min-height: 30px; font-size: 12px; }
+
+/* Cubo: columnas (héroes · objetos · grilla y bolso) para no tener que scrollear */
+.tbh-cube { max-width: none; width: 100%; }
+.tbh-cb-layout { display: grid; grid-template-columns: 150px 210px minmax(0, 1fr); gap: 10px; align-items: start; }
+.tbh-cb-col { display: flex; flex-direction: column; gap: 4px; }
+.tbh-cb-col > button { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 2px 8px; text-align: left; font-size: 13px; background: #1a1410; border: 2px solid #6b4a2a; color: #f3dfc0; }
+.tbh-cb-col > button.on { border-color: #ffe27a; background: #3a2e0e; color: #ffe27a; }
+.tbh-cb-col > button img { flex: none; image-rendering: pixelated; background: #0a0f22; border: 1px solid #000; }
+.tbh-cb-col > .tbh-cb-rec { border-color: var(--c); min-height: 40px; }
+.tbh-cb-col > .tbh-cb-rec.on { background: color-mix(in srgb, var(--c) 30%, #1a1410); color: #fff; }
+.tbh-cb-col > .tbh-cb-rec span { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.tbh-cb-col > .tbh-cb-rec small { font-size: 10px; color: #cfc6a4; }
+.tbh-cb-work { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tbh-cb-top { display: flex; gap: 12px; align-items: flex-start; }
+.tbh-cb-top .tbh-cb-stone { flex: none; padding: 8px; }
+.tbh-cb-top .tbh-cb-grid { grid-template-columns: repeat(3, 56px); gap: 6px; }
+.tbh-cb-top .tbh-cb-cell { width: 56px; height: 56px; }
+.tbh-cb-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tbh-cb-side .tbh-cb-info { padding: 6px 8px; font-size: 12px; }
+.tbh-cb-side .tbh-cb-btns button { min-height: 34px; font-size: 13px; padding: 0 4px; }
+.tbh-cb-poolh { font-size: 11px; color: #cfc6a4; margin-bottom: -4px; }
+.tbh-cb-pool { max-height: 120px; padding: 6px; }
+.tbh-cb-help { margin-bottom: 8px; }
+@media (max-width: 900px) { .tbh-cb-layout { grid-template-columns: 1fr 1fr; } .tbh-cb-work { grid-column: 1 / -1; } .tbh-cb-top { flex-wrap: wrap; } }
+.tbh-cb-col { flex-wrap: nowrap; justify-content: flex-start; }
+.tbh-cube { position: relative; }
+.tbh-cube > .tbh-cb-q2 { position: absolute; right: 0; top: -30px; z-index: 2; min-height: 24px; }

@@ -73,11 +73,11 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
         Al elegir tu héroe, pasá el mouse sobre sus habilidades para ver una <b>demo</b> de lo que hacen.`,
     },
     {
-      title: 'El Taller de Crafteo',
+      title: 'El Cubo',
       gfx: `<div class="tbh-ht-flow">${step(ic('tab_cube', 48), 'Elegís', 'Un objeto único de tu héroe')}${arrow}
         ${step(ic('tab_inv', 48), 'Ponés objetos', 'De tu bolso, en la grilla')}${arrow}
         ${step(ic('tab_heroes', 48), 'Forjás', 'En el medio ves cómo queda')}</div>`,
-      text: `Con un héroe <b>nivel 4</b> se abre el <b>Taller</b> (menú de abajo). Elegís qué forjar, <b>vas poniendo objetos</b> en la grilla (los que te sobran) y en el centro ves el objeto que queda.<br>
+      text: `Con un héroe <b>nivel 4</b> se abre el <b>Cubo</b> (menú de abajo). Elegís qué forjar, <b>vas poniendo objetos</b> en la grilla (los que te sobran) y en el centro ves el objeto que queda.<br>
         Cada receta tiene un <b>% de salir bien</b>: si falla perdés la mitad de lo que pusiste, pero la próxima chance sube.<br>
         <span class="tbh-ht-note">Los objetos forjados traen engarces de Fuego, Frío o Rayo: así armás el elemento de tu héroe.</span>`,
     },
@@ -85,7 +85,7 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
       title: 'Y mucho más para descubrir',
       gfx: `<div class="tbh-ht-row">${[['tab_runes', 'Runas', 'un árbol de bonus permanentes'], ['tab_heroes', 'Pasivas', 'puntos por nivel de cada héroe'], ['tab_pets', 'Mascotas', 'compañeras con bonus'], ['tab_ach', 'Logros', 'premios por hazañas']]
         .map(([i, n, s]) => `<div class="tbh-ht-chip big">${ic(i, 40)}<b>${n}</b><small>${s}</small></div>`).join('')}</div>`,
-      text: `A medida que avances se abren más cosas: el <b>Taller</b>, <b>runas</b>, <b>pasivas</b>, <b>mascotas</b>, nuevos <b>héroes</b> para tu grupo (hasta 3) y <b>logros</b> con premios.<br>
+      text: `A medida que avances se abren más cosas: el <b>Cubo</b>, <b>runas</b>, <b>pasivas</b>, <b>mascotas</b>, nuevos <b>héroes</b> para tu grupo (hasta 3) y <b>logros</b> con premios.<br>
         No hace falta entender todo de entrada: el juego te va avisando cuando algo nuevo está disponible.`,
     },
     {

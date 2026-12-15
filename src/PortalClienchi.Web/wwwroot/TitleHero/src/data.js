@@ -6,7 +6,7 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.7';
+export const GAME_VERSION = '3.8';
 export const ASSET_V = 79;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
@@ -533,10 +533,10 @@ for (const list of Object.values(PASSIVES)) list.forEach((p, k) => { if (k >= PA
 // nivel esperado de un héroe en una fase (medido en la simulación): si lo pasa por más de 6, gana menos EXP
 export const areaLevel = (G) => Math.min(100, Math.round(G <= 50 ? G * 0.96 : G <= 100 ? 48 + (G - 50) * 0.62 : 79 + (G - 100) * 0.38));
 
-// ---------- El Taller de Crafteo ----------
+// ---------- El Cubo ----------
 // Se abre con un héroe nivel 4. Se FORJAN objetos únicos de cada héroe poniendo objetos en la grilla (más cuanto mejor es el resultado) y pagando oro.
 // Cada receta tiene un % de salir bien: si falla se pierde la mitad de lo que se puso y el oro, y la próxima vez sube la chance.
-export const CUBE_NAME = 'Taller de Crafteo';
+export const CUBE_NAME = 'El Cubo';
 export const CUBE_OPEN_LEVEL = 4;   // nivel de héroe
 export const FORGE_TIERS = [   // n = cuántos objetos hay que poner en la grilla · minRar = rareza mínima de cada uno · rar = rareza del resultado
   { name: 'Común',   rar: 2, n: 2, minRar: 0, chance: 0.9,  g: 1,  sockets: 2 },   // g = desde qué fase de la campaña se puede forjar
