@@ -425,6 +425,23 @@ export class UI {
           <div class="tbh-tipfoot">${open ? 'Se sube con los puntos que ganás cada ' + PASSIVE_EVERY + ' niveles' : `${this.ico('lock', 12)} Se abre al gastar <b>${k * PASSIVE_MAX}</b> puntos en pasivas`}</div>`;
         this.tip.hidden = false; this.moveTip(e); return;
       }
+      if (t === 'citem') {   // objeto del bolso dentro del Cubo
+        const it = g.s.inventory.find((x) => x.id === +tipEl.dataset.id);
+        if (!it) { this.tip.hidden = true; return; }
+        this.tip.innerHTML = this.itemTipHtml(it, this.selHero, false);
+        this.tip.hidden = false; this.moveTip(e); return;
+      }
+      if (t === 'recipe') {   // objeto mágico que se puede forjar
+        const r = FORGE.find((x) => x.id === (tipEl.dataset.id || ''));
+        if (!r) { this.tip.hidden = true; return; }
+        const t2 = FORGE_TIERS[r.tier], R = RARITIES[t2.rar], open = g.forgeOpen(r), gold = g.forgeGold(r), pity = g.s.forgePity?.[r.id] || 0;
+        const fx = r.mods.slice(0, t2.sockets).map((m) => `<div class="tbh-aff">+${Math.round(MODS[m].base * (1 + t2.rar * 0.35) * 1.25 * 10) / 10} ${MODS[m].name}</div>`).join('');
+        this.tip.innerHTML = `<div class="tbh-tiphead"><div class="tbh-tipimg" style="--c:${R.color}">${this.itemIco({ name: r.name, icon: r.icon }, 56)}</div><div><div class="tbh-tipname" style="color:${R.color}">${esc(r.name)}</div>
+          <div class="tbh-small">${esc(SLOTS[r.slot].name)} · ${esc(R.name)} · ${r.cls ? esc(CLASSES[r.cls].name) : 'Para todos'}</div></div></div>
+          <div class="tbh-small">Atributo base (ATK / vida) según la fase en que lo forjes (nv. ${g.forgeG()})</div>${fx}
+          <div class="tbh-tipfoot">${open ? '' : `${this.ico('lock', 12)} Se abre en la fase ${t2.g} de la campaña<br>`}Ingredientes: <b>${t2.n}</b> objetos de ${esc(RARITIES[t2.minRar].name)} o mejor · ${gold.toLocaleString('es-AR')} oro<br>Chance de salir bien: <b>${Math.round(g.forgeChance(r) * 100)}%</b>${pity ? ` (+${Math.round(pity * 100)}% por fallos)` : ''}</div>`;
+        this.tip.hidden = false; this.moveTip(e); return;
+      }
       if (t === 'eqlock') {
         const n = SLOTS[keyType(tipEl.dataset.slot)].name;
         this.tip.innerHTML = `<div class="tbh-tipname">${this.ico('lock', 14)} ${esc(n)}</div><div>Se abre al llegar al <b>nivel ${tipEl.dataset.lvl}</b>.</div>`;
@@ -732,7 +749,8 @@ export class UI {
       heroes: () => this.rHeroes(), camp: () => this.rCamp(),
       runes: () => this.rRunes(), cube: () => this.rCube(), pets: () => this.rPets(), up: () => this.rUp(), opt: () => this.rOpt(), ach: () => this.rAch(),
     }[view]();
-    return `<div class="tbh-head"><b>${titles[view]}</b>${view === 'starter' ? '' : '<button data-act="close">✕</button>'}</div><div class="tbh-body">${body}</div>`;
+    const helpBtn = view === 'cube' && this.g.cubeUnlocked() ? '<button class="tbh-head-help" data-act="cubehelp" title="Cómo funciona el Cubo">?</button>' : '';
+    return `<div class="tbh-head"><b>${titles[view]}</b>${helpBtn}${view === 'starter' ? '' : '<button data-act="close">✕</button>'}</div><div class="tbh-body">${body}</div>`;
   }
 
   // ----- objetos -----
@@ -1211,7 +1229,7 @@ ${one}
     const g = this.g, s = g.s;
     if (!g.cubeUnlocked()) return `<div class="tbh-step">${CUBE_NAME} se abre cuando un héroe llega al nivel ${CUBE_OPEN_LEVEL}.</div>`;
     if (!s.settings.cubeSeen) { s.settings.cubeSeen = true; this.cubeHelp = true; }   // la primera vez se explica solo; después queda el «?»
-    const help = this.cubeHelp ? `<div class="tbh-cb-help"><b>¿Cómo funciona el Cubo?</b> Elegí un héroe y un objeto para forjar. Después <b>poné objetos de tu bolso en la grilla</b> (hacen falta tantos como casilleros se abren) y en el medio ves el objeto que queda. Cada receta tiene un <b>% de salir bien</b>: si falla perdés la mitad de lo que pusiste y el oro, pero la próxima chance sube. <i>Auto Fill</i> pone los que menos usás.<button data-act="cubehelp">Entendido</button></div>` : '';
+    const help = this.cubeHelp ? `<div class="tbh-cb-help"><b>¿Cómo funciona el Cubo?</b> Elegí un héroe y un objeto para forjar. Después <b>poné objetos de tu bolso en la grilla</b> (hacen falta tantos como casilleros se abren) y en el medio ves el objeto que queda. Cada receta tiene un <b>% de salir bien</b>: si falla perdés la mitad de lo que pusiste y el oro, pero la próxima chance sube.<button data-act="cubehelp">Entendido</button></div>` : '';
     const mine = [...new Set([...s.heroes.map((h) => h.cls), ...Object.keys(s.bench || {}), ...Object.keys(s.unlocked || {}).filter((c) => s.unlocked[c])])].filter((c) => CLASSES[c]);
     const sel = this.cubeCls && (this.cubeCls === 'joya' || mine.includes(this.cubeCls)) ? this.cubeCls : (s.heroes[this.selHero || 0]?.cls || mine[0]);
     const heroIco = (c) => `<img src="${this.assets}ui/faces/${c}/1.png?v=${ASSET_V}" width="28" height="28" alt="" style="object-fit:cover;object-position:50% 20%" onerror="this.style.visibility='hidden'">`;
@@ -1220,16 +1238,16 @@ ${one}
     const rec = list.find((r) => r.id === this.cubeRec) || list.find((r) => g.forgeOpen(r)) || list[0];
     this.cubeRec = rec?.id;
     const recs = `<div class="tbh-cb-col tbh-cb-recs">${list.map((r) => { const R = RARITIES[FORGE_TIERS[r.tier].rar], open = g.forgeOpen(r);
-      return `<button class="tbh-cb-rec ${r.id === rec.id ? 'on' : ''} ${open ? '' : 'dim'}" style="--c:${R.color}" data-act="cuberec" data-id="${r.id}" title="${esc(r.name)}">${this.itemIco({ name: r.name, icon: r.icon }, 28)}<span>${open ? '' : '🔒 '}${esc(r.name)}<small>${esc(SLOTS[r.slot].name)}</small></span></button>`; }).join('')}</div>`;
+      return `<button class="tbh-cb-rec ${r.id === rec.id ? 'on' : ''} ${open ? '' : 'dim'}" style="--c:${R.color}" data-act="cuberec" data-id="${r.id}" data-tip="recipe">${this.itemIco({ name: r.name, icon: r.icon }, 28)}<span>${open ? '' : '🔒 '}${esc(r.name)}<small>${esc(SLOTS[r.slot].name)}</small></span></button>`; }).join('')}</div>`;
     const t = FORGE_TIERS[rec.tier], R = RARITIES[t.rar], gold = g.forgeGold(rec), open = g.forgeOpen(rec);
     const elig = g.forgeEligible(rec), slots = (this.cubeSlots || []).filter((id) => elig.some((x) => x.id === id)), sl = slots.map((id) => s.inventory.find((x) => x.id === id));
     this.cubeSlots = slots;
     const ring = [0, 1, 2, 5, 8, 7, 6, 3];   // casilleros que rodean el centro, en el sentido del reloj
     const cells = Array(9).fill('<div class="tbh-cb-cell off"></div>');
     ring.slice(0, t.n).forEach((pos, k) => { const it = sl[k];
-      cells[pos] = it ? `<div class="tbh-cb-cell on" style="--c:${RARITIES[it.rarity].color}" data-act="cubeunpick" data-id="${it.id}" title="${esc(it.name)} · ${esc(RARITIES[it.rarity].name)} (click para sacarlo)">${this.itemIco(it, 32)}</div>` : `<div class="tbh-cb-cell slot" title="Poné un objeto de ${esc(RARITIES[t.minRar].name)} o mejor"></div>`; });
+      cells[pos] = it ? `<div class="tbh-cb-cell on" style="--c:${RARITIES[it.rarity].color}" data-act="cubeunpick" data-id="${it.id}" data-tip="citem">${this.itemIco(it, 32)}</div>` : `<div class="tbh-cb-cell slot" title="Poné un objeto de ${esc(RARITIES[t.minRar].name)} o mejor"></div>`; });
     const full = sl.length === t.n;
-    cells[4] = `<div class="tbh-cb-cell res ${full ? 'ready' : ''}" style="--c:${R.color}" title="${esc(rec.name)}">${this.itemIco({ name: rec.name, icon: rec.icon }, 44)}</div>`;
+    cells[4] = `<div class="tbh-cb-cell res ${full ? 'ready' : ''}" style="--c:${R.color}" data-tip="recipe" data-id="${rec.id}">${this.itemIco({ name: rec.name, icon: rec.icon }, 44)}</div>`;
     const fx = (m) => `+${Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10} ${MODS[m].name}`;
     const why = !open ? `Se abre en la fase ${t.g} de la campaña` : !full ? `Poné ${t.n - sl.length} objeto${t.n - sl.length > 1 ? 's' : ''} más` : s.gold < gold ? 'Falta oro' : '';
     const pity = s.forgePity?.[rec.id] || 0;
@@ -1237,9 +1255,9 @@ ${one}
       <div class="tbh-cb-sub">${rec.mods.slice(0, t.sockets).map(fx).join(' · ')}</div>
       <div class="tbh-cb-sub">Ingredientes: <b>${t.n}</b> objetos de <span style="color:${RARITIES[t.minRar].color}">${esc(RARITIES[t.minRar].name)}</span> o mejor (${sl.length}/${t.n}) · <span class="${s.gold >= gold ? 'ok' : 'no'}">${s.gold >= gold ? '' : 'faltan '}${fmt(gold)} oro</span></div>
       <div class="tbh-cb-sub">Chance de salir bien: <b>${Math.round(g.forgeChance(rec) * 100)}%</b>${pity ? ` <small>(+${Math.round(pity * 100)}% por fallos)</small>` : ''}</div></div>`;
-    const btns = `<div class="tbh-cb-btns"><button data-act="cubefill" ${open && elig.length ? '' : 'disabled'}>Auto Fill</button><button data-act="cubeundo" ${sl.length ? '' : 'disabled'}>Limpiar</button><button class="go" data-act="forge" ${open && full && s.gold >= gold ? '' : 'disabled'} title="${esc(why)}">Forjar</button></div>`;
+    const btns = `<div class="tbh-cb-btns"><button data-act="cubeundo" ${sl.length ? '' : 'disabled'}>Limpiar</button><button class="go" data-act="forge" ${open && full && s.gold >= gold ? '' : 'disabled'} title="${esc(why)}">Forjar</button></div>`;
     const pool = [...elig].sort((a, b) => a.rarity - b.rarity || g.itemScore(a) - g.itemScore(b)).slice(0, 56);
-    const poolHtml = `<div class="tbh-cb-poolh"><span>Tu bolso · objetos de ${esc(RARITIES[t.minRar].name)} o mejor, sin bloquear</span>${this.cubeHelp ? '' : '<button class="tbh-cb-q2" data-act="cubehelp" title="Cómo funciona el Cubo">?</button>'}</div><div class="tbh-cb-pool">${pool.map((it) => `<div class="tbh-cell item ${slots.includes(it.id) ? 'sel' : ''}" style="--c:${RARITIES[it.rarity].color}" data-act="cubepick" data-id="${it.id}" title="${esc(it.name)} · ${esc(RARITIES[it.rarity].name)} nv ${it.ilvl}">${this.itemIco(it, 28)}</div>`).join('') || '<div class="tbh-cb-empty">No tenés objetos que sirvan para esta receta. Juntá objetos de ese tipo y volvé.</div>'}</div>`;
+    const poolHtml = `<div class="tbh-cb-poolh"><span>Tu bolso · objetos de ${esc(RARITIES[t.minRar].name)} o mejor, sin bloquear</span></div><div class="tbh-cb-pool">${pool.map((it) => `<div class="tbh-cell item ${slots.includes(it.id) ? 'sel' : ''}" style="--c:${RARITIES[it.rarity].color}" data-act="cubepick" data-id="${it.id}" data-tip="citem">${this.itemIco(it, 28)}</div>`).join('') || '<div class="tbh-cb-empty">No tenés objetos que sirvan para esta receta. Juntá objetos de ese tipo y volvé.</div>'}</div>`;
     return `<div class="tbh-cube">${help}<div class="tbh-cb-layout">${chips}${recs}<div class="tbh-cb-work">${this.cubeMsg ? `<div class="tbh-cb-msg">${this.cubeMsg}</div>` : ''}<div class="tbh-cb-top"><div class="tbh-cb-stone"><div class="tbh-cb-grid">${cells.join('')}</div></div><div class="tbh-cb-side">${info}${btns}</div></div>${poolHtml}</div></div></div>`;
   }
 
