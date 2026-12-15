@@ -15,10 +15,10 @@ const HEROES = [
   ['ranger', 'El', 'Especialista en acceso remoto', ''],
   ['sorcerer', 'La', 'Maestra del desinterés y maga de la palabra', ''],
   ['priest', 'La', 'La voz que calma', ''],
-  ['hunter', 'El', 'Rastreador de errores', ''],
+  ['hunter', 'El', 'Rastreador de logs', ''],
   ['chef', 'El', 'El cocinero de la Mesa', ''],
   ['fisher', 'El', 'Pescador de tickets', ''],
-  ['dad', 'El', 'Soporte con el nene upa', ''],
+  ['dad', 'El', 'El padre de la mesa', ''],
 ];
 // el nombre en japonés que grita la presentación (騎士、見参! = «¡el Caballero ha llegado!»)
 const BOSS_JP = { treant: 'エント長老', leviathan: 'リヴァイアサン', lich: 'リッチ', dragon: '赤竜', titan: '混沌の巨人', aibukowski: 'ブコウスキー' };   // «降臨» = desciende

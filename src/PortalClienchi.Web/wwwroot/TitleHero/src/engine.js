@@ -1338,6 +1338,16 @@ export class Game {
     it.sockets = r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10 }));   // engarces fijos, un poco mejores que el promedio
     return it;
   }
+  // vista previa (sin azar) del objeto que saldría: stats promedio a la fase actual, para compararlo con lo que lleva el héroe
+  forgePreview(r) {
+    const t = FORGE_TIERS[r.tier], G = this.forgeG(), prof = SLOTS[r.slot], rar = RARITIES[t.rar];
+    const base = 2.2 * Math.pow(TUNING.itemG, G - 1), v = rar.mult * t.boost, stats = {};
+    if (prof.atk) stats.atk = Math.max(1, Math.round(base * prof.atk * v));
+    if (prof.hp) stats.hp = Math.max(3, Math.round(base * prof.hp * 3 * v));
+    if (prof.crit) stats.crit = Math.round((0.6 + Math.min(t.rar, 6) * 0.9 + 0.6) * 10) / 10;
+    return { id: -1, slot: r.slot, rarity: t.rar, ilvl: G, req: reqLevel(G), stats, cls: r.cls || null, name: r.name, icon: r.icon, forged: r.id,
+      sockets: r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10 })) };
+  }
   forge(id, ids) {
     const r = FORGE.find((x) => x.id === id), t = r && FORGE_TIERS[r.tier];
     if (!r || !this.cubeUnlocked() || !this.forgeOpen(r)) return null;

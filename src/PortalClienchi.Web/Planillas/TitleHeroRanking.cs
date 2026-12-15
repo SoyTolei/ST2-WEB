@@ -88,24 +88,26 @@ public sealed class TitleHeroRankingRepository
     }
 
     /// <summary>Guarda el progreso si mejora lo que ya había (nunca baja: borrar la partida no borra el récord).</summary>
-    public void Submit(string playerKey, bool isSt2, string displayName, int cleared, int maxLevel, long kills)
+    public void Submit(string playerKey, bool isSt2, string displayName, int cleared, int maxLevel, long kills, int wipes = 0)
     {
         cleared = Math.Clamp(cleared, 0, MaxStage);
         maxLevel = Math.Clamp(maxLevel, 0, MaxHeroLevel);
         kills = Math.Clamp(kills, 0, 1_000_000_000);
+        wipes = Math.Clamp(wipes, 0, 10_000_000);
         var now = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
 
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO title_hero_scores (player_key, is_st2, display_name, cleared, max_level, kills, first_at, updated_at)
-            VALUES ($key, $st2, $name, $cleared, $level, $kills, $now, $now)
+            INSERT INTO title_hero_scores (player_key, is_st2, display_name, cleared, max_level, kills, wipes, first_at, updated_at)
+            VALUES ($key, $st2, $name, $cleared, $level, $kills, $wipes, $now, $now)
             ON CONFLICT(player_key) DO UPDATE SET
                 is_st2 = excluded.is_st2,
                 display_name = excluded.display_name,
                 cleared = MAX(title_hero_scores.cleared, excluded.cleared),
                 max_level = MAX(title_hero_scores.max_level, excluded.max_level),
                 kills = MAX(title_hero_scores.kills, excluded.kills),
+                wipes = MAX(title_hero_scores.wipes, excluded.wipes),
                 updated_at = excluded.updated_at
             WHERE title_hero_scores.blocked = 0
             """;
@@ -115,6 +117,7 @@ public sealed class TitleHeroRankingRepository
         cmd.Parameters.AddWithValue("$cleared", cleared);
         cmd.Parameters.AddWithValue("$level", maxLevel);
         cmd.Parameters.AddWithValue("$kills", kills);
+        cmd.Parameters.AddWithValue("$wipes", wipes);
         cmd.Parameters.AddWithValue("$now", now);
         cmd.ExecuteNonQuery();
     }
@@ -130,7 +133,7 @@ public sealed class TitleHeroRankingRepository
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT player_key, is_st2, display_name, admin_name, cleared, max_level, kills, blocked
+            SELECT player_key, is_st2, display_name, admin_name, cleared, max_level, kills, blocked, wipes
             FROM title_hero_scores
             ORDER BY cleared DESC, max_level DESC, kills DESC, first_at ASC
             """;
@@ -156,7 +159,8 @@ public sealed class TitleHeroRankingRepository
                 isMe,
                 admin ? key : null,
                 admin && adminName is not null ? ownName : null,
-                blocked);
+                blocked,
+                r.GetInt32(8));
             if (blocked)
                 blockedRows.Add(row);
             else if (row.Position <= limit || isMe || admin)
@@ -220,6 +224,7 @@ public sealed class TitleHeroRankingRepository
 
         EnsureColumn(conn, "admin_name", "TEXT NULL");
         EnsureColumn(conn, "blocked", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(conn, "wipes", "INTEGER NOT NULL DEFAULT 0");   // veces que cayó el grupo (para comparar con justicia)
         MigrateToFiveActs(conn);
         MigrateToSixActs(conn);
         ResetForSeason(conn);
@@ -320,7 +325,8 @@ public sealed record TitleHeroRankRow(
     bool IsMe,
     string? Key = null,
     string? OwnName = null,
-    bool Blocked = false);
+    bool Blocked = false,
+    int Wipes = 0);
 
 public sealed class TitleHeroScoreRequest
 {
@@ -328,6 +334,8 @@ public sealed class TitleHeroScoreRequest
     public int Cleared { get; set; }
     public int MaxLevel { get; set; }
     public long Kills { get; set; }
+    /// <summary>Veces que cayó el grupo entero.</summary>
+    public int Wipes { get; set; }
     /// <summary>Temporada del cliente: los juegos viejos (sin temporada o anterior) no suben puntaje.</summary>
     public int Season { get; set; }
 }
@@ -450,7 +458,7 @@ public static class TitleHeroEndpoints
             var st2 = St2Player(ctx, accessRepo);
             if (st2 is not null)
             {
-                repo.Submit("st2:" + st2.Value.Email, true, st2.Value.Name, body.Cleared, body.MaxLevel, body.Kills);
+                repo.Submit("st2:" + st2.Value.Email, true, st2.Value.Name, body.Cleared, body.MaxLevel, body.Kills, body.Wipes);
                 return Results.Ok(new { ok = true, name = st2.Value.Name, st2 = true });
             }
 
@@ -459,7 +467,7 @@ public static class TitleHeroEndpoints
                 return Results.BadRequest(new { error = "Poné un nombre de 2 a 24 letras para el ranking." });
 
             var guestId = TitleHeroRankingRepository.EnsureGuestId(ctx);
-            repo.Submit("guest:" + guestId, false, name, body.Cleared, body.MaxLevel, body.Kills);
+            repo.Submit("guest:" + guestId, false, name, body.Cleared, body.MaxLevel, body.Kills, body.Wipes);
             return Results.Ok(new { ok = true, name, st2 = false });
         });
     }

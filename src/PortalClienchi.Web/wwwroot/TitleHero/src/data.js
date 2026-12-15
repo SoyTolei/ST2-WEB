@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.14';
-export const ASSET_V = 81;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.15';
+export const ASSET_V = 82;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -43,9 +43,9 @@ export const CLASSES = {
               desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +10% de botín y +3% de ATK. Filet de merluza: cada 8 s cura 6% al compañero más herido (si está solo, a él).' },
   // 14/12: meme nuevo. Cuerpo a cuerpo con el nene upa: segundo ataque (Pedro tira un juguete a otro enemigo), se cura con lo que pega y
   // aguanta más cuanto más herido está («papá no se rinde»). Su ulti llama al Padre de Valentino (Yoel) con su hijo.
-  dad:      { name: 'El Padre de Pedro', rank: 'A', hp: 140, atk: 10, spd: 1.0, reach: 44, color: '#e8a46a', unlock: { stage: 1, kills: 12 },
-              lifesteal: 0.06, grit: 0.3, kid: 0.35,
-              desc: 'Atiende la guardia con el nene upa: papá pega y Pedro tira un juguete a otro enemigo. Se cura con lo que pega y, cuanto más herido está, menos daño recibe. ¡Papá no se rinde!' },
+  dad:      { name: 'El Padre de Pedro', rank: 'A', hp: 140, atk: 11, spd: 1.0, reach: 44, color: '#e8a46a', unlock: { stage: 1, kills: 12 },
+              lifesteal: 0.06, grit: 0.3,
+              desc: 'Atiende la guardia con el nene upa: papá golpea con Pedro en brazos y, en el ataque cargado, lo lanza al aire para que caiga sobre el enemigo. Se cura con lo que pega y, cuanto más herido está, menos daño recibe. ¡Papá no se rinde!' },
 };
 export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef', 'dad'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
@@ -172,8 +172,8 @@ export const SKILLS = {
       text: 'Una red cae sobre todos los enemigos: 230% de frío y los ralentiza.' },
   ],
   dad: [
-    { id: 'upa_pedro', name: 'Upa, Pedro', kind: 'cd', cd: 9, dmg: 260, type: 'phys', area: 'cleave', stun: 0.1, unlock: 1,
-      text: 'Embiste con el nene upa y Pedro tira juguetes: 260% físico en área y aturde un instante.' },
+    { id: 'upa_pedro', name: 'Upa, Pedro', kind: 'cd', cd: 9, dmg: 130, hits: 2, type: 'phys', area: 'cleave', stun: 0.1, unlock: 1,
+      text: 'Papá tira a Pedro bien alto: el nene cae sobre el enemigo y papá lo golpea. Dos golpes de 130% (260% físico en total) en área y aturde un instante.' },
     { id: 'otro_papa', name: 'Llegó el otro papá', kind: 'cd', cd: 150, area: 'party', summon: 'yoel', dur: 14, unlock: 20,
       text: 'Aparece el Padre de Valentino (Yoel) con su hijo y pelean juntos 14 s: pega por su cuenta y, entre los dos, reparten los golpes (+25% ATK y -30% de daño recibido).' },
   ],

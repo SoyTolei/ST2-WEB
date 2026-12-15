@@ -16,7 +16,7 @@ HEROE_JP = {
     'ranger': 'A4AyGcPAjb1pHgflyZZp',    # Ritsuto: príncipe de anime, joven y ágil
     'sorcerer': '8kgj5469z1URcH4MB2G4',  # Sakuya: la más grave de las chicas de anime, soñadora y fría
     'priest': 'JTlYtJrcTzPC71hMLOxo',    # Yuki: serena y madura
-    'hunter': 'D3L9PtKnIVJXdgK444Ey',    # Ryu
+    'hunter': 'TzIQexXX85jvFAadkSjj',    # Yuri: seguro y con acento kansai, el rastreador de logs (antes Ryu)
     'chef': 'DOL4zlUH4vnnX1hByxsw',      # Akira: carismático
     'fisher': 'Mv8AjrYZCBkdsmDHNwcB',    # Ishibashi: grave y curtido
     'dad': 'Mv8AjrYZCBkdsmDHNwcB',       # El Padre de Pedro: la voz grave del pescador (pelirrojo y cansado)
@@ -81,19 +81,19 @@ LINES = {
     # solo el título amarillo de cada héroe (la descripción la lee el jugador en pantalla)
     'ht_knight': (E, 'es', '[epic] Primera línea de la Mesa.'),
     'ht_ranger': (E, 'es', '[epic] Especialista en acceso remoto.'),
-    'ht_sorcerer': (E, 'es', '[epic] Maestra y maga de las bases de datos.'),
+    'ht_sorcerer': (E, 'es', '[epic] Maestra del desinterés y maga de la palabra.'),
     'ht_priest': (E, 'es', '[epic] La voz que calma.'),
-    'ht_hunter': (E, 'es', '[epic] Rastreador de errores.'),
+    'ht_hunter': (E, 'es', '[epic] Rastreador de logs.'),
     'ht_chef': (E, 'es', '[epic] El cocinero de la Mesa.'),
-    'ht_dad': (E, 'es', '[epic] Soporte con el nene upa.'),
+    'ht_dad': (E, 'es', '[epic] El padre de la mesa.'),
     'ht_fisher': (E, 'es', '[epic] Pescador de tickets.'),
     'h_knight': (E, 'es', '[epic] Primera línea de la Mesa. [confident] Atiende antes del segundo ring. Con él, ningún cliente queda en espera.'),
     'h_ranger': (E, 'es', '[epic] Especialista en acceso remoto. [confident] Entra a la pe ce del cliente y resuelve antes de que termine de explicar.'),
     'h_sorcerer': (E, 'es', '[epic] Maestra del desinterés y maga de la palabra. [flatly] Te responde «ajá», y te mata por dentro. [whispers] No preguntes cómo.'),
     'h_priest': (E, 'es', '[epic] La voz que calma. [confident] Con una sola llamada, el cliente más furioso corta agradeciendo.'),
-    'h_hunter': (E, 'es', '[epic] Rastreador de errores. [intense] Sigue un error por mil líneas de log hasta encontrar su guarida.'),
+    'h_hunter': (E, 'es', '[epic] Rastreador de logs. [intense] Sigue un error por mil líneas de log hasta encontrar su guarida.'),
     'h_chef': (E, 'es', '[epic] El cocinero de la Mesa. [confident] Resuelve con lo que haya en la heladera. Y la solución siempre sale caliente.'),
-    'h_dad': (E, 'es', '[epic] Soporte con el nene upa. [confident] Atiende con Pedro en brazos y, cuando el ticket se complica, llama al otro papá. Dos padres, cero tickets en espera.'),
+    'h_dad': (E, 'es', '[epic] El padre de la mesa. [confident] Atiende con Pedro en brazos y, cuando el ticket se complica, llama al otro papá. Dos padres, cero tickets en espera.'),
     'h_fisher': (E, 'es', '[epic] Pescador de tickets. [confident] Del mar de pendientes saca justo el que importa. Y tiene un filet de merluza a mano.'),
     'l11': (N, 'es', 'Siete héroes para salvar la Mesa.'),
     'l12': (N, 'es', 'Ningún cliente se queda sin respuesta.'),

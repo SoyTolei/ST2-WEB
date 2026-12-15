@@ -340,7 +340,9 @@ export class Renderer {
         // el Cocinero alterna golpe y sartenazo (con el Caballero al lado se veían iguales)
         let an = 'attack';
         if (a.cls === 'chef' && this.sprites.hasAnim('chef', 'attack2')) { this.chefAlt = !this.chefAlt; if (this.chefAlt) an = 'attack2'; }
-        this.setAnim(h, an, g.time);
+        // los que disparan arrancan la animación ya cerca del cuadro en que sueltan el tiro, así el proyectil sale cuando el arma dispara
+        const LEAD = { ranger: 0.14, hunter: 0.14, priest: 0.14, sorcerer: 0.14 };
+        this.setAnim(h, an, g.time - (LEAD[a.cls] || 0));
         if (CLASSES[a.cls].reach >= 60) this.recoil.set(h, g.time);
         else if (!this.dash.get(h) && a.tx - a.x > 16 && a.cls !== 'dad') this.dash.set(h, { t0: g.time, dist: Math.min(30, a.tx - a.x - 12), wind: 0.1 });   // se arrima al enemigo y vuelve
       }
@@ -492,10 +494,10 @@ export class Renderer {
     if (!hero) return;
     const far = (tx - x) > 18;
     const dist = Math.max(far ? 34 : 16, Math.min(96, (tx - x) - 2));
-    // el Padre de Pedro no embiste: pega un salto en arco y cae sobre el enemigo (así no se mueve igual que el Caballero y el Cocinero)
+    // el Padre de Pedro da un paso corto y pega con el nene en brazos (la animación ya trae su propia embestida)
     const dad = hero.cls === 'dad';
-    this.dash.set(hero, dad ? { t0: this.g.time, dist: Math.min(dist, 40), wind: 0.22, arc: 11 } : { t0: this.g.time, dist, wind: 0.2 });
-    this.setAnim(hero, 'attack', this.g.time + 0.2);
+    this.dash.set(hero, dad ? { t0: this.g.time, dist: Math.min(dist, 22), wind: 0.1 } : { t0: this.g.time, dist, wind: 0.2 });
+    this.setAnim(hero, 'attack', this.g.time + (dad ? 0.05 : 0.2));
   }
 
   onAttack(a) {
@@ -531,10 +533,10 @@ export class Renderer {
         } });
         sfx.play('crossbow'); break;
       case 'sorcerer':
-        fx.projectile({ kind: 'void', r: 4, arc: 10, x0: sx - 6, y0: sy - 6, x1: tx, y1: ty, dur: Math.max(0.16, dist / 170), onHit: () => {
-          fx.play('mage_boom', tx, ty + 4, { scale: a.aoe ? 0.42 : 0.32 });
-          fx.ring(tx, GROUND_Y + 1, { r1: a.aoe ? 26 : 16, color: '#b07bff', life: 0.4, width: 2 });
-          fx.burst(tx, ty, 14, { speed: 70, colors: ['#b07bff', '#ff6bff', '#3a1468', '#ffffff'], life: 0.45, gravity: 20, glow: true, size: 2 });
+        fx.projectile({ kind: 'aqua', r: 4, arc: 10, x0: sx - 4, y0: sy - 6, x1: tx, y1: ty, dur: Math.max(0.16, dist / 190), onHit: () => {
+          fx.play('mage_boom', tx, ty + 4, { scale: a.aoe ? 0.42 : 0.32, tint: 'hue-rotate(-70deg) saturate(1.2)' });
+          fx.ring(tx, GROUND_Y + 1, { r1: a.aoe ? 26 : 16, color: '#3ad0c0', life: 0.4, width: 2 });
+          fx.burst(tx, ty, 14, { speed: 70, colors: ['#3ad0c0', '#aaf5ec', '#0a5a5a', '#ffffff'], life: 0.45, gravity: 20, glow: true, size: 2 });
           fx.shake(a.crit ? 1.6 : 0.7); crit(); sfx.play(a.crit ? 'crit' : 'boom', 0.6);
         } });
         sfx.play('magic'); break;
@@ -549,20 +551,13 @@ export class Renderer {
         });
         break;
       case 'dad':
-        // papá embiste y pega; Pedro, upa, le tira un juguete a otro enemigo (a.kid = su x)
-        fx.later(0.14, () => {
+        // papá da el paso y pega con el nene en brazos
+        fx.later(0.2, () => {
           fx.arc(tx + 2, ty, dir + Math.PI, { r: 10, color: '#ffd9a0', w: 2, span: 2, life: 0.18 });
           fx.play('slash', tx - 2, ty, { scale: 0.55 });
           hit(['#ffffff', '#ffd9a0', '#e8a46a'], 7, 50);
           crit(); sfx.play(a.crit ? 'crit' : 'hit');
         });
-        if (a.kid != null) {
-          const kx = mx(a.kid);
-          fx.projectile({ kind: 'toy', seed: Math.floor(Math.random() * 4), x0: sx - 4, y0: sy - 8, x1: kx, y1: ty, arc: 12, dur: Math.max(0.2, Math.abs(kx - sx) / 150), onHit: () => {
-            fx.burst(kx, ty, 6, { speed: 40, colors: ['#ff6a8a', '#7fd0ff', '#ffe27a', '#9cff6a'], life: 0.3, gravity: 60, size: 2 });
-            fx.play('pl_impact', kx, ty, { scale: 0.3 });
-          } });
-        }
         break;
       case 'fisher':
         fx.projectile({ kind: 'hook', x0: sx - 2, y0: sy - 6, x1: tx, y1: ty, dur: Math.max(0.2, dist / 200), onHit: () => {
@@ -809,8 +804,14 @@ export class Renderer {
         if (P) fx.projectile({ kind: 'bolt', x0: sx - 8, y0: sy, x1: P.x, y1: P.y, dur: Math.max(0.1, Math.hypot(P.x - sx, P.y - sy) / 260), onHit: () => { fx.play('nx_hook', P.x, GROUND_Y + 3, { scale: 0.5 }); fx.play('pl_impact', P.x, P.y, { scale: 0.4 }); spark(P, ['#7fd0ff', '#ffffff'], 8, 50); fx.ring(P.x, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.4 }); } });
         break;
       case 'upa_pedro':
-        if (P && hero) this.lungeAt(hero, s.x, s.primary.x);
-        fx.later(0.15, () => { T.forEach((t) => { fx.play('nx_upa_pedro', t.x, t.y - 2, { scale: 0.7 }); fx.play('pl_impact', t.x, t.y, { scale: 0.5 }); fx.ring(t.x, GROUND_Y + 1, { r1: 16, color: '#ffb36a', life: 0.3, width: 2 }); }); fx.shake(1); });
+        // papá tira a Pedro bien alto: el nene cae sobre el enemigo y papá lo golpea (la animación trae el lanzamiento y el puñetazo)
+        if (P) {
+          fx.later(0.2, () => fx.projectile({ kind: 'toy', seed: 2, x0: sx + 2, y0: sy - 12, x1: P.x, y1: P.y, arc: 48, dur: 0.38, onHit: () => {
+            T.forEach((t) => { fx.play('nx_upa_pedro', t.x, t.y - 2, { scale: 0.7 }); fx.play('pl_impact', t.x, t.y, { scale: 0.5 }); fx.ring(t.x, GROUND_Y + 1, { r1: 16, color: '#ffb36a', life: 0.3, width: 2 }); });
+            fx.burst(P.x, P.y, 12, { speed: 60, colors: ['#ff6a8a', '#7fd0ff', '#ffe27a', '#9cff6a', '#ffffff'], life: 0.4, gravity: 50, size: 2, glow: true });
+            fx.shake(0.7);
+          } }));
+        }
         break;
       case 'otro_papa':
         party.forEach((px) => { fx.sparkle(px, HERO_MID, ['#ffe27a', '#ffb36a', '#ffffff'], 10, 40); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.5, width: 2 }); });

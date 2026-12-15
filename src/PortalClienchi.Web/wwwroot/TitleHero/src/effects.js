@@ -375,7 +375,7 @@ export class Fx {
         ctx.fillStyle = '#ffffff'; ctx.fillRect(3, -0.5, 2, 1);
         ctx.restore();
       } else {
-        const c = pr.kind === 'fire' ? ['#e0552a', '#ff9a2a', '#fff3b0'] : pr.kind === 'ice' ? ['#4aa3ff', '#7fd0ff', '#ffffff'] : pr.kind === 'void' ? ['#6a2a9a', '#c06bff', '#ffb0ff'] : ['#ffe27a', '#fff7b0', '#ffffff'];
+        const c = pr.kind === 'fire' ? ['#e0552a', '#ff9a2a', '#fff3b0'] : pr.kind === 'ice' ? ['#4aa3ff', '#7fd0ff', '#ffffff'] : pr.kind === 'void' ? ['#6a2a9a', '#c06bff', '#ffb0ff'] : pr.kind === 'aqua' ? ['#0a6a6a', '#3ad0c0', '#c8fff6'] : ['#ffe27a', '#fff7b0', '#ffffff'];
         const r = pr.r || (pr.kind === 'fire' || pr.kind === 'ice' ? 3 : 2);
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const g = ctx.createRadialGradient(pr.x, pr.y, 0, pr.x, pr.y, r * 3);

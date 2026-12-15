@@ -28,7 +28,7 @@ export function initRanking({ getGame, board }) {
     const s = getGame()?.s;
     if (!s || !s.heroes || !s.heroes.length) return null;
     const maxLevel = Math.max(0, ...s.heroes.map((h) => h.level || 0), ...Object.values(s.bench || {}).map((h) => h.level || 0));
-    return { cleared: s.cleared || 0, maxLevel, kills: s.totalKills || 0 };
+    return { cleared: s.cleared || 0, maxLevel, kills: s.totalKills || 0, wipes: s.stats?.wipes || 0 };
   };
 
   const send = (beacon = false) => {
@@ -119,12 +119,20 @@ export function initRanking({ getGame, board }) {
         ({ rows = [] } = await res.json());
         renderBoard(rows);
         if (!rows.length) { body.innerHTML = '<p class="st2r-empty">Todavía no hay nadie. ¡Sé el primero!</p>'; return; }
-        body.innerHTML = `<table class="st2r-table">
-          <thead><tr><th>#</th><th>Jugador</th><th>Progreso</th><th>Nivel</th><th>Enemigos</th>${admin ? '<th>Admin</th>' : ''}</tr></thead>
+        // para comparar con justicia: entre los que llegaron igual de lejos, quién cayó menos veces
+        const mine = rows.find((r) => r.isMe && !r.blocked);
+        let fair = '';
+        if (mine) {
+          const same = rows.filter((r) => !r.blocked && r.cleared === mine.cleared).sort((a, b) => (a.wipes || 0) - (b.wipes || 0));
+          const place = same.findIndex((r) => r === mine) + 1;
+          fair = `<p class="st2r-fair">Estás en el puesto <b>${mine.position}</b> con <b>${fmt(mine.wipes || 0)}</b> caída${(mine.wipes || 0) === 1 ? '' : 's'} del grupo.${same.length > 1 ? ` Entre los ${same.length} que llegaron a <b>${esc(mine.stage)}</b>, sos el <b>${place}°</b> con menos caídas.` : ''}</p>`;
+        }
+        body.innerHTML = `${fair}<table class="st2r-table">
+          <thead><tr><th>#</th><th>Jugador</th><th>Progreso</th><th>Nivel</th><th>Enemigos</th><th title="Veces que cayó el grupo entero">Caídas</th>${admin ? '<th>Admin</th>' : ''}</tr></thead>
           <tbody>${rows.map((r, i) => `<tr class="${r.isMe ? 'is-me' : ''}${r.blocked ? ' is-blocked' : ''}">
             <td>${medal(r)}</td>
             <td>${esc(r.name)}${r.isSt2 ? '' : ' <span class="st2r-tag">invitado</span>'}${admin && r.ownName ? ` <span class="st2r-tag" title="Nombre que puso el jugador">era ${esc(r.ownName)}</span>` : ''}${r.blocked ? ' <span class="st2r-tag">bloqueado</span>' : ''}</td>
-            <td>${esc(r.stage)}</td><td>${r.maxLevel}</td><td>${fmt(r.kills)}</td>${admin ? adminCell(r, i) : ''}</tr>`).join('')}</tbody></table>`;
+            <td>${esc(r.stage)}</td><td>${r.maxLevel}</td><td>${fmt(r.kills)}</td><td>${fmt(r.wipes || 0)}</td>${admin ? adminCell(r, i) : ''}</tr>`).join('')}</tbody></table>`;
       } catch {
         body.innerHTML = '<p class="st2r-empty">No se pudo cargar el ranking. Probá de nuevo en un rato.</p>';
       }

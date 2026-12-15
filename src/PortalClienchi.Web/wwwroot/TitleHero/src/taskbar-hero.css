@@ -338,7 +338,7 @@ main { position: relative; z-index: 1; }
 .tbh-face-priest   { width: 177px; margin-left: -31px; margin-top: -14px; }
 .tbh-face-ranger   { width: 172px; margin-left: -32px; margin-top: -7px; }
 .tbh-face-knight   { width: 151px; margin-left: -23px; margin-top: -3px; }
-.tbh-face-sorcerer { width: 122px; margin-left: -10px; margin-top: -8px; }   /* Hechicera Ajam: de la cabeza al pecho */
+.tbh-face-sorcerer { width: 134px; margin-left: -32px; margin-top: -2px; }   /* centrada: la figura (con báculo) ocupa x 35-120 de 128 */   /* Hechicera Ajam: de la cabeza al pecho */
 .tbh-face-hunter   { width: 165px; margin-left: -38px; margin-top: -6px; }
 .tbh-face-chef     { width: 128px; margin-left: -12px; margin-top: -2px; }   /* entero de la cintura para arriba, con la sartén (antes se cortaba) */
 .tbh-face-fisher   { width: 186px; margin-left: -59px; margin-top: 1px; }   /* busto como caballero, arquero y sacerdotisa */
@@ -1210,7 +1210,7 @@ html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-demo { margin-top: 44px;
 .tbh-wide3 .tbh-eqcol .tbh-cell.eq { width: 50px; height: 50px; }
 .tbh-cell.eq.empty { opacity: 1; border-color: #4a3d22; background: #120f09; }
 .tbh-cell.eq.empty > * { opacity: .45; }
-.tbh-wide3 .tbh-facewrap { gap: 14px; }
+.tbh-wide3 .tbh-facewrap { gap: 8px; }
 .tbh-wide3 .tbh-facewrap .tbh-orb { zoom: 1.25; }
 .tbh-wide3 .tbh-facecol .tbh-barrow { width: 151px; }
 @media (max-height: 920px) {   /* notebooks y 17": versión compacta (con el retrato grande el menú no entraba y quedaba cortado) */
@@ -1548,3 +1548,10 @@ html.tbh-room-rs .st2r-mini { width: var(--st2-rw); font-size: 11px; } html.tbh-
 .tbh-runesum { text-align: center; font-size: 14px; color: #e9d9a8; margin: 4px 0 2px; }
 .tbh-runesum b { color: #ffe27a; font-weight: normal; } .tbh-runesum b.g { color: #7fff7f; }
 .tbh-rarm > b small { font-size: 11px; color: #cfc6a4; }
+
+.tbh-ver-fixed { position: fixed; right: 10px; bottom: 6px; z-index: 5; font-family: 'TBHPixel', 'Courier New', monospace; font-size: 12px; letter-spacing: 1px; color: #e9d9a8; text-shadow: 1px 1px 0 #000; opacity: .8; pointer-events: none; }
+/* con un menú abierto no se ve el título grande de la página (quedaba cortado detrás) */
+html.tbh-menu-open main .tbh-intro-title, html.tbh-menu-open main { visibility: hidden; }
+
+.tbh-intro-demo { cursor: pointer; }
+.tbh-intro-pause { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; padding: 4px 14px; font-size: 14px; color: #fff3d0; background: rgba(6, 8, 20, .82); border: 2px solid #e6c35a; text-shadow: 1px 1px 0 #000; pointer-events: none; }

@@ -13,8 +13,8 @@ import { music } from './music.js';
 import { sfx } from './sfx.js';
 
 export function mount(container, opts = {}) {
-  const title = document.querySelector('main .tbh-intro-title');
-  if (title && !title.querySelector('.tbh-ver')) { const v = document.createElement('small'); v.className = 'tbh-ver'; v.textContent = `v${GAME_VERSION}`; title.appendChild(v); }
+  // la versión del juego, fuera del juego: abajo a la derecha de la ventana
+  if (!document.querySelector('.tbh-ver-fixed')) { const v = document.createElement('div'); v.className = 'tbh-ver-fixed'; v.textContent = `v${GAME_VERSION}`; document.body.appendChild(v); }
   const {
     saveKey = 'taskbar-hero-save',
     dock = 'bottom',          // 'bottom' = fijo abajo de la página tipo barra de tareas | 'inline' = dentro del contenedor

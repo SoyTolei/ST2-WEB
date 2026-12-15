@@ -32,7 +32,7 @@ const FACE_ANIM = { knight: 5, ranger: 5, priest: 5, sorcerer: 5, hunter: 5, che
 // resumen de una línea de cada héroe para «Formación y héroes» (las descripciones largas no entraban)
 const PARTY_LINE = {
   knight: 'Tanque cuerpo a cuerpo', ranger: 'Ataque rápido a distancia', sorcerer: 'Magia en área',
-  priest: 'Cura y potencia al grupo', hunter: 'Ballesta, trampas y crítico', chef: 'Tanque que aturde y cura', fisher: 'Ralentiza y pesca más botín', dad: 'Bruiser: pega, Pedro tira juguetes y se cura',
+  priest: 'Cura y potencia al grupo', hunter: 'Ballesta, trampas y crítico', chef: 'Tanque que aturde y cura', fisher: 'Ralentiza y pesca más botín', dad: 'Bruiser: golpea con el nene a upa y lo lanza al aire',
 };
 const SKILL_ART = new Set(['shield_charge', 'aegis', 'rapid_fire', 'arrow_rain', 'fireball', 'ice_orb', 'blessing', 'wrath', 'frost_bolt', 'trap', 'frying_pan', 'feast', 'hook', 'net', 'upa_pedro', 'otro_papa']);
 const TABS = [
@@ -376,7 +376,7 @@ export class UI {
   }
 
   // Ficha flotante de un objeto: qué hace, qué pide y cómo se compara con lo equipado
-  itemTipHtml(it, hi, equipped, plain = false) {
+  itemTipHtml(it, hi, equipped, plain = false, footOverride = null) {
     const g = this.g, hero = g.s.heroes[hi];
     const cur = equipped || !hero || !g.fitsClass(it, hero.cls) ? null : hero.equip[g.equipKeyFor(it, hi)];
     const block = (x, vs, tag = '') => {
@@ -399,7 +399,7 @@ export class UI {
       : !can ? `<span class="down">${esc(CLASSES[hero.cls].name)} necesita nivel ${it.req} (tiene ${hero.level})</span>`
       : gain > 0.002 ? `<span class="up">▲ ${esc(CLASSES[hero.cls].name)} queda ${pct} más fuerte</span>`
       : gain < -0.002 ? `<span class="down">▼ ${esc(CLASSES[hero.cls].name)} queda ${pct.replace('-', '−')} más débil</span>` : '<span>Prácticamente igual</span>';
-    const foot = `<div class="tbh-tipfoot">${verdict}<br>Doble click: equipar</div>`;
+    const foot = `<div class="tbh-tipfoot">${verdict}<br>${footOverride ?? 'Doble click: equipar'}</div>`;
     if (!cur) return `${block(it, null, '<div class="tbh-tiptag">En el bolso</div>')}${foot}`;
     // comparación lado a lado: lo que vas a poner y lo que tenés puesto
     return `<div class="tbh-tipcmp"><div>${block(it, cur, '<div class="tbh-tiptag">En el bolso</div>')}</div><div class="cur">${block(cur, null, '<div class="tbh-tiptag">Equipado ahora</div>')}</div></div>${foot}`;
@@ -433,15 +433,16 @@ export class UI {
         this.tip.hidden = false; this.moveTip(e); return;
       }
       if (t === 'hint') { this.tip.innerHTML = `<div>${esc(tipEl.dataset.hint || '')}</div>`; this.tip.hidden = false; this.moveTip(e); return; }
-      if (t === 'recipe') {   // objeto mágico que se puede forjar
+      if (t === 'recipe') {   // objeto mágico que se puede forjar: se compara con lo que el héroe lleva puesto ahora
         const r = FORGE.find((x) => x.id === (tipEl.dataset.id || ''));
         if (!r) { this.tip.hidden = true; return; }
-        const t2 = FORGE_TIERS[r.tier], R = RARITIES[t2.rar], open = g.forgeOpen(r), gold = g.forgeGold(r), pity = g.s.forgePity?.[r.id] || 0;
-        const fx = r.mods.slice(0, t2.sockets).map((m) => `<div class="tbh-aff">+${Math.round(MODS[m].base * (1 + t2.rar * 0.35) * 1.25 * 10) / 10} ${MODS[m].name}</div>`).join('');
-        this.tip.innerHTML = `<div class="tbh-tiphead"><div class="tbh-tipimg" style="--c:${R.color}">${this.itemIco({ name: r.name, icon: r.icon }, 56)}</div><div><div class="tbh-tipname" style="color:${R.color}">${esc(r.name)}</div>
-          <div class="tbh-small">${esc(SLOTS[r.slot].name)} · ${esc(R.name)} · ${r.cls ? esc(CLASSES[r.cls].name) : 'Para todos'}</div></div></div>
-          <div class="tbh-small">Atributo base (ATK / vida) según la fase en que lo forjes (nv. ${g.forgeG()})</div>${fx}
-          <div class="tbh-tipfoot">${open ? '' : `${this.ico('lock', 12)} Se abre en la fase ${t2.g} de la campaña<br>`}Ingredientes: <b>${t2.n}</b> objetos de ${esc(RARITIES[t2.minRar].name)} o mejor · ${gold.toLocaleString('es-AR')} oro<br>Chance de salir bien: <b>${Math.round(g.forgeChance(r) * 100)}%</b>${pity ? ` (+${Math.round(pity * 100)}% por fallos)` : ''}</div>`;
+        const t2 = FORGE_TIERS[r.tier], open = g.forgeOpen(r), gold = g.forgeGold(r), pity = g.s.forgePity?.[r.id] || 0;
+        const prev = g.forgePreview(r);
+        const hi = r.cls ? g.s.heroes.findIndex((h) => h.cls === r.cls) : (this.selHero || 0);
+        const foot = `${open ? '' : `${this.ico('lock', 12)} Se abre en la fase ${t2.g} de la campaña<br>`}Ingredientes: <b>${t2.n}</b> objetos de ${esc(RARITIES[t2.minRar].name)} o mejor · ${gold.toLocaleString('es-AR')} oro<br>Chance de salir bien: <b>${Math.round(g.forgeChance(r) * 100)}%</b>${pity ? ` (+${Math.round(pity * 100)}% por fallos)` : ''}`;
+        if (hi < 0) {   // el héroe de esta receta no está en el grupo: no hay con qué comparar
+          this.tip.innerHTML = `${this.itemTipHtml(prev, 0, true).replace('Equipado', 'Se forjaría').replace(/<div class="tbh-tipfoot">.*$/s, '')}<div class="tbh-tipfoot">${esc(CLASSES[r.cls].name)} no está en tu grupo: no hay con qué compararlo.<br>${foot}</div>`;
+        } else this.tip.innerHTML = this.itemTipHtml(prev, hi, false, false, foot).replace('En el bolso', 'Se forjaría').replace('Equipado ahora', 'Lo que lleva ahora');
         this.tip.hidden = false; this.moveTip(e); return;
       }
       if (t === 'eqlock') {

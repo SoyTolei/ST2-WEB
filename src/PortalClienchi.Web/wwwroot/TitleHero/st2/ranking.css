@@ -428,3 +428,6 @@
 .st2r-board {
   width: min(680px, 100%);
 }
+
+.st2r-fair { margin: 0 0 8px; padding: 6px 8px; font-size: 12px; line-height: 1.4; color: #f1e3b8; background: rgba(255, 211, 74, 0.1); border: 2px solid #5a4520; text-align: left; }
+.st2r-fair b { color: #ffe27a; font-weight: normal; }

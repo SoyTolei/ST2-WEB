@@ -34,7 +34,7 @@ export class Intro {
       return `<span class="${sup ? 'tbh-sq' : ''}" style="animation-delay:${(i * 0.08).toFixed(2)}s">${ch}</span>`;
     }).join('');
     host.innerHTML = `<div class="tbh-intro">
-      <div class="tbh-intro-title">${letters}<small class="tbh-ver">v${GAME_VERSION}</small></div>
+      <div class="tbh-intro-title">${letters}</div>
       <div class="tbh-intro-demo"><canvas class="tbh-intro-cv"></canvas>
         <div class="tbh-hudinfo">
           <div class="tbh-plate">
@@ -124,6 +124,7 @@ export class Intro {
     };
     this.loop = (now) => {
       this.raf = requestAnimationFrame(this.loop);
+      if (this.paused) { this.last = now; return; }   // demo en pausa: queda la imagen quieta
       const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
       this.acc += dt;
       while (this.acc >= 1 / 30) {
@@ -178,6 +179,14 @@ export class Intro {
       } else if (this.sceneT > this.sceneLen) change();
       this.renderer.draw(dt);
     };
+    // tocar la demo la frena (y otro toque la sigue); el parlante tiene su propio botón
+    this.paused = false;
+    const pauseTag = document.createElement('div'); pauseTag.className = 'tbh-intro-pause'; pauseTag.hidden = true; pauseTag.textContent = '❚❚ EN PAUSA · tocá para seguir';
+    demoEl.appendChild(pauseTag);
+    demoEl.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      this.paused = !this.paused; pauseTag.hidden = !this.paused;
+    });
     this.raf = requestAnimationFrame(this.loop);
   }
 
