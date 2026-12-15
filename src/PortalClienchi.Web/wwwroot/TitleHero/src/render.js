@@ -765,6 +765,12 @@ export class Renderer {
     const P = s.primary ? { x: mx(s.primary.x), y: enemyMid(s.primary.boss) } : T[0];
     const party = s.party.map((x) => mx(x));
     const col = CLASSES[s.cls].color;
+    // el poder sale teñido con el color de su elemento actual si no coincide con el que trae de fábrica (la bola de fuego de una hechicera con equipo de frío sale celeste)
+    const HUE = { fire: 25, cold: 200, light: 55 };
+    if (s.type !== s.ntype && HUE[s.type] !== undefined) {
+      const rot = HUE[s.type] - (HUE[s.ntype] ?? 25);
+      fx.defaultTint = `hue-rotate(${rot}deg) saturate(1.15)`; fx.tintUntil = performance.now() + 1800;
+    } else fx.tintUntil = 0;
     fx.aura(sx, GROUND_Y - 12, [col, '#ffffff', col]);
     sfx.play(SKILL_SFX[s.id] || 'hit');
     this.screenShow(s.id);

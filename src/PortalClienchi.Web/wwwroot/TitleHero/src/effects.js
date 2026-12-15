@@ -143,6 +143,7 @@ export class Fx {
     if (!s) return;
     if (!s.started) this.startSheet(s);          // primera vez: se pide ahora y se ve desde la próxima
     if (!s.frames.length) return;
+    if (!tint && this.tintUntil > performance.now()) tint = this.defaultTint;   // poder teñido con el elemento del héroe
     this.clips.push({ key, x, y, t: 0, i: 0, scale, flip, tint });
   }
 
@@ -327,6 +328,7 @@ export class Fx {
       const f = s.frames[c.i], w = f.w * c.scale, h = f.h * c.scale;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
+      if (c.tint) ctx.filter = c.tint;
       ctx.translate(snap(c.x), snap(c.y));
       if (c.flip) ctx.scale(-1, 1);
       ctx.drawImage(s.img, f.x, f.y, f.w, f.h, snap(-w * f.px), snap(-h * f.py), snap(w), snap(h));

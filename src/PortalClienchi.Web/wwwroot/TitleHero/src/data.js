@@ -6,7 +6,7 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.11';
+export const GAME_VERSION = '3.12';
 export const ASSET_V = 79;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
@@ -244,7 +244,7 @@ export const DIFFICULTIES = ['Normal', 'Pesadilla', 'Infierno', 'Tormento'];
 export const STAGES_PER_ACT = 10;
 export const ACTS_PER_DIFF = 6;                       // el acto 6 (El Vacío Final) es secreto: aparece al vencer al jefe del acto 5 (la IA Bukowski)
 export const STAGES_PER_DIFF = 60;
-export const PET_OPEN_STAGE = 50;   // las mascotas se pueden liberar desde el acto 6 (al vencer al jefe del acto 5)
+export const PET_OPEN_STAGE = 60;   // las mascotas se liberan desde Pesadilla (al terminar Normal)
 export const TOTAL_STAGES = 240;
 export const SECRET_ACT_G = 50;                      // stage global (5-10 de Normal) cuyo jefe revela el acto 6
 export const BOSS_STAGE = 10;
@@ -540,14 +540,15 @@ export const areaLevel = (G) => Math.min(100, Math.round(G <= 50 ? G * 0.96 : G 
 // Cada receta tiene un % de salir bien: si falla se pierde la mitad de lo que se puso y el oro, y la próxima vez sube la chance.
 export const CUBE_NAME = 'El Cubo';
 export const CUBE_OPEN_LEVEL = 4;   // nivel de héroe
-export const FORGE_TIERS = [   // n = cuántos objetos hay que poner en la grilla (3 → 8 = todo el bloque) · minRar = rareza mínima de cada uno · rar = rareza del resultado · chance = probabilidad base
-  { name: 'Común',    rar: 2, n: 3, minRar: 0, chance: 0.55, g: 1,  sockets: 2 },   // g = desde qué fase de la campaña se puede forjar
-  { name: 'Buena',    rar: 2, n: 4, minRar: 0, chance: 0.45, g: 1,  sockets: 2 },
-  { name: 'Fina',     rar: 3, n: 5, minRar: 1, chance: 0.35, g: 8,  sockets: 2 },
-  { name: 'Mayor',    rar: 3, n: 6, minRar: 1, chance: 0.25, g: 14, sockets: 3 },
-  { name: 'Superior', rar: 4, n: 7, minRar: 1, chance: 0.14, g: 24, sockets: 3 },
-  { name: 'Maestra',  rar: 5, n: 8, minRar: 2, chance: 0.06, g: 36, sockets: 3 },   // la última pide todo el bloque y casi nunca sale
+export const FORGE_TIERS = [   // n = objetos que hay que poner (4 → 8 = todo el bloque) · minRar = rareza mínima de cada uno · rar = rareza del resultado · boost = fuerza extra sobre un objeto de esa rareza
+  { name: 'Común',    rar: 7, n: 4, minRar: 0, chance: 0.45, g: 1,  sockets: 2, boost: 1.5 },   // g = desde qué fase de la campaña se puede forjar
+  { name: 'Buena',    rar: 7, n: 5, minRar: 1, chance: 0.36, g: 1,  sockets: 2, boost: 1.5 },
+  { name: 'Fina',     rar: 8, n: 6, minRar: 1, chance: 0.28, g: 8,  sockets: 2, boost: 1.5 },
+  { name: 'Mayor',    rar: 8, n: 7, minRar: 2, chance: 0.20, g: 14, sockets: 3, boost: 1.5 },
+  { name: 'Superior', rar: 9, n: 8, minRar: 2, chance: 0.12, g: 24, sockets: 3, boost: 1.5 },
+  { name: 'Maestra',  rar: 9, n: 8, minRar: 3, chance: 0.06, g: 36, sockets: 3, boost: 1.8 },   // la última pide todo el bloque y casi nunca sale
 ];
+// Los objetos forjados superan a todo lo que puede caer a su misma altura (rareza «de lotería» + fuerza extra); se quedan atrás recién unas fases más adelante, y ahí se vuelve a forjar.
 export const FORGE_PITY = 0.04;   // cada fallo seguido suma 4 % a la próxima (hasta +20 %)
 // [clase, casillero, nombre, engarces fijos]. El casillero define el escalón (pide 3, 4, 5, 6, 7 u 8 objetos): cabeza, pies, manos, secundaria, pecho y arma.
 const SLOT_TIER = { helmet: 0, boots: 1, gloves: 2, shield: 3, armor: 4, weapon: 5 };

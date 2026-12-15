@@ -373,7 +373,9 @@ export class Game {
   castSkill(i, sk, primary) {
     const st = this.heroStats(i), lvl = this.skillLvl(i, sk.id), heroes = this.s.heroes;
     const crit = this.rng() * 100 < st.crit;
-    const base = sk.dmg ? st.atk * (sk.dmg / 100) * skillMult(lvl) * (st.typeMult[sk.type] || 1) * (crit ? st.critD : 1) : 0;
+    // con objetos elementales, los poderes que hacen daño pegan con la mezcla de elementos del equipo (igual que el ataque básico); sin ellos conservan el sabor de su clase
+    const mixed = !!st.mix && !!sk.dmg, stype = mixed ? st.elem : sk.type;
+    const base = sk.dmg ? st.atk * (sk.dmg / 100) * skillMult(lvl) * (mixed ? st.atkMult : (st.typeMult[sk.type] || 1)) * (crit ? st.critD : 1) : 0;
     const inReach = this.enemies.filter((e) => e.hp > 0 && e.x - FRONT_X <= st.reach);
     const onScreen = this.enemies.filter((e) => e.hp > 0 && e.x - FRONT_X <= W - FRONT_X);
     let targets = [];
@@ -383,7 +385,7 @@ export class Game {
     for (const e of targets) {
       // área: el objetivo recibe todo; los demás, menos (50 % en las explosiones, 70 % en los poderes que cubren todo el frente)
       const mult = e === primary || !primary ? 1 : sk.area === 'cleave' ? 0.5 : sk.area === 'all' ? 0.7 : 1;
-      if (base) for (let k = 0; k < (sk.hits || 1); k++) this.hitEnemy(e, base * mult * (0.95 + this.rng() * 0.1), crit && e === primary, sk.type, false, st);
+      if (base) for (let k = 0; k < (sk.hits || 1); k++) this.hitEnemy(e, base * mult * (0.95 + this.rng() * 0.1), crit && e === primary, stype, false, st, mixed);
       if (sk.stun) {
         // Resistencia a aturdimiento en cadena: si ya está aturdido, el nuevo golpe apenas lo prolonga
         const add = e.stun > 0.04 ? sk.stun * 0.18 : sk.stun;
@@ -404,7 +406,7 @@ export class Game {
     this.rt[i].atk = 0.25;
     if (sk.unlock >= 20) { const ss = (this.s.stats ||= {}); ss.ultis = (ss.ultis || 0) + 1; }   // logro de ultis (la 2ª habilidad de cada clase)
     this.emit('skill', {
-      hero: i, cls: heroes[i].cls, id: sk.id, name: sk.name, x: this.heroX(i), crit, type: sk.type || 'phys',
+      hero: i, cls: heroes[i].cls, id: sk.id, name: sk.name, x: this.heroX(i), crit, type: stype || 'phys', ntype: sk.type || 'phys',
       targets: targets.map((e) => ({ x: e.x, boss: e.boss })), primary: primary ? { x: primary.x, boss: primary.boss } : null,
       party: this.rt.map((r, j) => this.heroX(j)),
     });
@@ -1331,7 +1333,7 @@ export class Game {
   }
   forgeItem(r, G) {
     const t = FORGE_TIERS[r.tier];
-    const it = this.makeItem(r.slot, G, t.rar);
+    const it = this.makeItem(r.slot, G, t.rar, t.boost);
     it.name = r.name; it.icon = r.icon; it.forged = r.id; it.cls = r.cls || null;
     it.sockets = r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10 }));   // engarces fijos, un poco mejores que el promedio
     return it;

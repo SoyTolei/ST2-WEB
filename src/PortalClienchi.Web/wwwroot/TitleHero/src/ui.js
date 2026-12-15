@@ -461,7 +461,7 @@ export class UI {
         const trig = sk.kind === 'cd' ? `Recarga cada ${sk.cd}s` : `Cada ${sk.n} ataques básicos`;
         const ult = sk.unlock >= 20;
         this.tip.innerHTML = `<div class="tbh-tipskill"><img src="${this.skillIcon(sk.id)}" width="44" height="44" alt=""><div><div class="tbh-tipname">${esc(sk.name)}</div><div class="tbh-small">${ult ? 'Ulti · ' : 'Poder · '}${unlocked ? trig : `Se abre al nivel ${sk.unlock}`}</div></div></div><div>${esc(sk.text)}</div>
-          <div class="tbh-tipfoot">${unlocked ? 'Se lanza sola en combate · cada nivel suma +7% de efecto' : 'Subí de nivel al héroe para destapar la Ulti'}</div>`;
+          <div class="tbh-tipfoot">${unlocked ? 'Se lanza sola en combate · cada nivel suma +7% de efecto · con objetos elementales pega con el elemento de tu equipo' : 'Subí de nivel al héroe para destapar la Ulti'}</div>`;
         this.tip.hidden = false; this.moveTip(e); return;
       }
       if (t === 'crit' || t === 'dodge' || t === 'dmg') {   // explicación de las estadísticas del héroe
@@ -1055,7 +1055,7 @@ ${one}
     // fila corta: ícono, nombre con nivel, lo que hace hoy en una línea y el botón de subir (el texto largo va en el cartel)
     const short = (sk, lvl) => {
       const m = skillMult(lvl), p = [];
-      if (sk.dmg) p.push(`${Math.round(sk.dmg * m)}%${sk.hits ? ' ×' + sk.hits : ''} ${DMG_TYPES[sk.type].name.toLowerCase()}`);
+      if (sk.dmg) p.push(`${Math.round(sk.dmg * m)}%${sk.hits ? ' ×' + sk.hits : ''} ${g.heroStats(i).mix ? 'elemental' : DMG_TYPES[sk.type].name.toLowerCase()}`);
       if (sk.area === 'all') p.push('a todos'); else if (sk.area === 'cleave') p.push('en área');
       if (sk.stun) p.push(sk.stunKind === 'ice' ? 'congela' : 'aturde');
       if (sk.slow) p.push('ralentiza');
@@ -1276,7 +1276,7 @@ ${one}
       PETS.map((p) => {
         const k = s.petKills[p.kind] || 0, ok = !!s.pets[p.kind], need = p.need, on = act.includes(p.kind);
         const btn = ok ? `<button data-act="pet" data-k="${p.kind}" class="${on ? 'on' : ''}">${on ? 'Llevando ✓' : act.length < slots ? 'Llevar' : 'Cambiar'}</button>` : '';
-        const lock = !ok ? `<div class="tbh-bprog"><div class="tbh-xp"><i style="width:${Math.min(100, (k / need) * 100)}%"></i></div><small>${Math.min(k, need)}/${need}${g.petOpen(p) ? '' : ' · desde el acto 6'}</small></div>` : '';
+        const lock = !ok ? `<div class="tbh-bprog"><div class="tbh-xp"><i style="width:${Math.min(100, (k / need) * 100)}%"></i></div><small>${Math.min(k, need)}/${need}${g.petOpen(p) ? '' : ' · desde Pesadilla'}</small></div>` : '';
         return `<div class="tbh-bcard${ok ? '' : ' dim'}${on ? ' on' : ''}">${this.ico('pet_' + p.kind, 44)}<div class="tbh-bmain"><b>${p.name}</b>${on ? ' <span class="tbh-ok">ACTIVA</span>' : ''}<div class="tbh-bval">${p.text}</div>${lock}</div>${btn}</div>`;
       }).join('') + '</div>';
   }
