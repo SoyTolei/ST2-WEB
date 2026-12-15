@@ -4,7 +4,7 @@ import {
   TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
-  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, CUBE_OPEN_LEVEL, FRAG_VALUE, FORGE, FORGE_TIERS, FORGE_PITY, areaLevel,
+  DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, CUBE_OPEN_LEVEL, FORGE, FORGE_TIERS, FORGE_PITY, areaLevel,
   CLASS_DMG, ENEMY_RES, SKILLS, SKILL_MAX, skillCost, skillMult, stageZone,
 } from './data.js';
 
@@ -199,7 +199,7 @@ export class Game {
       }
       this.say(`¡Avanzas a ${this.locLabel()}!`, '#5fd35f');
       // tras el jefe el viaje es más largo: festejo, haces de luz y un adelanto del acto nuevo
-      this.transitTotal = this.depart.s === BOSS_STAGE ? TRANSIT_SEC * 1.8 : TRANSIT_SEC;
+      this.transitTotal = this.depart.s === BOSS_STAGE ? TRANSIT_SEC * 2.7 : TRANSIT_SEC;   // tras el jefe, el festejo dura ~4 s antes del haz de luz
       this.transit = this.transitTotal;
       this.emit('portal', { label: this.locLabel() });
     } else {
@@ -218,7 +218,7 @@ export class Game {
       const diffDone = was.a === ACTS_PER_DIFF - 1;
       const key = diffDone ? (was.d === 3 ? 'final' : `diff:${was.d}`) : `act:${was.d}-${was.a}`;
       const seen = (s.story ||= {});
-      if (!seen[key]) { seen[key] = Date.now(); this.emit('story', { key }); }
+      if (!seen[key]) { seen[key] = Date.now(); this.emit('story', { key, party: this.s.heroes.filter((h, i) => !this.rt[i]?.dead).map((h) => h.cls) }); }   // en la escena solo aparecen los que quedaron en pie
     }
     this.emit('stage');
   }
@@ -445,10 +445,28 @@ export class Game {
         const needsTarget = sk.area !== 'party';
         const tgt = target || this.enemies.find((e) => e.hp > 0 && e.x - FRONT_X <= st.reach);
         if (needsTarget && !tgt && sk.area !== 'all') return;
+        if (sk.unlock >= 20) {   // la ulti no se desperdicia: espera a que valga la pena (varios enemigos, un jefe/élite con vida, o el grupo en apuros)
+          r.ultWait = (r.ultWait || 0) + dt;
+          if (!this.ultWorth(i, sk, r.ultWait)) { r.cds[sk.id] = 0; return; }
+          r.ultWait = 0;
+        }
         r.cds[sk.id] = sk.cd;
         this.castSkill(i, sk, tgt);
       }
     });
+  }
+  // ¿Vale la pena lanzar la ulti ahora? `waited` = segundos que lleva lista sin lanzarse (después de un rato se tira igual si hay un blanco sano)
+  ultWorth(i, sk, waited) {
+    const live = this.enemies.filter((e) => e.hp > 0 && e.x <= W);
+    if (!live.length) return false;
+    const frac = (e) => e.hp / e.maxHp;
+    const big = live.some((e) => (e.boss || e.elite || e.leader) && frac(e) > 0.35);   // jefe, élite o líder con vida
+    const hurt = this.rt.some((r, j) => !r.dead && r.hp / this.heroStats(j).maxHp < 0.4);
+    if (sk.area === 'party' && (sk.heal || sk.shield)) return hurt || big || live.length >= 3;   // curación y escudo: cuando hace falta
+    if (big || live.length >= 3) return true;
+    if (live.length === 2 && live.some((e) => frac(e) > 0.5)) return true;
+    if (hurt && live.some((e) => frac(e) > 0.3)) return true;
+    return waited > 40 && live.some((e) => frac(e) > 0.6);   // un solo enemigo sano y ya pasó mucho: se usa igual
   }
   // Habilidades por conteo de ataques básicos (se llama al atacar)
   onBasicAttack(i, target) {
@@ -1299,26 +1317,18 @@ export class Game {
     const base = 2.2 * Math.pow(TUNING.itemG, Math.max(1, G) - 1) * RARITIES[rar].mult;
     return this.sellValue({ stats: { atk: Math.round(base), hp: Math.round(base * 3) }, ilvl: G, sockets: [] });
   }
-  // Desarmar: lo del bolso que no está bloqueado ni le sirve a nadie del grupo se convierte en Fragmentos
-  dismantleList(maxRar) { return this.s.inventory.filter((it) => it.rarity <= maxRar && !it.locked && !this.improvesSomeone(it)); }
-  dismantleGain(list) { return list.reduce((a, it) => a + FRAG_VALUE[it.rarity], 0); }
-  dismantle(maxRar) {
-    if (!this.cubeUnlocked()) return null;
-    const list = this.dismantleList(maxRar); if (!list.length) return null;
-    const ids = new Set(list.map((x) => x.id)), n = this.dismantleGain(list);
-    this.s.inventory = this.s.inventory.filter((x) => !ids.has(x.id));
-    this.s.frags = this.frags() + n;
-    this.s.stats ||= {}; this.s.stats.sold = (this.s.stats.sold || 0) + list.length;
-    this.emit('dirty');
-    return { n: list.length, frags: n };
-  }
-  // Forjar
+  // Forjar: el jugador va poniendo objetos en la grilla del Taller y en el medio se ve el objeto que queda.
   forgeG() { return Math.max(1, Math.min(this.s.bestG + 1, 200)); }
   forgeOpen(r) { return this.s.bestG + 1 >= FORGE_TIERS[r.tier].g; }
-  forgeHas(r) { return this.s.heroes.some((h) => h.cls === r.cls) || !!this.s.bench?.[r.cls] || !!this.s.unlocked?.[r.cls]; }
   forgeChance(r) { return Math.min(1, FORGE_TIERS[r.tier].chance + (this.s.forgePity?.[r.id] || 0)); }
-  forgeCost(r) { const t = FORGE_TIERS[r.tier]; return { frags: t.frags, gold: Math.round(2 * this.refValue(this.forgeG(), t.rar)) }; }
-  forgeCan(r) { const c = this.forgeCost(r); return this.cubeUnlocked() && this.forgeOpen(r) && this.frags() >= c.frags && this.s.gold >= c.gold && this.s.inventory.length < this.invCap(); }
+  forgeGold(r) { return Math.round(2 * this.refValue(this.forgeG(), FORGE_TIERS[r.tier].rar)); }
+  // los objetos del bolso que sirven como ingrediente de esa receta (sin bloquear y de rareza suficiente)
+  forgeEligible(r) { const t = FORGE_TIERS[r.tier]; return this.s.inventory.filter((it) => !it.locked && it.rarity >= t.minRar); }
+  // los que menos sirven primero (los que no mejoran a nadie, después los de menor puntaje)
+  forgeAuto(r) {
+    return this.forgeEligible(r).sort((a, b) => (this.improvesSomeone(a) ? 1 : 0) - (this.improvesSomeone(b) ? 1 : 0) || a.rarity - b.rarity || this.itemScore(a) - this.itemScore(b))
+      .slice(0, FORGE_TIERS[r.tier].n).map((x) => x.id);
+  }
   forgeItem(r, G) {
     const t = FORGE_TIERS[r.tier];
     const it = this.makeItem(r.slot, G, t.rar);
@@ -1326,20 +1336,26 @@ export class Game {
     it.sockets = r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10 }));   // engarces fijos, un poco mejores que el promedio
     return it;
   }
-  forge(id) {
-    const r = FORGE.find((x) => x.id === id);
-    if (!r || !this.forgeCan(r)) return null;
-    const c = this.forgeCost(r), chance = this.forgeChance(r), p = (this.s.forgePity ||= {});
-    this.s.gold -= c.gold;
-    if (this.rng() < chance) {
-      this.s.frags = this.frags() - c.frags; p[r.id] = 0;
+  forge(id, ids) {
+    const r = FORGE.find((x) => x.id === id), t = r && FORGE_TIERS[r.tier];
+    if (!r || !this.cubeUnlocked() || !this.forgeOpen(r)) return null;
+    const mats = [...new Set(ids || [])].map((k) => this.s.inventory.find((x) => x.id === k && !x.locked && x.rarity >= t.minRar)).filter(Boolean);
+    const gold = this.forgeGold(r);
+    if (mats.length !== t.n || this.s.gold < gold) return null;
+    const used = new Set(mats.map((x) => x.id)), p = (this.s.forgePity ||= {});
+    this.s.gold -= gold;
+    if (this.rng() < this.forgeChance(r)) {
+      this.s.inventory = this.s.inventory.filter((x) => !used.has(x.id)); p[r.id] = 0;
       const it = this.forgeItem(r, this.forgeG());
       this.s.inventory.push(it); this.emit('dirty');
       return { ok: true, it };
     }
-    this.s.frags = this.frags() - Math.ceil(c.frags / 2); p[r.id] = Math.min(0.5, (p[r.id] || 0) + FORGE_PITY);
+    // falla: se pierde la mitad de lo que se puso (lo de menos valor) y la próxima chance sube
+    const lose = mats.sort((a, b) => a.rarity - b.rarity || this.itemScore(a) - this.itemScore(b)).slice(0, Math.ceil(t.n / 2)), lost = new Set(lose.map((x) => x.id));
+    this.s.inventory = this.s.inventory.filter((x) => !lost.has(x.id));
+    p[r.id] = Math.min(0.5, (p[r.id] || 0) + FORGE_PITY);
     this.emit('dirty');
-    return { ok: false, lost: Math.ceil(c.frags / 2) };
+    return { ok: false, lost: lose.length };
   }
 
   // ---------- Runas ----------

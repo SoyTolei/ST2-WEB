@@ -35,6 +35,8 @@ const ACT_LINES = [
 ];
 
 /** Interludio tras vencer al jefe del acto `a` (0-4) en la dificultad `d`. */
+// cómo caminan al final de cada acto (acorde a la escena: calmos, cautelosos, atentos, corriendo hacia las luces, asombrados)
+const ACT_GAIT = ['walk', 'sneak', 'wary', 'run', 'awe'];
 export function actScene(d, a) {
   return {
     key: `act:${d}-${a}`,
@@ -43,7 +45,7 @@ export function actScene(d, a) {
     banner: { top: `${DIFF_NAMES[d].toUpperCase()} · ACTO ${ACT_ROMAN[a]} SUPERADO`, sub: DIFF_FLAVOR[d] },
     shots: [{
       img: `a${a}`, fx: 'panr', fall: ACT_LOOK[a].fall, tintDiff: d, lines: ACT_LINES[a],
-      actors: [{ who: 'party', mode: 'walk', x: -6, to: 58, y: 91, scale: 1.25, dur: 15 }],
+      actors: [{ who: 'party', mode: 'walk', gait: ACT_GAIT[a], x: -6, to: 58, y: 91, scale: 1.25, dur: 15 }],
     }],
   };
 }
@@ -61,7 +63,7 @@ const DIFF_END = [
       { img: 'n4', fx: 'zoomin', tint: 'rgba(255,40,40,.16)', shake: 1, flash: '#ff2a2a', lines: [L('en4', 'Hasta que, un lunes a las nueve en punto, un ticket cerrado volvió a abrirse solo.')],
         actors: [{ who: 'party', mode: 'idle', x: 12, y: 93, scale: 1.3 }] },
       { img: 'n5', fx: 'zoomin', lines: [L('en5', 'Y la Mesa entendió que el trabajo recién empezaba. ¡Que se abra la Pesadilla!')],
-        actors: [{ who: 'party', mode: 'walk', x: 8, to: 47, y: 90, toY: 72, shrink: 0.45, scale: 1.4, dur: 9 }],
+        actors: [{ who: 'party', mode: 'walk', gait: 'walk', x: 8, to: 47, y: 90, toY: 72, shrink: 0.45, scale: 1.4, dur: 9 }],
         card: { text: 'PESADILLA', sub: 'Se abre la segunda dificultad', color: '#c06bff' } },
     ],
   },
@@ -76,7 +78,7 @@ const DIFF_END = [
         actors: [{ who: 'party', mode: 'sit', x: 34, to: 66, y: 76, scale: 1.3, spread: true }] },
       { img: 'p4', fx: 'panr', fall: 'embers', lines: [L('ep4', 'Pero el cielo empezó a teñirse de rojo. Los llamados ya no venían del abismo: venían del escalamiento.')] },
       { img: 'p5', fx: 'zoomin', fall: 'embers', lines: [L('ep5', 'Y se abrieron las puertas del Infierno.')],
-        actors: [{ who: 'party', mode: 'walk', x: 8, to: 40, y: 90, toY: 62, shrink: 0.5, scale: 1.4, dur: 7 }],
+        actors: [{ who: 'party', mode: 'walk', gait: 'run', x: 8, to: 40, y: 90, toY: 62, shrink: 0.5, scale: 1.4, dur: 7 }],
         card: { text: 'INFIERNO', sub: 'Se abre la tercera dificultad', color: '#ff6a2a' } },
     ],
   },
@@ -86,13 +88,13 @@ const DIFF_END = [
     shots: [
       { img: 'i1', fx: 'zoomout', shake: 2, flash: '#ff7a2a', fall: 'embers', lines: [L('ei1', 'El Titán ardió en su propia lava y se apagó. El Vacío tembló… pero no se rindió.')] },
       { img: 'i2', fx: 'zoomin', fall: 'dust', lines: [L('ei2', 'En el salón del trono vacío, la Mesa encontró algo inquietante: nadie había ordenado el ataque. Nadie era responsable.')],
-        actors: [{ who: 'party', mode: 'walk', x: 40, to: 60, y: 92, toY: 70, shrink: 0.6, scale: 1.5, dur: 12 }] },
+        actors: [{ who: 'party', mode: 'walk', gait: 'wary', x: 40, to: 60, y: 92, toY: 70, shrink: 0.6, scale: 1.5, dur: 12 }] },
       { img: 'i3', fx: 'zoomin', flash: '#fff3b0', fall: 'dust', lines: [L('ei3', 'Detrás del trono había una puerta sellada, con cadenas de runas que se rompían, una a una… desde adentro.')],
         actors: [{ who: 'party', mode: 'idle', x: 38, y: 95, scale: 1.4 }] },
       { img: 'i4', fx: 'panr', fall: 'dust', lines: [L('ei4', 'Del otro lado, un puente de luz cruzaba el cosmos hacia una pequeña luz que parpadeaba. Como esperando algo.')],
-        actors: [{ who: 'party', mode: 'walk', x: 40, to: 52, y: 93, toY: 66, shrink: 0.35, scale: 1.5, dur: 14 }] },
+        actors: [{ who: 'party', mode: 'walk', gait: 'sneak', x: 40, to: 52, y: 93, toY: 66, shrink: 0.35, scale: 1.5, dur: 14 }] },
       { img: 'i5', fx: 'zoomin', lines: [L('ei5', 'La Mesa respiró hondo, se miró… y cruzó. Era la última dificultad. Era el Tormento.')],
-        actors: [{ who: 'party', mode: 'walk', x: 8, to: 66, y: 90, toY: 58, shrink: 0.4, scale: 1.4, dur: 9 }],
+        actors: [{ who: 'party', mode: 'walk', gait: 'awe', x: 8, to: 66, y: 90, toY: 58, shrink: 0.4, scale: 1.4, dur: 9 }],
         card: { text: 'TORMENTO', sub: 'La última dificultad', color: '#e6e6f0' } },
     ],
   },

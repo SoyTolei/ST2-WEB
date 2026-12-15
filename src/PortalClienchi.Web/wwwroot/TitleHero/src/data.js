@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.6';
-export const ASSET_V = 78;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.7';
+export const ASSET_V = 79;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -534,16 +534,15 @@ for (const list of Object.values(PASSIVES)) list.forEach((p, k) => { if (k >= PA
 export const areaLevel = (G) => Math.min(100, Math.round(G <= 50 ? G * 0.96 : G <= 100 ? 48 + (G - 50) * 0.62 : 79 + (G - 100) * 0.38));
 
 // ---------- El Taller de Crafteo ----------
-// Se abre con un héroe nivel 4. Dos cosas: DESARMAR objetos (da Fragmentos) y FORJAR objetos únicos de cada héroe (cuestan Fragmentos y oro,
-// y tienen un % de salir bien: si falla se pierde el oro y la mitad de los Fragmentos, y la próxima vez sube la chance).
+// Se abre con un héroe nivel 4. Se FORJAN objetos únicos de cada héroe poniendo objetos en la grilla (más cuanto mejor es el resultado) y pagando oro.
+// Cada receta tiene un % de salir bien: si falla se pierde la mitad de lo que se puso y el oro, y la próxima vez sube la chance.
 export const CUBE_NAME = 'Taller de Crafteo';
 export const CUBE_OPEN_LEVEL = 4;   // nivel de héroe
-export const FRAG_VALUE = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];   // Fragmentos que da desarmar un objeto, según rareza
-export const FORGE_TIERS = [
-  { name: 'Común',   rar: 2, frags: 40,   chance: 0.9,  g: 1,  sockets: 2 },   // rarezas: Raro, Legendario, Inmortal, Arcana
-  { name: 'Fino',    rar: 3, frags: 120,  chance: 0.75, g: 10, sockets: 2 },   // g = desde qué fase de la campaña se puede forjar
-  { name: 'Mayor',   rar: 4, frags: 360,  chance: 0.6,  g: 30, sockets: 3 },
-  { name: 'Maestro', rar: 5, frags: 1000, chance: 0.45, g: 50, sockets: 3 },
+export const FORGE_TIERS = [   // n = cuántos objetos hay que poner en la grilla · minRar = rareza mínima de cada uno · rar = rareza del resultado
+  { name: 'Común',   rar: 2, n: 2, minRar: 0, chance: 0.9,  g: 1,  sockets: 2 },   // g = desde qué fase de la campaña se puede forjar
+  { name: 'Fino',    rar: 3, n: 4, minRar: 1, chance: 0.75, g: 10, sockets: 2 },
+  { name: 'Mayor',   rar: 4, n: 6, minRar: 2, chance: 0.6,  g: 30, sockets: 3 },
+  { name: 'Maestro', rar: 5, n: 8, minRar: 3, chance: 0.45, g: 50, sockets: 3 },
 ];
 export const FORGE_PITY = 0.1;   // cada fallo seguido suma 10 % a la próxima
 // [clase, casillero, nombre, engarces fijos]. El casillero define el escalón: cabeza y pies = Común, manos y secundaria = Fino, pecho = Mayor, arma = Maestro.

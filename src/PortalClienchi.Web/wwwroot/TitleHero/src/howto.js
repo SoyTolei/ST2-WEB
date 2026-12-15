@@ -74,11 +74,11 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
     },
     {
       title: 'El Taller de Crafteo',
-      gfx: `<div class="tbh-ht-flow">${step(ic('tab_inv', 48), 'Desarmás', 'Los objetos que te sobran')}${arrow}
-        ${step(ic('mat_gema', 48), 'Fragmentos', 'Lo que sale de desarmar')}${arrow}
-        ${step(ic('tab_cube', 48), 'Forjás', 'Un objeto único de tu héroe')}</div>`,
-      text: `Con un héroe <b>nivel 4</b> se abre el <b>Taller</b> (menú de abajo). Primero <b>desarmás</b> lo que no usás para juntar <b>fragmentos</b>; después los gastás, con un poco de oro, para <b>forjar objetos únicos</b> de cada héroe.<br>
-        Cada receta tiene un <b>% de salir bien</b>: si falla perdés el oro y la mitad de los fragmentos, pero la próxima chance sube.<br>
+      gfx: `<div class="tbh-ht-flow">${step(ic('tab_cube', 48), 'Elegís', 'Un objeto único de tu héroe')}${arrow}
+        ${step(ic('tab_inv', 48), 'Ponés objetos', 'De tu bolso, en la grilla')}${arrow}
+        ${step(ic('tab_heroes', 48), 'Forjás', 'En el medio ves cómo queda')}</div>`,
+      text: `Con un héroe <b>nivel 4</b> se abre el <b>Taller</b> (menú de abajo). Elegís qué forjar, <b>vas poniendo objetos</b> en la grilla (los que te sobran) y en el centro ves el objeto que queda.<br>
+        Cada receta tiene un <b>% de salir bien</b>: si falla perdés la mitad de lo que pusiste, pero la próxima chance sube.<br>
         <span class="tbh-ht-note">Los objetos forjados traen engarces de Fuego, Frío o Rayo: así armás el elemento de tu héroe.</span>`,
     },
     {

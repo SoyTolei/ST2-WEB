@@ -39,7 +39,9 @@ export function playEnding({ key, assets = 'assets/', party = [], muted = true, 
   const sc = getScene(key);
   if (!sc) { onDone(); return { close() {} }; }
   const A = (p) => `${assets}${p}?v=${ASSET_V}e1`;
-  const partyCls = [...new Set([...party.filter((c) => ALL_CLS.includes(c)), ...['knight', 'sorcerer', 'ranger'].filter((c) => !party.includes(c))])].slice(0, Math.max(3, party.length));
+  // solo aparecen los héroes que pelearon y ganaron (nunca se completan con otros al azar)
+  const partyCls = [...new Set(party.filter((c) => ALL_CLS.includes(c)))].slice(0, 3);
+  if (!partyCls.length) partyCls.push('knight');
 
   const root = document.createElement('div');
   root.className = 'tbh-end';
@@ -86,7 +88,7 @@ export function playEnding({ key, assets = 'assets/', party = [], muted = true, 
   const spawnActors = (layer, shot) => {
     const out = [];
     for (const a of shot.actors || []) {
-      const list = a.who === 'party' ? partyCls : a.who === 'all' ? ALL_CLS : [a.who];
+      const list = a.who === 'party' || a.who === 'all' ? partyCls : [a.who];
       list.forEach((cls, i) => {
         const n = list.length;
         const cv = document.createElement('canvas'); cv.className = 'tbh-end-actor';
@@ -99,7 +101,8 @@ export function playEnding({ key, assets = 'assets/', party = [], muted = true, 
         const tag = a.mode === 'sit' ? 'seated' : a.mode;
         // el dibujo del Cocinero es más grande que el resto: el juego lo achica igual (HERO_SCALE chef 0.48; acá 0.56 porque las escenas ponen a todos más grandes)
         const up = (y) => (y >= 88 ? y - 13 : y);   // los de abajo suben para que el subtítulo no los tape
-        const act = { cv, cls, tag, x0, x1, y0: up(a.y), y1: up(a.toY ?? a.y), dur: a.dur || 8, scale: (a.scale || 1.2) * 1.75 * (cls === 'chef' ? 0.56 : 1), shrink: a.shrink || 1, moving, fade: !!a.shrink, atlas: null, flip: !!a.flip, off: i * 90 };
+        const gait = moving ? (a.gait || 'walk') : null;
+        const act = { gait, cv, cls, tag: gait === 'run' ? 'run' : tag, x0, x1, y0: up(a.y), y1: up(a.toY ?? a.y), dur: (a.dur || 8) * ({ run: 0.55, sneak: 1.3, wary: 1.15 }[gait] || 1), scale: (a.scale || 1.2) * 1.75 * (cls === 'chef' ? 0.56 : 1), shrink: a.shrink || 1, moving, fade: !!a.shrink, atlas: null, flip: !!a.flip, off: i * 90 };
         loadAtlas(assets, atlasName).then((at) => { act.atlas = at; });
         out.push(act);
       });
@@ -110,12 +113,20 @@ export function playEnding({ key, assets = 'assets/', party = [], muted = true, 
     const sw = stage.clientWidth, u = sw / 640;
     for (const a of actors) {
       const at = a.atlas; if (!at) continue;
-      const moving = a.moving && t < a.dur;
-      const p = a.moving ? Math.min(1, t / a.dur) : 0;
+      // modo de andar de cada escena: 'walk' normal · 'run' corren · 'sneak' despacito y atentos · 'wary' avanzan y se frenan a mirar · 'awe' caminan y se quedan mirando al final
+      let moving = a.moving && t < a.dur, p = a.moving ? Math.min(1, t / a.dur) : 0, slow = 1;
+      if (a.moving && a.gait === 'sneak') slow = 0.6;
+      if (a.moving && a.gait === 'wary') {   // tres tramos con dos pausas para mirar alrededor
+        const segs = [[0, 0.22], [0.34, 0.58], [0.7, 1]], u = Math.min(1, t / a.dur);
+        let acc = 0; moving = false; p = 0;
+        for (const [s0, s1] of segs) { if (u >= s1) acc += s1 - s0; else { if (u > s0) { acc += u - s0; moving = true; } break; } }
+        p = acc / 0.76; if (u >= 1) { p = 1; moving = false; }
+      }
+      if (a.moving && a.gait === 'awe') { const u = Math.min(1, t / (a.dur * 0.7)); p = u; moving = t < a.dur * 0.7; }
       const tag = a.moving && !moving ? 'idle' : a.tag;
       const fr = at.tags[tag] || at.tags.idle; if (!fr?.length) continue;
       const total = fr.reduce((s, f) => s + f.dur, 0);
-      let m = ((t * 1000 + a.off) % total), f = fr[fr.length - 1];
+      let m = ((t * 1000 * slow + a.off) % total), f = fr[fr.length - 1];
       for (const q of fr) { if (m < q.dur) { f = q; break; } m -= q.dur; }
       if (a.cv.width !== f.w) { a.cv.width = f.w; a.cv.height = f.h; }
       const c = a.cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, f.w, f.h);

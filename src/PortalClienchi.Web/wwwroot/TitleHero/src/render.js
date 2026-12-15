@@ -366,8 +366,8 @@ export class Renderer {
       this.portalFlashed = false; this.portalOnce = new Set(); this.portalSt = {};
       if (g.depart && g.depart.s === 10) {   // le ganaron al jefe: festejan y se teletransportan al acto siguiente
         this.portalStyle = 'beam';
-        // festejo más largo: repiten la pose de victoria (o un saltito) un par de veces antes de irse
-        [1.0, 2.0].forEach((sec) => setTimeout(() => g.s.heroes.forEach((h, i) => { if (g.rt[i]?.dead) return; if (this.sprites.hasAnim(h.cls, 'victory')) this.setAnim(h, 'victory', g.time + i * 0.08); else this.hop.set(h, { t0: g.time + i * 0.08, h: 6 }); }), sec * 1000));
+        // festejo largo (~4 s): repiten la pose de victoria (o un saltito) varias veces antes de irse
+        [1.0, 2.0, 3.0, 4.0].forEach((sec) => setTimeout(() => g.s.heroes.forEach((h, i) => { if (g.rt[i]?.dead) return; if (this.sprites.hasAnim(h.cls, 'victory')) this.setAnim(h, 'victory', g.time + i * 0.08); else this.hop.set(h, { t0: g.time + i * 0.08, h: 6 }); }), sec * 1000));
         // pantallazo de anime: uno de los héroes festeja gritando en japonés, con la voz de su presentación
         setTimeout(() => this.victoryCut(), 900);
         g.heroOrder().forEach((i, k) => { const hx = mx(g.heroX(i)); for (let n = 0; n < 6; n++) fx.later(0.15 + k * 0.1 + n * 0.12, () => fx.burst(hx, 4, 8, { speed: 30, angle: Math.PI / 2, spread: 1.4, colors: ['#ffe27a', '#ff6a8a', '#7fd0ff', '#9cff6a', '#ffffff'], life: 1.2, gravity: 50, drag: 1.2, size: 1 })); });   // papel picado

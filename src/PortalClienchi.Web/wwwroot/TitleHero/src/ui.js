@@ -4,14 +4,14 @@ import { Intro } from './intro.js';
 import { playLore, loreSeen, markLoreSeen, playBossIntro } from './lore.js';
 import { openHowTo, howtoOff, setHowtoOff } from './howto.js';
 import { playEnding } from './ending.js';
-import { ALL_KEYS, sceneTitle } from './ending_data.js';
+import { ALL_KEYS, sceneTitle, DIFF_NAMES, ACT_ROMAN } from './ending_data.js';
 import { tbhDialog } from './dialog.js';
 import { sfx } from './sfx.js';
 import { BAG_PAGE } from './engine.js';
 import {
   CLASSES, FREE_CLASSES, SLOTS, RARITIES, UPGRADES, upgradeCost, xpToNext, KILLS_PER_STAGE, MAX_LEVEL,
   DIFFICULTIES, BOSS_STAGE, PETS, RUNES, RUNE_ARMS, RUNE_UNLOCK_LEVEL, ACTS, STAGES_PER_DIFF, TOTAL_STAGES,
-  ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES, ACHIEVEMENTS, PASSIVES, PASSIVE_MAX, PASSIVE_EVERY, PASSIVE_FREE, CUBE_NAME, CUBE_OPEN_LEVEL, FRAG_VALUE, FORGE, FORGE_TIERS, FORGE_PITY,
+  ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES, ACHIEVEMENTS, PASSIVES, PASSIVE_MAX, PASSIVE_EVERY, PASSIVE_FREE, CUBE_NAME, CUBE_OPEN_LEVEL, FORGE, FORGE_TIERS, FORGE_PITY,
 } from './data.js';
 
 const fmt = (n) => {
@@ -79,7 +79,7 @@ export class UI {
     game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras apagar a la IA Bukowski se abre <b>El Vacío Final</b>, el último acto. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
     game.on('boss', (p) => this.bossArrive(p?.kind));
     window.addEventListener('tbh-admin', () => { this.dirty = true; });   // llegó el permiso de admin: se redibuja Ajustes
-    game.on('story', ({ key }) => setTimeout(() => this.playStory(key), 2600));   // escena de final, después del festejo del jefe
+    game.on('story', ({ key, party }) => setTimeout(() => this.playStory(key, party), 4800));   // escena de final, después del festejo del jefe
     // quienes ya venían jugando: aviso (una vez) de que hay historia nueva
     if (game.s.started && !loreSeen()) setTimeout(() => this.toast('<b>Nuevo:</b> la historia de Bejermancia y la presentación de sus héroes. <button data-act="lore">Verla</button> <button data-act="lorelater">Después</button>', 20000), 2500);
     if (game.s.runesReset) { delete game.s.runesReset; setTimeout(() => this.toast('<b>Runas nuevas:</b> el árbol ahora tiene 4 ramas más fuertes. Te devolvimos todos los puntos para que los repartas de nuevo. <button data-act="toastclose">OK</button>', 15000), 1500); }
@@ -334,19 +334,24 @@ export class UI {
       case 'runearm': this.runeArm = +d.id; break;
       case 'runecancel': this.runeArm = null; break;
       case 'runeskip': g.buyRune(this.runeArm); this.runeArm = null; break;
+      case 'galdiff': this.galD = +d.d; break;
       case 'cubehelp': this.cubeHelp = !this.cubeHelp; break;
-      case 'cubetab': this.cubeTab = d.t; this.cubeMsg = ''; break;
-      case 'cubecls': this.cubeCls = d.c; break;
-      case 'forge': {
-        const r = g.forge(d.id);
-        this.cubeMsg = !r ? '' : r.ok ? `<b style="color:${RARITIES[r.it.rarity].color}">¡Salió ${esc(r.it.name)}!</b> (${esc(RARITIES[r.it.rarity].name)}, nv. ${r.it.ilvl}). Está en tu bolso.` : `Se rompió: perdiste ${r.lost} fragmentos y el oro. La próxima tiene +${Math.round(FORGE_PITY * 100)}% de chance.`;
-        if (r?.ok) sfx.play('equip');
+      case 'cubecls': this.cubeCls = d.c; this.cubeRec = null; this.cubeSlots = []; this.cubeMsg = ''; break;
+      case 'cuberec': this.cubeRec = d.id; this.cubeSlots = []; this.cubeMsg = ''; break;
+      case 'cubepick': {
+        const sl = (this.cubeSlots ||= []), id = +d.id, r = FORGE.find((x) => x.id === this.cubeRec), k = sl.indexOf(id);
+        if (!r) break;
+        if (k >= 0) sl.splice(k, 1); else if (sl.length < FORGE_TIERS[r.tier].n) sl.push(id);
         break;
       }
-      case 'dismantle': {
-        const r = g.dismantle(+d.r);
-        this.cubeMsg = r ? `Desarmaste ${r.n} objeto${r.n > 1 ? 's' : ''}: +${fmt(r.frags)} fragmentos.` : 'No hay nada para desarmar (lo bloqueado y lo que le sirve a alguien del grupo se conserva).';
-        if (r) sfx.play('sell');
+      case 'cubeunpick': this.cubeSlots = (this.cubeSlots || []).filter((x) => x !== +d.id); break;
+      case 'cubeundo': this.cubeSlots = []; this.cubeMsg = ''; break;
+      case 'cubefill': { const r = FORGE.find((x) => x.id === this.cubeRec); if (r) this.cubeSlots = g.forgeAuto(r); break; }
+      case 'forge': {
+        const r = g.forge(this.cubeRec, this.cubeSlots || []);
+        this.cubeSlots = [];
+        this.cubeMsg = !r ? '' : r.ok ? `<b style="color:${RARITIES[r.it.rarity].color}">¡Salió ${esc(r.it.name)}!</b> (${esc(RARITIES[r.it.rarity].name)}, nv. ${r.it.ilvl}). Está en tu bolso.` : `Se rompió: perdiste ${r.lost} objeto${r.lost > 1 ? 's' : ''} y el oro. La próxima tiene +${Math.round(FORGE_PITY * 100)}% de chance.`;
+        if (r?.ok) sfx.play('equip');
         break;
       }
       case 'move': g.moveHero(+d.hero, +d.dir); break;
@@ -606,14 +611,14 @@ export class UI {
     });
   }
   // Escenas de final (act / dificultad / final del juego): el juego queda en pausa mientras pasan; si llegan dos juntas, van en fila
-  playStory(key) {
+  playStory(key, party) {
     this.storyQ ||= [];
-    if (this.storyOn) { this.storyQ.push(key); return; }
+    if (this.storyOn) { this.storyQ.push([key, party]); return; }
     this.storyOn = true; this.g.freeze = 1e9;
     const st = this.g.s.settings || {};
     playEnding({
-      key, assets: this.assets, party: this.g.s.heroes.map((h) => h.cls), muted: st.music === false && st.sound === false,
-      onDone: () => { this.g.freeze = 0; this.storyOn = false; this.dirty = true; const n = this.storyQ.shift(); if (n) setTimeout(() => this.playStory(n), 400); },
+      key, assets: this.assets, party: party?.length ? party : this.g.s.heroes.map((h) => h.cls), muted: st.music === false && st.sound === false,
+      onDone: () => { this.g.freeze = 0; this.storyOn = false; this.dirty = true; const n = this.storyQ.shift(); if (n) setTimeout(() => this.playStory(...n), 400); },
     });
   }
   hideStarter() {
@@ -630,10 +635,12 @@ export class UI {
   coin(n) { return this.ico('coin', 14) + fmt(n); }
   slotIco(type, px = 18) { return this.ico('eq_' + type, px); }
   itemIco(it, px = 18) {
-    const slug = (it.icon || it.name).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const norm = (n) => n.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const key = it.icon || it.name;   // los objetos forjados tienen dibujo propio; si faltara, se usa el del tipo base y, por último, uno pintado
     if (!this._itFall) this._itFall = {};
-    if (!this._itFall[it.icon || it.name]) this._itFall[it.icon || it.name] = this.paintItem(it.icon || it.name);
-    return `<img class="tbh-ico" src="${this.assets}ui/items/${slug}.png?v=${ASSET_V}" width="${px}" height="${px}" alt="" onerror="this.onerror=null;this.src='${this._itFall[it.icon || it.name]}'">`;
+    if (!this._itFall[key]) this._itFall[key] = this.paintItem(key);
+    const base = it.icon ? `${this.assets}ui/items/${norm(it.icon)}.png?v=${ASSET_V}` : this._itFall[key];
+    return `<img class="tbh-ico" src="${this.assets}ui/items/${norm(it.name)}.png?v=${ASSET_V}" width="${px}" height="${px}" alt="" onerror="this.onerror=function(){this.onerror=null;this.src='${this._itFall[key]}'};this.src='${base}'">`;
   }
   paintItem(name) {
     const c = document.createElement('canvas');
@@ -1199,39 +1206,40 @@ ${one}
     return `<div class="tbh-runepts">${this.ico('rune', 16)} <b>${g.runeAvail()}</b> puntos para gastar</div>${armBar}<div class="tbh-runekey"><span class="k1">✔ dorada: ya la tenés</span><span class="k2">＋ verde: podés comprarla o subirla ahora</span><span class="k4">🔒 apagada: todavía no (o falta un punto)</span><span class="k3">tocá una apagada con puntos para saltear hasta ahí (pide confirmar)</span></div><div class="tbh-rarms">${arms}</div>`;
   }
 
-  // El Taller de Crafteo: desarmar objetos (da Fragmentos) y forjar objetos únicos de cada héroe
+  // El Taller de Crafteo: se elige qué forjar, se van poniendo objetos en la grilla y en el medio se ve lo que queda
   rCube() {
     const g = this.g, s = g.s;
     if (!g.cubeUnlocked()) return `<div class="tbh-step">El ${CUBE_NAME} se abre cuando un héroe llega al nivel ${CUBE_OPEN_LEVEL}.</div>`;
     if (!s.settings.cubeSeen) { s.settings.cubeSeen = true; this.cubeHelp = true; }   // la primera vez se explica solo; después queda el «?»
-    const tab = this.cubeTab || 'forge';
-    const help = this.cubeHelp ? `<div class="tbh-cb-help"><b>¿Cómo funciona el Taller?</b> Es muy simple: <b>1)</b> en <i>Desarmar</i> convertís los objetos que te sobran en <b>Fragmentos</b>. <b>2)</b> en <i>Forjar</i> pagás Fragmentos y oro para crear un objeto único de tu héroe (con engarces fijos de Fuego, Frío, Rayo…). Cada receta tiene un <b>% de salir bien</b>: si falla perdés el oro y la mitad de los fragmentos, pero la próxima chance sube.<button data-act="cubehelp">Entendido</button></div>` : `<button class="tbh-cb-q2" data-act="cubehelp" title="Cómo funciona el Taller">?</button>`;
-    const tabs = `<div class="tbh-cb-tabs"><button class="${tab === 'forge' ? 'on' : ''}" data-act="cubetab" data-t="forge">Forjar</button><button class="${tab === 'dis' ? 'on' : ''}" data-act="cubetab" data-t="dis">Desarmar</button></div>`;
-    const head = `<div class="tbh-cb-stock">${this.ico('mat_gema', 18)} Fragmentos <b>${fmt(g.frags())}</b> · ${this.coin(s.gold)}</div>`;
-    let body = '';
-    if (tab === 'dis') {
-      body = `<div class="tbh-cb-info"><b>Desarmar</b><div class="tbh-cb-sub">Los objetos del bolso que no mejoran a nadie y no están bloqueados se vuelven Fragmentos.</div></div>
-        <div class="tbh-cb-dis">${RARITIES.slice(0, 6).map((r) => { const list = g.dismantleList(r.id);
-          return `<button data-act="dismantle" data-r="${r.id}" ${list.length ? '' : 'disabled'} style="color:${r.color}">Hasta ${esc(r.name)}<small>${list.length} objetos · +${fmt(g.dismantleGain(list))} fragmentos</small></button>`; }).join('')}</div>
-        <div class="tbh-cb-info"><small>Por objeto: ${RARITIES.slice(0, 6).map((r) => `<span style="color:${r.color}">${esc(r.name)} ${FRAG_VALUE[r.id]}</span>`).join(' · ')}</small></div>`;
-    } else {
-      const mine = [...new Set([...s.heroes.map((h) => h.cls), ...Object.keys(s.bench || {}), ...Object.keys(s.unlocked || {}).filter((c) => s.unlocked[c])])].filter((c) => CLASSES[c]);
-      const sel = this.cubeCls && (this.cubeCls === 'joya' || mine.includes(this.cubeCls)) ? this.cubeCls : (s.heroes[this.selHero || 0]?.cls || mine[0]);
-      const chips = `<div class="tbh-cb-pills big">${mine.map((c) => `<button class="${c === sel ? 'on' : ''}" data-act="cubecls" data-c="${c}">${esc(CLASSES[c].name)}</button>`).join('')}<button class="${sel === 'joya' ? 'on' : ''}" data-act="cubecls" data-c="joya">Joyas</button></div>`;
-      const list = FORGE.filter((r) => (sel === 'joya' ? !r.cls : r.cls === sel)).sort((a, b) => a.tier - b.tier);
-      const fx = (m) => MODS[m].name.replace(' %', '').toLowerCase();
-      const cards = list.map((r) => {
-        const t = FORGE_TIERS[r.tier], R = RARITIES[t.rar], c = g.forgeCost(r), open = g.forgeOpen(r), pity = s.forgePity?.[r.id] || 0;
-        const why = !open ? `Se abre en la fase ${t.g} de la campaña` : g.frags() < c.frags ? 'Faltan fragmentos' : s.gold < c.gold ? 'Falta oro' : s.inventory.length >= g.invCap() ? 'Bolso lleno' : '';
-        return `<div class="tbh-bcard tbh-fg ${open ? '' : 'dim'}" style="--c:${R.color}"><span class="tbh-fgico">${this.itemIco({ name: r.name, icon: r.icon }, 36)}</span>
-          <div class="tbh-bmain"><b style="color:${R.color}">${esc(r.name)}</b> <small>${esc(SLOTS[r.slot].name)} · ${esc(R.name)}</small>
-            <div class="tbh-bval">${r.mods.slice(0, t.sockets).map(fx).join(' · ')}</div>
-            <div class="tbh-bval"><span class="${g.frags() >= c.frags ? 'ok' : 'no'}">${fmt(c.frags)} fragmentos</span> · <span class="${s.gold >= c.gold ? 'ok' : 'no'}">${fmt(c.gold)} oro</span> · <b>${Math.round(g.forgeChance(r) * 100)}%</b>${pity ? ` <small>(+${Math.round(pity * 100)}% por fallos)</small>` : ''}</div></div>
-          <button data-act="forge" data-id="${r.id}" ${g.forgeCan(r) ? '' : 'disabled'} title="${esc(why)}">${open ? 'Forjar' : '🔒'}</button></div>`;
-      }).join('');
-      body = `${chips}<div class="tbh-bcards">${cards || '<div class="tbh-step">No hay recetas.</div>'}</div>`;
-    }
-    return `<div class="tbh-cube">${help}${tabs}${head}${this.cubeMsg ? `<div class="tbh-cb-msg">${this.cubeMsg}</div>` : ''}${body}</div>`;
+    const help = this.cubeHelp ? `<div class="tbh-cb-help"><b>¿Cómo funciona el Taller?</b> Elegí un héroe y un objeto para forjar. Después <b>poné objetos de tu bolso en la grilla</b> (hacen falta tantos como casilleros se abren) y en el medio ves el objeto que queda. Cada receta tiene un <b>% de salir bien</b>: si falla perdés la mitad de lo que pusiste y el oro, pero la próxima chance sube. <i>Auto Fill</i> pone los que menos usás.<button data-act="cubehelp">Entendido</button></div>` : `<button class="tbh-cb-q2" data-act="cubehelp" title="Cómo funciona el Taller">?</button>`;
+    const mine = [...new Set([...s.heroes.map((h) => h.cls), ...Object.keys(s.bench || {}), ...Object.keys(s.unlocked || {}).filter((c) => s.unlocked[c])])].filter((c) => CLASSES[c]);
+    const sel = this.cubeCls && (this.cubeCls === 'joya' || mine.includes(this.cubeCls)) ? this.cubeCls : (s.heroes[this.selHero || 0]?.cls || mine[0]);
+    const chips = `<div class="tbh-cb-pills big">${mine.map((c) => `<button class="${c === sel ? 'on' : ''}" data-act="cubecls" data-c="${c}">${esc(CLASSES[c].name)}</button>`).join('')}<button class="${sel === 'joya' ? 'on' : ''}" data-act="cubecls" data-c="joya">Joyas</button></div>`;
+    const list = FORGE.filter((r) => (sel === 'joya' ? !r.cls : r.cls === sel)).sort((a, b) => a.tier - b.tier);
+    const rec = list.find((r) => r.id === this.cubeRec) || list.find((r) => g.forgeOpen(r)) || list[0];
+    this.cubeRec = rec?.id;
+    const recs = `<div class="tbh-cb-recs">${list.map((r) => { const R = RARITIES[FORGE_TIERS[r.tier].rar], open = g.forgeOpen(r);
+      return `<button class="tbh-cb-rec ${r.id === rec.id ? 'on' : ''} ${open ? '' : 'dim'}" style="--c:${R.color}" data-act="cuberec" data-id="${r.id}" title="${esc(r.name)}">${this.itemIco({ name: r.name, icon: r.icon }, 28)}<span>${open ? '' : '🔒 '}${esc(r.name)}</span></button>`; }).join('')}</div>`;
+    const t = FORGE_TIERS[rec.tier], R = RARITIES[t.rar], gold = g.forgeGold(rec), open = g.forgeOpen(rec);
+    const elig = g.forgeEligible(rec), slots = (this.cubeSlots || []).filter((id) => elig.some((x) => x.id === id)), sl = slots.map((id) => s.inventory.find((x) => x.id === id));
+    this.cubeSlots = slots;
+    const ring = [0, 1, 2, 5, 8, 7, 6, 3];   // casilleros que rodean el centro, en el sentido del reloj
+    const cells = Array(9).fill('<div class="tbh-cb-cell off"></div>');
+    ring.slice(0, t.n).forEach((pos, k) => { const it = sl[k];
+      cells[pos] = it ? `<div class="tbh-cb-cell on" style="--c:${RARITIES[it.rarity].color}" data-act="cubeunpick" data-id="${it.id}" title="${esc(it.name)} · ${esc(RARITIES[it.rarity].name)} (click para sacarlo)">${this.itemIco(it, 32)}</div>` : `<div class="tbh-cb-cell slot" title="Poné un objeto de ${esc(RARITIES[t.minRar].name)} o mejor"></div>`; });
+    const full = sl.length === t.n;
+    cells[4] = `<div class="tbh-cb-cell res ${full ? 'ready' : ''}" style="--c:${R.color}" title="${esc(rec.name)}">${this.itemIco({ name: rec.name, icon: rec.icon }, 44)}</div>`;
+    const fx = (m) => `+${Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10} ${MODS[m].name}`;
+    const why = !open ? `Se abre en la fase ${t.g} de la campaña` : !full ? `Poné ${t.n - sl.length} objeto${t.n - sl.length > 1 ? 's' : ''} más` : s.gold < gold ? 'Falta oro' : '';
+    const pity = s.forgePity?.[rec.id] || 0;
+    const info = `<div class="tbh-cb-info"><b style="color:${R.color}">${esc(rec.name)}</b> <small>${esc(SLOTS[rec.slot].name)} · ${esc(R.name)} · nv. ${g.forgeG()}</small>
+      <div class="tbh-cb-sub">${rec.mods.slice(0, t.sockets).map(fx).join(' · ')}</div>
+      <div class="tbh-cb-sub">Ingredientes: <b>${t.n}</b> objetos de <span style="color:${RARITIES[t.minRar].color}">${esc(RARITIES[t.minRar].name)}</span> o mejor (${sl.length}/${t.n}) · <span class="${s.gold >= gold ? 'ok' : 'no'}">${s.gold >= gold ? '' : 'faltan '}${fmt(gold)} oro</span></div>
+      <div class="tbh-cb-sub">Chance de salir bien: <b>${Math.round(g.forgeChance(rec) * 100)}%</b>${pity ? ` <small>(+${Math.round(pity * 100)}% por fallos)</small>` : ''}</div></div>`;
+    const btns = `<div class="tbh-cb-btns"><button data-act="cubefill" ${open && elig.length ? '' : 'disabled'}>Auto Fill</button><button data-act="cubeundo" ${sl.length ? '' : 'disabled'}>Limpiar</button><button class="go" data-act="forge" ${open && full && s.gold >= gold ? '' : 'disabled'} title="${esc(why)}">Forjar</button></div>`;
+    const pool = [...elig].sort((a, b) => a.rarity - b.rarity || g.itemScore(a) - g.itemScore(b)).slice(0, 56);
+    const poolHtml = `<div class="tbh-baginfo">Tu bolso (objetos de ${esc(RARITIES[t.minRar].name)} o mejor, sin bloquear):</div><div class="tbh-cb-pool">${pool.map((it) => `<div class="tbh-cell item ${slots.includes(it.id) ? 'sel' : ''}" style="--c:${RARITIES[it.rarity].color}" data-act="cubepick" data-id="${it.id}" title="${esc(it.name)} · ${esc(RARITIES[it.rarity].name)} nv ${it.ilvl}">${this.itemIco(it, 28)}</div>`).join('') || '<div class="tbh-step">No tenés objetos que sirvan para esta receta.</div>'}</div>`;
+    return `<div class="tbh-cube">${help}${chips}${recs}${this.cubeMsg ? `<div class="tbh-cb-msg">${this.cubeMsg}</div>` : ''}<div class="tbh-cb-stone"><div class="tbh-cb-grid">${cells.join('')}</div></div>${info}${btns}${poolHtml}</div>`;
   }
 
   rPets() {
@@ -1290,6 +1298,20 @@ ${one}
     const pos = this.marchPos();
     if (el.dataset.pos !== pos) { el.dataset.pos = pos; el.setAttribute('style', pos); }
   }
+  // Galería de escenas ordenada por dificultad: una pestaña por dificultad y adentro los 5 actos + el cierre de esa dificultad
+  rGallery() {
+    const admin = !!window.tbhAdmin, story = this.g.s.story || {};
+    const seenN = ALL_KEYS.filter((k) => admin || story[k]).length;
+    const d = Math.min(this.galD ?? 0, DIFF_NAMES.length - 1);
+    const endKey = d === 3 ? 'final' : `diff:${d}`;
+    const keys = [...[0, 1, 2, 3, 4].map((a) => ({ k: `act:${d}-${a}`, label: `Acto ${ACT_ROMAN[a]}` })), { k: endKey, label: d === 3 ? 'El final' : `Fin de ${DIFF_NAMES[d]}` }];
+    const tabs = DIFF_NAMES.map((n, i) => { const got = [...[0, 1, 2, 3, 4].map((a) => `act:${i}-${a}`), i === 3 ? 'final' : `diff:${i}`].filter((k) => admin || story[k]).length;
+      return `<button class="${i === d ? 'on' : ''}" data-act="galdiff" data-d="${i}">${n} <small>${got}/6</small></button>`; }).join('');
+    const btns = keys.map(({ k, label }) => { const ok = admin || story[k];
+      return ok ? `<button data-act="story" data-key="${k}" title="${esc(sceneTitle(k))}">▶ ${label}</button>` : `<button disabled title="Se desbloquea al vencer a ese jefe">🔒 ${label}</button>`; }).join('');
+    return `<div class="tbh-optrow col tbh-gal"><span>🎬 Escenas de la historia <small>${seenN}/${ALL_KEYS.length} desbloqueadas${admin ? ' (admin: todas)' : ''} · tocá una para verla</small></span>
+      <div class="tbh-galtabs">${tabs}</div><div class="tbh-storylist">${btns}</div></div>`;
+  }
   rOpt() {
     const s = this.g.s, st = s.settings, vol = Math.round((st.vol ?? 0.7) * 100);
     const row = (label, html) => `<div class="tbh-optrow"><span>${label}</span>${html}</div>`;
@@ -1300,8 +1322,7 @@ ${one}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
         ${row('Cómo se juega', '<button data-act="howto">📖 Ver la guía</button>')}
-        ${(() => { const seen = ALL_KEYS.filter((k) => this.g.s.story?.[k]); return seen.length && !window.tbhAdmin ? `<div class="tbh-optrow col"><span>Escenas desbloqueadas <small>(tocá una para verla de nuevo)</small></span><div class="tbh-storylist">${seen.map((k) => `<button data-act="story" data-key="${k}">${esc(sceneTitle(k))}</button>`).join('')}</div></div>` : ''; })()}
-        ${window.tbhAdmin ? `<div class="tbh-optrow col"><span>🎬 Galería de escenas <small>(solo admin: todas, sin jugar)</small></span><div class="tbh-storylist">${ALL_KEYS.map((k) => `<button data-act="story" data-key="${k}">${esc(sceneTitle(k))}</button>`).join('')}</div></div>` : ''}
+        ${this.rGallery()}
         ${row('Guía al empezar<br><small>antes de elegir héroe</small>', `<button data-act="howtoauto" class="${howtoOff() ? '' : 'on'}">${howtoOff() ? 'No se muestra' : 'Se muestra'}</button>`)}
         ${row('La historia', '<button data-act="lore">📜 Verla de nuevo</button>')}
         ${row('Borrar progreso <small>empieza de cero</small>', '<button data-act="reset" class="danger">Borrar todo</button>')}
