@@ -6,7 +6,7 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.17';
+export const GAME_VERSION = '3.18';
 export const ASSET_V = 82;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
@@ -540,15 +540,15 @@ export const areaLevel = (G) => Math.min(100, Math.round(G <= 50 ? G * 0.96 : G 
 // Cada receta tiene un % de salir bien: si falla se pierde la mitad de lo que se puso y el oro, y la próxima vez sube la chance.
 export const CUBE_NAME = 'El Cubo';
 export const CUBE_OPEN_LEVEL = 4;   // nivel de héroe
-// Lógica de la forja: un objeto forjado vale como uno de rareza «Inmortal» a «Beyond» de la fase en que lo hacés (un escalón o dos por encima de un buen drop),
-// nunca como los de lotería; cuesta de 1 a 8 fases de oro de esa fase y se queda atrás unas fases después, cuando vuelve a convenir forjar.
-export const FORGE_TIERS = [   // n = objetos que hay que poner (4 → 8 = todo el bloque) · minRar = rareza mínima de cada uno · rar = rareza que se muestra · mult = fuerza (× la de un objeto común de la fase) · goldF = oro, en fases de ingreso
-  { name: 'Común',    rar: 4, n: 4, minRar: 0, chance: 0.45, g: 1,  sockets: 2, mult: 5,  goldF: 1 },   // g = desde qué fase de la campaña se puede forjar
-  { name: 'Buena',    rar: 4, n: 5, minRar: 1, chance: 0.36, g: 1,  sockets: 2, mult: 6,  goldF: 1.5 },
-  { name: 'Fina',     rar: 5, n: 6, minRar: 1, chance: 0.28, g: 8,  sockets: 2, mult: 7.5, goldF: 2 },
-  { name: 'Mayor',    rar: 5, n: 7, minRar: 2, chance: 0.20, g: 14, sockets: 3, mult: 9,  goldF: 3 },
-  { name: 'Superior', rar: 6, n: 8, minRar: 2, chance: 0.12, g: 24, sockets: 3, mult: 11, goldF: 5 },
-  { name: 'Maestra',  rar: 6, n: 8, minRar: 3, chance: 0.06, g: 36, sockets: 3, mult: 14, goldF: 8 },   // la última pide todo el bloque y casi nunca sale
+// Lógica de la forja: el objeto forjado es un SALTO MEDIDO sobre lo mejor que ya tenés para ese casillero (de +25 % a +90 % según la receta),
+// Así nunca rompe el juego (crece junto con tu equipo) y siempre conviene frente a lo que tenés.
+export const FORGE_TIERS = [   // n = objetos que hay que poner (4 → 8 = todo el bloque) · minRar = rareza mínima de cada uno · rar = rareza que se muestra (y su techo) · step = salto sobre lo mejor que tenés · goldF = oro, en fases de ingreso
+  { name: 'Común',    rar: 3, n: 4, minRar: 0, chance: 0.45, g: 1,  sockets: 2, step: 1.25, goldF: 1 },   // g = desde qué fase de la campaña se puede forjar
+  { name: 'Buena',    rar: 3, n: 5, minRar: 1, chance: 0.36, g: 1,  sockets: 2, step: 1.35, goldF: 1.5 },
+  { name: 'Fina',     rar: 4, n: 6, minRar: 1, chance: 0.28, g: 8,  sockets: 2, step: 1.45, goldF: 2 },
+  { name: 'Mayor',    rar: 4, n: 7, minRar: 2, chance: 0.20, g: 14, sockets: 3, step: 1.55, goldF: 3 },
+  { name: 'Superior', rar: 5, n: 8, minRar: 2, chance: 0.12, g: 24, sockets: 3, step: 1.7,  goldF: 5 },
+  { name: 'Maestra',  rar: 5, n: 8, minRar: 3, chance: 0.06, g: 36, sockets: 3, step: 1.9,  goldF: 8 },   // la última pide todo el bloque y casi nunca sale
 ];
 export const FORGE_PITY = 0.04;   // cada fallo seguido suma 4 % a la próxima (hasta +20 %)
 // [clase, casillero, nombre, engarces fijos]. El casillero define el escalón (pide 3, 4, 5, 6, 7 u 8 objetos): cabeza, pies, manos, secundaria, pecho y arma.

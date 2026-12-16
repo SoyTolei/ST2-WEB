@@ -1341,21 +1341,33 @@ export class Game {
     return this.forgeEligible(r).sort((a, b) => (this.improvesSomeone(a) ? 1 : 0) - (this.improvesSomeone(b) ? 1 : 0) || a.rarity - b.rarity || this.itemScore(a) - this.itemScore(b))
       .slice(0, FORGE_TIERS[r.tier].n).map((x) => x.id);
   }
+  // Fuerza del objeto forjado: un salto de +25 % a +90 % sobre lo mejor que el jugador tiene (bolso + equipado) para ese casillero y héroe. Sin azar.
+  forgeStats(r, G = this.forgeG()) {
+    const t = FORGE_TIERS[r.tier], prof = SLOTS[r.slot], stats = {};
+    const base = 2.2 * Math.pow(TUNING.itemG, G - 1);
+    const owned = [...this.s.inventory, ...[...this.s.heroes, ...Object.values(this.s.bench || {})].flatMap((h) => Object.values(h.equip || {}))].filter((x) => x && x.slot === r.slot && (!r.cls || !x.cls || x.cls === r.cls));
+    for (const k of ['atk', 'hp']) {
+      if (!prof[k]) continue;
+      const unit = base * prof[k] * (k === 'hp' ? 3 : 1);
+      const own = Math.max(0, ...owned.map((x) => x.stats?.[k] || 0));
+      const floor = unit * RARITIES[1].mult;   // si no tenés nada para ese casillero: un Poco común de la fase
+      stats[k] = Math.max(k === 'hp' ? 3 : 1, Math.round(Math.max(floor, own * t.step)));
+    }
+    if (prof.crit) stats.crit = Math.round((0.6 + Math.min(t.rar, 6) * 0.9 + 0.6) * 10) / 10;
+    return stats;
+  }
   forgeItem(r, G) {
     const t = FORGE_TIERS[r.tier];
-    const it = this.makeItem(r.slot, G, t.rar, t.mult / RARITIES[t.rar].mult);
+    const it = this.makeItem(r.slot, G, t.rar);
     it.name = r.name; it.icon = r.icon; it.forged = r.id; it.cls = r.cls || null;
-    it.sockets = r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.1 * 10) / 10 }));   // engarces fijos, un poco mejores que el promedio
+    it.stats = this.forgeStats(r, G);
+    it.sockets = r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.1 * 10) / 10 }));   // engarces fijos
     return it;
   }
-  // vista previa (sin azar) del objeto que saldría: stats promedio a la fase actual, para compararlo con lo que lleva el héroe
+  // vista previa (sin azar) del objeto que saldría, para compararlo con lo que lleva el héroe
   forgePreview(r) {
-    const t = FORGE_TIERS[r.tier], G = this.forgeG(), prof = SLOTS[r.slot], rar = RARITIES[t.rar];
-    const base = 2.2 * Math.pow(TUNING.itemG, G - 1), v = t.mult, stats = {};
-    if (prof.atk) stats.atk = Math.max(1, Math.round(base * prof.atk * v));
-    if (prof.hp) stats.hp = Math.max(3, Math.round(base * prof.hp * 3 * v));
-    if (prof.crit) stats.crit = Math.round((0.6 + Math.min(t.rar, 6) * 0.9 + 0.6) * 10) / 10;
-    return { id: -1, slot: r.slot, rarity: t.rar, ilvl: G, req: reqLevel(G), stats, cls: r.cls || null, name: r.name, icon: r.icon, forged: r.id,
+    const t = FORGE_TIERS[r.tier], G = this.forgeG();
+    return { id: -1, slot: r.slot, rarity: t.rar, ilvl: G, req: reqLevel(G), stats: this.forgeStats(r, G), cls: r.cls || null, name: r.name, icon: r.icon, forged: r.id,
       sockets: r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.1 * 10) / 10 })) };
   }
   forge(id, ids) {
