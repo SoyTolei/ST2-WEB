@@ -138,14 +138,22 @@ export class Game {
     }
     if (globalStage(l) >= globalStage(this.s.loc)) { this.leaveFarm(); return true; }   // es donde ya estás: sigue la campaña
     this.s.farm = { d: l.d, a: l.a, s: l.s };
+    this.s.farmLock = false;   // por defecto avanza fase por fase; se puede fijar con el candado
     this.s.kills = 0; this.enemies = [];
     this.say(`Volvés a ${this.locLabel()}: desde acá avanzás fase por fase hasta alcanzar tu campaña.`, '#4aa3ff');
     this.emit('dirty');
     return true;
   }
+  toggleFarmLock() {
+    if (!this.s.farm) return false;
+    this.s.farmLock = !this.s.farmLock;
+    this.say(this.s.farmLock ? `Fase fija: vas a farmear siempre ${this.locLabel()}.` : 'Vuelve a avanzar fase por fase.', '#4aa3ff');
+    this.emit('dirty');
+    return true;
+  }
   leaveFarm() {
     if (!this.s.farm) return;
-    this.s.farm = null; this.s.kills = 0; this.enemies = [];
+    this.s.farm = null; this.s.farmLock = false; this.s.kills = 0; this.enemies = [];
     this.say(`Vuelves a la campaña (${this.locLabel()}).`, '#4aa3ff');
     this.emit('dirty');
   }
@@ -206,9 +214,10 @@ export class Game {
       // repasando una fase vieja: pasa a la siguiente (salteando el jefe, que no se repite) hasta alcanzar la campaña
       this.depart = { d: l.d, a: l.a, s: l.s };
       let n = { d: l.d, a: l.a, s: l.s + 1 };
-      if (n.s >= BOSS_STAGE) { n = { d: l.d, a: l.a + 1, s: 1 }; if (n.a >= ACTS_PER_DIFF) n = { d: l.d + 1, a: 0, s: 1 }; }
+      if (s.farmLock) n = { d: l.d, a: l.a, s: l.s };   // fase fija: se repite la misma
+      else if (n.s >= BOSS_STAGE) { n = { d: l.d, a: l.a + 1, s: 1 }; if (n.a >= ACTS_PER_DIFF) n = { d: l.d + 1, a: 0, s: 1 }; }
       if (globalStage(n) >= globalStage(s.loc)) { s.farm = null; this.say(`¡Alcanzaste tu campaña: ${this.locLabel()}!`, '#5fd35f'); }
-      else { s.farm = n; this.say(`¡Avanzas a ${this.locLabel()}!`, '#5fd35f'); }
+      else { s.farm = n; this.say(s.farmLock ? `Seguís farmeando ${this.locLabel()}.` : `¡Avanzas a ${this.locLabel()}!`, '#5fd35f'); }
       this.enemies = [];
       this.transitTotal = TRANSIT_SEC; this.transit = TRANSIT_SEC;
       this.emit('portal', { label: this.locLabel() });
@@ -1323,7 +1332,8 @@ export class Game {
   forgeG() { return Math.max(1, Math.min(this.s.bestG + 1, 200)); }
   forgeOpen(r) { return this.s.bestG + 1 >= FORGE_TIERS[r.tier].g; }
   forgeChance(r) { return Math.min(1, FORGE_TIERS[r.tier].chance + (this.s.forgePity?.[r.id] || 0)); }
-  forgeGold(r) { return Math.round(2 * this.refValue(this.forgeG(), FORGE_TIERS[r.tier].rar)); }
+  // oro: unas cuantas fases de ingreso de la fase en que se forja (así es parejo en toda la campaña)
+  forgeGold(r) { return Math.max(50, Math.round(this.enemyStats(this.forgeG(), false).gold * KILLS_PER_STAGE * this.goldMult() * FORGE_TIERS[r.tier].goldF)); }
   // los objetos del bolso que sirven como ingrediente de esa receta (sin bloquear y de rareza suficiente)
   forgeEligible(r) { const t = FORGE_TIERS[r.tier]; return this.s.inventory.filter((it) => !it.locked && it.rarity >= t.minRar); }
   // los que menos sirven primero (los que no mejoran a nadie, después los de menor puntaje)
@@ -1333,20 +1343,20 @@ export class Game {
   }
   forgeItem(r, G) {
     const t = FORGE_TIERS[r.tier];
-    const it = this.makeItem(r.slot, G, t.rar, t.boost);
+    const it = this.makeItem(r.slot, G, t.rar, t.mult / RARITIES[t.rar].mult);
     it.name = r.name; it.icon = r.icon; it.forged = r.id; it.cls = r.cls || null;
-    it.sockets = r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10 }));   // engarces fijos, un poco mejores que el promedio
+    it.sockets = r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.1 * 10) / 10 }));   // engarces fijos, un poco mejores que el promedio
     return it;
   }
   // vista previa (sin azar) del objeto que saldría: stats promedio a la fase actual, para compararlo con lo que lleva el héroe
   forgePreview(r) {
     const t = FORGE_TIERS[r.tier], G = this.forgeG(), prof = SLOTS[r.slot], rar = RARITIES[t.rar];
-    const base = 2.2 * Math.pow(TUNING.itemG, G - 1), v = rar.mult * t.boost, stats = {};
+    const base = 2.2 * Math.pow(TUNING.itemG, G - 1), v = t.mult, stats = {};
     if (prof.atk) stats.atk = Math.max(1, Math.round(base * prof.atk * v));
     if (prof.hp) stats.hp = Math.max(3, Math.round(base * prof.hp * 3 * v));
     if (prof.crit) stats.crit = Math.round((0.6 + Math.min(t.rar, 6) * 0.9 + 0.6) * 10) / 10;
     return { id: -1, slot: r.slot, rarity: t.rar, ilvl: G, req: reqLevel(G), stats, cls: r.cls || null, name: r.name, icon: r.icon, forged: r.id,
-      sockets: r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10 })) };
+      sockets: r.mods.slice(0, t.sockets).map((m) => ({ t: m, v: Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.1 * 10) / 10 })) };
   }
   forge(id, ids) {
     const r = FORGE.find((x) => x.id === id), t = r && FORGE_TIERS[r.tier];

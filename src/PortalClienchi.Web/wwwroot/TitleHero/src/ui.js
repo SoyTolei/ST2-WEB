@@ -329,6 +329,7 @@ export class UI {
         break;
       }
       case 'leavefarm': g.leaveFarm(); break;
+      case 'farmlock': g.toggleFarmLock(); break;
       case 'boss': g.challengeBoss(); break;
       case 'rune': g.buyRune(+d.id); this.runeArm = null; break;
       case 'runearm': this.runeArm = +d.id; break;
@@ -1137,7 +1138,7 @@ ${one}
       return `<span class="tbh-zonechip z${zi}${zi === hereZone ? ' on' : ''}">${esc(label)}</span>`;
     }).join('');
     const zi0 = g.stageInfo();
-    return `<div class="tbh-campbar"><div><small>Estás en</small><b>${DIFFICULTIES[loc.d]} ${loc.a + 1}-${loc.s}</b><span>${esc(zi0.zoneName || '')}${s.farm ? ' · repasando hasta ' + g.locLabel(loc) : ''}</span></div>
+    return `<div class="tbh-campbar"><div><small>Estás en</small><b>${DIFFICULTIES[loc.d]} ${loc.a + 1}-${loc.s}</b><span>${esc(zi0.zoneName || '')}${s.farm ? (s.farmLock ? ' · fase fija: se repite siempre' : ' · repasando hasta ' + g.locLabel(loc)) : ''}</span></div>
         <div class="tbh-campprog"><small>Avance total</small><span class="tbh-dbar big"><i style="width:${(s.cleared / TOTAL_STAGES) * 100}%"></i></span><b>${s.cleared}/${TOTAL_STAGES}</b></div></div>
       <div class="tbh-dcards">${diffTabs}</div>
       <div class="tbh-acards">${actTabs}</div>
@@ -1154,7 +1155,7 @@ ${one}
         <div class="tbh-mapnodes">${nodes}${march}</div>
       </div>
       <div class="tbh-row">
-        ${s.farm ? '<button data-act="leavefarm">Saltar a mi campaña</button>' : ''}
+        ${s.farm ? `<button data-act="farmlock" class="${s.farmLock ? 'on' : ''}" title="${s.farmLock ? 'Se repite siempre esta fase' : 'Avanza fase por fase hasta tu campaña'}">${s.farmLock ? '🔒 Fase fija' : '🔓 Avanzar'}</button><button data-act="leavefarm">Saltar a mi campaña</button>` : ''}
         ${s.bossWait ? '<button data-act="boss">Desafiar al jefe ahora</button>' : ''}
       </div>
 
@@ -1257,7 +1258,7 @@ ${one}
       cells[pos] = it ? `<div class="tbh-cb-cell on" style="--c:${RARITIES[it.rarity].color}" data-act="cubeunpick" data-id="${it.id}" data-tip="citem">${this.itemIco(it, 32)}</div>` : `<div class="tbh-cb-cell slot" title="Poné un objeto de ${esc(RARITIES[t.minRar].name)} o mejor"></div>`; });
     const full = sl.length === t.n;
     cells[4] = `<div class="tbh-cb-cell res ${full ? 'ready' : ''}" style="--c:${R.color}" data-tip="recipe" data-id="${rec.id}">${this.itemIco({ name: rec.name, icon: rec.icon }, 44)}</div>`;
-    const fx = (m) => `+${Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.25 * 10) / 10} ${MODS[m].name}`;
+    const fx = (m) => `+${Math.round(MODS[m].base * (1 + t.rar * 0.35) * 1.1 * 10) / 10} ${MODS[m].name}`;
     const why = !open ? `Se abre en la fase ${t.g} de la campaña` : !full ? `Poné ${t.n - sl.length} objeto${t.n - sl.length > 1 ? 's' : ''} más` : s.gold < gold ? 'Falta oro' : '';
     const pity = s.forgePity?.[rec.id] || 0;
     const info = `<div class="tbh-cb-info"><b style="color:${R.color}">${esc(rec.name)}</b> <small>${esc(SLOTS[rec.slot].name)} · ${esc(R.name)} · nv. ${g.forgeG()}</small>
