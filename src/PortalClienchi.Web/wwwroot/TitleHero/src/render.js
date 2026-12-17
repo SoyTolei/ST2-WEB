@@ -420,6 +420,20 @@ export class Renderer {
         for (let k = 0; k < 6; k++) f.later(k * 0.03, () => f.add({ x: sx + rnd(-8, 8), y: HERO_MID - rnd(0, 14), vx: rnd(-90, 90), vy: -rnd(20, 90), ay: 120, life: rnd(0.9, 1.5), size: 3, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-8, 8), px: 14 }));
       }, 1250);
     });
+    g.on('formFinale', (b) => {   // Apertura 2009: al terminar cae una copa gigante sobre los enemigos
+      if (!this.fx.on) return;
+      const f = this.fx, tx = mx(b.tx), xs = b.targets.map((t) => mx(t.x));
+      f.projectile({ kind: 'cup', x0: tx, y0: -70, x1: tx, y1: GROUND_Y, size: 72, dur: 0.55, onHit: () => {
+        f.flash('#fff3b0', 0.2); f.shake(2); sfx.play('boom');
+        f.ring(tx, GROUND_Y + 1, { r1: 46, color: '#ffd34a', life: 0.55, width: 4 });
+        f.later(0.06, () => f.ring(tx, GROUND_Y + 1, { r1: 78, color: '#ffffff', life: 0.5, width: 3 }));
+        f.later(0.12, () => f.ring(tx, GROUND_Y + 1, { r1: 110, color: '#3ec46d', life: 0.5, width: 2 }));
+        f.burst(tx, GROUND_Y - 20, 22, { speed: 95, colors: ['#ffd34a', '#fff3b0', '#ffffff'], shape: 'star', size: 2, life: 0.6, gravity: 60, glow: true });
+        for (let k = 0; k < 40; k++) f.later(k * 0.01, () => f.add({ x: tx + rnd(-60, 60), y: GROUND_Y - rnd(30, 70), vx: rnd(-40, 40), vy: -rnd(20, 90), ay: 120, life: rnd(1.0, 1.7), size: 2, color: k % 2 ? '#3ec46d' : '#ffffff', drag: 0.6 }));
+        xs.forEach((x) => { f.burst(x, GROUND_Y - 14, 7, { speed: 60, colors: ['#ffd34a', '#ffffff'], life: 0.4, gravity: 50, size: 2, glow: true }); f.ring(x, GROUND_Y + 1, { r1: 18, color: '#ffd34a', life: 0.35, width: 2 }); });
+        if (b.crit) f.burst(tx, GROUND_Y - 20, 8, { speed: 70, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.4, glow: true });
+      } });
+    });
     g.on('formEnd', ({ x }) => {   // vuelve a ser el especialista: nube de humo y hojas que se llevan el viento
       const f = this.fx, sx = mx(x);
       for (let k = 0; k < 20; k++) f.add({ x: sx + rnd(-10, 10), y: HERO_MID + rnd(-14, 10), vx: rnd(-40, 40), vy: -rnd(4, 24), life: rnd(0.7, 1.3), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' });

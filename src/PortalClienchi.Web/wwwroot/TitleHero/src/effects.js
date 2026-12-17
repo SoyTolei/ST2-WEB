@@ -81,6 +81,7 @@ export class Fx {
     this.chests = [];
     this.level = 'high'; // siempre alto
     // chalas de PixelLab (hoja de cannabis de 24 px, dos variantes): proyectiles y hojas que caen
+    this.cupImg = new Image(); loadImage(`assets/fx/copa.png?v=${ASSET_V}`, this.cupImg);   // la copa gigante de Apertura 2009
     this.leafImgs = ['a', 'b'].map((k) => { const im = new Image(); loadImage(`assets/fx/chala_${k}.png?v=${ASSET_V}`, im); return im; });
   }
 
@@ -383,6 +384,9 @@ export class Fx {
         if (!this.drawLeaf(ctx, pr.x, pr.y, pr.size || 16, pr.t * (pr.spin || 14), 1, pr.v || 0)) {
           ctx.fillStyle = '#3fbf4a'; ctx.fillRect(snap(pr.x) - 2, snap(pr.y) - 2, 4, 4);
         }
+      } else if (pr.kind === 'cup') {   // copa gigante que cae (imagen de PixelLab, de a 3x para que no se borronee)
+        const im = this.cupImg, sz = pr.size || 72;
+        if (im && im.complete && im.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, snap(pr.x - sz / 2), snap(pr.y - sz * 0.8), sz, sz); ctx.restore(); }
       } else if (pr.kind === 'puff') {   // bocanada de humo
         const r = pr.r || 3;
         ctx.save(); ctx.globalAlpha = 0.85;

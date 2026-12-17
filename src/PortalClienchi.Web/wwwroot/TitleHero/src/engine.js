@@ -415,7 +415,7 @@ export class Game {
       this.barrages.push({ owner: i, t: sk.barrage.dur, cd: 0.2, every: sk.barrage.every, mult: sk.barrage.mult, finale: sk.barrage.finale || 0, lvl });
     }
     if (sk.form) {   // Apertura 2009: se vuelve El Taladro un rato, invulnerable, y tira Humo helado sin parar
-      this.forms[i] = { t: sk.form.dur, cd: 0.6, every: sk.form.every, mult: sk.form.mult, lvl };
+      this.forms[i] = { t: sk.form.dur, cd: 0.6, every: sk.form.every, mult: sk.form.mult, finale: sk.form.finale || 0, lvl };
       this.emit('formStart', { i, x: this.heroX(i), dur: sk.form.dur });
     }
     if (sk.summon) {   // llega el otro papá: pega por su cuenta durante sk.dur segundos (una invocación por héroe)
@@ -470,7 +470,17 @@ export class Game {
     for (const k of Object.keys(this.forms)) {
       const f = this.forms[k], i = +k;
       f.t -= dt; f.cd -= dt;
-      if (f.t <= 0 || this.rt[i]?.dead) { delete this.forms[k]; this.emit('formEnd', { i, x: this.heroX(i) }); continue; }
+      if (f.t <= 0 || this.rt[i]?.dead) {
+        delete this.forms[k]; this.emit('formEnd', { i, x: this.heroX(i) });
+        const foes = f.finale && !this.rt[i]?.dead ? this.enemies.filter((en) => en.hp > 0 && en.x <= W) : [];
+        if (foes.length) {   // la copa gigante del final: cae sobre todos los que están en pantalla
+          const st = this.heroStats(i), crit = this.rng() * 100 < st.crit, mixed = !!st.mix, stype = mixed ? st.elem : 'phys';
+          for (const en of foes) this.hitEnemy(en, st.atk * f.finale * skillMult(f.lvl) * (mixed ? st.atkMult : (st.typeMult.phys || 1)) * (crit ? st.critD : 1) * (0.95 + this.rng() * 0.1), crit, stype, false, st, mixed);
+          this.emit('formFinale', { i, tx: foes.reduce((a2, en) => a2 + en.x, 0) / foes.length, crit, targets: foes.map((en) => ({ x: en.x, boss: en.boss })) });
+          this.hitstop(0.04);
+        }
+        continue;
+      }
       if (f.cd > 0) continue;
       const tg = this.enemies.filter((e) => e.hp > 0 && e.x <= W).sort((a, b) => a.x - b.x)[0];
       if (!tg) { f.cd = 0.2; continue; }
@@ -505,6 +515,7 @@ export class Game {
   updateSkills(i, dt, target) {
     const h = this.s.heroes[i], r = this.rt[i], st = this.heroStats(i);
     const engaged = this.enemies.some((e) => e.hp > 0 && e.x - FRONT_X <= W - FRONT_X);
+    if (this.forms[i]?.t > 0) return;   // transformado (Apertura 2009): no tira otros poderes, así se ve bien lo que hace
     this.skillList(i).forEach((sk) => {
       if (!this.skillUnlocked(i, sk)) return;
       if (sk.kind === 'cd') {
