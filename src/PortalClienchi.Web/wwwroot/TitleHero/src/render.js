@@ -1926,9 +1926,10 @@ export class Renderer {
       else { x -= snap(Math.sin(k * Math.PI) * 7); if (this.fx.on && k < 0.5 && Math.random() < 0.5) this.fx.add({ x: mx(x) + 3, y: HERO_MID + rnd(-6, 6), vx: 30, life: 0.15, size: 1, color: 'rgba(200,230,255,0.6)', shape: 'streak', drag: 0 }); }
     }
     const wd = this.wander(i, dt, c.reach < 60);
-    x += wd.off + this.stepAdvance(i, h, dt);
+    const advO = this.stepAdvance(i, h, dt);
+    if (!form) x += wd.off + advO;
     // a distancia: si un enemigo se le viene encima, da un saltito atrás (y vuelve cuando se va)
-    if (c.reach >= 60 && !r.dead) {
+    if (c.reach >= 60 && !r.dead && !form) {
       const near = g.enemies.some((e) => e.hp > 0 && e.x - g.heroX(i) < 34 && !ENEMY_RANGE[e.kind]);
       const ev = this.evade.get(h) || { off: 0, cd: 0 };
       if (near && ev.off > -2 && g.time > ev.cd) { ev.cd = g.time + 2.5; if (this.sprites.hasAnim(h.cls, 'dodge')) this.setAnim(h, 'dodge', g.time); else this.hop.set(h, { t0: g.time, h: 4 }); }
@@ -1974,8 +1975,9 @@ export class Renderer {
     if (kn !== undefined) { const k = (g.time - kn) / 0.22; if (k < 1) x -= snap(3 * Math.sin(k * Math.PI)); }
     let an = this.heroAnim(h, r, skin);
     const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory', 'block', 'dodge'].includes(an.name) || (an.name === 'smoke' && !this.moving);
-    const going = (dashRun || entering || wd.mv || (g.transit > 0 && this.portalStyle !== 'beam') || this.moving || Math.abs(this.advH[i]?.v || 0) > 3) && !r.dead;
-    if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun || entering) && this.sprites.hasAnim(skin, 'run') ? 'run' : 'walk', t0: 0 };
+    const formRun = !!form && Math.abs(g.forms[i].x - x) > 4;   // Apertura 2009: corre de un enemigo al otro
+    const going = (formRun || dashRun || entering || wd.mv || (g.transit > 0 && this.portalStyle !== 'beam') || this.moving || Math.abs(this.advH[i]?.v || 0) > 3) && !r.dead;
+    if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun || entering || formRun) && this.sprites.hasAnim(skin, 'run') ? 'run' : 'walk', t0: 0 };
     (this.heroPos ||= [])[i] = { x, going, run: g.transit > 0 || this.moving || dashRun || entering, dead: !!r.dead, hide: false, arcY };   // para que el aliado invocado lo acompañe
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
     if (an.name === 'smoke' && this.fx.on && skin === 'hunter') {   // el pucho: brasa roja al pitar, nube blanca al soltar y un "?" flotando cuando se queda pensando
@@ -2079,9 +2081,16 @@ export class Renderer {
     // sin silueta blanca: el atlas ya tiene anim "hit"; fallback solo aclara el color del stub
     const looping = an.name === 'idle' || an.name === 'walk' || an.name === 'run';
     const rate = an.name === 'walk' ? (this.moving ? 2.7 : 2.1) : an.name === 'run' ? 2.2 : an.name === 'idle' ? 1.7 : an.name === 'attack' || an.name === 'shoot' || an.name === 'attack2' ? 1.35 : 1;
-    if (form) {   // estela: ecos verdes y humo detrás mientras dura Apertura 2009
-      for (let k = 2; k >= 1; k--) this.sprites.draw(ctx, skin, x - k * (this.moving ? 7 : 4), y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37 - k * 0.05) : g.time - an.t0, rate, alpha: 0.14 * (1 - k / 3) });
-      if (this.fx.on && Math.random() < dt * 6) this.fx.add({ x: mx(x) + 6 + rnd(-2, 2), y: GROUND_Y - rnd(2, 8), vx: rnd(6, 16), vy: -rnd(1, 4), life: rnd(0.4, 0.7), size: 1, color: '#cfd8d2', shape: 'puff' });   // un hilo de humo a los pies, sin tapar al personaje
+    if (form) {   // aura verde alrededor, estela verde al correr y un hilo de humo detrás (sin tapar la camiseta)
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const gl = ctx.createRadialGradient(x, y - 14, 2, x, y - 14, 26);
+      gl.addColorStop(0, `rgba(70,235,120,${0.34 + 0.08 * Math.sin(g.time * 8)})`); gl.addColorStop(0.55, 'rgba(60,210,110,0.16)'); gl.addColorStop(1, 'rgba(60,210,110,0)');
+      ctx.fillStyle = gl; ctx.fillRect(x - 28, y - 44, 56, 56); ctx.restore();
+      for (let k = 3; k >= 1; k--) this.sprites.draw(ctx, skin, x - k * (formRun ? 9 : 3), y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37 - k * 0.04) : g.time - an.t0, rate, alpha: 0.16 * (1 - k / 4) });
+      if (this.fx.on) {
+        if (Math.random() < dt * (formRun ? 60 : 16)) this.fx.add({ x: mx(x) + rnd(2, 12), y: GROUND_Y - rnd(3, 30), vx: rnd(14, 40), life: rnd(0.25, 0.45), size: 1, color: Math.random() < 0.5 ? '#3ec46d' : '#b8ffc8', shape: 'streak', glow: true, drag: 1 });
+        if (Math.random() < dt * 9) this.fx.add({ x: mx(x) + rnd(4, 10), y: GROUND_Y - rnd(2, 10), vx: rnd(8, 20), vy: -rnd(1, 5), life: rnd(0.6, 0.9), size: 2, color: Math.random() < 0.6 ? '#e8eeeb' : '#bcc6c2', shape: 'puff' });   // humo visible pero detrás y abajo: la camiseta queda a la vista
+      }
     }
     if (dashRun && this.fx.on && !pose) for (let k = 3; k >= 1; k--) {   // embestida: ecos detrás, como cuadros de velocidad
       this.sprites.draw(ctx, h.cls, x + lunge - k * 5, y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx, sy: sqy, alpha: 0.28 * (1 - k / 4) });
@@ -2110,7 +2119,6 @@ export class Renderer {
     if (inPortal) return;                       // mientras cruza el portal no se dibujan barra ni auras
     // burbuja de Égida y aura de Bendición
     // (en pixel art, como las sombras: contorno escalonado en la grilla, sin óvalos suaves ni brillos que manchen)
-    if (form) this.pixelOval(x, y - 14, 12, 17, '#3ec46d', '#d6ffd0', 0.18 + 0.06 * Math.sin(g.time * 7 + i), g.time * 5 + i);
     if (g.barrages?.some((b) => b.owner === i) && this.fx.on) {   // Lluvia verde: hojas cayendo por todo el campo y humo verde alrededor del héroe
       if (Math.random() < dt * 14) this.fx.add({ x: rnd(0, W), y: -4, vx: rnd(-14, 14), vy: rnd(40, 70), ay: 0, drag: 0, life: rnd(1.8, 2.6), size: 2, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-5, 5), px: 10 });
       if (Math.random() < dt * 3) this.fx.add({ x: mx(x) + rnd(-12, 12), y: GROUND_Y - rnd(0, 10), vx: rnd(-6, 6), vy: -rnd(4, 12), life: rnd(0.7, 1.1), size: 1, color: Math.random() < 0.5 ? '#cfd8d2' : '#9be39a', shape: 'puff' });

@@ -415,7 +415,7 @@ export class Game {
       this.barrages.push({ owner: i, t: sk.barrage.dur, cd: 0.2, every: sk.barrage.every, mult: sk.barrage.mult, finale: sk.barrage.finale || 0, lvl });
     }
     if (sk.form) {   // Apertura 2009: se vuelve El Taladro un rato, invulnerable, y tira Humo helado sin parar
-      this.forms[i] = { t: sk.form.dur, cd: 0.6, every: sk.form.every, mult: sk.form.mult, finale: sk.form.finale || 0, lvl };
+      this.forms[i] = { t: sk.form.dur, cd: 0.6, every: sk.form.every, mult: sk.form.mult, finale: sk.form.finale || 0, lvl, x: this.heroX(i), home: this.heroX(i), done: new Set() };
       this.emit('formStart', { i, x: this.heroX(i), dur: sk.form.dur });
     }
     if (sk.summon) {   // llega el otro papá: pega por su cuenta durante sk.dur segundos (una invocación por héroe)
@@ -481,15 +481,20 @@ export class Game {
         }
         continue;
       }
-      if (f.cd > 0) continue;
-      const tg = this.enemies.filter((e) => e.hp > 0 && e.x <= W).sort((a, b) => a.x - b.x)[0];
-      if (!tg) { f.cd = 0.2; continue; }
-      f.cd = f.every; this.rt[i].atk = 0.25;
+      // busca a los enemigos de pantalla de a uno (del más lejano al más cercano, de izquierda a derecha en pantalla), corre hasta ellos y les pega
+      const foes = this.enemies.filter((en) => en.hp > 0 && en.x <= W).sort((a2, b2) => b2.x - a2.x);
+      let tg = foes.find((en) => !f.done.has(en));
+      if (!tg && foes.length) { f.done.clear(); tg = foes[0]; }   // ya pasó por todos: arranca otra vuelta
+      const goal = tg ? Math.max(FRONT_X, Math.min(W - 8, tg.x - 16)) : f.home;
+      const dx = goal - f.x, step = Math.min(Math.abs(dx), 260 * dt);
+      f.x += Math.sign(dx) * step;
+      if (!tg || Math.abs(goal - f.x) > 3 || f.cd > 0) continue;
+      f.cd = 0.4; f.done.add(tg); this.rt[i].atk = 0.25;
       const st = this.heroStats(i), crit = this.rng() * 100 < st.crit, mixed = !!st.mix, stype = mixed ? st.elem : 'cold';
       const dmg = st.atk * f.mult * skillMult(f.lvl) * (mixed ? st.atkMult : (st.typeMult.cold || 1)) * (crit ? st.critD : 1) * (0.95 + this.rng() * 0.1);
       this.hitEnemy(tg, dmg, crit, stype, false, st, mixed);
       tg.stun = Math.max(tg.stun || 0, 0.85); tg.stunKind = 'ice'; tg.slow = Math.max(tg.slow || 0, 3);   // control: congela y ralentiza
-      this.emit('formHit', { i, x: this.heroX(i), tx: tg.x, crit, boss: tg.boss });
+      this.emit('formHit', { i, x: f.x, tx: tg.x, crit, boss: tg.boss });
     }
   }
   // Aliados invocados: golpean al enemigo de adelante cada ~0,9 s con una parte del ataque de su dueño
@@ -775,6 +780,7 @@ export class Game {
       r.cd -= dt;
       if (r.inkT > 0) r.inkT -= dt;
       if (r.cd > 0) continue;
+      if (this.forms[i]?.t > 0) { r.cd = 0.2; continue; }   // transformado: no tira tiros comunes, recorre el mapa
       const st = this.heroStats(i);
       // Objetivo: el de cuerpo a cuerpo le pega al más cercano; los de distancia se reparten entre los que están a tiro
       // (antes todos le pegaban al primero y con 2-3 enemigos encima parecía que los demás no recibían nada)
@@ -860,6 +866,8 @@ export class Game {
   }
 
   heroX(i) {
+    const fm = this.forms[i];
+    if (fm && fm.t > 0 && fm.x != null) return fm.x;   // Apertura 2009: recorre el mapa buscando enemigos
     const order = this.heroOrder();
     const idx = order.indexOf(i);
     let x = FRONT_X;

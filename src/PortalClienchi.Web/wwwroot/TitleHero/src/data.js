@@ -6,7 +6,7 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.31';
+export const GAME_VERSION = '3.32';
 export const ASSET_V = 91;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
@@ -157,7 +157,7 @@ export const SKILLS = {
     { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 12, area: 'all', barrage: { dur: 1.2, every: 0.2, mult: 0.2, finale: 2.0 }, unlock: 1,
       text: 'Lanza hojas felices ;): una llovizna de hojitas (20% c/u) y, al final, una hoja gigante que cae y golpea en área a todos (200%).' },
     { id: 'trap', name: 'Apertura 2009', kind: 'cd', cd: 150, area: 'all', form: { dur: 15, every: 0.7, mult: 0.3, finale: 3.0 }, unlock: 20,
-      text: 'Toma la fuerza del campeonato de Julio César: durante 15 s es invulnerable y tira Humo helado que congela a los enemigos casi sin soltarlos (30% de daño). Al terminar, le cae una copa gigante a todos (300%).' },
+      text: 'Toma la fuerza del campeonato de Julio César: durante 15 s es invulnerable y recorre todo el mapa buscando a los enemigos, uno por uno, y los congela con Humo helado (30% de daño cada golpe). Al terminar, le cae una copa gigante a todos (300%).' },
   ],
   chef: [
     { id: 'frying_pan', name: 'Sartenazo', kind: 'cd', cd: 9, dmg: 380, type: 'phys', area: 'single', stun: 0.12, unlock: 1,
