@@ -404,7 +404,6 @@ export class Renderer {
         // papelitos de cancha: verde y blanco, como en un festejo
         for (let k = 0; k < 46; k++) f.later(k * 0.012, () => f.add({ x: sx + rnd(-70, 70), y: GROUND_Y - rnd(40, 70), vx: rnd(-26, 26), vy: rnd(-30, 10), ay: 60, life: rnd(1.1, 1.9), size: 2, color: k % 2 ? '#3ec46d' : '#ffffff', drag: 0.8 }));
         for (let k = 0; k < 14; k++) f.later(k * 0.03, () => f.add({ x: sx + rnd(-8, 8), y: HERO_MID - rnd(0, 14), vx: rnd(-90, 90), vy: -rnd(20, 90), ay: 120, life: rnd(0.9, 1.5), size: 3, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-8, 8), px: 14 }));
-        f.pop('¡APERTURA 2009!', sx, GROUND_Y - 52, '#9cff9c');
       }, 1250);
     });
     g.on('formEnd', ({ x }) => {   // vuelve a ser el especialista: nube de humo y hojas que se llevan el viento
@@ -570,20 +569,13 @@ export class Renderer {
       case 'ranger':
         fx.projectile({ kind: 'arrow', x0: sx - 6, y0: sy, x1: tx, y1: ty, dur: Math.max(0.07, dist / 340), onHit: () => { hit(['#e8e0c0', '#ffffff'], 4, 40); crit(); sfx.play(a.crit ? 'crit' : 'hit'); } });
         sfx.play('shoot'); break;
-      case 'hunter':   // El especialista 420: bocanadas de humo
-        fx.projectile({ kind: 'puff', r: 3, arc: 4, x0: sx - 6, y0: sy - 8, x1: tx, y1: ty, dur: Math.max(0.12, dist / 220), onHit: () => {
-          fx.burst(tx, ty, 6, { speed: 30, colors: ['#cfd8d2', '#8a948f', '#ffffff'], life: 0.5, gravity: -10, size: 2, shape: 'puff' });
-          fx.arc(tx, ty, dir + Math.PI, { r: 7, color: '#cfd8d2', w: 2, span: 1.2, life: 0.16 });
+      case 'hunter':   // El especialista 420: cada tiro es una chala (hoja de cannabis) que va girando, con un poco de humo
+        fx.projectile({ kind: 'leaf', size: 16, spin: 12, v: Math.random() < 0.5 ? 0 : 1, x0: sx - 6, y0: sy - 8, x1: tx, y1: ty, arc: 6, dur: Math.max(0.12, dist / 230), onHit: () => {
+          for (let k = 0; k < 4; k++) fx.add({ x: tx + rnd(-3, 3), y: ty + rnd(-3, 3), vx: rnd(-34, 34), vy: -rnd(10, 36), ay: 90, life: rnd(0.4, 0.7), size: 2, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-9, 9), px: 8 });
+          fx.burst(tx, ty - 2, 3, { speed: 18, colors: ['#cfd8d2', '#8a948f'], life: 0.5, gravity: -12, size: 2, shape: 'puff' });
           crit(); sfx.play(a.crit ? 'crit' : 'hit');
         } });
-        for (let k = 0; k < 3; k++) fx.later(k * 0.05, () => fx.add({ x: sx - 4 + k * 3, y: sy - 10 - k * 2, vx: 10, vy: -8, life: 0.5, size: 1.5, color: '#cfd8d2', shape: 'puff' }));
-        sfx.play('whip'); break;
-      case 'taladro':   // El Taladro: una chala por tiro
-        fx.projectile({ kind: 'leaf', x0: sx - 4, y0: sy - 6, x1: tx, y1: ty, arc: 6, dur: Math.max(0.12, dist / 230), onHit: () => {
-          fx.burst(tx, ty, 8, { speed: 45, colors: ['#3fbf4a', '#7be06a', '#0d3a14'], life: 0.4, gravity: 40, size: 2, shape: 'leaf' });
-          fx.burst(tx, ty - 2, 4, { speed: 20, colors: ['#cfd8d2', '#8a948f'], life: 0.5, gravity: -12, size: 2, shape: 'puff' });
-          crit(); sfx.play(a.crit ? 'crit' : 'hit');
-        } });
+        for (let k = 0; k < 2; k++) fx.later(k * 0.05, () => fx.add({ x: sx - 4 + k * 3, y: sy - 10 - k * 2, vx: 10, vy: -8, life: 0.5, size: 1.5, color: '#cfd8d2', shape: 'puff' }));
         sfx.play('whip'); break;
       case 'sorcerer':
         fx.projectile({ kind: 'aqua', r: 4, arc: 10, x0: sx - 4, y0: sy - 6, x1: tx, y1: ty, dur: Math.max(0.16, dist / 190), onHit: () => {
@@ -872,7 +864,6 @@ export class Renderer {
         for (let k = 0; k < 18; k++) fx.later(k * 0.025, () => fx.add({ x: sx + rnd(-8, 10), y: sy - rnd(0, 14), vx: rnd(-40, 110), vy: -rnd(40, 110), ay: 90, life: rnd(1.0, 1.8), size: 3, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-9, 9), px: 14 }));
         fx.ring(sx, GROUND_Y + 1, { r1: 30, color: '#3fbf4a', life: 0.55, width: 3 });
         fx.later(0.1, () => fx.ring(sx, GROUND_Y + 1, { r1: 52, color: '#9be39a', life: 0.5, width: 2 }));
-        fx.pop('¡LLUVIA VERDE!', sx, GROUND_Y - 50, '#9cff9c');
         break;
       case 'otro_papa':
         party.forEach((px) => { fx.sparkle(px, HERO_MID, ['#ffe27a', '#ffb36a', '#ffffff'], 10, 40); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.5, width: 2 }); });

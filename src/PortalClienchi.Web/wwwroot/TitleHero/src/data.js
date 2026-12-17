@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.22';
-export const ASSET_V = 86;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.23';
+export const ASSET_V = 87;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -34,7 +34,7 @@ export const CLASSES = {
   priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 151, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
               desc: 'Cura al aliado más herido, da +12% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
   hunter:   { name: 'El especialista 420', rank: 'S', hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#7ccf5a', crit: 6, slow: true,
-              desc: 'Tira hojas felices desde lejos: una lluvia verde de hojas y humo que ralentiza y pega fuerte con más crítico. Tranquilo, sin apuro. Su ulti: Apertura 2009, se vuelve El Taladro.' },
+              desc: 'Tira hojas felices desde lejos: cada chala ralentiza al enemigo y pega fuerte con más crítico, y su poder es una ráfaga de hojas. Tranquilo, sin apuro. Su ulti: Apertura 2009, se vuelve El Taladro.' },
   chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 12, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
               dr: 0.15, aggro: 2, party: { goldP: 0.12, atkP: 0.05 },
               desc: 'Cocina para el grupo: sartenazos que aturden y un banquete que cura. Su grupo gana +12% de oro y +5% de ATK.' },
@@ -154,8 +154,8 @@ export const SKILLS = {
       text: 'Rayos del cielo golpean a todos los enemigos (380%).' },
   ],
   hunter: [
-    { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 45, area: 'all', barrage: { dur: 16, every: 0.6, mult: 0.22 }, unlock: 1,
-      text: 'Lanza hojas felices ;) durante 16 s: cada tanto una hoja golpea a un enemigo al azar (22% de su ataque) entre nubes de humo.' },
+    { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 10, area: 'all', barrage: { dur: 3, every: 0.3, mult: 0.4 }, unlock: 1,
+      text: 'Lanza hojas felices ;): una ráfaga de chalas durante 3 s, cada una golpea a un enemigo al azar (40% de su ataque).' },
     { id: 'trap', name: 'Apertura 2009', kind: 'cd', cd: 150, area: 'all', form: { dur: 15, every: 0.7, mult: 0.15 }, unlock: 20,
       text: 'Se convierte en El Taladro durante 15 s: invulnerable, con estela de humo, tirando Humo helado sin parar: casi no hace daño (15%), pero congela y ralentiza a los enemigos para que el grupo aguante.' },
   ],
