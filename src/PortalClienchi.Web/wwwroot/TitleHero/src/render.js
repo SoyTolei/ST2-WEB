@@ -414,10 +414,10 @@ export class Renderer {
         f.ring(sx, GROUND_Y + 1, { r1: 34, color: '#3ec46d', life: 0.6, width: 3 });
         f.later(0.08, () => f.ring(sx, GROUND_Y + 1, { r1: 54, color: '#ffffff', life: 0.55, width: 2 }));
         f.later(0.16, () => f.ring(sx, GROUND_Y + 1, { r1: 78, color: '#3ec46d', life: 0.6, width: 2 }));
-        for (let k = 0; k < 26; k++) f.later(k * 0.018, () => f.add({ x: sx + rnd(-12, 12), y: HERO_MID + rnd(-18, 8), vx: rnd(-60, 60), vy: -rnd(8, 36), life: rnd(0.8, 1.6), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' }));
+        for (let k = 0; k < 10; k++) f.later(k * 0.018, () => f.add({ x: sx + rnd(-12, 12), y: HERO_MID + rnd(-18, 8), vx: rnd(-60, 60), vy: -rnd(8, 36), life: rnd(0.8, 1.6), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' }));
         // papelitos de cancha: verde y blanco, como en un festejo
         for (let k = 0; k < 46; k++) f.later(k * 0.012, () => f.add({ x: sx + rnd(-70, 70), y: GROUND_Y - rnd(40, 70), vx: rnd(-26, 26), vy: rnd(-30, 10), ay: 60, life: rnd(1.1, 1.9), size: 2, color: k % 2 ? '#3ec46d' : '#ffffff', drag: 0.8 }));
-        for (let k = 0; k < 14; k++) f.later(k * 0.03, () => f.add({ x: sx + rnd(-8, 8), y: HERO_MID - rnd(0, 14), vx: rnd(-90, 90), vy: -rnd(20, 90), ay: 120, life: rnd(0.9, 1.5), size: 3, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-8, 8), px: 14 }));
+        for (let k = 0; k < 6; k++) f.later(k * 0.03, () => f.add({ x: sx + rnd(-8, 8), y: HERO_MID - rnd(0, 14), vx: rnd(-90, 90), vy: -rnd(20, 90), ay: 120, life: rnd(0.9, 1.5), size: 3, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-8, 8), px: 14 }));
       }, 1250);
     });
     g.on('formEnd', ({ x }) => {   // vuelve a ser el especialista: nube de humo y hojas que se llevan el viento
@@ -431,10 +431,10 @@ export class Renderer {
       const hh = g.s.heroes[b.i]; if (hh) this.setAnim(hh, 'attack', g.time);
       if (!this.fx.on) return;
       const f = this.fx, sx = mx(b.x) + 4, sy = HERO_MID - 4, tx = mx(b.tx), ty = enemyMid(b.boss), dist = Math.hypot(tx - sx, ty - sy);
-      for (let k = 0; k < 5; k++) f.later(k * 0.03, () => f.add({ x: sx - 4, y: sy + rnd(-3, 3), vx: -rnd(2, 14), vy: -rnd(2, 10), life: rnd(0.5, 0.9), size: 2, color: '#e6f4ff', shape: 'puff' }));
+      for (let k = 0; k < 2; k++) f.later(k * 0.03, () => f.add({ x: sx - 4, y: sy + rnd(-3, 3), vx: -rnd(2, 14), vy: -rnd(2, 10), life: rnd(0.5, 0.9), size: 2, color: '#e6f4ff', shape: 'puff' }));
       f.projectile({ kind: 'puff', r: 4, x0: sx, y0: sy, x1: tx, y1: ty, dur: Math.max(0.1, dist / 230), onHit: () => {
         f.play('ice', tx, ty, { scale: 0.5 });
-        for (let k = 0; k < 9; k++) f.add({ x: tx + rnd(-8, 8), y: ty + rnd(-8, 8), vx: rnd(-26, 26), vy: -rnd(4, 26), life: rnd(0.7, 1.2), size: 3, color: k % 2 ? '#dff3ff' : '#9fd0ff', shape: 'puff' });
+        for (let k = 0; k < 5; k++) f.add({ x: tx + rnd(-6, 6), y: ty + rnd(-6, 6), vx: rnd(-20, 20), vy: -rnd(4, 20), life: rnd(0.6, 1.0), size: 2, color: k % 2 ? '#dff3ff' : '#9fd0ff', shape: 'puff' });
         f.burst(tx, ty, 10, { speed: 50, colors: ['#ffffff', '#7fd0ff', '#cfeeff'], life: 0.5, gravity: 30, size: 1, shape: 'star', glow: true });
         f.ring(tx, GROUND_Y + 1, { r1: 18, color: '#7fd0ff', life: 0.4, width: 2 });
         if (b.crit) f.burst(tx, ty - 2, 5, { speed: 55, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.35, glow: true });
@@ -2066,8 +2066,8 @@ export class Renderer {
     const looping = an.name === 'idle' || an.name === 'walk' || an.name === 'run';
     const rate = an.name === 'walk' ? (this.moving ? 2.7 : 2.1) : an.name === 'run' ? 2.2 : an.name === 'idle' ? 1.7 : an.name === 'attack' || an.name === 'shoot' || an.name === 'attack2' ? 1.35 : 1;
     if (form) {   // estela: ecos verdes y humo detrás mientras dura Apertura 2009
-      for (let k = 4; k >= 1; k--) this.sprites.draw(ctx, skin, x - k * (this.moving ? 7 : 4), y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37 - k * 0.05) : g.time - an.t0, rate, alpha: 0.2 * (1 - k / 5) });
-      if (this.fx.on && Math.random() < dt * 26) this.fx.add({ x: mx(x) - 2 + rnd(-4, 4), y: GROUND_Y - rnd(2, 30), vx: -rnd(6, 24), vy: -rnd(2, 10), life: rnd(0.5, 0.9), size: 2, color: Math.random() < 0.7 ? '#cfd8d2' : '#7be06a', shape: Math.random() < 0.75 ? 'puff' : 'leaf' });
+      for (let k = 2; k >= 1; k--) this.sprites.draw(ctx, skin, x - k * (this.moving ? 7 : 4), y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37 - k * 0.05) : g.time - an.t0, rate, alpha: 0.14 * (1 - k / 3) });
+      if (this.fx.on && Math.random() < dt * 6) this.fx.add({ x: mx(x) + 6 + rnd(-2, 2), y: GROUND_Y - rnd(2, 8), vx: rnd(6, 16), vy: -rnd(1, 4), life: rnd(0.4, 0.7), size: 1, color: '#cfd8d2', shape: 'puff' });   // un hilo de humo a los pies, sin tapar al personaje
     }
     if (dashRun && this.fx.on && !pose) for (let k = 3; k >= 1; k--) {   // embestida: ecos detrás, como cuadros de velocidad
       this.sprites.draw(ctx, h.cls, x + lunge - k * 5, y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx, sy: sqy, alpha: 0.28 * (1 - k / 4) });
@@ -2096,10 +2096,7 @@ export class Renderer {
     if (inPortal) return;                       // mientras cruza el portal no se dibujan barra ni auras
     // burbuja de Égida y aura de Bendición
     // (en pixel art, como las sombras: contorno escalonado en la grilla, sin óvalos suaves ni brillos que manchen)
-    if (form) this.pixelOval(x, y - 14, 12, 17, '#3ec46d', '#d6ffd0', 0.32 + 0.12 * Math.sin(g.time * 7 + i), g.time * 5 + i);
-    if (form) {   // chalas que orbitan alrededor, como un escudo de festejo
-      for (let k = 0; k < 4; k++) { const a = g.time * 2.6 + k * Math.PI / 2; this.fx.drawLeaf(ctx, x + Math.cos(a) * 14, y - 16 + Math.sin(a) * 6, 12, a * 2, 0.95, k); }
-    }
+    if (form) this.pixelOval(x, y - 14, 12, 17, '#3ec46d', '#d6ffd0', 0.18 + 0.06 * Math.sin(g.time * 7 + i), g.time * 5 + i);
     if (g.barrages?.some((b) => b.owner === i) && this.fx.on) {   // Lluvia verde: hojas cayendo por todo el campo y humo verde alrededor del héroe
       if (Math.random() < dt * 14) this.fx.add({ x: rnd(0, W), y: -4, vx: rnd(-14, 14), vy: rnd(40, 70), ay: 0, drag: 0, life: rnd(1.8, 2.6), size: 2, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-5, 5), px: 10 });
       if (Math.random() < dt * 3) this.fx.add({ x: mx(x) + rnd(-12, 12), y: GROUND_Y - rnd(0, 10), vx: rnd(-6, 6), vy: -rnd(4, 12), life: rnd(0.7, 1.1), size: 1, color: Math.random() < 0.5 ? '#cfd8d2' : '#9be39a', shape: 'puff' });

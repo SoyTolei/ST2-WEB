@@ -478,7 +478,7 @@ export class Game {
       const st = this.heroStats(i), crit = this.rng() * 100 < st.crit, mixed = !!st.mix, stype = mixed ? st.elem : 'cold';
       const dmg = st.atk * f.mult * skillMult(f.lvl) * (mixed ? st.atkMult : (st.typeMult.cold || 1)) * (crit ? st.critD : 1) * (0.95 + this.rng() * 0.1);
       this.hitEnemy(tg, dmg, crit, stype, false, st, mixed);
-      tg.stun = Math.min(0.32, Math.max(tg.stun || 0, tg.stun > 0.04 ? 0.06 : 0.3)); tg.stunKind = 'ice'; tg.slow = Math.max(tg.slow || 0, 1.5);   // control: congela y ralentiza
+      tg.stun = Math.max(tg.stun || 0, 0.85); tg.stunKind = 'ice'; tg.slow = Math.max(tg.slow || 0, 3);   // control: congela y ralentiza
       this.emit('formHit', { i, x: this.heroX(i), tx: tg.x, crit, boss: tg.boss });
     }
   }
