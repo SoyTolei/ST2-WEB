@@ -225,8 +225,8 @@ const FOOT_FIX = { ranger: { walk: 3, run: 1, attack: 1, shoot: 1, hit: 1, death
 const DRIFT = -1;   // hacia dónde se va quedando atrás el caído con el avance
 // frase de festejo de cada héroe al vencer a un jefe (la dice su voz japonesa: scripts/bejermancia_voz.py, w_<clase>)
 const VICTORY_JP = { knight: '我らの勝利だ！！', ranger: '見たか、俺の矢を！！', sorcerer: 'ふふっ、当然の結果よ！', priest: 'みんな、よく頑張りました！', hunter: 'まあ、落ち着いていこうぜ。', taladro: 'タラドロ、優勝だ！！', chef: '勝利の宴だぁ！！', fisher: '大物、釣り上げたぞ！！', dad: 'パパは負けない！！' };
-const ULTIS = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net', 'otro_papa', 'vuelta_olimpica'];
-const SKILLS_BY_CLASS = { knight: ['aegis'], ranger: ['arrow_rain'], sorcerer: ['ice_orb'], priest: ['wrath'], hunter: ['trap'], taladro: ['vuelta_olimpica'], chef: ['feast'], fisher: ['net'], dad: ['otro_papa'] };
+const ULTIS = ['aegis', 'arrow_rain', 'ice_orb', 'wrath', 'trap', 'feast', 'net', 'otro_papa'];
+const SKILLS_BY_CLASS = { knight: ['aegis'], ranger: ['arrow_rain'], sorcerer: ['ice_orb'], priest: ['wrath'], hunter: ['trap'], chef: ['feast'], fisher: ['net'], dad: ['otro_papa'] };
 // colores de lo que queda en el piso al morir
 const REMAINS = { skeleton: ['#e6e6d6', '#b8b2a0'], treant: ['#6b4a2a', '#4f8a3a', '#9fd47a'], slime: ['#6fcf6f', '#9fe89f'], jelly: ['#ff7ae6', '#ffd0f4'], mushroom: ['#e05a4a', '#f0e0c0'], golem: ['#8a7a6a', '#5a5048'], crab: ['#e0553a', '#ffb08a'], stonewolf: ['#9a948a', '#6a665e'], ghost: ['#b8d8ff'], lich: ['#e6e6d6', '#7dffb0'], dragon: ['#d03030', '#ffd34a'], titan: ['#4a2a6a', '#c06bff'], leviathan: ['#2a8aff', '#7fd0ff'] };   // jefes más anchos que su lugar en la fila: se dibujan algo más atrás (solo dibujo)
 const HERO_MID = GROUND_Y - 14;
@@ -341,7 +341,7 @@ export class Renderer {
         let an = 'attack';
         if (a.cls === 'chef' && this.sprites.hasAnim('chef', 'attack2')) { this.chefAlt = !this.chefAlt; if (this.chefAlt) an = 'attack2'; }
         // los que disparan arrancan la animación ya cerca del cuadro en que sueltan el tiro, así el proyectil sale cuando el arma dispara
-        const LEAD = { ranger: 0.14, priest: 0.14, sorcerer: 0.14, hunter: 0.18, taladro: 0.18 };
+        const LEAD = { ranger: 0.14, priest: 0.14, sorcerer: 0.14, hunter: 0.18 };
         this.setAnim(h, an, g.time - (LEAD[a.cls] || 0));
         if (CLASSES[a.cls].reach >= 60) this.recoil.set(h, g.time);
         else if (!this.dash.get(h) && a.tx - a.x > 16 && a.cls !== 'dad') this.dash.set(h, { t0: g.time, dist: Math.min(30, a.tx - a.x - 12), wind: 0.1 });   // se arrima al enemigo y vuelve
@@ -391,6 +391,29 @@ export class Renderer {
         if (b.crit) fx.burst(tx, ty - 2, 5, { speed: 55, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.35, glow: true });
       } });
       if (Math.random() < 0.5) fx.add({ x: sx, y: sy - 2, vx: rnd(-6, 10), vy: -rnd(8, 16), life: 0.7, size: 2, color: '#cfd8d2', shape: 'puff' });
+    });
+    g.on('formStart', ({ i, x }) => {   // Apertura 2009: nube de humo y hojas al transformarse
+      const f = this.fx, sx = mx(x);
+      setTimeout(() => {   // después del corte de cine de la ulti
+        f.flash('#c8ffd0', 0.18); f.ring(sx, GROUND_Y + 1, { r1: 30, color: '#3ec46d', life: 0.55, width: 3 });
+        for (let k = 0; k < 22; k++) f.later(k * 0.02, () => f.add({ x: sx + rnd(-10, 10), y: HERO_MID + rnd(-16, 10), vx: rnd(-40, 40), vy: -rnd(6, 30), life: rnd(0.7, 1.4), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' }));
+        f.burst(sx, HERO_MID, 14, { speed: 60, colors: ['#3fbf4a', '#7be06a', '#ffffff', '#ffd34a'], life: 0.9, gravity: 20, size: 2, shape: 'leaf' });
+        sfx.play('wrath');
+      }, 1250);
+    });
+    g.on('formEnd', ({ x }) => {
+      const f = this.fx, sx = mx(x);
+      for (let k = 0; k < 16; k++) f.add({ x: sx + rnd(-8, 8), y: HERO_MID + rnd(-14, 10), vx: rnd(-30, 30), vy: -rnd(4, 20), life: rnd(0.6, 1.1), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' });
+      f.ring(sx, GROUND_Y + 1, { r1: 20, color: '#cfd8d2', life: 0.4, width: 2 });
+    });
+    g.on('formHit', (b) => {   // Humo helado desde El Taladro
+      if (!this.fx.on) return;
+      const f = this.fx, sx = mx(b.x) + 4, sy = HERO_MID - 4, tx = mx(b.tx), ty = enemyMid(b.boss);
+      f.projectile({ kind: 'ice', r: 3, x0: sx, y0: sy, x1: tx, y1: ty, dur: Math.max(0.08, Math.hypot(tx - sx, ty - sy) / 260), onHit: () => {
+        f.play('ice', tx, ty, { scale: 0.45 }); f.burst(tx, ty, 8, { speed: 45, colors: ['#cfeeff', '#7fd0ff', '#ffffff'], life: 0.35, gravity: 30, size: 1, glow: true });
+        f.burst(tx, ty - 2, 3, { speed: 16, colors: ['#cfd8d2', '#8a948f'], life: 0.55, gravity: -12, size: 2, shape: 'puff' });
+        if (b.crit) f.burst(tx, ty - 2, 5, { speed: 55, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.35, glow: true });
+      } });
     });
     g.on('skill', (s) => {
       const h = g.s.heroes[s.hero];
@@ -686,7 +709,7 @@ export class Renderer {
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     // el nombre del poder en japonés, gritado a lo anime (y la clase en kanji, como en la historia)
     const name = { aegis: '絶対防御・聖盾陣！！', arrow_rain: '千本矢・流星雨！！', ice_orb: '氷獄の宝珠！！', wrath: '天罰・神雷！！', trap: 'アペルトゥーラ二〇〇九！！', vuelta_olimpica: '優勝の周回！！', feast: '究極の饗宴！！', net: '大海網・捕縛陣！！', otro_papa: 'もう一人のパパ参上！！' }[id] || '';
-    const cls = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '四二〇', taladro: 'ドリル', chef: '料理人', fisher: '釣り師', dad: 'パパ' }[hero.cls] || '';
+    const cls = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '四二〇', chef: '料理人', fisher: '釣り師', dad: 'パパ' }[hero.cls] || '';
     const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
     const src = (f) => `${base}ui/pose/${hero.cls}/${f}.png?v=${ASSET_V}h2`;
     const el = document.createElement('div');
@@ -714,7 +737,7 @@ export class Renderer {
     const alive = g.s.heroes.filter((h, i) => !g.rt[i]?.dead);
     const host = this.c.parentElement;
     if (!alive.length || !host) return;
-    const KJ = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '四二〇', taladro: 'ドリル', chef: '料理人', fisher: '釣り師', dad: 'パパ' };
+    const KJ = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '四二〇', chef: '料理人', fisher: '釣り師', dad: 'パパ' };
     const solo = alive.length === 1;
     const line = solo ? (VICTORY_JP[alive[0].cls] || '勝利だ！！') : '勝利だーっ！！';
     const label = alive.map((h) => KJ[h.cls] || '').join(' · ') + ' · 勝利';
@@ -941,21 +964,7 @@ export class Renderer {
           fx.ring(P.x, GROUND_Y + 1, { r1: 16, color: '#7fd0ff', life: 0.4, width: 2 }); spark(P, ['#cfeeff', '#7fd0ff', '#ffffff'], 12, 55); stunStars(P, ['#cfeeff', '#7fd0ff'], 1.3); fx.shake(0.7);
         } });
         break;
-      case 'trap':
-        if (P) {
-          fx.burst(P.x, GROUND_Y, 6, { speed: 18, angle: -Math.PI / 2, spread: 1.2, colors: ['#bfc4cc', '#6a6a7a'], life: 0.6, gravity: 40, size: 1 });
-          fx.ring(P.x, GROUND_Y + 1, { r1: 8, color: '#bfc4cc', life: 0.5 });
-          fx.later(0.45, () => fx.play('px_trapsnap', P.x, GROUND_Y + 3, { scale: 0.42 }));   // el cepo se cierra
-          fx.later(0.6, () => {
-            fx.play('pl_ground_blast', P.x, GROUND_Y + 1, { scale: 0.34 });
-            fx.ring(P.x, GROUND_Y + 1, { r1: 34, color: '#ff9a2a', life: 0.4, width: 3 });
-            fx.later(0.07, () => fx.ring(P.x, GROUND_Y + 1, { r1: 56, color: '#ffd34a', life: 0.45, width: 2 }));
-            fx.burst(P.x, GROUND_Y, 16, { speed: 60, angle: -Math.PI / 2, spread: 2.6, colors: ['#8a7a6a', '#c8bca0', '#ff9a2a'], life: 0.7, gravity: 90, size: 1 });
-            fx.burst(P.x, P.y, 20, { speed: 85, colors: ['#ffd34a', '#ff9a2a', '#ffffff', '#bfc4cc'], life: 0.5, gravity: 60, glow: true, size: 2 });
-            T.forEach((t) => spark(t, ['#ffd34a', '#ff9a2a'], 6, 50)); fx.shake(1.3); sfx.play('boom');
-          });
-        }
-        break;
+      case 'trap': break;   // Apertura 2009: el efecto llega con 'formStart'
     }
     T.forEach((tg) => this.flourish(tg.x, tg.y, [col, '#ffffff', col], 1.5, 0));
     if (P) { fx.chroma(P.x, GROUND_Y + 1, 26, 0.5); fx.spiral(P.x, P.y, { n: 12, r: 10, colors: [col, '#ffffff'], life: 0.5 }); }
@@ -1862,9 +1871,11 @@ export class Renderer {
   drawHero(i, dt) {
     const { ctx, g } = this;
     const h = g.s.heroes[i], r = g.rt[i];
-    if (!r || !this.sprites.ensure(h.cls)?.ok) return;
+    const form = g.forms[i]?.t > 0 ? 'taladro' : null;   // Apertura 2009: se ve como El Taladro (otro atlas)
+    const skin = form || h.cls;
+    if (!r || !this.sprites.ensure(skin)?.ok) return;
     const c = CLASSES[h.cls];
-    const hasAtlas = this.sprites.hasAnim(h.cls, 'attack');
+    const hasAtlas = this.sprites.hasAnim(skin, 'attack');
     let x = (this.hx[i] = this.hx[i] === undefined ? g.heroX(i) : smooth(this.hx[i], g.heroX(i), dt, 14));
     // embestida del cuerpo a cuerpo
     let dashRun = false, arcY = 0;
@@ -1928,10 +1939,10 @@ export class Renderer {
     // retroceso al recibir un golpe (se aleja del enemigo y vuelve)
     const kn = this.knock.get(h);
     if (kn !== undefined) { const k = (g.time - kn) / 0.22; if (k < 1) x -= snap(3 * Math.sin(k * Math.PI)); }
-    let an = this.heroAnim(h, r, h.cls);
+    let an = this.heroAnim(h, r, skin);
     const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory', 'block', 'dodge'].includes(an.name);
     const going = (dashRun || entering || wd.mv || (g.transit > 0 && this.portalStyle !== 'beam') || this.moving || Math.abs(this.advH[i]?.v || 0) > 3) && !r.dead;
-    if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun || entering) && this.sprites.hasAnim(h.cls, 'run') ? 'run' : 'walk', t0: 0 };
+    if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun || entering) && this.sprites.hasAnim(skin, 'run') ? 'run' : 'walk', t0: 0 };
     (this.heroPos ||= [])[i] = { x, going, run: g.transit > 0 || this.moving || dashRun || entering, dead: !!r.dead, hide: false, arcY };   // para que el aliado invocado lo acompañe
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
     const stepHz = g.transit > 0 ? 7.5 : an.name === 'run' ? 6 : 4.4;
@@ -2027,6 +2038,10 @@ export class Renderer {
     // sin silueta blanca: el atlas ya tiene anim "hit"; fallback solo aclara el color del stub
     const looping = an.name === 'idle' || an.name === 'walk' || an.name === 'run';
     const rate = an.name === 'walk' ? (this.moving ? 2.7 : 2.1) : an.name === 'run' ? 2.2 : an.name === 'idle' ? 1.7 : an.name === 'attack' || an.name === 'shoot' || an.name === 'attack2' ? 1.35 : 1;
+    if (form) {   // estela: ecos verdes y humo detrás mientras dura Apertura 2009
+      for (let k = 4; k >= 1; k--) this.sprites.draw(ctx, skin, x - k * (this.moving ? 7 : 4), y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37 - k * 0.05) : g.time - an.t0, rate, alpha: 0.2 * (1 - k / 5) });
+      if (this.fx.on && Math.random() < dt * 26) this.fx.add({ x: mx(x) - 2 + rnd(-4, 4), y: GROUND_Y - rnd(2, 30), vx: -rnd(6, 24), vy: -rnd(2, 10), life: rnd(0.5, 0.9), size: 2, color: Math.random() < 0.7 ? '#cfd8d2' : '#7be06a', shape: Math.random() < 0.75 ? 'puff' : 'leaf' });
+    }
     if (dashRun && this.fx.on && !pose) for (let k = 3; k >= 1; k--) {   // embestida: ecos detrás, como cuadros de velocidad
       this.sprites.draw(ctx, h.cls, x + lunge - k * 5, y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx, sy: sqy, alpha: 0.28 * (1 - k / 4) });
     }
@@ -2036,7 +2051,7 @@ export class Renderer {
     if (inPortal) { const a = pose.clipMin ?? -200, b = pose.clipMax ?? W + 200; ctx.beginPath(); ctx.rect(a, -50, b - a, H + 100); ctx.clip(); }
     let dx = x + lunge, dy = y;
     if (pose?.rot) { ctx.translate(snap(x), snap(y - 12)); ctx.rotate(pose.rot); dx = 0; dy = 12; }
-    if (!this.sprites.draw(ctx, h.cls, dx, dy, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx * Math.max(0.06, pose?.bsx ?? 1), sy: sqy })) {
+    if (!this.sprites.draw(ctx, skin, dx, dy, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37) : g.time - an.t0, rate, sx: sqx * Math.max(0.06, pose?.bsx ?? 1), sy: sqy })) {
       const X = dx, F = (a2, b, w, hh, col) => { ctx.fillStyle = col; ctx.fillRect(X + a2, dy + b, w, hh); };
       F(-5, -16, 10, 12, !hasAtlas && r.hit > 0.06 ? '#ffe8c8' : c.color);
       F(-4, -24, 8, 8, '#f1d2b0');
@@ -2054,6 +2069,7 @@ export class Renderer {
     if (inPortal) return;                       // mientras cruza el portal no se dibujan barra ni auras
     // burbuja de Égida y aura de Bendición
     // (en pixel art, como las sombras: contorno escalonado en la grilla, sin óvalos suaves ni brillos que manchen)
+    if (form) this.pixelOval(x, y - 14, 12, 17, '#3ec46d', '#d6ffd0', 0.32 + 0.12 * Math.sin(g.time * 7 + i), g.time * 5 + i);
     if (r.shield > 0) this.pixelOval(x, y - 14, 11, 16, '#7fd0ff', '#cfeeff', 0.5 + 0.2 * Math.sin(g.time * 6 + i), g.time * 6 + i);
     if (g.buff.t > 0) {
       // aura de PixelLab (anillo dorado con rayos que suben); mientras carga, el anillo pixel de antes

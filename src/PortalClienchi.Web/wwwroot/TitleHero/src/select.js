@@ -18,8 +18,7 @@ const LAYOUT = [
   ['sorcerer', 96, 134],
   ['chef', 300, 134],
   ['hunter', 116, 170],
-  ['taladro', 346, 170],
-  ['priest', 296, 190],
+  ['priest', 284, 170],
   ['dad', 200, 194],
 ];
 const rnd = (a, b) => a + Math.random() * (b - a);

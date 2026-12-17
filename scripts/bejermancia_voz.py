@@ -101,7 +101,7 @@ LINES = {
     'h_chef': (E, 'es', '[epic] El cocinero de la Mesa. [confident] Resuelve con lo que haya en la heladera. Y la solución siempre sale caliente.'),
     'h_dad': (E, 'es', '[epic] El padre de la mesa. [confident] Atiende con Pedro en brazos y, cuando el ticket se complica, llama al otro papá. Dos padres, cero tickets en espera.'),
     'h_fisher': (E, 'es', '[epic] Pescador de tickets. [confident] Del mar de pendientes saca justo el que importa. Y tiene un filet de merluza a mano.'),
-    'l11': (N, 'es', 'Nueve héroes para salvar la Mesa.'),
+    'l11': (N, 'es', 'Siete héroes para salvar la Mesa.'),
     'l12': (N, 'es', 'Ningún cliente se queda sin respuesta.'),
     'l13': (N, 'es', '[shouting] ¡Bejermancia!'),
     # ── Finales (14/12): un par de frases al vencer cada acto, y una escena narrada por cada dificultad + el final del juego ──

@@ -107,6 +107,7 @@ export class Game {
     this.rt = this.s.heroes.map(newRt);
     this.summons = [];   // aliados temporales (el Padre de Valentino de la ulti del Padre de Pedro)
     this.barrages = [];  // lluvia de chalas activa
+    this.forms = {};     // Apertura 2009: héroe -> { t, cd, every, mult, lvl } (transformado en El Taladro, invulnerable)
     this.wipeTimer = 0;
     this.s.heroes.forEach((_, i) => { this.rt[i].hp = this.heroStats(i).maxHp; });
   }
@@ -364,7 +365,7 @@ export class Game {
 
   // ---------- Habilidades ----------
   skillList(i) { return SKILLS[this.s.heroes[i].cls] || []; }
-  skillLvl(i, id) { return this.s.heroes[i].skills?.[id] || 1; }
+  skillLvl(i, id) { const k = this.s.heroes[i].skills; return k?.[id] || (id === 'lluvia_chalas' && k?.frost_bolt) || 1; }   // frost_bolt: el viejo Humo helado pasó a ser Lluvia de chalas
   skillUnlocked(i, sk) { return this.s.heroes[i].level >= sk.unlock; }
   buySkill(i, id) {
     const h = this.s.heroes[i], sk = this.skillList(i).find((x) => x.id === id);
@@ -413,6 +414,10 @@ export class Game {
       this.barrages = (this.barrages || []).filter((b) => b.owner !== i);
       this.barrages.push({ owner: i, t: sk.barrage.dur, cd: 0.3, every: sk.barrage.every, mult: sk.barrage.mult, lvl });
     }
+    if (sk.form) {   // Apertura 2009: se vuelve El Taladro un rato, invulnerable, y tira Humo helado sin parar
+      this.forms[i] = { t: sk.form.dur, cd: 0.6, every: sk.form.every, mult: sk.form.mult, lvl };
+      this.emit('formStart', { i, x: this.heroX(i), dur: sk.form.dur });
+    }
     if (sk.summon) {   // llega el otro papá: pega por su cuenta durante sk.dur segundos (una invocación por héroe)
       this.summons = (this.summons || []).filter((sm) => sm.owner !== i);
       this.summons.push({ cls: sk.summon, owner: i, t: sk.dur, cd: 0.9, born: this.time, hitT: -9, mult: 0.8 });
@@ -445,6 +450,23 @@ export class Game {
       this.emit('barrageHit', { owner: b.owner, x: this.heroX(b.owner), tx: e.x, crit, boss: e.boss });
     }
     this.barrages = this.barrages.filter((b) => b.t > 0);
+  }
+  // Apertura 2009: mientras dura, El Taladro tira Humo helado al enemigo más cercano
+  updateForms(dt) {
+    for (const k of Object.keys(this.forms)) {
+      const f = this.forms[k], i = +k;
+      f.t -= dt; f.cd -= dt;
+      if (f.t <= 0 || this.rt[i]?.dead) { delete this.forms[k]; this.emit('formEnd', { i, x: this.heroX(i) }); continue; }
+      if (f.cd > 0) continue;
+      const tg = this.enemies.filter((e) => e.hp > 0 && e.x <= W).sort((a, b) => a.x - b.x)[0];
+      if (!tg) { f.cd = 0.2; continue; }
+      f.cd = f.every; this.rt[i].atk = 0.25;
+      const st = this.heroStats(i), crit = this.rng() * 100 < st.crit, mixed = !!st.mix, stype = mixed ? st.elem : 'cold';
+      const dmg = st.atk * f.mult * skillMult(f.lvl) * (mixed ? st.atkMult : (st.typeMult.cold || 1)) * (crit ? st.critD : 1) * (0.95 + this.rng() * 0.1);
+      this.hitEnemy(tg, dmg, crit, stype, false, st, mixed);
+      tg.stun = Math.min(0.32, Math.max(tg.stun || 0, tg.stun > 0.04 ? 0.02 : 0.12)); tg.stunKind = 'ice';
+      this.emit('formHit', { i, x: this.heroX(i), tx: tg.x, crit, boss: tg.boss });
+    }
   }
   // Aliados invocados: golpean al enemigo de adelante cada ~0,9 s con una parte del ataque de su dueño
   updateSummons(dt) {
@@ -580,14 +602,14 @@ export class Game {
     this.fx = this.fx.filter((f) => f.t < f.life);
 
     this.updateSummons(dt);
-    this.updateBarrages(dt);
+    this.updateBarrages(dt); this.updateForms(dt);
     for (let i = 0; i < heroes.length; i++) {
       const r = this.rt[i];
       r.hit = Math.max(0, r.hit - dt);
       r.atk = Math.max(0, r.atk - dt);
       if (r.burn?.t > 0 && !r.dead) {   // quemadura del elemental de fuego
         r.burn.t -= dt; r.burn.acc = (r.burn.acc || 0) + dt;
-        if (r.burn.acc >= 0.5) { r.burn.acc -= 0.5; r.hp -= r.burn.dps * 0.5; if (r.hp <= 0) { r.hp = 0; r.dead = true; r.reviveT = 8; } }
+        if (r.burn.acc >= 0.5) { r.burn.acc -= 0.5; if (!(this.forms[i]?.t > 0)) r.hp -= r.burn.dps * 0.5; if (r.hp <= 0) { r.hp = 0; r.dead = true; r.reviveT = 8; } }
       }
       if (r.shieldT > 0) { r.shieldT -= dt; if (r.shieldT <= 0) r.shield = 0; }
       // el caído se queda atrás: no revive solo, vuelve al pasar de fase (ver reviveFallen)
@@ -943,6 +965,7 @@ export class Game {
 
   damageHero(i, dmg, kind) {
     const r = this.rt[i];
+    if (this.forms[i]?.t > 0) return;   // Apertura 2009: invulnerable
     const hs = this.heroStats(i);
     const ev = hs?.dodge || 0;
     if (ev > 0 && this.rng() * 100 < ev) { const ss = (this.s.stats ||= {}); ss.dodges = (ss.dodges || 0) + 1; this.emit('dodgeHero', { i, x: this.heroX(i) }); return; }
