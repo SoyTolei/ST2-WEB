@@ -239,7 +239,27 @@ public sealed class TitleHeroRankingRepository
         EnsureColumn(conn, "wipes", "INTEGER NOT NULL DEFAULT 0");   // veces que cayó el grupo (para comparar con justicia)
         MigrateToFiveActs(conn);
         MigrateToSixActs(conn);
+        RepairInflatedProgress(conn);
         ResetForSeason(conn);
+    }
+
+    // Las migraciones de 4 a 5 y de 5 a 6 actos se repetían en cada reinicio del servidor y multiplicaban el progreso (llegaba a miles
+    // de fases y, como el ranking nunca baja, todos quedaban en Tormento). Una sola vez se pone el progreso en cero: cada jugador lo
+    // vuelve a subir con su valor real la próxima vez que juegue.
+    private static void RepairInflatedProgress(SqliteConnection conn)
+    {
+        using var tx = conn.BeginTransaction();
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT value FROM title_hero_meta WHERE key = 'cleared_repair'";
+        if (cmd.ExecuteScalar() is string v && v == "1")
+            return;
+        cmd.CommandText = """
+            UPDATE title_hero_scores SET cleared = 0;
+            INSERT OR REPLACE INTO title_hero_meta (key, value) VALUES ('cleared_repair', '1');
+            """;
+        cmd.ExecuteNonQuery();
+        tx.Commit();
     }
 
     // Temporada nueva: el ranking arranca de cero (una sola vez). Los bloqueados y los nombres puestos por el admin
@@ -271,7 +291,7 @@ public sealed class TitleHeroRankingRepository
         {
             meta.Transaction = tx;
             meta.CommandText = "SELECT value FROM title_hero_meta WHERE key = 'stages_per_difficulty'";
-            if (meta.ExecuteScalar() is string v && v == "60")
+            if (meta.ExecuteScalar() is not string v || v != "50")   // solo si recién pasó por la migración a 5 actos (50); con 60 ya está hecha
                 return;
         }
         using (var up = conn.CreateCommand())
@@ -296,7 +316,7 @@ public sealed class TitleHeroRankingRepository
             meta.CommandText = "CREATE TABLE IF NOT EXISTS title_hero_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)";
             meta.ExecuteNonQuery();
             meta.CommandText = "SELECT value FROM title_hero_meta WHERE key = 'stages_per_difficulty'";
-            if (meta.ExecuteScalar() is string v && v == "50")
+            if (meta.ExecuteScalar() is string v && (v == "50" || v == "60"))   // ya migrado (50 o, después, 60): sin esto se repetía en cada reinicio y el progreso se inflaba
                 return;
         }
         using (var up = conn.CreateCommand())

@@ -49,4 +49,14 @@ public sealed class TitleHeroSeasonTests : IDisposable
         fresh.Submit("guest:c", false, "Caro", 12, 8, 100);
         Assert.Contains(NewRepo().Ranking(50, null, admin: true), r => r.Name == "Caro");
     }
+
+    [Fact]
+    public void Restarting_the_server_does_not_change_anyones_progress()
+    {
+        // las migraciones de 4 a 5 y de 5 a 6 actos se repetían en cada arranque y multiplicaban el progreso
+        var repo = NewRepo();
+        repo.Submit("guest:a", false, "Ana", 100, 40, 5000);
+        for (var i = 0; i < 5; i++) repo = NewRepo();
+        Assert.Equal(100, Assert.Single(repo.Ranking(50, null)).Cleared);
+    }
 }
