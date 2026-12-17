@@ -14,7 +14,7 @@ import { sayLine } from './lore.js';
 import { loadImage, fetchJson } from './loader.js';
 import { snap, setPX, PX } from './px.js';
 
-const LOOPING = (name) => !['sit', 'stand', 'attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory', 'block', 'dodge', 'taunt'].includes(name);
+const LOOPING = (name) => !['sit', 'stand', 'attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'victory', 'block', 'dodge', 'taunt', 'smoke'].includes(name);
 
 // Convierte un JSON de Aseprite/LibreSprite (hash o array) en { tag: {frames:[{x,y,w,h,dur}], loop} }
 function parseAtlas(j) {
@@ -407,6 +407,7 @@ export class Renderer {
       f.ring(sx, GROUND_Y + 1, { r1: 20, color: '#cfd8d2', life: 0.4, width: 2 });
     });
     g.on('formHit', (b) => {   // Humo helado desde El Taladro
+      const hh = g.s.heroes[b.i]; if (hh) this.setAnim(hh, 'attack', g.time);
       if (!this.fx.on) return;
       const f = this.fx, sx = mx(b.x) + 4, sy = HERO_MID - 4, tx = mx(b.tx), ty = enemyMid(b.boss);
       f.projectile({ kind: 'ice', r: 3, x0: sx, y0: sy, x1: tx, y1: ty, dur: Math.max(0.08, Math.hypot(tx - sx, ty - sy) / 260), onHit: () => {
@@ -711,7 +712,7 @@ export class Renderer {
     const name = { aegis: '絶対防御・聖盾陣！！', arrow_rain: '千本矢・流星雨！！', ice_orb: '氷獄の宝珠！！', wrath: '天罰・神雷！！', trap: 'アペルトゥーラ二〇〇九！！', vuelta_olimpica: '優勝の周回！！', feast: '究極の饗宴！！', net: '大海網・捕縛陣！！', otro_papa: 'もう一人のパパ参上！！' }[id] || '';
     const cls = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '四二〇', chef: '料理人', fisher: '釣り師', dad: 'パパ' }[hero.cls] || '';
     const base = typeof this.sprites?.base === 'string' ? this.sprites.base : 'assets/';
-    const src = (f) => `${base}ui/pose/${hero.cls}/${f}.png?v=${ASSET_V}h2`;
+    const src = (f) => `${base}ui/pose/${id === 'trap' ? 'hunter_ult' : hero.cls}/${f}.png?v=${ASSET_V}h2`;   // Apertura 2009: ya con la camiseta de Banfield
     const el = document.createElement('div');
     el.className = 'tbh-ulti';
     el.style.setProperty('--c', color);
@@ -1725,8 +1726,14 @@ export class Renderer {
     if (r.hit > 0.09 && S.hasAnim(key, 'hit')) return { name: 'hit', t0: now - (0.15 - r.hit) };
     const dash = this.dash.get(h);
     if (dash && !dash.arc && !r.dead && now - dash.t0 < (dash.wind || 0.12) && S.hasAnim(key, 'run')) return { name: 'run', t0: dash.t0 };
-    const busy = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'victory', 'block', 'dodge'];
-    if (st && busy.includes(st.name) && now >= st.t0 && now - st.t0 < (S.animLength(key, st.name) || 0.35)) return st;
+    const busy = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'victory', 'block', 'dodge', 'smoke'];
+    if (st && busy.includes(st.name) && now >= st.t0 && now - st.t0 < (S.animLength(key, st.name) || 0.35)) { if (st.name !== 'smoke' && this.smk?.has(h)) this.smk.get(h).idle0 = now; return st; }
+    // el especialista 420 y El Taladro, cuando llevan un rato sin pelear, se distraen con un pucho: aspira y larga el humo
+    if (!this.moving && S.hasAnim(key, 'smoke')) {
+      const sm = (this.smk ||= new Map()), m = sm.get(h) || { idle0: now, next: now + 4 + Math.random() * 4 };
+      sm.set(h, m);
+      if (now > m.idle0 + 2.5 && now >= m.next) { m.next = now + 12 + Math.random() * 10; const s2 = { name: 'smoke', t0: now }; this.as.set(h, s2); return s2; }
+    } else if (this.smk?.has(h)) this.smk.get(h).idle0 = now;
     return { name: this.moving ? (S.hasAnim(key, 'run') ? 'run' : 'walk') : 'idle', t0: 0 };
   }
 
@@ -1945,6 +1952,10 @@ export class Renderer {
     if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun || entering) && this.sprites.hasAnim(skin, 'run') ? 'run' : 'walk', t0: 0 };
     (this.heroPos ||= [])[i] = { x, going, run: g.transit > 0 || this.moving || dashRun || entering, dead: !!r.dead, hide: false, arcY };   // para que el aliado invocado lo acompañe
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
+    if (an.name === 'smoke' && this.fx.on) {   // la fumada: al final larga una nube
+      const k = (g.time - an.t0) / Math.max(0.3, this.sprites.animLength(skin, 'smoke') || 1.5);
+      if (k > 0.5 && k < 0.95 && Math.random() < dt * 22) this.fx.add({ x: mx(x) - 5, y: GROUND_Y - 21 + rnd(-2, 2), vx: -rnd(2, 12), vy: -rnd(6, 16), life: rnd(0.8, 1.5), size: 2 + (Math.random() < 0.4 ? 1 : 0), color: Math.random() < 0.6 ? '#e8ecea' : '#b9c2be', shape: 'puff' });
+    }
     const stepHz = g.transit > 0 ? 7.5 : an.name === 'run' ? 6 : 4.4;
     const stepPh = (g.time + i * 0.37) * stepHz;
     let bob = hasAtlas ? 0 : snap(Math.sin(g.time * 8 + i));
