@@ -392,6 +392,20 @@ export class Renderer {
         if (b.crit) fx.burst(tx, ty - 2, 5, { speed: 55, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.35, glow: true });
       } });
     });
+    g.on('barrageFinale', (b) => {   // Lluvia verde: la hoja gigante cae sobre el grupo de enemigos y estalla en área
+      if (!this.fx.on) return;
+      const fx = this.fx, tx = mx(b.tx), ty = GROUND_Y - 14, xs = b.targets.map((t) => mx(t.x));
+      fx.projectile({ kind: 'leaf', x0: tx, y0: -60, x1: tx, y1: ty, arc: 0, size: 72, spin: 2.2, v: 0, dur: 0.5, onHit: () => {
+        fx.flash('#d8ffd0', 0.14); fx.shake(1.6); sfx.play('boom');
+        fx.ring(tx, GROUND_Y + 1, { r1: 44, color: '#3fbf4a', life: 0.55, width: 4 });
+        fx.later(0.06, () => fx.ring(tx, GROUND_Y + 1, { r1: 74, color: '#9be39a', life: 0.55, width: 3 }));
+        fx.later(0.12, () => fx.ring(tx, GROUND_Y + 1, { r1: 104, color: '#3fbf4a', life: 0.5, width: 2 }));
+        for (let k = 0; k < 22; k++) fx.add({ x: tx + rnd(-16, 16), y: ty + rnd(-10, 6), vx: rnd(-110, 110), vy: -rnd(30, 110), ay: 150, life: rnd(0.7, 1.3), size: 3, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-9, 9), px: 14 });
+        for (let k = 0; k < 12; k++) fx.add({ x: tx + rnd(-22, 22), y: GROUND_Y - rnd(0, 14), vx: rnd(-50, 50), vy: -rnd(6, 30), life: rnd(0.8, 1.4), size: 3, color: k % 3 ? '#cfd8d2' : '#9be39a', shape: 'puff' });
+        xs.forEach((x) => { fx.burst(x, ty, 6, { speed: 55, colors: ['#3fbf4a', '#7be06a', '#ffffff'], life: 0.4, gravity: 40, size: 2, shape: 'leaf' }); fx.ring(x, GROUND_Y + 1, { r1: 16, color: '#3fbf4a', life: 0.35, width: 2 }); });
+        if (b.crit) fx.burst(tx, ty, 8, { speed: 70, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.4, glow: true });
+      } });
+    });
     g.on('formStart', ({ i, x }) => {   // Apertura 2009: se vuelve El Taladro (después del corte de cine de la ulti)
       const f = this.fx, sx = mx(x);
       setTimeout(() => {

@@ -224,6 +224,11 @@ export class Fx {
     ctx.restore();
     return true;
   }
+  // Borra todo lo que está en pantalla (al volver a la pestaña: no se muestra de golpe lo que pasó mientras estaba oculta)
+  clear() {
+    this.p = []; this.proj = []; this.ghosts = []; this.beams = []; this.pops = []; this.sweeps = []; this.chests = [];
+    this.timers = []; this.bolts = []; this.arcs = []; this.lines = [];
+  }
   projectile(o) { if (this.on) this.proj.push({ t: 0, trail: 0, ...o }); }
   beam(x, color, strong) { if (this.on) this.beams.push({ x, color, t: 0, life: strong ? 1.6 : 1.0, strong }); }
   pop(text, x, y, color) { if (this.on) this.pops.push({ text, x, y, color, t: 0, life: 0.85 }); }

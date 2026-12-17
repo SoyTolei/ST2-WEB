@@ -127,7 +127,12 @@ export function mount(container, opts = {}) {
     simLast = now;
     if (!(gap > 0)) return;
     acc += Math.min(gap, BG_MAX_GAP);
+    // si hay que ponerse al día (pestaña oculta o recién vuelta), se simula sin efectos ni sonido: antes todo lo ocurrido
+    // en esos segundos se dibujaba junto al volver (animaciones, cartelitos, cortes de ulti) y parecía que se rompía
+    const fxo = renderer?.fx, quiet = !!fxo && acc > 0.25, fxLevel = fxo?.level, sfxOn = sfx.enabled;
+    if (quiet) { fxo.level = 'off'; sfx.enabled = false; }
     while (acc >= STEP) { game.update(STEP); acc -= STEP; }
+    if (quiet) { fxo.level = fxLevel; sfx.enabled = sfxOn; fxo.clear(); }
     game.s.lastSeen = Date.now();
   };
   if (!offline) {

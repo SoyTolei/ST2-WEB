@@ -412,7 +412,7 @@ export class Game {
     if (sk.buff) this.buff = { atk: sk.buff, t: sk.dur };
     if (sk.barrage) {   // lluvia de chalas: durante sk.barrage.dur segundos, un golpe cada `every` s a un enemigo al azar
       this.barrages = (this.barrages || []).filter((b) => b.owner !== i);
-      this.barrages.push({ owner: i, t: sk.barrage.dur, cd: 0.3, every: sk.barrage.every, mult: sk.barrage.mult, lvl });
+      this.barrages.push({ owner: i, t: sk.barrage.dur, cd: 0.2, every: sk.barrage.every, mult: sk.barrage.mult, finale: sk.barrage.finale || 0, lvl });
     }
     if (sk.form) {   // Apertura 2009: se vuelve El Taladro un rato, invulnerable, y tira Humo helado sin parar
       this.forms[i] = { t: sk.form.dur, cd: 0.6, every: sk.form.every, mult: sk.form.mult, lvl };
@@ -449,7 +449,21 @@ export class Game {
       this.hitEnemy(e, dmg, crit, stype, false, st, mixed);
       this.emit('barrageHit', { owner: b.owner, x: this.heroX(b.owner), tx: e.x, crit, boss: e.boss });
     }
-    this.barrages = this.barrages.filter((b) => b.t > 0);
+    for (const b of this.barrages) {   // la hoja gigante del final: cae y golpea en área a todos los que están en pantalla
+      if (b.t > 0 || !b.finale || this.rt[b.owner]?.dead || !this.s.heroes[b.owner]) continue;
+      const foes = this.enemies.filter((e) => e.hp > 0 && e.x <= W);
+      b.finale = 0;
+      if (!foes.length) continue;
+      const st = this.heroStats(b.owner), crit = this.rng() * 100 < st.crit, mixed = !!st.mix, stype = mixed ? st.elem : 'phys';
+      for (const e of foes) {
+        const dmg = st.atk * 2.0 * skillMult(b.lvl) * (mixed ? st.atkMult : (st.typeMult.phys || 1)) * (crit ? st.critD : 1) * (0.95 + this.rng() * 0.1);
+        this.hitEnemy(e, dmg, crit, stype, false, st, mixed);
+      }
+      const cx = foes.reduce((a, e) => a + e.x, 0) / foes.length;
+      this.emit('barrageFinale', { owner: b.owner, x: this.heroX(b.owner), tx: cx, crit, targets: foes.map((e) => ({ x: e.x, boss: e.boss })) });
+      this.hitstop(0.03);
+    }
+    this.barrages = this.barrages.filter((b) => b.t > 0 || b.finale);
   }
   // Apertura 2009: mientras dura, El Taladro tira Humo helado al enemigo más cercano
   updateForms(dt) {
@@ -1139,7 +1153,7 @@ export class Game {
     const w = c.aggro >= 2 || c.heal ? 0.55 : 0.4;   // tanques y sanadora valoran más la vida
     return Math.pow(Math.max(1, dps), 1 - w) * Math.pow(Math.max(1, st.maxHp), w) * (1 + (m.goldp + m.xpp) * 0.0015);
   }
-  powerWith(i, key, it) { const eq = this.s.heroes[i].equip, prev = eq[key]; eq[key] = it; const p = this.heroPower(i); eq[key] = prev; return p; }
+  powerWith(i, key, it) { const eq = this.s.heroes[i].equip, prev = eq[key]; eq[key] = it; try { return this.heroPower(i); } finally { eq[key] = prev; } }   // (siempre devuelve el casillero a como estaba)
   // cuánto mejora (0.12 = +12 %) al héroe i ponerle este objeto, en el casillero donde más rinde
   itemGain(it, i) {
     const h = this.s.heroes[i];
@@ -1203,8 +1217,7 @@ export class Game {
     s.heroes[heroIdx].equip[key] = it;
     s.inventory.splice(idx, 1);
     if (old) s.inventory.push(old);
-    this.clampHp(heroIdx);
-    this.emit('dirty');
+    try { this.clampHp(heroIdx); } finally { this.emit('dirty'); }
     return true;
   }
   unequip(heroIdx, slot) {

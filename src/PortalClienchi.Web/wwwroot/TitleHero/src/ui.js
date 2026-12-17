@@ -304,7 +304,7 @@ export class UI {
       case 'unlock': g.unlockClass(d.cls); break;
       case 'skill': g.buySkill(+d.hero, d.id); break;
       case 'unequip': g.unequip(+d.hero, d.slot); break;
-      case 'equip': g.equip(+d.id, +d.hero); sfx.play('equip'); break;
+      case 'equip': g.equip(+d.id, +d.hero); sfx.play('equip'); this.selItem = null; this.tip.hidden = true; this.force = true; break;
       case 'sell': g.sell(+d.id); this.selItem = null; sfx.play('sell'); break;
       case 'lock': g.toggleLock(+d.id); break;
       case 'midtab': this.midTab = d.t; break;
@@ -519,14 +519,14 @@ export class UI {
     const g = this.g, it = g.s.inventory.find((x) => x.id === id);
     if (!it) return false;
     if (!g.canEquip(it, hero)) { this.toast(`${esc(CLASSES[g.s.heroes[hero].cls].name)} necesita <b>nivel ${Math.max(it.req || 1, slotUnlockLevel(it.slot))}</b> para usar ${esc(it.name)}.`, 3500); return false; }
-    g.equip(id, hero); sfx.play('equip'); this.selItem = null; this.dirty = true; this.force = true;
+    g.equip(id, hero); sfx.play('equip'); this.selItem = null; this.tip.hidden = true; this.dirty = true; this.force = true;
     return true;
   }
   onDbl(e) {
     const el = e.target.closest('[data-drag]');
     if (!el) return;
     if (el.dataset.drag === 'item') this.tryEquip(+el.dataset.id, this.selHero);
-    else if (el.dataset.drag === 'eq') { this.g.unequip(+el.dataset.hero, el.dataset.slot); this.dirty = true; this.force = true; }
+    else if (el.dataset.drag === 'eq') { this.g.unequip(+el.dataset.hero, el.dataset.slot); this.tip.hidden = true; this.dirty = true; this.force = true; }
   }
 
   onChange(e) {
