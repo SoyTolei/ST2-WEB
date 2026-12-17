@@ -6,7 +6,7 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.26';
+export const GAME_VERSION = '3.27';
 export const ASSET_V = 90;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
@@ -154,8 +154,8 @@ export const SKILLS = {
       text: 'Rayos del cielo golpean a todos los enemigos (380%).' },
   ],
   hunter: [
-    { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 10, area: 'all', barrage: { dur: 3, every: 0.3, mult: 0.4 }, unlock: 1,
-      text: 'Lanza hojas felices ;): una ráfaga de hojitas durante 3 s, cada una golpea a un enemigo al azar (40% de su ataque).' },
+    { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 10, area: 'all', barrage: { dur: 4, every: 0.3, mult: 0.4 }, unlock: 1,
+      text: 'Lanza hojas felices ;): una ráfaga de hojitas durante 4 s, cada una golpea a un enemigo al azar (40% de su ataque).' },
     { id: 'trap', name: 'Apertura 2009', kind: 'cd', cd: 150, area: 'all', form: { dur: 15, every: 0.7, mult: 0.15 }, unlock: 20,
       text: 'Se convierte en El Taladro durante 15 s: invulnerable, con estela de humo, tirando Humo helado sin parar: casi no hace daño (15%), pero congela y ralentiza a los enemigos para que el grupo aguante.' },
   ],
