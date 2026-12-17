@@ -1572,7 +1572,7 @@ export class Game {
     merged.heroes.forEach((h) => { merged.unlocked[h.cls] = true; });
     if (merged.heroes.length) FREE_CLASSES.forEach((c) => { merged.unlocked[c] = true; });   // partidas viejas: el Pescador pasó a ser inicial
     // 17/12: el equipo del especialista 420 pasó a ser todo de temática 420 (los objetos viejos se renombran, con el mismo nivel y stats)
-    const OLD = { 'Pipa de vidrio': 'Porro encendido', 'Zippo': 'Picador 420', 'Camisa de jean': 'Camisa Hippie', 'Muñequeras': 'Papelillos', 'Bong de Cristal': 'Narguile Cósmico',
+    const OLD = { 'Pipa de vidrio': 'Porro encendido', 'Zippo': 'Picador 420', 'Muñequeras': 'Papelillos', 'Bong de Cristal': 'Narguile Cósmico',
       'Zippo Dorado': 'Hongo Mágico', 'Gorra de la Cosecha': 'Gorra Tie-Dye', 'Camisa de Jean Bordada': 'Camisa Psicodélica', 'Muñequeras de Cáñamo': 'Pipa de Agua de Cristal' };
     const ren = (it) => { if (it && it.cls === 'hunter') { if (OLD[it.name]) it.name = OLD[it.name]; if (OLD[it.icon]) it.icon = OLD[it.icon]; } };
     (merged.inventory || []).forEach(ren);
