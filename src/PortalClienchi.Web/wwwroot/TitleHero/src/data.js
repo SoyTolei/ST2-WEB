@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.25';
-export const ASSET_V = 89;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.26';
+export const ASSET_V = 90;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -326,7 +326,7 @@ export const CLASS_LOOT = {
   ranger:   { weapon: ['Arco'], shield: ['Carcaj'], helmet: ['Capucha'], armor: ['Cota'], gloves: ['Manoplas'], boots: ['Botas'] },
   sorcerer: { weapon: ['Bastón'], shield: ['Grimorio'], helmet: ['Caperuza'], armor: ['Túnica'], gloves: ['Mitones'], boots: ['Sandalias'] },
   priest:   { weapon: ['Báculo'], shield: ['Égida'], helmet: ['Velo', 'Corona'], armor: ['Alba'], gloves: ['Guantes'], boots: ['Sandalias'] },
-  hunter:   { weapon: ['Cigarro Feliz'], shield: ['Molinillo Feliz'], helmet: ['Gorra crema'], armor: ['Camisa Hippie', 'Camisa de jean', 'Remera negra con hojita', 'Camisa de lino', 'Camisa escocesa verde'], gloves: ['Papelitos Felices'], boots: ['Vans'] },
+  hunter:   { weapon: ['Cigarro Feliz'], shield: ['Picador 420'], helmet: ['Gorra crema'], armor: ['Camisa Hippie', 'Camisa de jean', 'Remera Feliz', 'Camisa de lino', 'Camisa escocesa verde'], gloves: ['Papelillos'], boots: ['Vans'] },
   chef:     { weapon: ['Sartén', 'Cucharón'], shield: ['Tapa de olla'], helmet: ['Gorro de chef'], armor: ['Delantal'], gloves: ['Manoplas'], boots: ['Botas'] },
   dad:      { weapon: ['Chancleta'], shield: ['Cochecito'], helmet: ['Gorra de papá'], armor: ['Camisa de asado'], gloves: ['Guantes de parrilla'], boots: ['Ojotas con medias'] },
   fisher:   { weapon: ['Caña', 'Caña de mar'], shield: ['Reel', 'Red'], helmet: ['Gorro de pesca'], armor: ['Chaleco de pesca'], gloves: ['Manoplas'], boots: ['Botas de goma'] },
@@ -562,8 +562,8 @@ const FORGE_RAW = [
   ['sorcerer', 'armor', 'Túnica del Eclipse', 'coldp hpp atkp'], ['sorcerer', 'gloves', 'Mitones de Chispa', 'lightp crit'], ['sorcerer', 'boots', 'Sandalias de Brasa', 'firep hpp'],
   ['priest', 'weapon', 'Báculo del Amanecer', 'lightp atkp cast'], ['priest', 'shield', 'Égida Bendecida', 'lightp hpp'], ['priest', 'helmet', 'Corona de Luz', 'lightp xpp'],
   ['priest', 'armor', 'Alba del Santuario', 'hpp lightp cast'], ['priest', 'gloves', 'Guantes de Plegaria', 'cast hpp'], ['priest', 'boots', 'Sandalias del Peregrino', 'lightp cast'],
-  ['hunter', 'weapon', 'Pipa Cósmica', 'coldp crit critd'], ['hunter', 'shield', 'Hongo Mágico', 'firep critd'], ['hunter', 'helmet', 'Gorra Tie-Dye', 'physp crit'],
-  ['hunter', 'armor', 'Camisa Psicodélica', 'physp hpp crit'], ['hunter', 'gloves', 'Burbujero de Cristal', 'crit critd'], ['hunter', 'boots', 'Vans Edición Humo', 'physp cast'],
+  ['hunter', 'weapon', 'Narguile Cósmico', 'coldp crit critd'], ['hunter', 'shield', 'Hongo Mágico', 'firep critd'], ['hunter', 'helmet', 'Gorra Tie-Dye', 'physp crit'],
+  ['hunter', 'armor', 'Camisa Psicodélica', 'physp hpp crit'], ['hunter', 'gloves', 'Pipa de Agua', 'crit critd'], ['hunter', 'boots', 'Vans Edición Humo', 'physp cast'],
   ['chef', 'weapon', 'Sartén del Chef Ardiente', 'firep atkp hpp'], ['chef', 'shield', 'Tapa de Olla Reforzada', 'physp hpp'], ['chef', 'helmet', 'Gorro del Maestro Cocinero', 'firep xpp'],
   ['chef', 'armor', 'Delantal de Banquete', 'hpp firep atkp'], ['chef', 'gloves', 'Guantes de Horno', 'firep crit'], ['chef', 'boots', 'Zuecos de Cocina', 'physp hpp'],
   ['fisher', 'weapon', 'Caña del Mar Profundo', 'coldp atkp critd'], ['fisher', 'shield', 'Red de Marea', 'coldp hpp'], ['fisher', 'helmet', 'Gorro de Capitán', 'coldp xpp'],
