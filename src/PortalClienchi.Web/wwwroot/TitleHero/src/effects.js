@@ -1,6 +1,6 @@
 // Sistema de efectos visuales liviano (Canvas 2D): partículas, proyectiles, anillos, haces de luz, fantasmas de muerte,
 // sacudida de cámara y destello. Todas las coordenadas son de pantalla (ya espejadas).
-import { W, H, TOP, VIEW_H, GROUND_Y } from './data.js';
+import { W, H, TOP, VIEW_H, GROUND_Y, ASSET_V } from './data.js';
 import { drawDigits } from './digits.js';
 import { tinyText } from './tinyfont.js';
 import { loadImage, fetchJson } from './loader.js';
@@ -80,6 +80,8 @@ export class Fx {
     this.sweeps = [];
     this.chests = [];
     this.level = 'high'; // siempre alto
+    // chalas de PixelLab (hoja de cannabis de 24 px, dos variantes): proyectiles y hojas que caen
+    this.leafImgs = ['a', 'b'].map((k) => { const im = new Image(); loadImage(`assets/fx/chala_${k}.png?v=${ASSET_V}`, im); return im; });
   }
 
   // Registra un atlas de VFX (PNG + JSON estilo Aseprite / PixelLab game-pack). No se pide enseguida: se carga
@@ -211,6 +213,17 @@ export class Fx {
     this.chests.push({ x: worldX, color, state: 'wait', t: 0, age: 0, life: 1.25, ph: Math.random() * 6 });
   }
 
+  // Dibuja una chala (imagen) centrada en x,y: size en px, rot en radianes (de a 1/16 de vuelta: sin bordes borrosos)
+  drawLeaf(ctx, x, y, size = 24, rot = 0, alpha = 1, variant = 0) {
+    const im = this.leafImgs?.[variant % 2];
+    if (!im || !im.complete || !im.naturalWidth) return false;
+    const st = Math.PI / 8;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false;
+    ctx.translate(snap(x), snap(y)); ctx.rotate(Math.round(rot / st) * st);
+    ctx.drawImage(im, -size / 2, -size / 2, size, size);
+    ctx.restore();
+    return true;
+  }
   projectile(o) { if (this.on) this.proj.push({ t: 0, trail: 0, ...o }); }
   beam(x, color, strong) { if (this.on) this.beams.push({ x, color, t: 0, life: strong ? 1.6 : 1.0, strong }); }
   pop(text, x, y, color) { if (this.on) this.pops.push({ text, x, y, color, t: 0, life: 0.85 }); }
@@ -361,13 +374,10 @@ export class Fx {
         ctx.fillStyle = '#8a3030'; ctx.fillRect(-7, -2, 3, 4);
         ctx.fillStyle = '#e8eef8'; ctx.fillRect(3, -1, 3, 2);
         ctx.restore();
-      } else if (pr.kind === 'leaf') {   // una chala volando: hoja de siete puntas que gira
-        const f = Math.floor(performance.now() / 70) % 8;
-        ctx.save(); ctx.translate(snap(pr.x), snap(pr.y)); ctx.rotate(f * Math.PI / 4);
-        ctx.fillStyle = '#0d3a14'; ctx.fillRect(-3, -1, 7, 3); ctx.fillRect(-1, -3, 3, 7);
-        ctx.fillStyle = '#3fbf4a'; ctx.fillRect(-2, 0, 5, 1); ctx.fillRect(0, -2, 1, 5); ctx.fillRect(-1, -1, 3, 3);
-        ctx.fillStyle = '#9cff8a'; ctx.fillRect(0, 0, 1, 1);
-        ctx.restore();
+      } else if (pr.kind === 'leaf') {   // una chala (hoja de cannabis de PixelLab) volando y girando
+        if (!this.drawLeaf(ctx, pr.x, pr.y, pr.size || 16, pr.t * (pr.spin || 14), 1, pr.v || 0)) {
+          ctx.fillStyle = '#3fbf4a'; ctx.fillRect(snap(pr.x) - 2, snap(pr.y) - 2, 4, 4);
+        }
       } else if (pr.kind === 'puff') {   // bocanada de humo
         const r = pr.r || 3;
         ctx.save(); ctx.globalAlpha = 0.85;
@@ -435,10 +445,12 @@ export class Fx {
         ctx.fillRect(snap(q.x) - s, snap(q.y), s * 2 + 1, 1); ctx.fillRect(snap(q.x), snap(q.y) - s, 1, s * 2 + 1);
       } else if (q.shape === 'streak') {
         ctx.fillStyle = q.color; ctx.fillRect(snap(q.x), snap(q.y), Math.max(2, snap(q.size * 6 * (1 - k * 0.5))), 1);
-      } else if (q.shape === 'leaf') {   // chala chiquita que cae girando
-        const x = snap(q.x), y = snap(q.y), f = Math.floor(q.t * 12) % 2;
-        ctx.fillStyle = '#0d3a14'; ctx.fillRect(x - 1, y - 1, 4, 3);
-        ctx.fillStyle = f ? '#3fbf4a' : '#7be06a'; ctx.fillRect(x, y, 2, 1); ctx.fillRect(x + 1, y - 1, 1, 3);
+      } else if (q.shape === 'leaf') {   // chala que cae girando (imagen de PixelLab; size = lado en px, por defecto 10)
+        const sz = q.px || (q.size >= 3 ? 14 : 10);
+        if (!this.drawLeaf(ctx, q.x, q.y, sz, q.t * (q.spin || 5) + (q.ph || 0), Math.min(1, (1 - k) * 2), (q.v ?? Math.floor(q.ph || 0)) % 2)) {
+          const x = snap(q.x), y = snap(q.y);
+          ctx.fillStyle = '#3fbf4a'; ctx.fillRect(x, y, 2, 2);
+        }
       } else if (q.shape === 'puff') {   // humo: círculo gris que crece y se apaga
         const r = Math.max(1, Math.round(q.size * (1 + k * 1.6)));
         ctx.fillStyle = q.color; ctx.fillRect(snap(q.x) - r, snap(q.y) - r + 1, r * 2, r * 2 - 2); ctx.fillRect(snap(q.x) - r + 1, snap(q.y) - r, r * 2 - 2, r * 2);

@@ -382,37 +382,48 @@ export class Renderer {
     g.on('levelup', (h) => this.hop.set(h, { t0: g.time, h: 7 }));
     // al pasar de fase: saltito y, si el héroe tiene, su animación de festejo
     g.on('stage', () => g.s.heroes.forEach((h, i) => { if (this.sprites.hasAnim(h.cls, 'victory')) this.setAnim(h, 'victory', g.time + i * 0.08); else this.hop.set(h, { t0: g.time + i * 0.08, h: 5 }); }));
-    g.on('barrageHit', (b) => {
+    g.on('barrageHit', (b) => {   // Lluvia verde: una chala cae del cielo sobre el enemigo y estalla en hojas y humo
       if (!this.fx.on) return;
-      const fx = this.fx, sx = mx(b.x) + rnd(-3, 3), sy = HERO_MID - 4, tx = mx(b.tx), ty = enemyMid(b.boss);
-      fx.projectile({ kind: 'leaf', x0: sx, y0: sy, x1: tx, y1: ty, arc: 10 + Math.random() * 14, dur: Math.max(0.15, Math.hypot(tx - sx, ty - sy) / 210), onHit: () => {
-        fx.burst(tx, ty, 6, { speed: 38, colors: ['#3fbf4a', '#7be06a', '#0d3a14'], life: 0.4, gravity: 40, size: 2, shape: 'leaf' });
-        fx.burst(tx, ty - 2, 3, { speed: 18, colors: ['#cfd8d2', '#8a948f'], life: 0.55, gravity: -12, size: 2, shape: 'puff' });
+      const fx = this.fx, tx = mx(b.tx), ty = enemyMid(b.boss), x0 = tx + rnd(-26, 26), y0 = ty - rnd(110, 150);
+      fx.projectile({ kind: 'leaf', x0, y0, x1: tx, y1: ty, arc: 0, size: 22, spin: rnd(7, 14), v: Math.random() < 0.5 ? 0 : 1, dur: 0.34, onHit: () => {
+        for (let k = 0; k < 6; k++) fx.add({ x: tx + rnd(-4, 4), y: ty + rnd(-4, 4), vx: rnd(-46, 46), vy: -rnd(18, 50), ay: 110, life: rnd(0.5, 0.9), size: 2, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-9, 9), px: 10 });
+        fx.burst(tx, ty - 2, 4, { speed: 20, colors: ['#cfd8d2', '#8a948f', '#9be39a'], life: 0.7, gravity: -14, size: 2, shape: 'puff' });
+        fx.ring(tx, GROUND_Y + 1, { r1: 12, color: '#3fbf4a', life: 0.3, width: 2 });
         if (b.crit) fx.burst(tx, ty - 2, 5, { speed: 55, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.35, glow: true });
       } });
-      if (Math.random() < 0.5) fx.add({ x: sx, y: sy - 2, vx: rnd(-6, 10), vy: -rnd(8, 16), life: 0.7, size: 2, color: '#cfd8d2', shape: 'puff' });
     });
-    g.on('formStart', ({ i, x }) => {   // Apertura 2009: nube de humo y hojas al transformarse
+    g.on('formStart', ({ i, x }) => {   // Apertura 2009: se vuelve El Taladro (después del corte de cine de la ulti)
       const f = this.fx, sx = mx(x);
-      setTimeout(() => {   // después del corte de cine de la ulti
-        f.flash('#c8ffd0', 0.18); f.ring(sx, GROUND_Y + 1, { r1: 30, color: '#3ec46d', life: 0.55, width: 3 });
-        for (let k = 0; k < 22; k++) f.later(k * 0.02, () => f.add({ x: sx + rnd(-10, 10), y: HERO_MID + rnd(-16, 10), vx: rnd(-40, 40), vy: -rnd(6, 30), life: rnd(0.7, 1.4), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' }));
-        f.burst(sx, HERO_MID, 14, { speed: 60, colors: ['#3fbf4a', '#7be06a', '#ffffff', '#ffd34a'], life: 0.9, gravity: 20, size: 2, shape: 'leaf' });
-        sfx.play('wrath');
+      setTimeout(() => {
+        f.flash('#d8ffd8', 0.22); f.shake(1.4); sfx.play('wrath');
+        f.beam(sx, '#3ec46d', true);   // columna de luz, como un reflector de cancha
+        f.ring(sx, GROUND_Y + 1, { r1: 34, color: '#3ec46d', life: 0.6, width: 3 });
+        f.later(0.08, () => f.ring(sx, GROUND_Y + 1, { r1: 54, color: '#ffffff', life: 0.55, width: 2 }));
+        f.later(0.16, () => f.ring(sx, GROUND_Y + 1, { r1: 78, color: '#3ec46d', life: 0.6, width: 2 }));
+        for (let k = 0; k < 26; k++) f.later(k * 0.018, () => f.add({ x: sx + rnd(-12, 12), y: HERO_MID + rnd(-18, 8), vx: rnd(-60, 60), vy: -rnd(8, 36), life: rnd(0.8, 1.6), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' }));
+        // papelitos de cancha: verde y blanco, como en un festejo
+        for (let k = 0; k < 46; k++) f.later(k * 0.012, () => f.add({ x: sx + rnd(-70, 70), y: GROUND_Y - rnd(40, 70), vx: rnd(-26, 26), vy: rnd(-30, 10), ay: 60, life: rnd(1.1, 1.9), size: 2, color: k % 2 ? '#3ec46d' : '#ffffff', drag: 0.8 }));
+        for (let k = 0; k < 14; k++) f.later(k * 0.03, () => f.add({ x: sx + rnd(-8, 8), y: HERO_MID - rnd(0, 14), vx: rnd(-90, 90), vy: -rnd(20, 90), ay: 120, life: rnd(0.9, 1.5), size: 3, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-8, 8), px: 14 }));
+        f.pop('¡APERTURA 2009!', sx, GROUND_Y - 52, '#9cff9c');
       }, 1250);
     });
-    g.on('formEnd', ({ x }) => {
+    g.on('formEnd', ({ x }) => {   // vuelve a ser el especialista: nube de humo y hojas que se llevan el viento
       const f = this.fx, sx = mx(x);
-      for (let k = 0; k < 16; k++) f.add({ x: sx + rnd(-8, 8), y: HERO_MID + rnd(-14, 10), vx: rnd(-30, 30), vy: -rnd(4, 20), life: rnd(0.6, 1.1), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' });
-      f.ring(sx, GROUND_Y + 1, { r1: 20, color: '#cfd8d2', life: 0.4, width: 2 });
+      for (let k = 0; k < 20; k++) f.add({ x: sx + rnd(-10, 10), y: HERO_MID + rnd(-14, 10), vx: rnd(-40, 40), vy: -rnd(4, 24), life: rnd(0.7, 1.3), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' });
+      for (let k = 0; k < 8; k++) f.add({ x: sx + rnd(-6, 6), y: HERO_MID - rnd(0, 10), vx: rnd(-50, 50), vy: -rnd(10, 40), ay: 40, life: rnd(0.8, 1.3), size: 2, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-6, 6), px: 12 });
+      f.ring(sx, GROUND_Y + 1, { r1: 24, color: '#cfd8d2', life: 0.45, width: 2 });
+      f.flash('#e8ffe8', 0.08);
     });
-    g.on('formHit', (b) => {   // Humo helado desde El Taladro
+    g.on('formHit', (b) => {   // Humo helado: una bola de humo helado que deja estela y congela en una nube de escarcha
       const hh = g.s.heroes[b.i]; if (hh) this.setAnim(hh, 'attack', g.time);
       if (!this.fx.on) return;
-      const f = this.fx, sx = mx(b.x) + 4, sy = HERO_MID - 4, tx = mx(b.tx), ty = enemyMid(b.boss);
-      f.projectile({ kind: 'ice', r: 3, x0: sx, y0: sy, x1: tx, y1: ty, dur: Math.max(0.08, Math.hypot(tx - sx, ty - sy) / 260), onHit: () => {
-        f.play('ice', tx, ty, { scale: 0.45 }); f.burst(tx, ty, 8, { speed: 45, colors: ['#cfeeff', '#7fd0ff', '#ffffff'], life: 0.35, gravity: 30, size: 1, glow: true });
-        f.burst(tx, ty - 2, 3, { speed: 16, colors: ['#cfd8d2', '#8a948f'], life: 0.55, gravity: -12, size: 2, shape: 'puff' });
+      const f = this.fx, sx = mx(b.x) + 4, sy = HERO_MID - 4, tx = mx(b.tx), ty = enemyMid(b.boss), dist = Math.hypot(tx - sx, ty - sy);
+      for (let k = 0; k < 5; k++) f.later(k * 0.03, () => f.add({ x: sx - 4, y: sy + rnd(-3, 3), vx: -rnd(2, 14), vy: -rnd(2, 10), life: rnd(0.5, 0.9), size: 2, color: '#e6f4ff', shape: 'puff' }));
+      f.projectile({ kind: 'puff', r: 4, x0: sx, y0: sy, x1: tx, y1: ty, dur: Math.max(0.1, dist / 230), onHit: () => {
+        f.play('ice', tx, ty, { scale: 0.5 });
+        for (let k = 0; k < 9; k++) f.add({ x: tx + rnd(-8, 8), y: ty + rnd(-8, 8), vx: rnd(-26, 26), vy: -rnd(4, 26), life: rnd(0.7, 1.2), size: 3, color: k % 2 ? '#dff3ff' : '#9fd0ff', shape: 'puff' });
+        f.burst(tx, ty, 10, { speed: 50, colors: ['#ffffff', '#7fd0ff', '#cfeeff'], life: 0.5, gravity: 30, size: 1, shape: 'star', glow: true });
+        f.ring(tx, GROUND_Y + 1, { r1: 18, color: '#7fd0ff', life: 0.4, width: 2 });
         if (b.crit) f.burst(tx, ty - 2, 5, { speed: 55, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.35, glow: true });
       } });
     });
@@ -855,18 +866,14 @@ export class Renderer {
           } }));
         }
         break;
-      case 'lluvia_chalas':   // arranca la lluvia: nube de humo y hojas alrededor; los golpes salen de a uno (evento barrageHit)
-        for (let k = 0; k < 14; k++) fx.later(k * 0.025, () => fx.add({ x: sx + rnd(-10, 12), y: sy + rnd(-14, 6), vx: rnd(-14, 24), vy: -rnd(8, 26), life: rnd(0.6, 1.3), size: 2, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' }));
-        for (let k = 0; k < 10; k++) fx.later(k * 0.03, () => fx.add({ x: sx + rnd(-8, 10), y: sy - rnd(0, 14), vx: rnd(8, 60), vy: -rnd(10, 30), ay: 40, life: rnd(0.8, 1.5), size: 2, color: '#3fbf4a', shape: 'leaf' }));
-        fx.ring(sx, GROUND_Y + 1, { r1: 26, color: '#3fbf4a', life: 0.5, width: 2 });
+      case 'lluvia_chalas':   // arranca la Lluvia verde: estalla un remolino de hojas y humo, y luego llueven chalas por todo el frente (barrageHit)
+        fx.flash('#d8ffd0', 0.1);
+        for (let k = 0; k < 16; k++) fx.later(k * 0.02, () => fx.add({ x: sx + rnd(-10, 12), y: sy + rnd(-14, 6), vx: rnd(-18, 30), vy: -rnd(8, 30), life: rnd(0.7, 1.4), size: 2, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' }));
+        for (let k = 0; k < 18; k++) fx.later(k * 0.025, () => fx.add({ x: sx + rnd(-8, 10), y: sy - rnd(0, 14), vx: rnd(-40, 110), vy: -rnd(40, 110), ay: 90, life: rnd(1.0, 1.8), size: 3, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-9, 9), px: 14 }));
+        fx.ring(sx, GROUND_Y + 1, { r1: 30, color: '#3fbf4a', life: 0.55, width: 3 });
+        fx.later(0.1, () => fx.ring(sx, GROUND_Y + 1, { r1: 52, color: '#9be39a', life: 0.5, width: 2 }));
+        fx.pop('¡LLUVIA VERDE!', sx, GROUND_Y - 50, '#9cff9c');
         break;
-      case 'vuelta_olimpica':   // humo y hojas por todo el frente, como un festejo
-        across(14, (nx, k) => {
-          fx.later(k * 0.025, () => fx.burst(nx, GROUND_Y - 8, 5, { speed: 36, angle: -Math.PI / 2, spread: 1.6, colors: ['#cfd8d2', '#8a948f', '#ffffff'], life: 0.9, gravity: -8, size: 3, shape: 'puff' }));
-          fx.later(k * 0.03, () => fx.burst(nx, GROUND_Y - 14, 4, { speed: 50, angle: -Math.PI / 2, spread: 2, colors: ['#3fbf4a', '#7be06a', '#ffffff', '#ffd34a'], life: 1.0, gravity: 30, size: 2, shape: 'leaf' }));
-        });
-        T.forEach((t) => { fx.play('pl_impact', t.x, t.y, { scale: 0.5 }); fx.ring(t.x, GROUND_Y + 1, { r1: 22, color: '#3fbf4a', life: 0.5, width: 2 }); });
-        fx.flash('#c8ffd0', 0.12); fx.shake(0.8); break;
       case 'otro_papa':
         party.forEach((px) => { fx.sparkle(px, HERO_MID, ['#ffe27a', '#ffb36a', '#ffffff'], 10, 40); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.5, width: 2 }); });
         fx.flash('#ffe9a8', 0.14); break;
@@ -1947,14 +1954,18 @@ export class Renderer {
     const kn = this.knock.get(h);
     if (kn !== undefined) { const k = (g.time - kn) / 0.22; if (k < 1) x -= snap(3 * Math.sin(k * Math.PI)); }
     let an = this.heroAnim(h, r, skin);
-    const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory', 'block', 'dodge'].includes(an.name);
+    const acting = ['attack', 'attack2', 'cast', 'shoot', 'charge', 'trap', 'hit', 'death', 'dead', 'victory', 'block', 'dodge'].includes(an.name) || (an.name === 'smoke' && !this.moving);
     const going = (dashRun || entering || wd.mv || (g.transit > 0 && this.portalStyle !== 'beam') || this.moving || Math.abs(this.advH[i]?.v || 0) > 3) && !r.dead;
     if (going && !acting) an = { name: (g.transit > 0 || this.moving || dashRun || entering) && this.sprites.hasAnim(skin, 'run') ? 'run' : 'walk', t0: 0 };
     (this.heroPos ||= [])[i] = { x, going, run: g.transit > 0 || this.moving || dashRun || entering, dead: !!r.dead, hide: false, arcY };   // para que el aliado invocado lo acompañe
     // pasos: rebote de 1 px por pisada y polvo en los pies (más rápido al correr hacia el portal)
-    if (an.name === 'smoke' && this.fx.on) {   // la fumada: al final larga una nube
-      const k = (g.time - an.t0) / Math.max(0.3, this.sprites.animLength(skin, 'smoke') || 1.5);
-      if (k > 0.5 && k < 0.95 && Math.random() < dt * 22) this.fx.add({ x: mx(x) - 5, y: GROUND_Y - 21 + rnd(-2, 2), vx: -rnd(2, 12), vy: -rnd(6, 16), life: rnd(0.8, 1.5), size: 2 + (Math.random() < 0.4 ? 1 : 0), color: Math.random() < 0.6 ? '#e8ecea' : '#b9c2be', shape: 'puff' });
+    if (an.name === 'smoke' && this.fx.on && skin === 'hunter') {   // el pucho: brasa roja al pitar, nube blanca al soltar y un "?" flotando cuando se queda pensando
+      const k = (g.time - an.t0) / Math.max(0.3, this.sprites.animLength(skin, 'smoke') || 1.8);
+      const mxp = mx(x) - 6, myp = GROUND_Y - 22;
+      if (k > 0.05 && k < 0.55 && Math.random() < dt * 16) this.fx.add({ x: mxp + rnd(-1, 1), y: myp + rnd(-1, 1), vx: -rnd(0, 5), vy: -rnd(4, 12), life: rnd(0.25, 0.5), size: 1, color: Math.random() < 0.5 ? '#ff4a1a' : '#ffb347', glow: true });
+      if (k > 0.05 && k < 0.6 && Math.random() < dt * 7) this.fx.add({ x: mxp - 1, y: myp - 2, vx: -rnd(1, 6), vy: -rnd(8, 16), life: rnd(0.7, 1.1), size: 1, color: '#d8dedc', shape: 'puff' });
+      if (k > 0.55 && k < 0.8 && Math.random() < dt * 26) this.fx.add({ x: mxp - 2, y: myp, vx: -rnd(6, 20), vy: -rnd(4, 14), life: rnd(0.9, 1.5), size: 2 + (Math.random() < 0.4 ? 1 : 0), color: Math.random() < 0.6 ? '#f2f5f4' : '#c5cdca', shape: 'puff' });
+      if (k > 0.78 && !an.q) { an.q = true; this.fx.pop('?', mx(x), GROUND_Y - 40, '#ffe27a'); }
     }
     const stepHz = g.transit > 0 ? 7.5 : an.name === 'run' ? 6 : 4.4;
     const stepPh = (g.time + i * 0.37) * stepHz;
@@ -2081,6 +2092,13 @@ export class Renderer {
     // burbuja de Égida y aura de Bendición
     // (en pixel art, como las sombras: contorno escalonado en la grilla, sin óvalos suaves ni brillos que manchen)
     if (form) this.pixelOval(x, y - 14, 12, 17, '#3ec46d', '#d6ffd0', 0.32 + 0.12 * Math.sin(g.time * 7 + i), g.time * 5 + i);
+    if (form) {   // chalas que orbitan alrededor, como un escudo de festejo
+      for (let k = 0; k < 4; k++) { const a = g.time * 2.6 + k * Math.PI / 2; this.fx.drawLeaf(ctx, x + Math.cos(a) * 14, y - 16 + Math.sin(a) * 6, 12, a * 2, 0.95, k); }
+    }
+    if (g.barrages?.some((b) => b.owner === i) && this.fx.on) {   // Lluvia verde: hojas cayendo por todo el campo y humo verde alrededor del héroe
+      if (Math.random() < dt * 14) this.fx.add({ x: rnd(0, W), y: -4, vx: rnd(-14, 14), vy: rnd(40, 70), ay: 0, drag: 0, life: rnd(1.8, 2.6), size: 2, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-5, 5), px: 10 });
+      if (Math.random() < dt * 3) this.fx.add({ x: mx(x) + rnd(-12, 12), y: GROUND_Y - rnd(0, 10), vx: rnd(-6, 6), vy: -rnd(4, 12), life: rnd(0.7, 1.1), size: 1, color: Math.random() < 0.5 ? '#cfd8d2' : '#9be39a', shape: 'puff' });
+    }
     if (r.shield > 0) this.pixelOval(x, y - 14, 11, 16, '#7fd0ff', '#cfeeff', 0.5 + 0.2 * Math.sin(g.time * 6 + i), g.time * 6 + i);
     if (g.buff.t > 0) {
       // aura de PixelLab (anillo dorado con rayos que suben); mientras carga, el anillo pixel de antes
