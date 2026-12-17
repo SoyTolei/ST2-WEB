@@ -32,7 +32,7 @@ const FACE_ANIM = { knight: 5, ranger: 5, priest: 5, sorcerer: 5, hunter: 5, che
 // resumen de una línea de cada héroe para «Formación y héroes» (las descripciones largas no entraban)
 const PARTY_LINE = {
   knight: 'Tanque cuerpo a cuerpo', ranger: 'Ataque rápido a distancia', sorcerer: 'Magia en área',
-  priest: 'Cura y potencia al grupo', hunter: 'A distancia: lluvia de chalas y la Apertura 2009', chef: 'Tanque que aturde y cura', fisher: 'Ralentiza y pesca más botín', dad: 'Bruiser: golpea con el nene a upa y lo lanza al aire',
+  priest: 'Cura y potencia al grupo', hunter: 'A distancia: lluvia verde y la Apertura 2009', chef: 'Tanque que aturde y cura', fisher: 'Ralentiza y pesca más botín', dad: 'Bruiser: golpea con el nene a upa y lo lanza al aire',
 };
 const SKILL_ART = new Set(['lluvia_chalas', 'vuelta_olimpica', 'shield_charge', 'aegis', 'rapid_fire', 'arrow_rain', 'fireball', 'ice_orb', 'blessing', 'wrath', 'frost_bolt', 'trap', 'frying_pan', 'feast', 'hook', 'net', 'upa_pedro', 'otro_papa']);
 const TABS = [
