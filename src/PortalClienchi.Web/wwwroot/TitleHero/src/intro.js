@@ -11,6 +11,8 @@ const PARTIES = [
   ['knight', 'fisher', 'hunter'],
   ['chef', 'sorcerer', 'fisher'],
   ['knight', 'ranger', 'hunter'],
+  ['taladro', 'sorcerer', 'dad'],
+  ['chef', 'taladro', 'fisher'],
   ['chef', 'priest', 'fisher'],
   ['dad', 'sorcerer', 'priest'],
   ['knight', 'dad', 'ranger'],

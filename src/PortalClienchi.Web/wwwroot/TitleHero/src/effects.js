@@ -361,6 +361,19 @@ export class Fx {
         ctx.fillStyle = '#8a3030'; ctx.fillRect(-7, -2, 3, 4);
         ctx.fillStyle = '#e8eef8'; ctx.fillRect(3, -1, 3, 2);
         ctx.restore();
+      } else if (pr.kind === 'leaf') {   // una chala volando: hoja de siete puntas que gira
+        const f = Math.floor(performance.now() / 70) % 8;
+        ctx.save(); ctx.translate(snap(pr.x), snap(pr.y)); ctx.rotate(f * Math.PI / 4);
+        ctx.fillStyle = '#0d3a14'; ctx.fillRect(-3, -1, 7, 3); ctx.fillRect(-1, -3, 3, 7);
+        ctx.fillStyle = '#3fbf4a'; ctx.fillRect(-2, 0, 5, 1); ctx.fillRect(0, -2, 1, 5); ctx.fillRect(-1, -1, 3, 3);
+        ctx.fillStyle = '#9cff8a'; ctx.fillRect(0, 0, 1, 1);
+        ctx.restore();
+      } else if (pr.kind === 'puff') {   // bocanada de humo
+        const r = pr.r || 3;
+        ctx.save(); ctx.globalAlpha = 0.85;
+        ctx.fillStyle = '#6f7a75'; ctx.fillRect(snap(pr.x - r), snap(pr.y - r + 1), r * 2, r * 2 - 2); ctx.fillRect(snap(pr.x - r + 1), snap(pr.y - r), r * 2 - 2, r * 2);
+        ctx.fillStyle = '#cfd8d2'; ctx.fillRect(snap(pr.x - r + 1), snap(pr.y - r + 1), r, r);
+        ctx.restore();
       } else if (pr.kind === 'toy') {   // juguete de Pedro: cubito de colores que gira (el bebé lo tira)
         const f = Math.floor(performance.now() / 80) % 4, cols = [['#ff5a5a', '#ffd34a'], ['#5ad0ff', '#ffffff'], ['#7aff8a', '#ffd34a'], ['#c06bff', '#ffffff']][(pr.seed || 0) % 4];
         ctx.save(); ctx.translate(snap(pr.x), snap(pr.y)); ctx.rotate(f * Math.PI / 4);
@@ -422,6 +435,13 @@ export class Fx {
         ctx.fillRect(snap(q.x) - s, snap(q.y), s * 2 + 1, 1); ctx.fillRect(snap(q.x), snap(q.y) - s, 1, s * 2 + 1);
       } else if (q.shape === 'streak') {
         ctx.fillStyle = q.color; ctx.fillRect(snap(q.x), snap(q.y), Math.max(2, snap(q.size * 6 * (1 - k * 0.5))), 1);
+      } else if (q.shape === 'leaf') {   // chala chiquita que cae girando
+        const x = snap(q.x), y = snap(q.y), f = Math.floor(q.t * 12) % 2;
+        ctx.fillStyle = '#0d3a14'; ctx.fillRect(x - 1, y - 1, 4, 3);
+        ctx.fillStyle = f ? '#3fbf4a' : '#7be06a'; ctx.fillRect(x, y, 2, 1); ctx.fillRect(x + 1, y - 1, 1, 3);
+      } else if (q.shape === 'puff') {   // humo: círculo gris que crece y se apaga
+        const r = Math.max(1, Math.round(q.size * (1 + k * 1.6)));
+        ctx.fillStyle = q.color; ctx.fillRect(snap(q.x) - r, snap(q.y) - r + 1, r * 2, r * 2 - 2); ctx.fillRect(snap(q.x) - r + 1, snap(q.y) - r, r * 2 - 2, r * 2);
       } else if (q.shape === 'coin') {
         ctx.fillStyle = '#b8860b'; ctx.fillRect(snap(q.x), snap(q.y), 3, 3);
         ctx.fillStyle = (Math.floor(q.t * 10) % 2) ? '#ffe14a' : '#ffd34a'; ctx.fillRect(snap(q.x), snap(q.y), 2, 2);

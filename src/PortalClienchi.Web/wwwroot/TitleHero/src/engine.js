@@ -106,6 +106,7 @@ export class Game {
     this.fx = [];
     this.rt = this.s.heroes.map(newRt);
     this.summons = [];   // aliados temporales (el Padre de Valentino de la ulti del Padre de Pedro)
+    this.barrages = [];  // lluvia de chalas activa
     this.wipeTimer = 0;
     this.s.heroes.forEach((_, i) => { this.rt[i].hp = this.heroStats(i).maxHp; });
   }
@@ -408,6 +409,10 @@ export class Game {
     }
     if (sk.heal) this.rt.forEach((r, j) => { if (!r.dead) { const m = this.heroStats(j).maxHp; r.hp = Math.min(m, r.hp + m * sk.heal); this.pushNum({ k: 'num', x: this.heroX(j), y: 46, text: '+' + Math.round(m * sk.heal), heal: true, t: 0, life: 0.8 }); } });
     if (sk.buff) this.buff = { atk: sk.buff, t: sk.dur };
+    if (sk.barrage) {   // lluvia de chalas: durante sk.barrage.dur segundos, un golpe cada `every` s a un enemigo al azar
+      this.barrages = (this.barrages || []).filter((b) => b.owner !== i);
+      this.barrages.push({ owner: i, t: sk.barrage.dur, cd: 0.3, every: sk.barrage.every, mult: sk.barrage.mult, lvl });
+    }
     if (sk.summon) {   // llega el otro papá: pega por su cuenta durante sk.dur segundos (una invocación por héroe)
       this.summons = (this.summons || []).filter((sm) => sm.owner !== i);
       this.summons.push({ cls: sk.summon, owner: i, t: sk.dur, cd: 0.9, born: this.time, hitT: -9, mult: 0.8 });
@@ -423,6 +428,24 @@ export class Game {
     return true;
   }
 
+  // Lluvia de chalas (El Taladro): golpes sueltos durante unos segundos
+  updateBarrages(dt) {
+    if (!this.barrages?.length) return;
+    for (const b of this.barrages) {
+      b.t -= dt; b.cd -= dt;
+      if (this.rt[b.owner]?.dead || !this.s.heroes[b.owner]) b.t = 0;
+      if (b.t <= 0 || b.cd > 0) continue;
+      const foes = this.enemies.filter((e) => e.hp > 0 && e.x <= W);
+      if (!foes.length) { b.cd = 0.2; continue; }
+      b.cd = b.every;
+      const st = this.heroStats(b.owner), e = foes[Math.floor(this.rng() * foes.length)];
+      const crit = this.rng() * 100 < st.crit, mixed = !!st.mix, stype = mixed ? st.elem : 'phys';
+      const dmg = st.atk * b.mult * skillMult(b.lvl) * (mixed ? st.atkMult : (st.typeMult.phys || 1)) * (crit ? st.critD : 1) * (0.9 + this.rng() * 0.2);
+      this.hitEnemy(e, dmg, crit, stype, false, st, mixed);
+      this.emit('barrageHit', { owner: b.owner, x: this.heroX(b.owner), tx: e.x, crit, boss: e.boss });
+    }
+    this.barrages = this.barrages.filter((b) => b.t > 0);
+  }
   // Aliados invocados: golpean al enemigo de adelante cada ~0,9 s con una parte del ataque de su dueño
   updateSummons(dt) {
     if (!this.summons?.length) return;
@@ -557,6 +580,7 @@ export class Game {
     this.fx = this.fx.filter((f) => f.t < f.life);
 
     this.updateSummons(dt);
+    this.updateBarrages(dt);
     for (let i = 0; i < heroes.length; i++) {
       const r = this.rt[i];
       r.hit = Math.max(0, r.hit - dt);

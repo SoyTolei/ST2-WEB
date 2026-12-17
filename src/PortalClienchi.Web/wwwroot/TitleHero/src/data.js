@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.18';
-export const ASSET_V = 82;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.19';
+export const ASSET_V = 83;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -33,8 +33,11 @@ export const CLASSES = {
               desc: 'Magia en área: 30% de daño a los enemigos pegados al objetivo. Escudo arcano: -15% de daño recibido.' },
   priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 151, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
               desc: 'Cura al aliado más herido, da +12% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
-  hunter:   { name: 'Cazador', rank: 'S', unlock: { stage: 91, gold: 45000 }, hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#e07a5f', crit: 6, slow: true,
-              desc: 'Ballesta y trampas: ralentiza a los enemigos y golpea fuerte con más crítico. Se desbloquea en Pesadilla.' },
+  hunter:   { name: 'El especialista 420', rank: 'S', hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#7ccf5a', crit: 6, slow: true,
+              desc: 'Tira humo desde lejos: ralentiza a los enemigos y pega fuerte con más crítico. Tranquilo, sin apuro. Su ulti: Apertura 2009.' },
+  // 17/12: segundo personaje de Tolei, con la camiseta de Banfield. Mismas stats que el especialista, a distancia; su poder tira chalas por 16 s
+  taladro:  { name: 'El Taladro', rank: 'S', unlock: { stage: 91, gold: 45000 }, hp: 115, atk: 18, spd: 0.85, reach: 120, color: '#3ec46d', crit: 6, slow: true,
+              desc: 'Hincha del Taladro: ataca a distancia y su poder lanza una lluvia de chalas durante 16 s. Con humo, hojas voladoras y mucho aguante. Se desbloquea en Pesadilla.' },
   chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 12, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
               dr: 0.15, aggro: 2, party: { goldP: 0.12, atkP: 0.05 },
               desc: 'Cocina para el grupo: sartenazos que aturden y un banquete que cura. Su grupo gana +12% de oro y +5% de ATK.' },
@@ -47,7 +50,7 @@ export const CLASSES = {
               lifesteal: 0.06, grit: 0.3,
               desc: 'Atiende la guardia con el nene upa: papá golpea con Pedro en brazos y, en el ataque cargado, lo lanza al aire para que caiga sobre el enemigo. Se cura con lo que pega y, cuanto más herido está, menos daño recibe. ¡Papá no se rinde!' },
 };
-export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef', 'dad'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
+export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef', 'dad', 'hunter'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
 export const THIRD_SLOT_STAGE = 60;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
 // Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.
@@ -79,7 +82,7 @@ export const DMG_TYPES = {
 // Daño base de cada clase: tipo del ataque básico y multiplicador de crítico (base 150%)
 export const CLASS_DMG = {
   knight: { type: 'phys', critD: 1.6 }, ranger: { type: 'phys', critD: 1.6 }, sorcerer: { type: 'fire', critD: 1.6 },
-  priest: { type: 'light', critD: 1.6 }, hunter: { type: 'phys', critD: 1.8 },
+  priest: { type: 'light', critD: 1.6 }, hunter: { type: 'phys', critD: 1.8 }, taladro: { type: 'phys', critD: 1.8 },
   chef: { type: 'phys', critD: 1.6 }, fisher: { type: 'cold', critD: 1.6 }, dad: { type: 'phys', critD: 1.6 },
 };
 // Resistencia por tipo de monstruo (0.5 = recibe 50% menos; negativo = débil). Fomenta variar de clases.
@@ -154,10 +157,16 @@ export const SKILLS = {
       text: 'Rayos del cielo golpean a todos los enemigos (380%).' },
   ],
   hunter: [
-    { id: 'frost_bolt', name: 'Virote de escarcha', kind: 'cd', cd: 6, dmg: 480, type: 'cold', area: 'single', stun: 0.12, stunKind: 'ice', unlock: 1,
-      text: '480% de frío y congela al objetivo un instante.' },
-    { id: 'trap', name: 'Trampa explosiva', kind: 'cd', cd: 150, dmg: 900, type: 'phys', area: 'cleave', unlock: 20,
-      text: 'Coloca una trampa que explota en área (900%).' },
+    { id: 'frost_bolt', name: 'Humo helado', kind: 'cd', cd: 6, dmg: 480, type: 'cold', area: 'single', stun: 0.12, stunKind: 'ice', unlock: 1,
+      text: 'Una bocanada de humo helado: 480% de frío y congela al objetivo un instante.' },
+    { id: 'trap', name: 'Apertura 2009', kind: 'cd', cd: 150, dmg: 900, type: 'phys', area: 'cleave', unlock: 20,
+      text: '¡Campeón! Una explosión de festejo en área (900%).' },
+  ],
+  taladro: [
+    { id: 'lluvia_chalas', name: 'Lluvia de chalas', kind: 'cd', cd: 45, area: 'all', barrage: { dur: 16, every: 0.55, mult: 0.45 }, unlock: 1,
+      text: 'Tira chalas durante 16 s: cada medio segundo una hoja golpea a un enemigo al azar (45% de su ataque) entre nubes de humo.' },
+    { id: 'vuelta_olimpica', name: 'Vuelta olímpica', kind: 'cd', cd: 150, dmg: 700, type: 'phys', area: 'all', slow: 1.2, unlock: 20,
+      text: 'Una nube de humo y festejo golpea a todos (700%) y los ralentiza un instante.' },
   ],
   chef: [
     { id: 'frying_pan', name: 'Sartenazo', kind: 'cd', cd: 9, dmg: 380, type: 'phys', area: 'single', stun: 0.12, unlock: 1,
@@ -326,7 +335,8 @@ export const CLASS_LOOT = {
   ranger:   { weapon: ['Arco'], shield: ['Carcaj'], helmet: ['Capucha'], armor: ['Cota'], gloves: ['Manoplas'], boots: ['Botas'] },
   sorcerer: { weapon: ['Bastón'], shield: ['Grimorio'], helmet: ['Caperuza'], armor: ['Túnica'], gloves: ['Mitones'], boots: ['Sandalias'] },
   priest:   { weapon: ['Báculo'], shield: ['Égida'], helmet: ['Velo', 'Corona'], armor: ['Alba'], gloves: ['Guantes'], boots: ['Sandalias'] },
-  hunter:   { weapon: ['Ballesta'], shield: ['Virotes'], helmet: ['Capucha'], armor: ['Cota'], gloves: ['Manoplas'], boots: ['Botas'] },
+  hunter:   { weapon: ['Pipa de vidrio'], shield: ['Zippo'], helmet: ['Gorra crema'], armor: ['Camisa de jean'], gloves: ['Muñequeras'], boots: ['Vans'] },
+  taladro:  { weapon: ['Pelota del Taladro'], shield: ['Bandera verdiblanca'], helmet: ['Gorra del Taladro'], armor: ['Camiseta del Taladro'], gloves: ['Guantes de arquero'], boots: ['Botines'] },
   chef:     { weapon: ['Sartén', 'Cucharón'], shield: ['Tapa de olla'], helmet: ['Gorro de chef'], armor: ['Delantal'], gloves: ['Manoplas'], boots: ['Botas'] },
   dad:      { weapon: ['Chancleta'], shield: ['Cochecito'], helmet: ['Gorra de papá'], armor: ['Camisa de asado'], gloves: ['Guantes de parrilla'], boots: ['Ojotas con medias'] },
   fisher:   { weapon: ['Caña', 'Caña de mar'], shield: ['Reel', 'Red'], helmet: ['Gorro de pesca'], armor: ['Chaleco de pesca'], gloves: ['Manoplas'], boots: ['Botas de goma'] },
@@ -523,6 +533,8 @@ export const PASSIVES = {
              { id: 'p4', name: 'Coraza sagrada', stat: 'dr', per: 0.0096 }, { id: 'p5', name: 'Fe', stat: 'atkP', per: 0.0192 }, { id: 'p6', name: 'Santuario', stat: 'healP', per: 0.048 }],
   hunter:   [{ id: 'h1', name: 'Crítico', stat: 'crit', per: 0.8 }, { id: 'h2', name: 'Fuerza', stat: 'atkP', per: 0.0192 }, { id: 'h3', name: 'Daño crítico', stat: 'critD', per: 0.048 },
              { id: 'h4', name: 'Esquiva', stat: 'dodge', per: 0.4 }, { id: 'h5', name: 'Recarga rápida', stat: 'spdP', per: 0.0144 }, { id: 'h6', name: 'Instinto', stat: 'atkP', per: 0.0336 }],
+  taladro:   [{ id: 't1', name: 'Crítico', stat: 'crit', per: 0.8 }, { id: 't2', name: 'Fuerza', stat: 'atkP', per: 0.0192 }, { id: 't3', name: 'Daño crítico', stat: 'critD', per: 0.048 },
+             { id: 't4', name: 'Esquiva', stat: 'dodge', per: 0.4 }, { id: 't5', name: 'Recarga rápida', stat: 'spdP', per: 0.0144 }, { id: 't6', name: 'Instinto', stat: 'atkP', per: 0.0336 }],
   chef:     [{ id: 'c1', name: 'Buen comer', stat: 'hpP', per: 0.024 }, { id: 'c2', name: 'Sartén pesada', stat: 'atkP', per: 0.0192 }, { id: 'c3', name: 'Delantal', stat: 'dr', per: 0.0096 },
              { id: 'c4', name: 'Bocado', stat: 'killHeal', per: 0.0028 }, { id: 'c5', name: 'Fuego alto', stat: 'cast', per: 0.024 }, { id: 'c6', name: 'Banquete eterno', stat: 'hpP', per: 0.0336 }],
   fisher:   [{ id: 'f1', name: 'Paciencia', stat: 'spdP', per: 0.0144 }, { id: 'f2', name: 'Caña reforzada', stat: 'atkP', per: 0.0192 }, { id: 'f3', name: 'Vida', stat: 'hpP', per: 0.0192 },
@@ -562,8 +574,10 @@ const FORGE_RAW = [
   ['sorcerer', 'armor', 'Túnica del Eclipse', 'coldp hpp atkp'], ['sorcerer', 'gloves', 'Mitones de Chispa', 'lightp crit'], ['sorcerer', 'boots', 'Sandalias de Brasa', 'firep hpp'],
   ['priest', 'weapon', 'Báculo del Amanecer', 'lightp atkp cast'], ['priest', 'shield', 'Égida Bendecida', 'lightp hpp'], ['priest', 'helmet', 'Corona de Luz', 'lightp xpp'],
   ['priest', 'armor', 'Alba del Santuario', 'hpp lightp cast'], ['priest', 'gloves', 'Guantes de Plegaria', 'cast hpp'], ['priest', 'boots', 'Sandalias del Peregrino', 'lightp cast'],
-  ['hunter', 'weapon', 'Ballesta del Trueno Quebrado', 'lightp crit critd'], ['hunter', 'shield', 'Virotes Envenenados', 'physp critd'], ['hunter', 'helmet', 'Capucha del Acechador', 'physp crit'],
-  ['hunter', 'armor', 'Cota de Cuero Negro', 'physp hpp crit'], ['hunter', 'gloves', 'Manoplas del Gatillo', 'crit critd'], ['hunter', 'boots', 'Botas de Emboscada', 'physp cast'],
+  ['hunter', 'weapon', 'Bong de Cristal', 'coldp crit critd'], ['hunter', 'shield', 'Zippo Dorado', 'firep critd'], ['hunter', 'helmet', 'Gorra de la Cosecha', 'physp crit'],
+  ['hunter', 'armor', 'Camisa de Jean Bordada', 'physp hpp crit'], ['hunter', 'gloves', 'Muñequeras de Cáñamo', 'crit critd'], ['hunter', 'boots', 'Vans Edición Humo', 'physp cast'],
+  ['taladro', 'weapon', 'Pelota del Ascenso', 'physp crit critd'], ['taladro', 'shield', 'Bandera del Taladro', 'physp hpp'], ['taladro', 'helmet', 'Gorra del Campeón', 'physp crit'],
+  ['taladro', 'armor', 'Camiseta Apertura 2009', 'physp hpp atkp'], ['taladro', 'gloves', 'Guantes del Arquero', 'crit hpp'], ['taladro', 'boots', 'Botines de la Cuarta', 'physp cast'],
   ['chef', 'weapon', 'Sartén del Chef Ardiente', 'firep atkp hpp'], ['chef', 'shield', 'Tapa de Olla Reforzada', 'physp hpp'], ['chef', 'helmet', 'Gorro del Maestro Cocinero', 'firep xpp'],
   ['chef', 'armor', 'Delantal de Banquete', 'hpp firep atkp'], ['chef', 'gloves', 'Guantes de Horno', 'firep crit'], ['chef', 'boots', 'Zuecos de Cocina', 'physp hpp'],
   ['fisher', 'weapon', 'Caña del Mar Profundo', 'coldp atkp critd'], ['fisher', 'shield', 'Red de Marea', 'coldp hpp'], ['fisher', 'helmet', 'Gorro de Capitán', 'coldp xpp'],

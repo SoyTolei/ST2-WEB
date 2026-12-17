@@ -7,7 +7,7 @@ import { makeSound } from './lore.js';
 import { sfx } from './sfx.js';
 import { getScene } from './ending_data.js';
 
-const ALL_CLS = ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher', 'dad'];
+const ALL_CLS = ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'taladro', 'chef', 'fisher', 'dad'];
 const DIFF_TINT = ['', 'rgba(150,70,255,.20)', 'rgba(255,70,40,.24)', 'rgba(225,225,255,.26)'];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const lerp = (a, b, t) => a + (b - a) * t;

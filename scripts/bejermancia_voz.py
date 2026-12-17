@@ -19,6 +19,7 @@ HEROE_JP = {
     'hunter': 'TzIQexXX85jvFAadkSjj',    # Yuri: seguro y con acento kansai, el rastreador de logs (antes Ryu)
     'chef': 'DOL4zlUH4vnnX1hByxsw',      # Akira: carismático
     'fisher': 'Mv8AjrYZCBkdsmDHNwcB',    # Ishibashi: grave y curtido
+    'taladro': 'xLxgCIYPVr5W7NWfzSax',   # Daisuke: cool y relajado, el Taladro
     'dad': 'Mv8AjrYZCBkdsmDHNwcB',       # El Padre de Pedro: la voz grave del pescador (pelirrojo y cansado)
 }
 # Ajustes por voz. Narrador y fichas en "Creative" (estabilidad 0) y sin etiquetas que oscurezcan: con 0.5 y [ominous]
@@ -56,7 +57,8 @@ LINES = {
     'hj_ranger': (HEROE_JP['ranger'], 'ja', '[shouting] 弓兵、見参！'),
     'hj_sorcerer': (HEROE_JP['sorcerer'], 'ja', '[shouting] 魔女、見参！'),
     'hj_priest': (HEROE_JP['priest'], 'ja', '[shouting] 巫女、見参！'),
-    'hj_hunter': (HEROE_JP['hunter'], 'ja', '[shouting] 狩人、見参！'),
+    'hj_hunter': (HEROE_JP['hunter'], 'ja', '[shouting] 四二〇、見参！'),
+    'hj_taladro': (HEROE_JP['taladro'], 'ja', '[shouting] ドリル、見参！'),
     'hj_chef': (HEROE_JP['chef'], 'ja', '[shouting] 料理人、見参！'),
     'hj_dad': (HEROE_JP['dad'], 'ja', '[shouting] パパ、見参！'),
     'hj_fisher': (HEROE_JP['fisher'], 'ja', '[shouting] 釣り師、見参！'),
@@ -65,7 +67,8 @@ LINES = {
     'w_ranger': (HEROE_JP['ranger'], 'ja', '[excited] 見たか、俺の矢を！！'),
     'w_sorcerer': (HEROE_JP['sorcerer'], 'ja', '[laughs] ふふっ、当然の結果よ！'),
     'w_priest': (HEROE_JP['priest'], 'ja', '[happy] みんな、よく頑張りました！'),
-    'w_hunter': (HEROE_JP['hunter'], 'ja', '[excited] 獲物、仕留めたぜ！！'),
+    'w_hunter': (HEROE_JP['hunter'], 'ja', '[relaxed] まあ、落ち着いていこうぜ。'),
+    'w_taladro': (HEROE_JP['taladro'], 'ja', '[excited] ドリルは止まらない！！'),
     'w_chef': (HEROE_JP['chef'], 'ja', '[shouting] 勝利の宴だぁ！！'),
     'w_dad': (HEROE_JP['dad'], 'ja', '[shouting] パパは負けない！！'),
     'w_fisher': (HEROE_JP['fisher'], 'ja', '[excited] 大物、釣り上げたぞ！！'),
@@ -75,6 +78,7 @@ LINES = {
     'wg_sorcerer': (HEROE_JP['sorcerer'], 'ja', '[shouting] 勝利だーっ！！'),
     'wg_priest': (HEROE_JP['priest'], 'ja', '[shouting] 勝利だーっ！！'),
     'wg_hunter': (HEROE_JP['hunter'], 'ja', '[shouting] 勝利だーっ！！'),
+    'wg_taladro': (HEROE_JP['taladro'], 'ja', '[shouting] 勝利だーっ！！'),
     'wg_chef': (HEROE_JP['chef'], 'ja', '[shouting] 勝利だーっ！！'),
     'wg_dad': (HEROE_JP['dad'], 'ja', '[shouting] 勝利だーっ！！'),
     'wg_fisher': (HEROE_JP['fisher'], 'ja', '[shouting] 勝利だーっ！！'),
@@ -84,6 +88,7 @@ LINES = {
     'ht_sorcerer': (E, 'es', '[epic] Maestra del desinterés y maga de la palabra.'),
     'ht_priest': (E, 'es', '[epic] La voz que calma.'),
     'ht_hunter': (E, 'es', '[epic] Rastreador de logs.'),
+    'ht_taladro': (E, 'es', '[epic] Delantero del Taladro.'),
     'ht_chef': (E, 'es', '[epic] El cocinero de la Mesa.'),
     'ht_dad': (E, 'es', '[epic] El padre de la mesa.'),
     'ht_fisher': (E, 'es', '[epic] Pescador de tickets.'),
@@ -91,11 +96,12 @@ LINES = {
     'h_ranger': (E, 'es', '[epic] Especialista en acceso remoto. [confident] Entra a la pe ce del cliente y resuelve antes de que termine de explicar.'),
     'h_sorcerer': (E, 'es', '[epic] Maestra del desinterés y maga de la palabra. [flatly] Te responde «ajá», y te mata por dentro. [whispers] No preguntes cómo.'),
     'h_priest': (E, 'es', '[epic] La voz que calma. [confident] Con una sola llamada, el cliente más furioso corta agradeciendo.'),
-    'h_hunter': (E, 'es', '[epic] Rastreador de logs. [intense] Sigue un error por mil líneas de log hasta encontrar su guarida.'),
+    'h_hunter': (E, 'es', '[epic] Rastreador de logs. [relaxed] El especialista cuatro veinte: sigue un error por mil líneas de log, sin apurarse, hasta encontrar su guarida.'),
+    'h_taladro': (E, 'es', '[epic] Delantero del Taladro. [confident] Tira chalas durante dieciséis segundos y festeja como en el Apertura dos mil nueve.'),
     'h_chef': (E, 'es', '[epic] El cocinero de la Mesa. [confident] Resuelve con lo que haya en la heladera. Y la solución siempre sale caliente.'),
     'h_dad': (E, 'es', '[epic] El padre de la mesa. [confident] Atiende con Pedro en brazos y, cuando el ticket se complica, llama al otro papá. Dos padres, cero tickets en espera.'),
     'h_fisher': (E, 'es', '[epic] Pescador de tickets. [confident] Del mar de pendientes saca justo el que importa. Y tiene un filet de merluza a mano.'),
-    'l11': (N, 'es', 'Siete héroes para salvar la Mesa.'),
+    'l11': (N, 'es', 'Nueve héroes para salvar la Mesa.'),
     'l12': (N, 'es', 'Ningún cliente se queda sin respuesta.'),
     'l13': (N, 'es', '[shouting] ¡Bejermancia!'),
     # ── Finales (14/12): un par de frases al vencer cada acto, y una escena narrada por cada dificultad + el final del juego ──

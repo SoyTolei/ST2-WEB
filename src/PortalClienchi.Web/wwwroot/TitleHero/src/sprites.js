@@ -12,15 +12,15 @@ export function defaultSprites(base = 'assets/') {
     deathknight: 0.74, lavalord: 0.78, obsidian: 0.65, firewall: 0.76, antivirus: 0.72, voidemp: 0.75, devourer: 0.7 };   // líderes y élites de cada acto (los otros, al armarse)
   const s = {};
   const HERO_SCALE = { chef: 0.48 };
-  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher', 'dad']) s[h] = atlas(h, HERO_SCALE[h]);
+  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'taladro', 'chef', 'fisher', 'dad']) s[h] = atlas(h, HERO_SCALE[h]);
   s.yoel = atlas('yoel', HERO_SCALE.yoel);   // el otro papá de la ulti del Padre de Pedro
   for (const e of ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'skeleton', 'bat', 'ghost', 'spider', 'imp', 'salamander', 'golem', 'hellhound', 'cultist', 'shadow', 'voideye', 'voiddemon', 'crab', 'stonewolf', 'gull', 'jelly', 'drowned', 'scarecrow', 'octopus', 'mimic', 'scorpion', 'echo', 'shaman', 'boar', 'siren', 'hermit', 'skarcher', 'necro', 'firelem', 'brute', 'voidmage', 'voidworm', 'printer', 'crtzombie', 'drone', 'sqlslime', 'serverrack', 'secbot', 'goblinking', 'bear', 'crabking', 'ghostsailor', 'skelking', 'deathknight', 'lavalord', 'obsidian', 'firewall', 'antivirus', 'voidemp', 'devourer']) {
     s['enemy_' + e] = atlas('enemy_' + e, ENEMY_SCALE[e]);
   }
   // fantasmita de cada héroe (PixelLab): flota en vez de estirar el sprite del héroe
-  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher', 'dad']) s['ghost_' + h] = atlas('ghost_' + h, 0.54);   // antes 0.42: quedaban chiquitos y sin detalle
+  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'taladro', 'chef', 'fisher', 'dad']) s['ghost_' + h] = atlas('ghost_' + h, 0.54);   // antes 0.42: quedaban chiquitos y sin detalle
 
-  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher', 'dad']) s['sit_' + h] = atlas('sit_' + h, HERO_SCALE[h]);   // sentados en la fogata (PixelLab)
+  for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'taladro', 'chef', 'fisher', 'dad']) s['sit_' + h] = atlas('sit_' + h, HERO_SCALE[h]);   // sentados en la fogata (PixelLab)
   for (const b of ['treant', 'lich', 'dragon', 'titan', 'leviathan', 'aibukowski']) s['boss_' + b] = atlas('boss_' + b, BOSS_SCALE[b]);
   // mascotas (versión chibi hecha con PixelLab)
   for (const p of ['slime', 'goblin', 'wolf', 'skeleton', 'bat', 'ghost', 'imp', 'golem', 'hellhound']) s['pet_' + p] = atlas('pet_' + p, 0.62);

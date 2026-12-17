@@ -16,13 +16,14 @@ const HEROES = [
   ['sorcerer', 'La', 'Maestra del desinterés y maga de la palabra', ''],
   ['priest', 'La', 'La voz que calma', ''],
   ['hunter', 'El', 'Rastreador de logs', ''],
+  ['taladro', 'El', 'Delantero del Taladro', ''],
   ['chef', 'El', 'El cocinero de la Mesa', ''],
   ['fisher', 'El', 'Pescador de tickets', ''],
   ['dad', 'El', 'El padre de la mesa', ''],
 ];
 // el nombre en japonés que grita la presentación (騎士、見参! = «¡el Caballero ha llegado!»)
 const BOSS_JP = { treant: 'エント長老', leviathan: 'リヴァイアサン', lich: 'リッチ', dragon: '赤竜', titan: '混沌の巨人', aibukowski: 'ブコウスキー' };   // «降臨» = desciende
-const HERO_JP = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '狩人', chef: '料理人', fisher: '釣り師', dad: 'パパ' };
+const HERO_JP = { knight: '騎士', ranger: '弓兵', sorcerer: '魔女', priest: '巫女', hunter: '四二〇', taladro: 'ドリル', chef: '料理人', fisher: '釣り師', dad: 'パパ' };
 // [jefe, escena, nombre, lo que es en el reino]
 const BOSSES = [
   ['treant', '0-2', 'Ent Anciano', 'Ese ticket abierto hace tanto tiempo que echó raíces.'],
@@ -402,7 +403,7 @@ export function playLore({ assets = 'assets/', onDone = () => {} } = {}) {
     el = scene('final', `<div class="tbh-lore-lines slow"></div><div class="tbh-lore-lineup">${HEROES.map(([cls], k) => `${k === 4 ? '<i class="br"></i>' : ''}<img class="${k > 3 ? 'flip' : ''}" style="--i:${k}" alt="" src="${A(`ui/lineup/${cls}.png`)}">`).join('')}</div>`);
     cap = caption(el); cap.classList.add('mid', 'top');
     await wait(1400);
-    await type(cap, 'Siete héroes para salvar <b>la Mesa</b>.', 26, 'l11');
+    await type(cap, 'Nueve héroes para salvar <b>la Mesa</b>.', 26, 'l11');
     await wait(1400);
     const word = 'BEJERMANCIA';
     el.insertAdjacentHTML('beforeend', `<div class="tbh-lore-logo"><div class="tbh-lore-logo-ray"></div><div class="tbh-lore-logo-w">${[...word].map((c, k) => `<span style="--k:${k}">${c}</span>`).join('')}</div><div class="tbh-lore-logo-line"></div></div>`);

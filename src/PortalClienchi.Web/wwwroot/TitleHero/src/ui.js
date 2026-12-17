@@ -28,13 +28,13 @@ const ARM_COLORS = ['#ffd34a', '#4aa3ff', '#ff6b6b', '#5fd35f', '#c06bff', '#cfd
 const stageName = (G) => { const d = Math.floor((G - 1) / STAGES_PER_DIFF), r = (G - 1) % STAGES_PER_DIFF; return `${DIFFICULTIES[d]} ${Math.floor(r / 10) + 1}-${(r % 10) + 1}`; };
 const firstSentence = (s) => s.split('. ')[0].replace(/\.$/, '');
 
-const FACE_ANIM = { knight: 5, ranger: 5, priest: 5, sorcerer: 5, hunter: 5, chef: 5, fisher: 5, dad: 5 };
+const FACE_ANIM = { knight: 5, ranger: 5, priest: 5, sorcerer: 5, hunter: 5, taladro: 5, chef: 5, fisher: 5, dad: 5 };
 // resumen de una línea de cada héroe para «Formación y héroes» (las descripciones largas no entraban)
 const PARTY_LINE = {
   knight: 'Tanque cuerpo a cuerpo', ranger: 'Ataque rápido a distancia', sorcerer: 'Magia en área',
-  priest: 'Cura y potencia al grupo', hunter: 'Ballesta, trampas y crítico', chef: 'Tanque que aturde y cura', fisher: 'Ralentiza y pesca más botín', dad: 'Bruiser: golpea con el nene a upa y lo lanza al aire',
+  priest: 'Cura y potencia al grupo', hunter: 'Humo helado, crítico y la Apertura 2009', taladro: 'A distancia: lluvia de chalas por 16 s', chef: 'Tanque que aturde y cura', fisher: 'Ralentiza y pesca más botín', dad: 'Bruiser: golpea con el nene a upa y lo lanza al aire',
 };
-const SKILL_ART = new Set(['shield_charge', 'aegis', 'rapid_fire', 'arrow_rain', 'fireball', 'ice_orb', 'blessing', 'wrath', 'frost_bolt', 'trap', 'frying_pan', 'feast', 'hook', 'net', 'upa_pedro', 'otro_papa']);
+const SKILL_ART = new Set(['lluvia_chalas', 'vuelta_olimpica', 'shield_charge', 'aegis', 'rapid_fire', 'arrow_rain', 'fireball', 'ice_orb', 'blessing', 'wrath', 'frost_bolt', 'trap', 'frying_pan', 'feast', 'hook', 'net', 'upa_pedro', 'otro_papa']);
 const TABS = [
   // orden pedido por el usuario: Héroe, Mejoras, Runas, Mascotas, Campaña, Ajustes
   ['heroes', 'Héroe'], ['up', 'Mejoras'], ['runes', 'Runas'], ['cube', 'Cubo'],
