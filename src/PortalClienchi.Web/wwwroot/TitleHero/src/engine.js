@@ -416,6 +416,7 @@ export class Game {
     }
     if (sk.form) {   // Apertura 2009: se vuelve El Taladro un rato, invulnerable, y tira Humo helado sin parar
       this.forms[i] = { t: sk.form.dur, cd: 0.6, every: sk.form.every, mult: sk.form.mult, finale: sk.form.finale || 0, lvl, x: this.heroX(i), home: this.heroX(i), done: new Set() };
+      this.barrages = (this.barrages || []).filter((b) => b.owner !== i);   // si venía tirando la Lluvia verde, se corta: no aparece su hoja gigante en plena transformación
       this.emit('formStart', { i, x: this.heroX(i), dur: sk.form.dur });
     }
     if (sk.summon) {   // llega el otro papá: pega por su cuenta durante sk.dur segundos (una invocación por héroe)

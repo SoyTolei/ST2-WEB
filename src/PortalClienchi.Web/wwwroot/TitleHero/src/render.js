@@ -414,10 +414,8 @@ export class Renderer {
         f.ring(sx, GROUND_Y + 1, { r1: 34, color: '#3ec46d', life: 0.6, width: 3 });
         f.later(0.08, () => f.ring(sx, GROUND_Y + 1, { r1: 54, color: '#ffffff', life: 0.55, width: 2 }));
         f.later(0.16, () => f.ring(sx, GROUND_Y + 1, { r1: 78, color: '#3ec46d', life: 0.6, width: 2 }));
-        for (let k = 0; k < 10; k++) f.later(k * 0.018, () => f.add({ x: sx + rnd(-12, 12), y: HERO_MID + rnd(-18, 8), vx: rnd(-60, 60), vy: -rnd(8, 36), life: rnd(0.8, 1.6), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' }));
         // papelitos de cancha: verde y blanco, como en un festejo
         for (let k = 0; k < 46; k++) f.later(k * 0.012, () => f.add({ x: sx + rnd(-70, 70), y: GROUND_Y - rnd(40, 70), vx: rnd(-26, 26), vy: rnd(-30, 10), ay: 60, life: rnd(1.1, 1.9), size: 2, color: k % 2 ? '#3ec46d' : '#ffffff', drag: 0.8 }));
-        for (let k = 0; k < 6; k++) f.later(k * 0.03, () => f.add({ x: sx + rnd(-8, 8), y: HERO_MID - rnd(0, 14), vx: rnd(-90, 90), vy: -rnd(20, 90), ay: 120, life: rnd(0.9, 1.5), size: 3, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-8, 8), px: 14 }));
       }, 1250);
     });
     g.on('formFinale', (b) => {   // Apertura 2009: al terminar cae una copa gigante sobre los enemigos
@@ -446,7 +444,7 @@ export class Renderer {
       if (!this.fx.on) return;
       const f = this.fx, sx = mx(b.x) + 4, sy = HERO_MID - 4, tx = mx(b.tx), ty = enemyMid(b.boss), dist = Math.hypot(tx - sx, ty - sy);
       for (let k = 0; k < 2; k++) f.later(k * 0.03, () => f.add({ x: sx - 4, y: sy + rnd(-3, 3), vx: -rnd(2, 14), vy: -rnd(2, 10), life: rnd(0.5, 0.9), size: 2, color: '#e6f4ff', shape: 'puff' }));
-      f.projectile({ kind: 'puff', r: 4, x0: sx, y0: sy, x1: tx, y1: ty, dur: Math.max(0.1, dist / 230), onHit: () => {
+      f.projectile({ kind: 'ice', r: 3, x0: sx, y0: sy, x1: tx, y1: ty, dur: Math.max(0.1, dist / 230), onHit: () => {   // un rayito de hielo (antes era un cuadrado gris que parecía una roca)
         f.play('ice', tx, ty, { scale: 0.5 });
         for (let k = 0; k < 5; k++) f.add({ x: tx + rnd(-6, 6), y: ty + rnd(-6, 6), vx: rnd(-20, 20), vy: -rnd(4, 20), life: rnd(0.6, 1.0), size: 2, color: k % 2 ? '#dff3ff' : '#9fd0ff', shape: 'puff' });
         f.burst(tx, ty, 10, { speed: 50, colors: ['#ffffff', '#7fd0ff', '#cfeeff'], life: 0.5, gravity: 30, size: 1, shape: 'star', glow: true });
@@ -2083,13 +2081,12 @@ export class Renderer {
     const rate = an.name === 'walk' ? (this.moving ? 2.7 : 2.1) : an.name === 'run' ? 2.2 : an.name === 'idle' ? 1.7 : an.name === 'attack' || an.name === 'shoot' || an.name === 'attack2' ? 1.35 : 1;
     if (form) {   // aura verde alrededor, estela verde al correr y un hilo de humo detrás (sin tapar la camiseta)
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const gl = ctx.createRadialGradient(x, y - 14, 2, x, y - 14, 26);
-      gl.addColorStop(0, `rgba(70,235,120,${0.34 + 0.08 * Math.sin(g.time * 8)})`); gl.addColorStop(0.55, 'rgba(60,210,110,0.16)'); gl.addColorStop(1, 'rgba(60,210,110,0)');
-      ctx.fillStyle = gl; ctx.fillRect(x - 28, y - 44, 56, 56); ctx.restore();
-      for (let k = 3; k >= 1; k--) this.sprites.draw(ctx, skin, x - k * (formRun ? 9 : 3), y, g.time, { anim: an.name, t: looping ? (g.time + i * 0.37 - k * 0.04) : g.time - an.t0, rate, alpha: 0.16 * (1 - k / 4) });
+      const gl = ctx.createRadialGradient(x, y - 14, 10, x, y - 14, 34);   // halo: el centro (la camiseta) queda limpio
+      gl.addColorStop(0, 'rgba(70,235,120,0)'); gl.addColorStop(0.4, `rgba(70,235,120,${0.2 + 0.05 * Math.sin(g.time * 8)})`); gl.addColorStop(1, 'rgba(60,210,110,0)');
+      ctx.fillStyle = gl; ctx.fillRect(x - 36, y - 50, 72, 72); ctx.restore();
       if (this.fx.on) {
-        if (Math.random() < dt * (formRun ? 60 : 16)) this.fx.add({ x: mx(x) + rnd(2, 12), y: GROUND_Y - rnd(3, 30), vx: rnd(14, 40), life: rnd(0.25, 0.45), size: 1, color: Math.random() < 0.5 ? '#3ec46d' : '#b8ffc8', shape: 'streak', glow: true, drag: 1 });
-        if (Math.random() < dt * 9) this.fx.add({ x: mx(x) + rnd(4, 10), y: GROUND_Y - rnd(2, 10), vx: rnd(8, 20), vy: -rnd(1, 5), life: rnd(0.6, 0.9), size: 2, color: Math.random() < 0.6 ? '#e8eeeb' : '#bcc6c2', shape: 'puff' });   // humo visible pero detrás y abajo: la camiseta queda a la vista
+        if (Math.random() < dt * (formRun ? 28 : 8)) this.fx.add({ x: mx(x) + rnd(8, 16), y: GROUND_Y - rnd(3, 30), vx: rnd(14, 40), life: rnd(0.25, 0.45), size: 1, color: Math.random() < 0.5 ? '#3ec46d' : '#b8ffc8', shape: 'streak', glow: true, drag: 1 });
+        if (Math.random() < dt * 9) this.fx.add({ x: mx(x) + rnd(4, 10), y: GROUND_Y - rnd(2, 10), vx: rnd(8, 20), vy: -rnd(1, 5), life: rnd(0.6, 0.9), size: 2, color: Math.random() < 0.6 ? 'rgba(232,238,235,0.6)' : 'rgba(188,198,194,0.55)', shape: 'puff' });   // humo visible pero detrás y abajo: la camiseta queda a la vista
       }
     }
     if (dashRun && this.fx.on && !pose) for (let k = 3; k >= 1; k--) {   // embestida: ecos detrás, como cuadros de velocidad
