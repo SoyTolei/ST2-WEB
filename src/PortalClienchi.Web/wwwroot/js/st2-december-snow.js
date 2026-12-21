@@ -228,6 +228,22 @@ const EXTRA_GIFTS = [
   ["regalo_rayado.png", 28, 32],
   ["regalo_verde_grande.png", 44, 42],
 ];
+/** Novedades del 21 al 31: un adorno nuevo por día en cada lado (pixel art, a la mitad exacta). */
+const NEW_ITEMS = [
+  ["mate_navideno.png", 36, 44],
+  ["globo_nieve.png", 40, 48],
+  ["gorro_noel.png", 42, 40],
+  ["reno_chico.png", 36, 52],
+  ["bolsa_regalos.png", 44, 44],
+  ["carta_noel.png", 40, 32],
+  ["alfajor_navideno.png", 48, 48],
+  ["helado_navideno.png", 28, 50],
+  ["farol_navideno.png", 46, 52],
+  ["trineo_regalos.png", 44, 42],
+  ["termo_navideno.png", 34, 48],
+  ["casita_jengibre.png", 44, 48],
+];
+const NEW_FROM_DAY = 21;
 /** Fechas con título propio (en lugar de "ST² Suite Web"), al 75 %: píxel de 3. */
 function specialTitle(day) {
   if (day === 24 || day === 25) return ["titulo_feliz_navidad.png", 471, 66];
@@ -248,8 +264,8 @@ function dayLook(day) {
     top: TOPS[d % TOPS.length],
     tree: TREES[Math.floor(d / 3) % TREES.length],
     // A la izquierda solo regalos (tres): el adorno del día va a la derecha.
-    rightItem: ITEMS[d % ITEMS.length],
-    leftGift: EXTRA_GIFTS[(d + 2) % EXTRA_GIFTS.length],
+    rightItem: day >= NEW_FROM_DAY ? NEW_ITEMS[(day - NEW_FROM_DAY) % NEW_ITEMS.length] : ITEMS[d % ITEMS.length],
+    leftGift: day >= NEW_FROM_DAY ? NEW_ITEMS[(day - NEW_FROM_DAY + 6) % NEW_ITEMS.length] : EXTRA_GIFTS[(d + 2) % EXTRA_GIFTS.length],
     rightGift: EXTRA_GIFTS[d % EXTRA_GIFTS.length],
     baubles: d % 4 === 1 || day === 24 || day === 25,
     flakes: d % 3 === 2,
