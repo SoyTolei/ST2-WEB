@@ -15,12 +15,12 @@ const LAYOUT = [
   // los tres de siempre
   ['ranger', 148, 100],
   ['knight', 252, 100],
-  ['priest', 200, 194],
+  ['priest', 200, 200],
   // los que aparecen al decir la clave en la piedra (último valor = 1)
   ['fisher', 200, 90, 1],
-  ['sorcerer', 96, 134, 1],
-  ['chef', 300, 134, 1],
-  ['hunter', 116, 170, 1],
+  ['sorcerer', 146, 186, 1],
+  ['chef', 292, 144, 1],
+  ['hunter', 254, 186, 1],
   ['dad', 284, 170, 1],
 ];
 const STONE = { x: 44, y: 204, w: 30, h: 38 };   // la piedra rúnica donde se dice la clave
@@ -323,7 +323,7 @@ export class Campfire {
     }
     if (!firePut) this.drawFire(ctx, t);
     this.drawStone(ctx, t);
-    for (const h of this.heroes) this.drawName(ctx, h);
+    // (los nombres ya no se dibujan en la fogata: se ven en la tarjeta al tocar a cada héroe)
     this.drawFx(ctx);
   }
 
@@ -398,9 +398,9 @@ export class Campfire {
     if (im?.complete && im.naturalWidth) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const pul = 0.5 + 0.5 * Math.sin(t * 2.4), g = ctx.createRadialGradient(STONE.x, STONE.y - 18, 2, STONE.x, STONE.y - 18, 34);
-      g.addColorStop(0, `rgba(80,255,140,${(0.22 + 0.2 * pul + (hov ? 0.2 : 0)) * k})`); g.addColorStop(1, 'rgba(40,200,100,0)');
-      ctx.fillStyle = g; ctx.fillRect(STONE.x - 36, STONE.y - 56, 72, 72);
+      const pul = 0.5 + 0.5 * Math.sin(t * 2.4), g = ctx.createRadialGradient(STONE.x, STONE.y - 18, 2, STONE.x, STONE.y - 18, 52);
+      g.addColorStop(0, `rgba(110,255,170,${(0.5 + 0.35 * pul + (hov ? 0.2 : 0)) * k})`); g.addColorStop(0.5, `rgba(60,230,120,${(0.22 + 0.15 * pul) * k})`); g.addColorStop(1, 'rgba(40,200,100,0)');
+      ctx.fillStyle = g; ctx.fillRect(STONE.x - 56, STONE.y - 76, 112, 112);
       ctx.restore();
       ctx.drawImage(im, Math.round(STONE.x - 24), Math.round(STONE.y - 46), 48, 48);
     }
@@ -411,7 +411,7 @@ export class Campfire {
       ctx.fillStyle = '#7fffa0'; ctx.fillRect(STONE.x - w / 2 - 4, STONE.y - 50, w + 8, 1);
       ctx.fillStyle = hov ? '#ffffff' : '#c8ffd8'; ctx.fillText(txt, STONE.x, STONE.y - 53);
       ctx.restore();
-      if (Math.random() < 0.08) this.fx.push({ x: STONE.x + rnd(-10, 10), y: STONE.y - rnd(8, 36), vx: rnd(-4, 4), vy: rnd(-18, -6), life: rnd(0.6, 1.1), t: 0, c: '#7fffa0', sz: 1 });
+      if (Math.random() < 0.3) this.fx.push({ x: STONE.x + rnd(-14, 14), y: STONE.y - rnd(4, 40), vx: rnd(-6, 6), vy: rnd(-26, -8), life: rnd(0.7, 1.4), t: 0, c: Math.random() < 0.5 ? '#7fffa0' : '#e8fff0', sz: Math.random() < 0.3 ? 2 : 1 });
     }
   }
 

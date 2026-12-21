@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.37';
-export const ASSET_V = 94;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.38';
+export const ASSET_V = 95;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -157,8 +157,8 @@ export const SKILLS = {
       text: 'Rayos del cielo golpean a todos los enemigos (380%).' },
   ],
   hunter: [
-    { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 12, area: 'all', barrage: { dur: 2, every: 0.2, mult: 0.4, slow: 2.5 }, unlock: 1,
-      text: 'Lanza hojas felices ;): una nube de humo que llueve hojitas durante 2 s sobre todos los enemigos, pegan (40% c/u) y los ralentizan.' },
+    { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 12, area: 'all', barrage: { dur: 3, every: 0.2, mult: 0.4, slow: 2.5 }, unlock: 1,
+      text: 'Lanza hojas felices ;): una nube de humo que llueve hojitas durante 3 s sobre todos los enemigos, pegan (40% c/u) y los ralentizan.' },
     { id: 'trap', name: 'Apertura 2009', kind: 'cd', cd: 150, area: 'all', form: { dur: 15, every: 0.7, mult: 0.3, finale: 3.0 }, unlock: 20,
       text: 'Toma la fuerza del campeonato de Julio César: durante 15 s es invulnerable y recorre todo el mapa buscando a los enemigos, uno por uno, y los congela con Humo helado (30% de daño cada golpe). Al terminar, le cae una copa gigante a todos (300%).' },
   ],

@@ -1089,7 +1089,7 @@ export class Renderer {
     this.actI = actIndex;
     fx.level = 'high';
     sfx.enabled = !!s.settings.sound;
-    sfx.vol = 0.17 * (s.settings.vol ?? 0.7);
+    sfx.vol = 0.17 * (s.settings.volSfx ?? s.settings.vol ?? 0.7);
     fx.calm = !!s.settings.calm;
     g.hitstopOn = fx.on;                    // el hit stop depende de que los efectos estén activos
     const fxOn = fx.on;
@@ -2122,7 +2122,7 @@ export class Renderer {
     // burbuja de Égida y aura de Bendición
     // (en pixel art, como las sombras: contorno escalonado en la grilla, sin óvalos suaves ni brillos que manchen)
     if (g.barrages?.some((b) => b.owner === i) && this.fx.on) {   // nube de humo arriba de todo el campo
-      if (Math.random() < dt * 22) this.fx.add({ x: rnd(10, W - 10), y: rnd(2, 16), vx: rnd(-8, 8), vy: rnd(0, 4), life: rnd(0.8, 1.4), size: 3, color: Math.random() < 0.6 ? 'rgba(214,222,218,0.7)' : 'rgba(150,200,150,0.6)', shape: 'puff' });
+      if (Math.random() < dt * 4.5) this.fx.add({ x: rnd(24, W - 24), y: rnd(4, 20), vx: rnd(-6, 6), vy: 0, life: rnd(1.3, 1.9), size: 1, cs: 1.6 + Math.random() * 0.8, shape: 'cloud', drag: 0.2 });   // las nubes de humo de donde llueve
     }
     if (g.barrages?.some((b) => b.owner === i) && this.fx.on) {   // Lluvia verde: hojas cayendo por todo el campo y humo verde alrededor del héroe
       if (Math.random() < dt * 14) this.fx.add({ x: rnd(0, W), y: -4, vx: rnd(-14, 14), vy: rnd(40, 70), ay: 0, drag: 0, life: rnd(1.8, 2.6), size: 2, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-5, 5), px: 10 });

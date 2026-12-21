@@ -166,7 +166,7 @@ export function mount(container, opts = {}) {
     {
       const st = game.s.settings || {};
       music.base = assets + 'music/'; sfx.base = assets + 'sfx/';
-      music.setOn(st.music !== false, st.vol ?? 0.7);
+      music.setOn(st.music !== false, st.volMusic ?? st.vol ?? 0.7);
       let track;
       if (!game.s.started) track = ui.campfire ? 'camp' : 'title';
       else {

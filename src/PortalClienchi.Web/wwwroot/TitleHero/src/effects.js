@@ -460,6 +460,14 @@ export class Fx {
           const x = snap(q.x), y = snap(q.y);
           ctx.fillStyle = '#3fbf4a'; ctx.fillRect(x, y, 2, 2);
         }
+      } else if (q.shape === 'cloud') {   // nube de humo de pixel art (lóbulos redondeados, panza más oscura): para la Lluvia verde
+        const u = q.cs || 2, rows = [[6, -3], [10, -5], [14, -7], [18, -9], [22, -11], [22, -11], [20, -10], [14, -7]];
+        const al = Math.min(1, q.t * 5) * Math.min(1, (q.life - q.t) * 3), cx = snap(q.x), cy = snap(q.y);
+        ctx.globalAlpha = 0.9 * al;
+        rows.forEach(([w, ox], ri) => { ctx.fillStyle = ri >= 6 ? '#8fa89a' : ri >= 5 ? '#bccdc3' : '#e6efe9'; ctx.fillRect(cx + ox * u / 2, cy + ri * u, w * u / 2 * 1, u); });
+        ctx.fillStyle = '#e6efe9'; ctx.fillRect(cx + 4 * u, cy - u, 5 * u, u); ctx.fillRect(cx - 7 * u, cy, 4 * u, u);   // lóbulos de arriba
+        ctx.fillStyle = 'rgba(120,200,130,.55)'; ctx.fillRect(cx - 2 * u, cy + 2 * u, 3 * u, u);   // un toque verde
+        ctx.globalAlpha = 1;
       } else if (q.shape === 'puff') {   // humo: círculo gris que crece y se apaga
         const r = Math.max(1, Math.round(q.size * (1 + k * 1.6)));
         ctx.fillStyle = q.color; ctx.fillRect(snap(q.x) - r, snap(q.y) - r + 1, r * 2, r * 2 - 2); ctx.fillRect(snap(q.x) - r + 1, snap(q.y) - r, r * 2 - 2, r * 2);

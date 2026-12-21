@@ -69,8 +69,10 @@ export class Intro {
       const j = Math.floor(Math.random() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
+    const DEMO_LVL = [32, 46, 62, 78];   // más nivel en las dificultades altas, para que los enemigos de cada una caigan a buen ritmo
+    let curD = 0;
     const applyParty = (list) => {
-      s.heroes = list.map((cls) => ({ cls, level: 32, xp: 0, equip: {}, skills: {} }));
+      s.heroes = list.map((cls) => ({ cls, level: DEMO_LVL[curD], xp: 0, equip: {}, skills: {} }));
       list.forEach((c) => { s.unlocked[c] = true; });
       // en algunas escenas el grupo lleva mascotas (de 1 a 3, al azar) para que se vean en la demo
       const pets = Math.random() < 0.65 ? PETS.map((p) => p.kind).sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(Math.random() * 3)) : [];
@@ -83,10 +85,12 @@ export class Intro {
     const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     let screens = [], last = null;
     const nextScreen = () => {
-      if (!screens.length) screens = shuffle(ACTS.flatMap((_, a) => ZONE_STAGE.map((st) => ({ d: 0, a, s: st }))));
+      // todos los actos × las 4 dificultades × 3 zonas: así se ven también los enemigos nuevos de Pesadilla, Infierno y Tormento
+      if (!screens.length) screens = shuffle([0, 1, 2, 3].flatMap((d) => ACTS.flatMap((_, a) => ZONE_STAGE.map((st) => ({ d, a, s: st })))));
       let sc = screens.pop();
       if (last && sc.a === last.a && screens.length) { screens.unshift(sc); sc = screens.pop(); }   // que no repita el mismo acto seguido
       last = sc;
+      curD = sc.d; s.heroes?.forEach((h) => { h.level = DEMO_LVL[curD]; });
       return { ...sc };
     };
     let party = Math.floor(Math.random() * order.length);

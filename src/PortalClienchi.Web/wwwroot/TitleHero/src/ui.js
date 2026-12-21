@@ -166,6 +166,7 @@ export class UI {
     this._on(document, 'pointercancel', () => { this.ptrDown = false; }, true);
     this._on(window, 'resize', () => { this.force = true; this.dirty = true; });   // al cambiar el tamaño se vuelve a medir el lugar de los costados
     this._on(this.root, 'change', (e) => this.onChange(e));
+    this._on(this.root, 'input', (e) => this.onChange(e, true));   // el volumen se oye y se ve mientras arrastrás
     this._on(this.root, 'dblclick', (e) => this.onDbl(e));
     this.tip = document.createElement('div'); this.tip.className = 'tbh-tip'; this.tip.hidden = true; this.root.appendChild(this.tip);
     this._on(this.root, 'mouseover', (e) => this.onTip(e));
@@ -529,10 +530,15 @@ export class UI {
     else if (el.dataset.drag === 'eq') { this.g.unequip(+el.dataset.hero, el.dataset.slot); this.tip.hidden = true; this.dirty = true; this.force = true; }
   }
 
-  onChange(e) {
+  onChange(e, live = false) {
     const el = e.target.closest('[data-chg]');
-    if (el?.dataset.chg === 'vol') { this.g.s.settings.vol = +el.value / 100; sfx.vol = 0.17 * this.g.s.settings.vol; sfx.play('coin'); }
+    const k = el?.dataset.chg;
+    if (k !== 'volm' && k !== 'vols') return;
+    const st = this.g.s.settings, v = Math.max(0, Math.min(1, +el.value / 100));
+    if (k === 'volm') st.volMusic = v; else { st.volSfx = v; sfx.vol = 0.17 * v; if (!live) { sfx.enabled = true; sfx.play('coin'); } }
+    const lab = el.parentElement?.querySelector('b'); if (lab) lab.textContent = Math.round(v * 100) + '%';
   }
+
 
   // ---------- Render ----------
   tick() {
@@ -1344,12 +1350,13 @@ ${one}
       <div class="tbh-galtabs">${tabs}</div><div class="tbh-storylist">${btns}</div></div>`;
   }
   rOpt() {
-    const s = this.g.s, st = s.settings, vol = Math.round((st.vol ?? 0.7) * 100);
+    const s = this.g.s, st = s.settings, volM = Math.round((st.volMusic ?? st.vol ?? 0.7) * 100), volS = Math.round((st.volSfx ?? st.vol ?? 0.7) * 100);
     const row = (label, html) => `<div class="tbh-optrow"><span>${label}</span>${html}</div>`;
     return `<div class="tbh-optbox">
         ${row('Música', `<button data-act="music" class="${st.music !== false ? 'on' : ''}">${st.music !== false ? 'Activada' : 'Apagada'}</button>`)}
         ${row('Sonido <small>golpes, poderes, botín…</small>', `<button data-act="sound" class="${st.sound ? 'on' : ''}">${st.sound ? 'Activado' : 'Apagado'}</button>`)}
-        ${row('Volumen', `<input type="range" min="0" max="100" step="5" value="${vol}" data-chg="vol" ${st.sound ? '' : 'disabled'}><b>${vol}%</b>`)}
+        ${row('Volumen de la música', `<input type="range" min="0" max="100" step="5" value="${volM}" data-chg="volm"><b>${volM}%</b>`)}
+        ${row('Volumen del sonido', `<input type="range" min="0" max="100" step="5" value="${volS}" data-chg="vols"><b>${volS}%</b>`)}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
         ${row('Cómo se juega', '<button data-act="howto">📖 Ver la guía</button>')}

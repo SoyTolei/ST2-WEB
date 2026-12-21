@@ -1169,7 +1169,9 @@ export class Game {
     // solo caen objetos de casilleros que algún héroe del grupo ya tiene abiertos
     const top = Math.max(1, ...this.s.heroes.map((h) => h.level || 1));
     const slotIds = Object.keys(SLOTS).filter((k) => top >= slotUnlockLevel(k));
-    return this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)], G, Math.max(minRarity, this.rollRarity().id));
+    // al principio no caen legendarios (a nivel 2 ya tenías dos): el techo de rareza sube con las fases
+    const cap = G < 6 ? 1 : G < 12 ? 2 : G < 25 ? 3 : G < 45 ? 4 : 9;
+    return this.makeItem(slotIds[Math.floor(this.rng() * slotIds.length)], G, Math.min(cap, Math.max(minRarity, this.rollRarity().id)));
   }
 
   itemScore(it) {
