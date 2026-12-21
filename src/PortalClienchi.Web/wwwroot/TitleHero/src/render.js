@@ -439,7 +439,6 @@ export class Renderer {
     });
     g.on('formEnd', ({ x }) => {   // vuelve a ser el especialista: nube de humo y hojas que se llevan el viento
       const f = this.fx, sx = mx(x);
-      for (let k = 0; k < 20; k++) f.add({ x: sx + rnd(-10, 10), y: HERO_MID + rnd(-14, 10), vx: rnd(-40, 40), vy: -rnd(4, 24), life: rnd(0.7, 1.3), size: 3, color: k % 3 ? '#cfd8d2' : '#8a948f', shape: 'puff' });
       for (let k = 0; k < 8; k++) f.add({ x: sx + rnd(-6, 6), y: HERO_MID - rnd(0, 10), vx: rnd(-50, 50), vy: -rnd(10, 40), ay: 40, life: rnd(0.8, 1.3), size: 2, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-6, 6), px: 12 });
       f.ring(sx, GROUND_Y + 1, { r1: 24, color: '#cfd8d2', life: 0.45, width: 2 });
       f.flash('#e8ffe8', 0.08);
@@ -448,10 +447,8 @@ export class Renderer {
       const hh = g.s.heroes[b.i]; if (hh) this.setAnim(hh, 'attack', g.time);
       if (!this.fx.on) return;
       const f = this.fx, sx = mx(b.x) + 4, sy = HERO_MID - 4, tx = mx(b.tx), ty = enemyMid(b.boss), dist = Math.hypot(tx - sx, ty - sy);
-      for (let k = 0; k < 2; k++) f.later(k * 0.03, () => f.add({ x: sx - 4, y: sy + rnd(-3, 3), vx: -rnd(2, 14), vy: -rnd(2, 10), life: rnd(0.5, 0.9), size: 2, color: '#e6f4ff', shape: 'puff' }));
       f.projectile({ kind: 'ice', r: 3, x0: sx, y0: sy, x1: tx, y1: ty, dur: Math.max(0.1, dist / 230), onHit: () => {   // un rayito de hielo (antes era un cuadrado gris que parecía una roca)
         f.play('ice', tx, ty, { scale: 0.5 });
-        for (let k = 0; k < 5; k++) f.add({ x: tx + rnd(-6, 6), y: ty + rnd(-6, 6), vx: rnd(-20, 20), vy: -rnd(4, 20), life: rnd(0.6, 1.0), size: 2, color: k % 2 ? '#dff3ff' : '#9fd0ff', shape: 'puff' });
         f.burst(tx, ty, 10, { speed: 50, colors: ['#ffffff', '#7fd0ff', '#cfeeff'], life: 0.5, gravity: 30, size: 1, shape: 'star', glow: true });
         f.ring(tx, GROUND_Y + 1, { r1: 18, color: '#7fd0ff', life: 0.4, width: 2 });
         if (b.crit) f.burst(tx, ty - 2, 5, { speed: 55, colors: ['#ffea00', '#ffffff'], shape: 'star', size: 2, life: 0.35, glow: true });
@@ -2091,7 +2088,6 @@ export class Renderer {
       ctx.fillStyle = gl; ctx.fillRect(x - 36, y - 50, 72, 72); ctx.restore();
       if (this.fx.on) {
         if (Math.random() < dt * (formRun ? 28 : 8)) this.fx.add({ x: mx(x) + rnd(8, 16), y: GROUND_Y - rnd(3, 30), vx: rnd(14, 40), life: rnd(0.25, 0.45), size: 1, color: Math.random() < 0.5 ? '#3ec46d' : '#b8ffc8', shape: 'streak', glow: true, drag: 1 });
-        if (Math.random() < dt * 9) this.fx.add({ x: mx(x) + rnd(4, 10), y: GROUND_Y - rnd(2, 10), vx: rnd(8, 20), vy: -rnd(1, 5), life: rnd(0.6, 0.9), size: 2, color: Math.random() < 0.6 ? 'rgba(232,238,235,0.6)' : 'rgba(188,198,194,0.55)', shape: 'puff' });   // humo visible pero detrás y abajo: la camiseta queda a la vista
       }
     }
     if (dashRun && this.fx.on && !pose) for (let k = 3; k >= 1; k--) {   // embestida: ecos detrás, como cuadros de velocidad
