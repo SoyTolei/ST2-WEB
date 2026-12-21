@@ -2121,6 +2121,9 @@ export class Renderer {
     if (inPortal) return;                       // mientras cruza el portal no se dibujan barra ni auras
     // burbuja de Égida y aura de Bendición
     // (en pixel art, como las sombras: contorno escalonado en la grilla, sin óvalos suaves ni brillos que manchen)
+    if (g.barrages?.some((b) => b.owner === i) && this.fx.on) {   // nube de humo arriba de todo el campo
+      if (Math.random() < dt * 22) this.fx.add({ x: rnd(10, W - 10), y: rnd(2, 16), vx: rnd(-8, 8), vy: rnd(0, 4), life: rnd(0.8, 1.4), size: 3, color: Math.random() < 0.6 ? 'rgba(214,222,218,0.7)' : 'rgba(150,200,150,0.6)', shape: 'puff' });
+    }
     if (g.barrages?.some((b) => b.owner === i) && this.fx.on) {   // Lluvia verde: hojas cayendo por todo el campo y humo verde alrededor del héroe
       if (Math.random() < dt * 14) this.fx.add({ x: rnd(0, W), y: -4, vx: rnd(-14, 14), vy: rnd(40, 70), ay: 0, drag: 0, life: rnd(1.8, 2.6), size: 2, shape: 'leaf', ph: Math.random() * 6, spin: rnd(-5, 5), px: 10 });
       if (Math.random() < dt * 3) this.fx.add({ x: mx(x) + rnd(-12, 12), y: GROUND_Y - rnd(0, 10), vx: rnd(-6, 6), vy: -rnd(4, 12), life: rnd(0.7, 1.1), size: 1, color: Math.random() < 0.5 ? '#cfd8d2' : '#9be39a', shape: 'puff' });

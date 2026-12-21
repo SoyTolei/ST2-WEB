@@ -412,7 +412,7 @@ export class Game {
     if (sk.buff) this.buff = { atk: sk.buff, t: sk.dur };
     if (sk.barrage) {   // lluvia de chalas: durante sk.barrage.dur segundos, un golpe cada `every` s a un enemigo al azar
       this.barrages = (this.barrages || []).filter((b) => b.owner !== i);
-      this.barrages.push({ owner: i, t: sk.barrage.dur, cd: 0.2, every: sk.barrage.every, mult: sk.barrage.mult, finale: sk.barrage.finale || 0, lvl });
+      this.barrages.push({ owner: i, t: sk.barrage.dur, cd: 0.2, every: sk.barrage.every, mult: sk.barrage.mult, finale: sk.barrage.finale || 0, slow: sk.barrage.slow || 0, lvl });
     }
     if (sk.form) {   // Apertura 2009: se vuelve El Taladro un rato, invulnerable, y tira Humo helado sin parar
       this.forms[i] = { t: sk.form.dur, cd: 0.6, every: sk.form.every, mult: sk.form.mult, finale: sk.form.finale || 0, lvl, x: this.heroX(i), home: this.heroX(i), done: new Set() };
@@ -448,6 +448,7 @@ export class Game {
       const crit = this.rng() * 100 < st.crit, mixed = !!st.mix, stype = mixed ? st.elem : 'phys';
       const dmg = st.atk * b.mult * skillMult(b.lvl) * (mixed ? st.atkMult : (st.typeMult.phys || 1)) * (crit ? st.critD : 1) * (0.9 + this.rng() * 0.2);
       this.hitEnemy(e, dmg, crit, stype, false, st, mixed);
+      if (b.slow) e.slow = Math.max(e.slow || 0, b.slow);   // la nube los ralentiza
       this.emit('barrageHit', { owner: b.owner, x: this.heroX(b.owner), tx: e.x, crit, boss: e.boss });
     }
     for (const b of this.barrages) {   // la hoja gigante del final: cae y golpea en área a todos los que están en pantalla
