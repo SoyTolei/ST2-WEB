@@ -3,26 +3,27 @@
  * rotan en cada carga: el script inicial de index.html elige cuál (data-xmas-scene en <html>) y
  * deja html.st2-xmas-splash-on.
  *
- * - Escenas en video (roca, bus, subte, office, home): 6 s a pantalla completa, con la marca abajo.
+ * - Escenas en video (roca, bus, subte, office, home, noel): 6 s a pantalla completa, con la marca abajo.
  * - "led": el tren Roca de puntos LED de antes (st2-trenroca.js); ya no está en la rueda, queda
  *   para la vista previa y por si falta un video.
  *
  * En cada carga se ve la escena entera aunque la app ya esté lista. Se puede saltar tocando o
  * con Esc. Si el video no arranca en unos segundos, se comporta como el splash de siempre.
  *
- * Vista previa (también en localhost): ?splash=tren (rueda), ?splash=roca|bus|subte|office|home|led.
+ * Vista previa (también en localhost): ?splash=tren (rueda), ?splash=roca|bus|subte|office|home|noel|led.
  * ?splash=0 la apaga.
  */
 
 import { initSplashDecryptedText } from "./st2-decrypted-text.js";
 
-const VIDEO_VERSION = "20261203b";
+const VIDEO_VERSION = "20261221a";
 const VIDEOS = {
   roca: `/img/navidad/splash/roca.mp4?v=${VIDEO_VERSION}`,
   bus: `/img/navidad/splash/bus.mp4?v=${VIDEO_VERSION}`,
   subte: `/img/navidad/splash/subte.mp4?v=${VIDEO_VERSION}`,
   office: `/img/navidad/splash/office.mp4?v=${VIDEO_VERSION}`,
   home: `/img/navidad/splash/home.mp4?v=${VIDEO_VERSION}`,
+  noel: `/img/navidad/splash/noel.mp4?v=${VIDEO_VERSION}`,
 };
 
 /** Tren LED: velocidad y segundo en que el tren ya salió de cuadro. */
