@@ -13,15 +13,15 @@ const RISE = 0.5;                    // lo que tarda en pararse (animación «st
 // Sentados en ronda alrededor del fuego (dejando el frente libre para ver la hoguera)
 const LAYOUT = [
   // los tres de siempre
-  ['ranger', 148, 100],
-  ['knight', 252, 100],
-  ['priest', 200, 200],
+  ['ranger', 148, 102],
+  ['knight', 252, 102],
+  ['priest', 200, 184],
   // los que aparecen al decir la clave en la piedra (último valor = 1)
-  ['fisher', 200, 90, 1],
-  ['sorcerer', 146, 186, 1],
-  ['chef', 292, 144, 1],
-  ['hunter', 254, 186, 1],
-  ['dad', 284, 170, 1],
+  ['fisher', 122, 138, 1],
+  ['sorcerer', 152, 170, 1],
+  ['chef', 284, 136, 1],
+  ['hunter', 248, 170, 1],
+  ['dad', 304, 166, 1],
 ];
 const STONE = { x: 44, y: 204, w: 30, h: 38 };   // la piedra rúnica donde se dice la clave
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -343,10 +343,10 @@ export class Campfire {
     ctx.beginPath(); ctx.ellipse(x, Math.round(h.y) + 1, sit ? 13 : 11, sit ? 3.6 : 3.2, 0, 0, Math.PI * 2); ctx.fill();
     if (sit || h.rising > 0) {   // tronco donde están sentados
       const ly = Math.round(h.hy);
-      ctx.fillStyle = '#1e120a'; ctx.fillRect(x - 11, ly - 2, 22, 4);
-      ctx.fillStyle = '#5a3620'; ctx.fillRect(x - 10, ly - 3, 20, 3);
-      ctx.fillStyle = '#7a4a2a'; ctx.fillRect(x - 10, ly - 3, 20, 1);
-      ctx.fillStyle = '#a8784a'; ctx.fillRect(x + (h.face < 0 ? -11 : 9), ly - 3, 2, 3);
+      ctx.fillStyle = '#12161c'; ctx.fillRect(x - 11, ly - 2, 22, 4);          // piedra donde se sientan (ya no hay troncos)
+      ctx.fillStyle = '#5f6d75'; ctx.fillRect(x - 10, ly - 3, 20, 3);
+      ctx.fillStyle = '#8a9aa2'; ctx.fillRect(x - 8, ly - 3, 13, 1);
+      ctx.fillStyle = '#4f7a4a'; ctx.fillRect(x + (h.face < 0 ? 3 : -8), ly - 3, 4, 1);
     }
     // la luz del fuego le pega más o menos según titila (y más a los que están cerca)
     const near = Math.max(0, 1 - Math.hypot(h.x - FIRE.x, (h.y - FIRE.y) * 1.6) / 170);
