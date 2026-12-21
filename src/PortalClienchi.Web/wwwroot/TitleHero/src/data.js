@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.35';
-export const ASSET_V = 92;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.36';
+export const ASSET_V = 93;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -27,12 +27,12 @@ export const CLASSES = {
   knight:   { name: 'Caballero', rank: 'S', unlock: { stage: 1, kills: 12 }, hp: 150, atk: 10, spd: 1.0, reach: 44,  color: '#6aa9ff',
               dr: 0.25, aggro: 3, killHeal: 0.04,
               desc: 'Tanque cuerpo a cuerpo. Escudo: -25% de daño recibido, atrae a los enemigos y se cura 4% al matar.' },
-  ranger:   { name: 'Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 80,  atk: 8.2, spd: 1.3, reach: 120, color: '#6fd36f',
+  ranger:   { name: 'Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 110, atk: 8.6, spd: 1.3, reach: 120, color: '#6fd36f',
               desc: 'Arquero ágil: ataque muy rápido a distancia.' },
   sorcerer: { name: 'Hechicera Ajam', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 110, atk: 14, spd: 0.8, reach: 100, color: '#3ad0c0', aoe: 0.3, dr: 0.15,
               desc: 'Magia en área: 30% de daño a los enemigos pegados al objetivo. Escudo arcano: -15% de daño recibido.' },
-  priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 151, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
-              desc: 'Cura al aliado más herido, da +12% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
+  priest:   { name: 'Sacerdotisa', rank: 'S', hp: 100, atk: 10.5,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
+              desc: 'Cura al aliado más herido, da +8% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
   hunter:   { name: 'El especialista', rank: 'S', hp: 115, atk: 16, spd: 0.85, reach: 120, color: '#7ccf5a', crit: 6, slow: true,
               desc: 'Tira hojas felices desde lejos: cada hojita ralentiza al enemigo y pega fuerte con más crítico, y su poder es una nube de humo que llueve hojas y ralentiza. Tranquilo, sin apuro. Su ulti: Apertura 2009, toma la fuerza del campeonato.' },
   chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 13, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
@@ -47,7 +47,10 @@ export const CLASSES = {
               lifesteal: 0.08, grit: 0.3,
               desc: 'Atiende la guardia con el nene upa: papá golpea con Pedro en brazos y, en el ataque cargado, lo lanza al aire para que caiga sobre el enemigo. Se cura con lo que pega y, cuanto más herido está, menos daño recibe. ¡Papá no se rinde!' },
 };
-export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef', 'dad', 'hunter'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
+export const FREE_CLASSES = ['knight', 'ranger', 'priest'];   // los tres que se ven en la fogata al empezar
+export const CODE_CLASSES = ['chef', 'fisher', 'hunter', 'sorcerer', 'dad'];   // se abren con la clave de la fogata
+export const CAMP_CODE = 'bejerman';
+export const ALL_FREE = [...FREE_CLASSES, ...CODE_CLASSES];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
 export const SECOND_SLOT_STAGE = 20;  // fin del acto 2 → slot 2 (los actos 1 y 2 se juegan solo)
 export const THIRD_SLOT_STAGE = 60;   // fin de Normal → slot 3 (Pesadilla se arranca con 3 héroes)
 // Economía del botín: probabilidad base de que un monstruo suelte un objeto y cuánto pagan al venderlos.
@@ -154,8 +157,8 @@ export const SKILLS = {
       text: 'Rayos del cielo golpean a todos los enemigos (380%).' },
   ],
   hunter: [
-    { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 12, area: 'all', barrage: { dur: 2, every: 0.2, mult: 0.25, slow: 2.5 }, unlock: 1,
-      text: 'Lanza hojas felices ;): una nube de humo que llueve hojitas durante 2 s sobre todos los enemigos, pegan (25% c/u) y los ralentizan.' },
+    { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 12, area: 'all', barrage: { dur: 2, every: 0.2, mult: 0.4, slow: 2.5 }, unlock: 1,
+      text: 'Lanza hojas felices ;): una nube de humo que llueve hojitas durante 2 s sobre todos los enemigos, pegan (40% c/u) y los ralentizan.' },
     { id: 'trap', name: 'Apertura 2009', kind: 'cd', cd: 150, area: 'all', form: { dur: 15, every: 0.7, mult: 0.3, finale: 3.0 }, unlock: 20,
       text: 'Toma la fuerza del campeonato de Julio César: durante 15 s es invulnerable y recorre todo el mapa buscando a los enemigos, uno por uno, y los congela con Humo helado (30% de daño cada golpe). Al terminar, le cae una copa gigante a todos (300%).' },
   ],

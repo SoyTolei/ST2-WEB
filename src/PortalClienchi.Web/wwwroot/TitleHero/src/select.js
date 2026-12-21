@@ -1,7 +1,7 @@
 // Pantalla de elección de héroe: héroes sentados alrededor de la hoguera.
 // Al tocar uno libre: se para, camina con ease hasta el fuego → ficha. Al confirmar: teletransporte y arranca.
 // Bloqueados: grisados visibles + candado a los pies.
-import { CLASSES, SKILLS, FREE_CLASSES, ASSET_V } from './data.js';
+import { CLASSES, SKILLS, FREE_CLASSES, CODE_CLASSES, ASSET_V } from './data.js';
 import { SkillPreview } from './skillprev.js';
 import { loadImage } from './loader.js';
 
@@ -12,28 +12,37 @@ const PORTAL = { x: 202, y: 34 };    // al confirmar se abre un portal al final 
 const RISE = 0.5;                    // lo que tarda en pararse (animación «stand» de PixelLab)
 // Sentados en ronda alrededor del fuego (dejando el frente libre para ver la hoguera)
 const LAYOUT = [
-  ['fisher', 200, 90],
+  // los tres de siempre
   ['ranger', 148, 100],
   ['knight', 252, 100],
-  ['sorcerer', 96, 134],
-  ['chef', 300, 134],
-  ['hunter', 116, 170],
-  ['priest', 284, 170],
-  ['dad', 200, 194],
+  ['priest', 200, 194],
+  // los que aparecen al decir la clave en la piedra (último valor = 1)
+  ['fisher', 200, 90, 1],
+  ['sorcerer', 96, 134, 1],
+  ['chef', 300, 134, 1],
+  ['hunter', 116, 170, 1],
+  ['dad', 284, 170, 1],
 ];
+const STONE = { x: 44, y: 204, w: 30, h: 38 };   // la piedra rúnica donde se dice la clave
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const easeOut = (t) => 1 - (1 - t) * (1 - t);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export class Campfire {
-  constructor(host, sprites, { assets = 'assets/', lockText = () => '', onChoose = () => {}, onExit = null } = {}) {
+  constructor(host, sprites, { assets = 'assets/', lockText = () => '', onChoose = () => {}, onExit = null, codeOk = false, onCode = () => false } = {}) {
+    this.codeOk = codeOk; this.onCode = onCode;
     this.host = host; this.S = sprites; this.assets = assets; this.lockText = lockText; this.onChoose = onChoose; this.onExit = onExit;
     host.innerHTML = `<div class="tbh-camp"><canvas class="tbh-campcv" width="${SW}" height="${SH}"></canvas>
       ${onExit ? '<button type="button" class="tbh-camp-exit" data-camp-exit>◀ Volver al inicio</button>' : ''}<div class="tbh-camptitle">Elige a tu héroe</div><div class="tbh-camphint">Toca un héroe para conocerlo</div>
-      <div class="tbh-campcard" hidden></div></div>`;
+      <div class="tbh-campcard" hidden></div>
+      <div class="tbh-code" hidden><div class="tbh-code-box"><b>La piedra susurra…</b><small>Decí la palabra y se abre la fogata.</small>
+        <input class="tbh-code-in" maxlength="24" placeholder="la clave" autocomplete="off" spellcheck="false"><div class="tbh-code-msg"></div>
+        <div class="tbh-code-btns"><button type="button" data-code="ok">Susurrar</button><button type="button" data-code="no">Volver</button></div></div></div></div>`;
     this.cv = host.querySelector('canvas'); this.ctx = this.cv.getContext('2d'); this.ctx.imageSmoothingEnabled = false;
     this.card = host.querySelector('.tbh-campcard');
+    this.codeEl = host.querySelector('.tbh-code'); this.codeIn = host.querySelector('.tbh-code-in'); this.codeMsg = host.querySelector('.tbh-code-msg');
+    this.stoneImg = loadImage(assets + 'ui/runestone.png?v=' + ASSET_V, new Image(), { first: true });
     this.hint = host.querySelector('.tbh-camphint');
     this.bg = loadImage(assets + 'campfire_bg.png?v=' + ASSET_V, new Image(), { first: true });
     this.fireFrames = [1, 2, 3, 4].map((n) => {
@@ -44,19 +53,25 @@ export class Campfire {
     this.portal = null;   // { t, open } mientras el elegido se va
     // retratos de la ficha precargados: si se pedían al abrirla, la ficha se reacomodaba cuando llegaba la imagen
     this.portraits = Object.fromEntries(LAYOUT.map(([cls]) => [cls, loadImage(`${assets}portraits/${cls}.png?v=${ASSET_V}`)]));
-    this.heroes = LAYOUT.map(([cls, x, y]) => ({
+    this.heroes = LAYOUT.map(([cls, x, y, flag]) => ({
       cls, hx: x, hy: y, x, y,
       walking: false, standing: false, rising: 0,
       face: x > FIRE.x ? -1 : 1,
-      free: FREE_CLASSES.includes(cls),
-      shake: 0, hide: 0, teleport: 0,
+      free: FREE_CLASSES.includes(cls) || (this.codeOk && CODE_CLASSES.includes(cls)),
+      code: !!flag,
+      shake: 0, hide: flag && !this.codeOk ? 1 : 0, teleport: 0,
       target: null, path: null,
     }));
     this.sel = null; this.hover = null; this.sparks = []; this.fx = []; this.t = 0; this.cardAt = 0;
     this.leaving = null;
     this.cv.addEventListener('mousemove', (e) => { this.hover = this.at(e); this.cv.style.cursor = this.hover ? 'pointer' : 'default'; });
     this.cv.addEventListener('mouseleave', () => { this.hover = null; });
-    this.cv.addEventListener('click', (e) => { const h = this.at(e); if (h) this.pick(h); });
+    this.cv.addEventListener('click', (e) => { const h = this.at(e); if (h?.stone) this.openCode(); else if (h) this.pick(h); });
+    this.codeEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-code]');
+      if (b?.dataset.code === 'ok') this.tryCode(); else if (b?.dataset.code === 'no' || e.target === this.codeEl) this.closeCode();
+    });
+    this.codeIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') this.tryCode(); else if (e.key === 'Escape') this.closeCode(); });
     this.card.addEventListener('click', (e) => {
       const b = e.target.closest('[data-camp]');
       if (!b) return;
@@ -67,6 +82,30 @@ export class Campfire {
     this.last = performance.now();
     this.loop = (now) => { this.raf = requestAnimationFrame(this.loop); this.step(Math.min(0.05, (now - this.last) / 1000)); this.last = now; this.draw(); };
     this.raf = requestAnimationFrame(this.loop);
+  }
+
+  // La piedra: al decir la clave se abre la fogata y aparecen los otros cinco héroes
+  openCode() {
+    if (this.leaving || this.codeOk) return;
+    this.back();
+    this.codeMsg.textContent = ''; this.codeIn.value = ''; this.codeEl.hidden = false;
+    this.burst(STONE.x, STONE.y - 8, 10, ['#7fffa0', '#c8ffd8', '#ffffff']);
+    setTimeout(() => this.codeIn.focus(), 30);
+  }
+  closeCode() { this.codeEl.hidden = true; }
+  tryCode() {
+    if (this.onCode(this.codeIn.value)) {
+      this.codeOk = true; this.codeEl.hidden = true; this.hint.hidden = false;
+      this.flare = 1.4;
+      this.burst(FIRE.x, FIRE.y, 40, ['#7fffa0', '#ffe27a', '#ffffff', '#ff9a2a']);
+      this.burst(STONE.x, STONE.y - 8, 24, ['#7fffa0', '#c8ffd8', '#ffffff']);
+      let k = 0;
+      for (const h of this.heroes) if (h.code) { h.free = true; h.hide = 1; h.appear = 0.9 + k * 0.28; h.appearMax = 0.9; k++; }
+    } else {
+      this.codeMsg.textContent = 'La piedra no responde…';
+      this.codeEl.classList.remove('shake'); void this.codeEl.offsetWidth; this.codeEl.classList.add('shake');
+      this.codeIn.select();
+    }
   }
 
   prevHide() { this.prev?.hide(); }
@@ -81,6 +120,7 @@ export class Campfire {
 
   at(e) {
     const r = this.cv.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * SW, py = ((e.clientY - r.top) / r.height) * SH;
+    if (!this.codeOk && px > STONE.x - STONE.w / 2 && px < STONE.x + STONE.w / 2 && py > STONE.y - STONE.h && py < STONE.y + 4) return { stone: true, x: STONE.x, y: STONE.y };
     let best = null;
     for (const h of this.heroes) {
       if (h.hide > 0.55) continue;
@@ -155,7 +195,16 @@ export class Campfire {
 
   step(dt) {
     this.t += dt;
+    if (this.flare > 0) this.flare = Math.max(0, this.flare - dt);
     for (const h of this.heroes) {
+      if (h.code && !this.codeOk) { h.hide = 1; continue; }   // siguen escondidos hasta decir la clave
+      if (h.appear > 0) {   // aparece de a uno, con chispas
+        h.appear -= dt;
+        const left = h.appear / (h.appearMax || 0.9);
+        if (left <= 1) { const was = h.hide; h.hide = Math.max(0, Math.min(1, left)); if (was >= 1 && h.hide < 1) this.burst(h.hx, h.hy, 14, ['#7fffa0', '#ffe27a', '#ffffff']); }
+        if (h.appear <= 0) { h.appear = 0; h.hide = 0; }
+        continue;
+      }
       if (h.teleport > 0) {
         h.teleport -= dt;
         h.hide = Math.min(1, h.hide + dt * 1.6);
@@ -273,6 +322,7 @@ export class Campfire {
       this.drawHero(ctx, h, t);
     }
     if (!firePut) this.drawFire(ctx, t);
+    this.drawStone(ctx, t);
     for (const h of this.heroes) this.drawName(ctx, h);
     this.drawFx(ctx);
   }
@@ -335,6 +385,34 @@ export class Campfire {
     ctx.fillStyle = !h.free ? '#b8b4aa' : sel ? '#ffffff' : hov ? '#fff3c8' : '#f3e6b8';
     ctx.fillText(txt, x, y);
     ctx.globalAlpha = 1;
+  }
+
+  drawStone(ctx, t) {
+    const im = this.stoneImg, k = this.codeOk ? 0.35 : 1, hov = this.hover?.stone;
+    if (this.flare > 0) {   // la fogata se agranda un instante al abrirse
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(FIRE.x, FIRE.y - 8, 4, FIRE.x, FIRE.y - 8, 150 * (1.4 - this.flare * 0.4));
+      g.addColorStop(0, `rgba(160,255,190,${0.45 * this.flare})`); g.addColorStop(1, 'rgba(60,200,120,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, SW, SH); ctx.restore();
+    }
+    if (im?.complete && im.naturalWidth) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pul = 0.5 + 0.5 * Math.sin(t * 2.4), g = ctx.createRadialGradient(STONE.x, STONE.y - 18, 2, STONE.x, STONE.y - 18, 34);
+      g.addColorStop(0, `rgba(80,255,140,${(0.22 + 0.2 * pul + (hov ? 0.2 : 0)) * k})`); g.addColorStop(1, 'rgba(40,200,100,0)');
+      ctx.fillStyle = g; ctx.fillRect(STONE.x - 36, STONE.y - 56, 72, 72);
+      ctx.restore();
+      ctx.drawImage(im, Math.round(STONE.x - 24), Math.round(STONE.y - 46), 48, 48);
+    }
+    if (!this.codeOk) {
+      ctx.save(); ctx.font = '9px TBHPixel, monospace'; ctx.textAlign = 'center';
+      const txt = '???', w = Math.ceil(ctx.measureText(txt).width);
+      ctx.fillStyle = 'rgba(6,8,20,.78)'; ctx.fillRect(STONE.x - w / 2 - 4, STONE.y - 62, w + 8, 12);
+      ctx.fillStyle = '#7fffa0'; ctx.fillRect(STONE.x - w / 2 - 4, STONE.y - 50, w + 8, 1);
+      ctx.fillStyle = hov ? '#ffffff' : '#c8ffd8'; ctx.fillText(txt, STONE.x, STONE.y - 53);
+      ctx.restore();
+      if (Math.random() < 0.08) this.fx.push({ x: STONE.x + rnd(-10, 10), y: STONE.y - rnd(8, 36), vx: rnd(-4, 4), vy: rnd(-18, -6), life: rnd(0.6, 1.1), t: 0, c: '#7fffa0', sz: 1 });
+    }
   }
 
   drawFire(ctx, t) {

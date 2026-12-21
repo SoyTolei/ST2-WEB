@@ -345,10 +345,10 @@ export class Renderer {
         this.setAnim(h, an, g.time - (LEAD[a.cls] || 0));
         if (CLASSES[a.cls].reach >= 60) this.recoil.set(h, g.time);
         else if (!this.dash.get(h) && a.tx - a.x > 16 && a.cls !== 'dad') {   // se arrima al enemigo y vuelve; cada uno a su manera (antes el Caballero y el Cocinero se movían igual)
-          const gap = a.tx - a.x - 12;
-          if (a.cls === 'knight') this.dash.set(h, { t0: g.time, dist: Math.min(36, gap), wind: 0.24, hold: 0.46, back: 0.34 });          // paso pesado: avanza despacio, planta el escudo y vuelve con calma
-          else if (a.cls === 'chef') this.dash.set(h, { t0: g.time, dist: Math.min(24, gap), wind: 0.07, hold: 0.2, back: 0.14, arc: 7 });   // saltito ligero con rebote, rápido de ida y vuelta
-          else this.dash.set(h, { t0: g.time, dist: Math.min(30, gap), wind: 0.1 });
+          const gap = a.tx - a.x - 12, back = Math.max(0, FRONT_X - a.x);   // los que van atrás recorren más para llegar al enemigo
+          if (a.cls === 'knight') this.dash.set(h, { t0: g.time, dist: Math.min(36 + back, gap), wind: 0.24, hold: 0.46, back: 0.34 });          // paso pesado: avanza despacio, planta el escudo y vuelve con calma
+          else if (a.cls === 'chef') this.dash.set(h, { t0: g.time, dist: Math.min(24 + back, gap), wind: 0.07, hold: 0.2, back: 0.14, arc: 7 });   // saltito ligero con rebote, rápido de ida y vuelta
+          else this.dash.set(h, { t0: g.time, dist: Math.min(30 + back, gap), wind: 0.1 });
         }
       }
       this.onAttack(a);
@@ -571,7 +571,7 @@ export class Renderer {
     const dist = Math.max(far ? 34 : 16, Math.min(96, (tx - x) - 2));
     // el Padre de Pedro da un paso corto y pega con el nene en brazos (la animación ya trae su propia embestida)
     const dad = hero.cls === 'dad';
-    this.dash.set(hero, dad ? { t0: this.g.time, dist: Math.min(dist, 22), wind: 0.1 } : { t0: this.g.time, dist, wind: 0.2 });
+    this.dash.set(hero, dad ? { t0: this.g.time, dist: Math.min(dist, 22 + Math.max(0, FRONT_X - x)), wind: 0.1 } : { t0: this.g.time, dist, wind: 0.2 });   // en segunda o tercera fila tiene que dar más pasos para llegar
     this.setAnim(hero, 'attack', this.g.time + (dad ? 0.05 : 0.2));
   }
 

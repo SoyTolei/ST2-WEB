@@ -1,7 +1,7 @@
 // Motor del juego. Sin dependencias del DOM (se puede probar en Node).
 import {
   W, FRONT_X, SPAWN_X, SCROLL_SPEED, HERO_GAP, KILLS_PER_STAGE, MAX_OFFLINE_SEC, MAX_LEVEL,
-  TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, FRESH, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
+  TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CODE_CLASSES, ALL_FREE, CAMP_CODE, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, FRESH, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
   DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, PET_OPEN_STAGE, FORGE, FORGE_TIERS, FORGE_PITY, areaLevel,
@@ -37,6 +37,7 @@ export function newState() {
     v: SAVE_VERSION,
     started: false,                       // false = falta elegir héroe inicial
     loc: { d: 0, a: 0, s: 1 },            // posición en la campaña
+    codeOk: false,                        // la clave de la fogata (bejerman) abre a los otros cinco héroes
     cleared: 0,                           // mayor stage global superado
     farm: null,                           // portal: {d,a,s} de un stage ya superado
     bossWait: false,                      // true = perdió con el jefe y entrena en la fase 9 antes de la revancha
@@ -309,7 +310,7 @@ export class Game {
     hp *= (1 + A.hpP + mods.hpp / 100 + P.hpP) * this.upMult('hp');
     spd *= (1 + A.speedP + P.spdP) * this.upMult('speed');
     const maxHp = Math.round(hp);
-    if (this.s.heroes.some((x, j) => j !== i && x.cls === 'priest' && this.rt[j] && !this.rt[j].dead)) atk *= 1.12;
+    if (this.s.heroes.some((x, j) => j !== i && x.cls === 'priest' && this.rt[j] && !this.rt[j].dead)) atk *= 1.08;
     if (this.buff.t > 0) atk *= 1 + this.buff.atk;                       // Bendición de poder
     const duo = (this.summons || []).some((sm) => sm.owner === i && sm.t > 0);   // el otro papá está en pantalla
     if (duo) atk *= 1.25;
@@ -769,7 +770,7 @@ export class Game {
           });
           if (best >= 0) {
             const bs = this.heroStats(best);
-            const amt = Math.max(bs.maxHp * 0.11, this.heroStats(i).atk * 2) * (1 + (this.heroStats(i).healP || 0));   // antes 16% cada 3 s: te salvaba de todo
+            const amt = Math.max(bs.maxHp * 0.09, this.heroStats(i).atk * 2) * (1 + (this.heroStats(i).healP || 0));   // antes 16% cada 3 s: te salvaba de todo
             this.rt[best].hp = Math.min(bs.maxHp, this.rt[best].hp + amt);
             this.pushNum({ k: 'num', x: this.heroX(best), y: 46, text: '+' + Math.round(amt), heal: true, t: 0, life: 0.8 });
             r.atk = 0.2;
@@ -1326,10 +1327,10 @@ export class Game {
   // Empiezas con un solo héroe (uno de FREE_CLASSES). Los otros héroes gratis quedan disponibles para el 2º slot.
   chooseStarter(cls) {
     const s = this.s;
-    if (s.started || !FREE_CLASSES.includes(cls)) return false;
+    if (s.started || !(FREE_CLASSES.includes(cls) || (s.codeOk && CODE_CLASSES.includes(cls)))) return false;
     s.started = true;
     s.heroes = [newHero(cls)];
-    FREE_CLASSES.forEach((c) => { s.unlocked[c] = true; });
+    (s.codeOk ? ALL_FREE : FREE_CLASSES).forEach((c) => { s.unlocked[c] = true; });
     this.resetRuntime();
     // llega a la primera fase cayendo de un portal (en la fogata se metió en uno): arranca el viaje ya adentro
     this.depart = { ...s.loc }; this.transitTotal = TRANSIT_SEC; this.transit = TRANSIT_SEC * 0.22;
@@ -1338,10 +1339,29 @@ export class Game {
     this.emit('dirty');
     return true;
   }
+  // La clave de la fogata: abre a los otros cinco héroes (Cocinero, Pescador, Especialista, Hechicera Ajam y Padre de Pedro)
+  redeemCode(text) {
+    if (String(text || '').trim().toLowerCase() !== CAMP_CODE) return false;
+    this.s.codeOk = true;
+    CODE_CLASSES.forEach((c) => { this.s.unlocked[c] = true; });
+    this.emit('dirty');
+    return true;
+  }
   // héroe que entra al grupo desde la lista: si nunca jugó, nace cerca del nivel del grupo
   joinHero(cls) {
     const lv = this.topLevel();
-    return newHero(cls, Math.max(1, Math.round(lv * 0.8)));
+    const h = newHero(cls, Math.max(1, Math.round(lv * 0.8)));
+    // el que se suma llega equipado como el resto (antes entraba desnudo y moría en la primera pelea): una pieza de su clase para cada casillero que ya tiene abierto
+    const G = Math.max(1, this.curG() * 0.8);
+    for (const slot of CLASS_SLOTS) {
+      if (h.level < slotUnlockLevel(slot)) continue;
+      try {
+        const it = this.makeItem(slot, G, 1);
+        it.cls = cls; it.name = (CLASS_LOOT[cls]?.[slot] || [it.name])[0]; it.req = Math.min(it.req || 1, h.level);
+        h.equip[slot] = it;
+      } catch { /* sin pieza para ese casillero */ }
+    }
+    return h;
   }
 
   // Requisito: haber llegado a cierta fase y pagar oro (fijo o equivalente a N monstruos de esa fase)
@@ -1615,7 +1635,7 @@ export class Game {
     for (const h of Object.values(st.bench || {})) if (h && CLASSES[h.cls]) merged.bench[h.cls] = fix(h);
     merged.unlocked = { ...(st.unlocked || {}) };
     merged.heroes.forEach((h) => { merged.unlocked[h.cls] = true; });
-    if (merged.heroes.length) FREE_CLASSES.forEach((c) => { merged.unlocked[c] = true; });   // partidas viejas: el Pescador pasó a ser inicial
+    if (merged.heroes.length) { ALL_FREE.forEach((c) => { merged.unlocked[c] = true; }); merged.codeOk = true; }   // partidas ya empezadas: conservan a todos los héroes
     // 17/12: el equipo del especialista 420 pasó a ser todo de temática 420 (los objetos viejos se renombran, con el mismo nivel y stats)
     const OLD = { 'Cigarro Feliz': 'Cigarro', 'Pipa de vidrio': 'Cigarro', 'Porro encendido': 'Cigarro', 'Zippo': 'Picador 420', 'Molinillo Feliz': 'Picador 420', 'Muñequeras': 'Papelillos', 'Papelitos Felices': 'Papelillos',
       'Bong de Cristal': 'Narguile Cósmico', 'Pipa Cósmica': 'Narguile Cósmico', 'Zippo Dorado': 'Hongo Mágico', 'Gorra de la Cosecha': 'Gorra Tie-Dye', 'Camisa de Jean Bordada': 'Camisa Psicodélica',

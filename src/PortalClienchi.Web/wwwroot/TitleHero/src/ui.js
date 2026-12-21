@@ -626,7 +626,9 @@ export class UI {
     this.campfire = new Campfire(this.panel.querySelector('.tbh-campbody'), this.sprites, {
       assets: this.assets,
       lockText: (cls) => { const u = this.g.unlockInfo(cls); return `Bloqueado: llega a ${stageName(u.stage)} y págalo con ${fmt(u.cost)} de oro.`; },
-      onChoose: (cls) => { this.g.chooseStarter(cls); this.dirty = true; this.force = true; },
+      codeOk: !!this.g.s.codeOk || (() => { try { return localStorage.getItem('tbh-code-ok') === '1'; } catch { return false; } })(),
+      onCode: (txt) => { const ok = this.g.redeemCode(txt); if (ok) { try { localStorage.setItem('tbh-code-ok', '1'); } catch { /* sin guardado */ } } return ok; },
+      onChoose: (cls) => { if (!this.g.s.codeOk) { try { if (localStorage.getItem('tbh-code-ok') === '1') this.g.redeemCode('bejerman'); } catch { /* sin guardado */ } } this.g.chooseStarter(cls); this.dirty = true; this.force = true; },
       // «Volver al inicio»: de la hoguera a la pantalla principal (título, demo y ¡Jugar!)
       onExit: () => { this.campfire?.destroy(); this.campfire = null; this.introDone = false; this.panel.innerHTML = ''; this.dirty = true; this.force = true; },
     });
