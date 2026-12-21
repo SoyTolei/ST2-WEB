@@ -16,7 +16,7 @@
 
 import { initSplashDecryptedText } from "./st2-decrypted-text.js";
 
-const VIDEO_VERSION = "20261221a";
+const VIDEO_VERSION = "20261221b";
 const VIDEOS = {
   roca: `/img/navidad/splash/roca.mp4?v=${VIDEO_VERSION}`,
   bus: `/img/navidad/splash/bus.mp4?v=${VIDEO_VERSION}`,
