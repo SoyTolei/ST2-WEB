@@ -431,3 +431,9 @@
 
 .st2r-fair { margin: 0 0 8px; padding: 6px 8px; font-size: 12px; line-height: 1.4; color: #f1e3b8; background: rgba(255, 211, 74, 0.1); border: 2px solid #5a4520; text-align: left; }
 .st2r-fair b { color: #ffe27a; font-weight: normal; }
+
+/* héroes del jugador en el ranking: caritas chicas, una al lado de la otra (1 a 3) */
+.st2r-heroes { white-space: nowrap; }
+.st2r-head { display: inline-block; width: 30px; height: 30px; margin-right: 4px; vertical-align: middle; overflow: hidden; background: #0a0d1c; border: 2px solid #6a5a2a; box-shadow: 0 0 0 1px #000; }
+.st2r-head:last-child { margin-right: 0; }
+.st2r-head img { display: block; width: 100%; height: 100%; image-rendering: pixelated; object-fit: cover; }

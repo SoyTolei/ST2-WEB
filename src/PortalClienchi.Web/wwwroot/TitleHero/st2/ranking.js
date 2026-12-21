@@ -32,7 +32,8 @@ export function initRanking({ getGame, board }) {
   };
 
   const HERO_NAME = { knight: 'El Caballero', ranger: 'El Arquero', sorcerer: 'La Hechicera Ajam', priest: 'La Sacerdotisa', hunter: 'El especialista', chef: 'El Cocinero', fisher: 'El Pescador', dad: 'El Padre de Pedro' };
-  const heroNames = (h) => String(h || '').split(',').filter(Boolean).map((c) => esc(HERO_NAME[c] || c)).join(', ') || '—';
+  // la carita de cada héroe (mini retrato de assets/ui/heads); con el nombre al pasar el mouse
+  const heroNames = (h) => String(h || '').split(',').filter(Boolean).map((c) => `<span class="st2r-head" title="${esc(HERO_NAME[c] || c)}"><img src="/TitleHero/assets/ui/heads/${esc(c)}.png" alt="${esc(HERO_NAME[c] || c)}" width="30" height="30" loading="lazy"/></span>`).join('') || '—';
 
   const send = (beacon = false) => {
     const snap = snapshot();
