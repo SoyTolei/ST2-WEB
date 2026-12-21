@@ -81,6 +81,9 @@ export class Fx {
     this.chests = [];
     this.level = 'high'; // siempre alto
     // chalas de PixelLab (hoja de cannabis de 24 px, dos variantes): proyectiles y hojas que caen
+    // Pedro (el bebé) volando y el cochecito de la ulti del Padre de Pedro (PixelLab)
+    this.pedroImg = new Image(); loadImage(`assets/fx/pedro.png?v=${ASSET_V}`, this.pedroImg);
+    this.strollerImg = new Image(); loadImage(`assets/fx/cochecito.png?v=${ASSET_V}`, this.strollerImg);
     this.cupImg = new Image(); loadImage(`assets/fx/copa.png?v=${ASSET_V}`, this.cupImg);   // la copa gigante de Apertura 2009
     this.leafImgs = ['a', 'b'].map((k) => { const im = new Image(); loadImage(`assets/fx/chala_${k}.png?v=${ASSET_V}`, im); return im; });
   }
@@ -229,6 +232,22 @@ export class Fx {
   clear() {
     this.p = []; this.proj = []; this.ghosts = []; this.beams = []; this.pops = []; this.sweeps = []; this.chests = [];
     this.timers = []; this.bolts = []; this.arcs = []; this.lines = [];
+  }
+  // Pedro: tira de cuadros de 48x48 (n cuadros en fila). (x,y) = el centro de los pies; k = escala
+  drawPedro(ctx, x, y, frame, k = 0.8, alpha = 1, flip = false) {
+    const im = this.pedroImg; if (!im?.complete || !im.naturalWidth) return false;
+    const n = Math.max(1, Math.round(im.naturalWidth / 48)), f = Math.max(0, Math.min(n - 1, frame | 0)), s = Math.round(48 * k);
+    ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false;
+    ctx.translate(snap(x), snap(y)); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(im, f * 48, 0, 48, 48, -s / 2, -s, s, s);
+    ctx.restore(); return true;
+  }
+  drawStroller(ctx, x, y, k = 0.7, rot = 0) {   // el dibujo mira a la izquierda: en el mundo espejado hay que darlo vuelta
+    const im = this.strollerImg; if (!im?.complete || !im.naturalWidth) return false;
+    const s = Math.round(64 * k);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(snap(x), snap(y)); ctx.scale(-1, 1); ctx.rotate(rot);
+    ctx.drawImage(im, -s / 2, -s * 0.85, s, s);
+    ctx.restore(); return true;
   }
   projectile(o) { if (this.on) this.proj.push({ t: 0, trail: 0, ...o }); }
   beam(x, color, strong) { if (this.on) this.beams.push({ x, color, t: 0, life: strong ? 1.6 : 1.0, strong }); }

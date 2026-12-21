@@ -366,6 +366,12 @@ export class UI {
       case 'lorelater': this.toastEl.hidden = true; markLoreSeen(); break;
       case 'export': this.cb.onExport?.(); break;
       case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
+      case 'code': {   // la clave de la fogata también se puede poner acá, por si empezaste con uno de los tres de siempre
+        const inp = this.root.querySelector('.tbh-optcode');
+        if (g.redeemCode(inp?.value)) { try { localStorage.setItem('tbh-code-ok', '1'); } catch { /* sin guardado */ } this.toast('¡La piedra susurra! Se abrieron el Cocinero, el Pescador, el Especialista, la Hechicera Ajam y el Padre de Pedro.', 5000); sfx.play('ach'); }
+        else this.toast('La piedra no responde…', 2500);
+        break;
+      }
       case 'sound': g.s.settings.sound = !g.s.settings.sound; if (g.s.settings.sound) setTimeout(() => sfx.play('coin'), 30); break;
       case 'calm': g.s.settings.calm = !g.s.settings.calm; break;
       case 'music': g.s.settings.music = g.s.settings.music === false; break;
@@ -600,7 +606,9 @@ export class UI {
     // al redibujar (cada medio segundo con cosas nuevas) se conserva dónde estabas scrolleando, también en la columna de Formación
     const keep = ['.tbh-body', '.tbh-runewrap', '.tbh-h3col.party', '.tbh-h3col.bag'].map((q) => [q, this.panel.querySelector(q)?.scrollTop || 0, this.panel.querySelector(q)?.scrollLeft || 0]);
     const ta = this.panel.querySelector('.tbh-save')?.value;
+    const codeV = this.panel.querySelector('.tbh-optcode')?.value, codeFocus = document.activeElement?.classList?.contains('tbh-optcode');   // lo que se está escribiendo en la clave no se pierde al redibujar
     this.panel.innerHTML = this.renderPanel(view);
+    { const ci = this.panel.querySelector('.tbh-optcode'); if (ci && codeV) { ci.value = codeV; if (codeFocus) { ci.focus(); ci.setSelectionRange(codeV.length, codeV.length); } } }
     this.updateRoom();
     for (const [q, top, left] of keep) { const el = this.panel.querySelector(q); if (el) { el.scrollTop = top; el.scrollLeft = left; } }
     const ta2 = this.panel.querySelector('.tbh-save');
@@ -1352,11 +1360,13 @@ ${one}
   rOpt() {
     const s = this.g.s, st = s.settings, volM = Math.round((st.volMusic ?? st.vol ?? 0.7) * 100), volS = Math.round((st.volSfx ?? st.vol ?? 0.7) * 100);
     const row = (label, html) => `<div class="tbh-optrow"><span>${label}</span>${html}</div>`;
+    const st2codeRow = s.codeOk ? '<b style="color:#7fffa0">Abierta ✔</b>' : '<input class="tbh-optcode" maxlength="24" placeholder="la clave" autocomplete="off" spellcheck="false"><button data-act="code">Probar</button>';
     return `<div class="tbh-optbox">
         ${row('Música', `<button data-act="music" class="${st.music !== false ? 'on' : ''}">${st.music !== false ? 'Activada' : 'Apagada'}</button>`)}
         ${row('Sonido <small>golpes, poderes, botín…</small>', `<button data-act="sound" class="${st.sound ? 'on' : ''}">${st.sound ? 'Activado' : 'Apagado'}</button>`)}
         ${row('Volumen de la música', `<input type="range" min="0" max="100" step="5" value="${volM}" data-chg="volm"><b>${volM}%</b>`)}
         ${row('Volumen del sonido', `<input type="range" min="0" max="100" step="5" value="${volS}" data-chg="vols"><b>${volS}%</b>`)}
+        ${row('Clave secreta <small>abre a los otros héroes</small>', st2codeRow)}
         ${row('Efectos suaves <small>menos temblor y destellos</small>', `<button data-act="calm" class="${st.calm ? 'on' : ''}">${st.calm ? 'Sí' : 'No'}</button>`)}
         ${row('Números de daño', `<button data-act="nums" class="${st.nums !== false ? 'on' : ''}">${st.nums !== false ? 'Se ven' : 'Ocultos'}</button>`)}
         ${row('Cómo se juega', '<button data-act="howto">📖 Ver la guía</button>')}

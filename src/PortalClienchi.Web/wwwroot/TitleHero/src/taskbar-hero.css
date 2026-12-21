@@ -1572,3 +1572,6 @@ html.tbh-menu-open main .tbh-intro-title, html.tbh-menu-open main { visibility: 
 .tbh-code-btns button:hover { background: #2a4a8a; }
 .tbh-code.shake .tbh-code-box { animation: tbhcodeshake .3s linear; }
 @keyframes tbhcodeshake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+
+.tbh-optcode { width: 110px; padding: 4px 6px; font-family: 'TBHPixel', 'Courier New', monospace; font-size: 12px; color: #c8ffd8; background: #050a12; border: 2px solid #2f7a48; outline: none; margin-right: 6px; }
+.tbh-optcode:focus { border-color: #7fffa0; }

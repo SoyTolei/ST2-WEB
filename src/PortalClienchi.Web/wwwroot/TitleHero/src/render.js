@@ -848,7 +848,7 @@ export class Renderer {
     // zona de los poderes de área: todo el frente enemigo (aunque quede un solo monstruo, se ve que cubre el área)
     const AX0 = 6, AX1 = Math.max(40, mx(FRONT_X) - 14), across = (n, fn) => { for (let k = 0; k < n; k++) fn(AX0 + ((k + 0.5) / n) * (AX1 - AX0) + rnd(-4, 4), k); };
     // ulti épica: la animación grande de PixelLab, sobre el grupo (Égida, Banquete) o sobre el frente enemigo (el resto)
-    const UX = { aegis: ['party', 0.62], feast: ['party', 0.62], arrow_rain: ['foe', 0.68], ice_orb: ['foe', 0.68], wrath: ['foe', 0.68], trap: ['target', 0.6], net: ['foe', 0.72], otro_papa: ['party', 0.7] }[s.id];
+    const UX = { aegis: ['party', 0.62], feast: ['party', 0.62], arrow_rain: ['foe', 0.68], ice_orb: ['foe', 0.68], wrath: ['foe', 0.68], trap: ['target', 0.6], net: ['foe', 0.72] }[s.id];
     if (UX) {
       const ux = UX[0] === 'party' ? party.reduce((a, b) => a + b, 0) / Math.max(1, party.length) : UX[0] === 'target' && P ? P.x : T.length ? T.reduce((a, t) => a + t.x, 0) / T.length : (AX0 + AX1) / 2;
       fx.play('ux_' + s.id, ux, GROUND_Y + 4, { scale: UX[1] });
@@ -877,14 +877,9 @@ export class Renderer {
         if (P) fx.projectile({ kind: 'bolt', x0: sx - 8, y0: sy, x1: P.x, y1: P.y, dur: Math.max(0.1, Math.hypot(P.x - sx, P.y - sy) / 260), onHit: () => { fx.play('nx_hook', P.x, GROUND_Y + 3, { scale: 0.5 }); fx.play('pl_impact', P.x, P.y, { scale: 0.4 }); spark(P, ['#7fd0ff', '#ffffff'], 8, 50); fx.ring(P.x, GROUND_Y + 1, { r1: 14, color: '#7fd0ff', life: 0.4 }); } });
         break;
       case 'upa_pedro':
-        // papá tira a Pedro bien alto: el nene cae sobre el enemigo y papá lo golpea (la animación trae el lanzamiento y el puñetazo)
-        if (P) {
-          fx.later(0.2, () => fx.projectile({ kind: 'toy', seed: 2, x0: sx + 2, y0: sy - 12, x1: P.x, y1: P.y, arc: 48, dur: 0.38, onHit: () => {
-            T.forEach((t) => { fx.play('nx_upa_pedro', t.x, t.y - 2, { scale: 0.7 }); fx.play('pl_impact', t.x, t.y, { scale: 0.5 }); fx.ring(t.x, GROUND_Y + 1, { r1: 16, color: '#ffb36a', life: 0.3, width: 2 }); });
-            fx.burst(P.x, P.y, 12, { speed: 60, colors: ['#ff6a8a', '#7fd0ff', '#ffe27a', '#9cff6a', '#ffffff'], life: 0.4, gravity: 50, size: 2, glow: true });
-            fx.shake(0.7);
-          } }));
-        }
+        // papá lanza a Pedro para arriba: el nene flota, les tira juguetes a los enemigos y vuelve a los brazos de papá (el daño ya se aplicó, esto es lo que se ve)
+        (this.pedros ||= []).push({ t0: this.g.time, x: s.x, targets: (T || []).map((t) => ({ x: t.x, y: t.y })).slice(0, 4), thrown: 0 });
+        fx.ring(sx, GROUND_Y + 1, { r1: 12, color: '#ffb36a', life: 0.3, width: 2 });
         break;
       case 'lluvia_chalas':   // arranca la Lluvia verde: estalla un remolino de hojas y humo, y luego llueven chalas por todo el frente (barrageHit)
         fx.flash('#d8ffd0', 0.1);
@@ -893,9 +888,10 @@ export class Renderer {
         fx.ring(sx, GROUND_Y + 1, { r1: 30, color: '#3fbf4a', life: 0.55, width: 3 });
         fx.later(0.1, () => fx.ring(sx, GROUND_Y + 1, { r1: 52, color: '#9be39a', life: 0.5, width: 2 }));
         break;
-      case 'otro_papa':
-        party.forEach((px) => { fx.sparkle(px, HERO_MID, ['#ffe27a', '#ffb36a', '#ffffff'], 10, 40); fx.ring(px, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.5, width: 2 }); });
-        fx.flash('#ffe9a8', 0.14); break;
+      case 'otro_papa':   // Llegó el gordo: un cochecito de bebé cruza todo el campo arrollando a los enemigos
+        (this.strollers ||= []).push({ t0: this.g.time, x0: s.x - 6, x1: W + 40, hit: new Set(), targets: (T || []).map((t) => ({ x: W - t.x, y: t.y })) });   // targets en x del mundo
+        fx.flash('#ffe9a8', 0.1); fx.shake(0.6);
+        break;
       case 'net':
         fx.play('px_net', (AX0 + AX1) / 2, GROUND_Y + 3, { scale: Math.min(1.6, (AX1 - AX0) / 90) });   // la red cae y se abre sobre el frente
         across(14, (nx, k) => {   // la red cae extendida sobre todo el frente
@@ -1159,6 +1155,7 @@ export class Renderer {
     this.petsTick(dt);
     for (let k = order.length - 1; k >= 0; k--) this.drawHero(order[k], dt);
     this.drawSummons(dt);
+    this.drawPedros(dt);
     ctx.restore();
     this.drawGround(true);
     this.drawProps(true);
@@ -1874,6 +1871,40 @@ export class Renderer {
   }
 
   // Yoel, «El Padre de Valentino»: llega corriendo junto al dueño, lo acompaña (camina, corre al portal, salta con él), pega cada tanto y se va cuando se acaba la ulti
+  // Pedro volando (poder del Padre) y cochecito arrollador (ulti): se dibujan encima del campo
+  drawPedros(dt) {
+    const { ctx, g, fx } = this;
+    this.pedros = (this.pedros || []).filter((p) => g.time - p.t0 < 1.9);
+    for (const p of this.pedros) {
+      const t = g.time - p.t0, up = Math.min(1, t / 0.35), down = Math.max(0, (t - 1.55) / 0.3), hov = Math.sin(t * 7) * 1.5;
+      const rise = (1 - (1 - up) * (1 - up)) * (1 - down * down), y = GROUND_Y - 8 - rise * 17 + hov * up * (1 - down), x = p.x - 2 + rise * 8;
+      // los juguetes salen en la parte de la animación en que tira
+      const stage = Math.floor((t - 0.45) / 0.3);
+      if (stage >= 0 && stage < 4 && stage >= p.thrown && fx.on) {
+        p.thrown = stage + 1;
+        const tg = p.targets[stage % Math.max(1, p.targets.length)] || { x: p.x - 60, y: GROUND_Y - 12 };
+        fx.projectile({ kind: 'toy', seed: stage + 1, x0: mx(x) + 6, y0: y - 14, x1: tg.x, y1: tg.y, arc: 22, dur: 0.3, onHit: () => {
+          fx.burst(tg.x, tg.y, 8, { speed: 55, colors: ['#ff6a8a', '#7fd0ff', '#ffe27a', '#9cff6a', '#ffffff'], life: 0.4, gravity: 50, size: 2, glow: true });
+          fx.ring(tg.x, GROUND_Y + 1, { r1: 14, color: '#ffb36a', life: 0.3, width: 2 });
+        } });
+      }
+      const frame = t < 0.35 ? 0 : Math.min(12, Math.floor((t - 0.35) / 0.1));
+      fx.drawPedro(ctx, x, y, frame, 0.58, Math.min(1, t * 8) * (1 - down * 0.6), false);
+    }
+    this.strollers = (this.strollers || []).filter((s) => g.time - s.t0 < 1.6);
+    for (const s of this.strollers) {
+      const k = Math.min(1, (g.time - s.t0) / 1.3), x = s.x0 + (s.x1 - s.x0) * (k * k * (3 - 2 * k)), y = GROUND_Y + 2 + Math.sin((g.time - s.t0) * 28) * 1.2;
+      fx.drawStroller(ctx, x, y, 0.72, Math.sin((g.time - s.t0) * 24) * 0.05);
+      if (fx.on) {
+        if (Math.random() < dt * 40) fx.add({ x: mx(x) + 16, y: GROUND_Y - rnd(0, 6), vx: rnd(10, 40), vy: -rnd(4, 18), life: rnd(0.25, 0.5), size: 2, color: '#d9cbb2', drag: 2 });
+        for (const t0 of s.targets) if (!s.hit.has(t0) && x > t0.x - 8) {   // al pasar por encima de un enemigo
+          s.hit.add(t0); const t = { x: mx(t0.x), y: t0.y };
+          fx.burst(t.x, t.y, 12, { speed: 70, colors: ['#ffe27a', '#ffffff', '#ffb36a', '#7fd0ff'], life: 0.45, gravity: 40, size: 2, glow: true });
+          fx.ring(t.x, GROUND_Y + 1, { r1: 18, color: '#ffb36a', life: 0.35, width: 2 }); fx.shake(0.8); sfx.play('hit');
+        }
+      }
+    }
+  }
   drawSummons(dt) {
     const { ctx, g } = this;
     this.sumSt ||= new WeakMap();
@@ -1884,14 +1915,15 @@ export class Renderer {
       const arrive = Math.max(0, 1 - age / 0.6);
       // se queda un paso adelante del dueño y lo sigue con un resorte (así corre al portal y se mueve con el grupo)
       const st = this.sumSt.get(sm) || { x: P.x + 26 + 70 };
-      const want = P.x + 26 + arrive * 70;
+      const want = P.x + 26;   // llega cayendo desde el fondo (arriba), no corriendo por el costado
       st.x = smooth(st.x, want, dt || 1 / 60, 9);
       this.sumSt.set(sm, st);
       const hitting = g.time - sm.hitT < 0.5;
-      const moving = arrive > 0 || P.going || Math.abs(want - st.x) > 1.5;
+      const moving = P.going || Math.abs(want - st.x) > 1.5;
       const anim = hitting ? 'attack' : moving ? (P.run && this.sprites.hasAnim(sm.cls, 'run') ? 'run' : 'walk') : 'idle';
       const rate = anim === 'walk' ? 2.7 : anim === 'run' ? 2.2 : anim === 'idle' ? 1.7 : 1.35;
-      let x = st.x, y = GROUND_Y + 1 + (P.arcY || 0) * 0.5;
+      let x = st.x, y = GROUND_Y + 1 + (P.arcY || 0) * 0.5 - arrive * arrive * 150;   // cae
+      if (arrive <= 0 && !sm.landed) { sm.landed = true; this.fx.burst(x, GROUND_Y + 1, 14, { speed: 40, angle: -Math.PI / 2, spread: 2.6, colors: ['#c8bca0', '#e8dcc0', '#ffffff'], life: 0.4, drag: 3, size: 1 }); this.fx.ring(x, GROUND_Y + 1, { r1: 14, color: '#ffe27a', life: 0.3, width: 2 }); this.fx.shake(0.5); }
       if (hitting) { const k = (g.time - sm.hitT) / 0.5; x += snap(Math.sin(Math.min(1, k * 1.6) * Math.PI) * 6); }
       else if (!moving) y += Math.sin(g.time * 3.1 + sm.born) > 0.7 ? -1 : 0;   // un saltito de contento
       const alpha = Math.min(1, age / 0.25) * Math.min(1, Math.max(0, sm.t) / 0.5);

@@ -31,7 +31,7 @@ export function initRanking({ getGame, board }) {
     return { cleared: s.cleared || 0, maxLevel, kills: s.totalKills || 0, wipes: s.stats?.wipes || 0, heroes: s.heroes.map((h) => h.cls).join(',') };
   };
 
-  const HERO_NAME = { knight: 'Caballero', ranger: 'Arquero', sorcerer: 'Hechicera Ajam', priest: 'Sacerdotisa', hunter: 'El especialista', chef: 'Cocinero', fisher: 'Pescador', dad: 'Padre de Pedro' };
+  const HERO_NAME = { knight: 'El Caballero', ranger: 'El Arquero', sorcerer: 'La Hechicera Ajam', priest: 'La Sacerdotisa', hunter: 'El especialista', chef: 'El Cocinero', fisher: 'El Pescador', dad: 'El Padre de Pedro' };
   const heroNames = (h) => String(h || '').split(',').filter(Boolean).map((c) => esc(HERO_NAME[c] || c)).join(', ') || '—';
 
   const send = (beacon = false) => {

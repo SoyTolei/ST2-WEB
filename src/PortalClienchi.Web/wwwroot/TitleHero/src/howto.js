@@ -34,35 +34,15 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
         ${step(ic('coin', 48), 'Ganan oro y botín', 'Cada monstruo suelta monedas y, a veces, un objeto')}${arrow}
         ${step(ic('up_atk', 48), 'Los mejorás', 'Gastás el oro y equipás lo que encontrás')}${arrow}
         ${step(ic('intro_acts', 48), 'Llegan más lejos', 'Con más fuerza, pasan fases más difíciles')}</div>`,
-      text: `Ese es todo el juego: <b>pelear → juntar → mejorar → avanzar</b>, una y otra vez.<br>
-        Los menús de abajo (<b>Héroe, Mejoras, Runas, Mascotas…</b>) son donde gastás lo que ganás. Podés abrirlos cuando quieras: el combate sigue mientras tanto.`,
-    },
-    {
-      title: 'Fases, líderes y jefes',
-      gfx: `<div class="tbh-ht-pips">${Array.from({ length: 10 }, (_, k) => `<i class="${k === 9 ? 'boss' : k < 4 ? 'done' : ''}"></i>`).join('')}</div>
-        <div class="tbh-ht-row">
-          <div class="tbh-ht-chip"><img src="${assets}ui/crown.png?v=${ASSET_V}" width="30" height="30" alt=""><b>Líder</b><small>cierra cada fase</small></div>
-          <div class="tbh-ht-chip"><img src="${assets}ui/elite_skull.png?v=${ASSET_V}" width="30" height="30" alt=""><b>Élite</b><small>más duro, mejor botín</small></div>
-          <div class="tbh-ht-chip"><span class="tbh-ht-boss"></span><b>Jefe</b><small>espera en la fase 10</small></div>
-        </div>`,
-      text: `El mundo se divide en <b>actos</b> de <b>10 fases</b>. En cada fase hay que vencer unos ${KILLS_PER_STAGE} monstruos; el último es un <b>líder</b> con corona.<br>
-        De vez en cuando sale un <b>élite</b> (más fuerte, pero suelta mejor botín). Al final de cada acto te espera un <b>jefe</b>.<br>
-        <b>Si tu grupo cae, no pasa nada grave:</b> reintenta la fase, y si cae dos veces seguidas retrocede una para que farmees algo más fácil.`,
+      text: `Ese es todo el juego: <b>pelear → juntar → mejorar → avanzar</b>.<br>
+        Los menús de abajo (<b>Héroe, Mejoras, Runas…</b>) son donde gastás lo que ganás; el combate sigue mientras tanto.`,
     },
     {
       title: 'Botín y equipo',
       gfx: `<div class="tbh-ht-row">${it('espada', RARITIES[0].color)}${it('armadura', RARITIES[1].color)}${it('yelmo', RARITIES[2].color)}${it('botas', RARITIES[3].color)}${it('anillo', RARITIES[4].color)}${it('amuleto', RARITIES[5].color)}</div>
         <div class="tbh-ht-rar">${RARITIES.slice(0, 7).map((r) => `<span style="--c:${r.color}">${esc(r.name)}</span>`).join('')}</div>`,
-      text: `Los monstruos sueltan <b>objetos</b>: armas, armaduras, anillos… El color indica su <b>rareza</b>: cuanto más rara, más fuerte (de gris a dorado, y mucho más allá).<br>
-        En <b>Héroe</b> podés equiparlos. Con <b>«Equipar lo mejor»</b> el juego elige por vos. Lo que no uses, lo vendés por oro.<br>
-        <span class="tbh-ht-note">Los casilleros de equipo se van abriendo a medida que tu héroe sube de nivel.</span>`,
-    },
-    {
-      title: 'Oro y mejoras',
-      gfx: `<div class="tbh-ht-row">${[['up_atk', 'Fuerza'], ['up_hp', 'Vitalidad'], ['up_gold', 'Avaricia'], ['up_xp', 'Sabiduría'], ['up_drop', 'Suerte'], ['up_speed', 'Celeridad']]
-        .map(([i, n]) => `<div class="tbh-ht-chip">${ic(i, 36)}<b>${n}</b></div>`).join('')}</div>`,
-      text: `El <b>oro</b> sirve para comprar <b>Mejoras</b> permanentes: más daño, más vida, más oro, más experiencia… Cada nivel cuesta un poco más que el anterior.<br>
-        También subís de nivel a tus héroes solos, peleando. Y en la ficha de cada héroe podés mejorar sus <b>habilidades</b>.`,
+      text: `Los monstruos sueltan <b>objetos</b>; el color es su <b>rareza</b> (cuanto más rara, más fuerte). En <b>Héroe</b> los equipás, con <b>«Equipar lo mejor»</b> el juego elige por vos, y lo que sobra lo vendés.<br>
+        El <b>oro</b> compra <b>Mejoras</b> permanentes: más daño, vida, oro…`,
     },
     {
       title: 'Poderes y ultis',
@@ -73,28 +53,11 @@ export function openHowTo({ assets = 'assets/', sprites = null, first = false, o
         Al elegir tu héroe, pasá el mouse sobre sus habilidades para ver una <b>demo</b> de lo que hacen.`,
     },
     {
-      title: 'El Cubo',
-      gfx: `<div class="tbh-ht-flow">${step(ic('tab_cube', 48), 'Elegís', 'Un objeto único de tu héroe')}${arrow}
-        ${step(ic('tab_inv', 48), 'Ponés objetos', 'De tu bolso, en la grilla')}${arrow}
-        ${step(ic('tab_heroes', 48), 'Forjás', 'En el medio ves cómo queda')}</div>`,
-      text: `Al terminar el <b>acto 2</b> se abre el <b>Cubo</b> (menú de abajo). Elegís qué forjar, <b>vas poniendo objetos</b> en la grilla (los que te sobran) y en el centro ves el objeto que queda.<br>
-        Cada receta tiene un <b>% de salir bien</b>: si falla perdés la mitad de lo que pusiste, pero la próxima chance sube.<br>
-        <span class="tbh-ht-note">Los objetos forjados traen engarces de Fuego, Frío o Rayo: así armás el elemento de tu héroe.</span>`,
-    },
-    {
-      title: 'Y mucho más para descubrir',
-      gfx: `<div class="tbh-ht-row">${[['tab_runes', 'Runas', 'un árbol de bonus permanentes'], ['tab_heroes', 'Pasivas', 'puntos por nivel de cada héroe'], ['tab_pets', 'Mascotas', 'compañeras con bonus'], ['tab_ach', 'Logros', 'premios por hazañas']]
-        .map(([i, n, s]) => `<div class="tbh-ht-chip big">${ic(i, 40)}<b>${n}</b><small>${s}</small></div>`).join('')}</div>`,
-      text: `A medida que avances se abren más cosas: el <b>Cubo</b>, <b>runas</b>, <b>pasivas</b>, <b>mascotas</b>, nuevos <b>héroes</b> para tu grupo (hasta 3) y <b>logros</b> con premios.<br>
-        No hace falta entender todo de entrada: el juego te va avisando cuando algo nuevo está disponible.`,
-    },
-    {
       title: 'Tu objetivo',
       gfx: `<div class="tbh-ht-row wrap">${ACTS.map((a, i) => `<div class="tbh-ht-act"><b>${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}</b><small>${a.secret ? '???' : esc(a.name)}</small></div>`).join('')}</div>
         <div class="tbh-ht-rar diff">${DIFFICULTIES.map((d) => `<span>${esc(d)}</span>`).join('')}</div>`,
-      text: `Recorré los <b>6 actos</b>, vencé a cada jefe y después volvé a hacerlo en dificultades más duras: <b>${DIFFICULTIES.join(', ')}</b>.<br>
-        Cada acto y cada dificultad cierran con una <b>escena narrada</b>, hasta el gran final: tenés una historia por descubrir.<br>
-        <b>Tips:</b> el juego avanza <b>solo con esta pestaña abierta</b> · no tengas miedo de probar mejoras · si te cuesta, subí de nivel o equipate mejor y reintentá · tu avance queda en el <b>ranking</b>.`,
+      text: `Recorré los <b>6 actos</b> (10 fases cada uno, con un <b>jefe</b> al final) y repetilos en dificultades más duras: <b>${DIFFICULTIES.join(', ')}</b>. Con el tiempo se abren el Cubo, las runas, las mascotas y más héroes.<br>
+        <b>Tip:</b> el juego avanza <b>solo con esta pestaña abierta</b>. Si te cuesta, equipate mejor y reintentá.`,
     },
   ];
 

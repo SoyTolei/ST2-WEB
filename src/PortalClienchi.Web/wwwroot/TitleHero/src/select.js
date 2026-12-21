@@ -13,15 +13,15 @@ const RISE = 0.5;                    // lo que tarda en pararse (animación «st
 // Sentados en ronda alrededor del fuego (dejando el frente libre para ver la hoguera)
 const LAYOUT = [
   // los tres de siempre
-  ['ranger', 148, 102],
-  ['knight', 252, 102],
-  ['priest', 200, 184],
+  ['ranger', 148, 106],
+  ['knight', 252, 106],
+  ['priest', 200, 92],
   // los que aparecen al decir la clave en la piedra (último valor = 1)
   ['fisher', 122, 138, 1],
   ['sorcerer', 152, 170, 1],
   ['chef', 284, 136, 1],
   ['hunter', 248, 170, 1],
-  ['dad', 304, 166, 1],
+  ['dad', 200, 184, 1],
 ];
 const STONE = { x: 44, y: 204, w: 30, h: 38 };   // la piedra rúnica donde se dice la clave
 const rnd = (a, b) => a + Math.random() * (b - a);
