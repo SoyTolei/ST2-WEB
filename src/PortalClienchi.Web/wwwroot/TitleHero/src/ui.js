@@ -369,7 +369,7 @@ export class UI {
       case 'import': { const t = this.panel.querySelector('.tbh-save'); if (t?.value) this.cb.onImport?.(t.value); break; }
       case 'code': {   // la clave de la fogata también se puede poner acá, por si empezaste con uno de los tres de siempre
         const inp = this.root.querySelector('.tbh-optcode');
-        if (g.redeemCode(inp?.value)) { try { localStorage.setItem('tbh-code-ok', '1'); } catch { /* sin guardado */ } this.toast('¡La piedra susurra! Se abrieron el Cocinero, el Pescador, el Especialista, la Hechicera Ajam y el Padre de Pedro.', 5000); sfx.play('ach'); }
+        if (g.redeemCode(inp?.value)) { try { localStorage.setItem('tbh-code-ok4', '1'); } catch { /* sin guardado */ } this.toast('¡La piedra susurra! Se abrieron el Cocinero, el Pescador, el Especialista, la Hechicera Ajam y el Padre de Pedro.', 5000); sfx.play('ach'); }
         else this.toast('La piedra no responde…', 2500);
         break;
       }
@@ -641,9 +641,9 @@ export class UI {
     this.campfire = new Campfire(this.panel.querySelector('.tbh-campbody'), this.sprites, {
       assets: this.assets,
       lockText: (cls) => { const u = this.g.unlockInfo(cls); return `Bloqueado: llega a ${stageName(u.stage)} y págalo con ${fmt(u.cost)} de oro.`; },
-      codeOk: !!this.g.s.codeOk || (() => { try { return localStorage.getItem('tbh-code-ok') === '1'; } catch { return false; } })(),
-      onCode: (txt) => { const ok = this.g.redeemCode(txt); if (ok) { try { localStorage.setItem('tbh-code-ok', '1'); } catch { /* sin guardado */ } } return ok; },
-      onChoose: (cls) => { if (!this.g.s.codeOk) { try { if (localStorage.getItem('tbh-code-ok') === '1') this.g.redeemCode('bejerman'); } catch { /* sin guardado */ } } this.g.chooseStarter(cls); this.dirty = true; this.force = true; },
+      codeOk: !!this.g.s.codeOk || (() => { try { return localStorage.getItem('tbh-code-ok4') === '1'; } catch { return false; } })(),
+      onCode: (txt) => { const ok = this.g.redeemCode(txt); if (ok) { try { localStorage.setItem('tbh-code-ok4', '1'); } catch { /* sin guardado */ } } return ok; },
+      onChoose: (cls) => { if (!this.g.s.codeOk) { try { if (localStorage.getItem('tbh-code-ok4') === '1') this.g.redeemCode('bejerman'); } catch { /* sin guardado */ } } this.g.chooseStarter(cls); this.dirty = true; this.force = true; },
       // «Volver al inicio»: de la hoguera a la pantalla principal (título, demo y ¡Jugar!)
       onExit: () => { this.campfire?.destroy(); this.campfire = null; this.introDone = false; this.panel.innerHTML = ''; this.dirty = true; this.force = true; },
     });

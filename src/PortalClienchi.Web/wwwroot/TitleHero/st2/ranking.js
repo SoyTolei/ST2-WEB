@@ -38,7 +38,7 @@ export function initRanking({ getGame, board }) {
     const snap = snapshot();
     const name = playerName();
     if (!snap || !name) return;
-    const body = JSON.stringify({ name, ...snap, season: 3 });   // temporada 3: reinicio del 14/12/2026 (el servidor ignora clientes viejos)
+    const body = JSON.stringify({ name, ...snap, season: 4 });   // temporada 4: reinicio del 21/12/2026 (el servidor ignora clientes viejos)
     if (body === lastSent) return;
     lastSent = body;
     if (beacon && navigator.sendBeacon) {

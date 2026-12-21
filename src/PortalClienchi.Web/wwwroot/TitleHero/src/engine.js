@@ -17,7 +17,7 @@ for (let x = 1, h = 1, a = 1; x <= 260; x++) {
   if (x > 30) { const [rh, ra] = LATE_GROWTH(x); h *= rh / TUNING.hpG; a *= ra / TUNING.atkG; }
   LATE[x] = { h, a };
 }
-const SAVE_VERSION = 10;   // 10: temporada 3 (14/12/2026): reinicio total tras nivelar héroes y economía; las partidas anteriores se descartan.   // 9: acto V nuevo (La Ciudad de los Datos): 60 fases por dificultad, el Vacío pasa a ser el acto 6.
+const SAVE_VERSION = 11;   // 11: temporada 4 (21/12/2026): reinicio total de partidas y ranking con los 24 enemigos nuevos, la fogata con clave y el rebalanceo · 10: temporada 3 (14/12/2026): reinicio total tras nivelar héroes y economía; las partidas anteriores se descartan.   // 9: acto V nuevo (La Ciudad de los Datos): 60 fases por dificultad, el Vacío pasa a ser el acto 6.
 //    // 8: temporada nueva (12/12/2026): las partidas anteriores se descartan y todos empiezan de cero.   // 6: 5 actos por dificultad (antes 4). 7: runas en 4 ramas (se devuelven los puntos) y sin Canalización
 export const BAG_PAGE = 28;
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));

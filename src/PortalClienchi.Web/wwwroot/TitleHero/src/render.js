@@ -1883,7 +1883,7 @@ export class Renderer {
       if (t < 0.28 || t > 1.6) continue;
       const up = Math.min(1, (t - 0.28) / 0.25), down = Math.max(0, (t - 1.3) / 0.3);
       const rise = (1 - (1 - up) * (1 - up)) * (1 - down * down), hov = Math.sin(t * 8) * 1.2 * (1 - down);
-      const y = GROUND_Y - 24 - rise * 6 + hov, x = p.x + 3 + rise * 15 - down * 8;
+      const y = GROUND_Y - 24 - rise * 15 + hov, x = p.x + 3 + rise * 15 - down * 8;
       const nT = Math.max(4, Math.min(7, p.targets.length)), stage = Math.floor((t - 0.5) / (0.8 / nT));
       if (stage >= 0 && stage < nT && stage >= p.thrown && fx.on) {
         p.thrown = stage + 1;
