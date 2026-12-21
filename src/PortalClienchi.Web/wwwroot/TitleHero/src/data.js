@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.33';
-export const ASSET_V = 91;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.34';
+export const ASSET_V = 92;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -27,15 +27,15 @@ export const CLASSES = {
   knight:   { name: 'Caballero', rank: 'S', unlock: { stage: 1, kills: 12 }, hp: 150, atk: 10, spd: 1.0, reach: 44,  color: '#6aa9ff',
               dr: 0.25, aggro: 3, killHeal: 0.04,
               desc: 'Tanque cuerpo a cuerpo. Escudo: -25% de daño recibido, atrae a los enemigos y se cura 4% al matar.' },
-  ranger:   { name: 'Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 80,  atk: 9,  spd: 1.35, reach: 120, color: '#6fd36f',
+  ranger:   { name: 'Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 80,  atk: 8.2, spd: 1.3, reach: 120, color: '#6fd36f',
               desc: 'Arquero ágil: ataque muy rápido a distancia.' },
-  sorcerer: { name: 'Hechicera Ajam', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 95,  atk: 11, spd: 0.7, reach: 100, color: '#3ad0c0', aoe: 0.3, dr: 0.15,
+  sorcerer: { name: 'Hechicera Ajam', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 110, atk: 14, spd: 0.8, reach: 100, color: '#3ad0c0', aoe: 0.3, dr: 0.15,
               desc: 'Magia en área: 30% de daño a los enemigos pegados al objetivo. Escudo arcano: -15% de daño recibido.' },
   priest:   { name: 'Sacerdotisa', rank: 'S', unlock: { stage: 151, gold: 150000 }, hp: 100, atk: 8,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
               desc: 'Cura al aliado más herido, da +12% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
-  hunter:   { name: 'El especialista 420', rank: 'S', hp: 115, atk: 15, spd: 0.85, reach: 120, color: '#7ccf5a', crit: 6, slow: true,
+  hunter:   { name: 'El especialista', rank: 'S', hp: 115, atk: 16, spd: 0.85, reach: 120, color: '#7ccf5a', crit: 6, slow: true,
               desc: 'Tira hojas felices desde lejos: cada hojita ralentiza al enemigo y pega fuerte con más crítico, y su poder es una llovizna de hojas con una hoja gigante al final. Tranquilo, sin apuro. Su ulti: Apertura 2009, toma la fuerza del campeonato.' },
-  chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 12, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
+  chef:     { name: 'Cocinero', rank: 'A', hp: 155, atk: 13, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
               dr: 0.15, aggro: 2, party: { goldP: 0.12, atkP: 0.05 },
               desc: 'Cocina para el grupo: sartenazos que aturden y un banquete que cura. Su grupo gana +12% de oro y +5% de ATK.' },
   fisher:   { name: 'Pescador', rank: 'A', hp: 115, atk: 13, spd: 1.0, reach: 110, color: '#f2c14e', unlock: { stage: 1, kills: 12 },
@@ -43,8 +43,8 @@ export const CLASSES = {
               desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +10% de botín y +3% de ATK. Filet de merluza: cada 8 s cura 6% al compañero más herido (si está solo, a él).' },
   // 14/12: meme nuevo. Cuerpo a cuerpo con el nene upa: segundo ataque (Pedro tira un juguete a otro enemigo), se cura con lo que pega y
   // aguanta más cuanto más herido está («papá no se rinde»). Su ulti llama al Padre de Valentino (Yoel) con su hijo.
-  dad:      { name: 'El Padre de Pedro', rank: 'A', hp: 140, atk: 11, spd: 1.0, reach: 44, color: '#e8a46a', unlock: { stage: 1, kills: 12 },
-              lifesteal: 0.06, grit: 0.3,
+  dad:      { name: 'El Padre de Pedro', rank: 'A', hp: 140, atk: 12.5, spd: 1.0, reach: 44, color: '#e8a46a', unlock: { stage: 1, kills: 12 },
+              lifesteal: 0.08, grit: 0.3,
               desc: 'Atiende la guardia con el nene upa: papá golpea con Pedro en brazos y, en el ataque cargado, lo lanza al aire para que caiga sobre el enemigo. Se cura con lo que pega y, cuanto más herido está, menos daño recibe. ¡Papá no se rinde!' },
 };
 export const FREE_CLASSES = ['knight', 'ranger', 'sorcerer', 'fisher', 'chef', 'dad', 'hunter'];   // héroes iniciales: eliges 1 al empezar; los otros 4 quedan gratis para los slots 2 y 3 (el Cocinero se sumó: solo pasa los actos 1 y 2 como el Caballero)
@@ -322,14 +322,14 @@ export const ITEM_NAMES = {
 // y caen para los héroes que tenés en el grupo. Las joyas (amuleto, pendiente, brazalete, anillos) sirven para todos.
 export const CLASS_SLOTS = ['weapon', 'shield', 'helmet', 'armor', 'gloves', 'boots'];
 export const CLASS_LOOT = {
-  knight:   { weapon: ['Espada', 'Hacha'], shield: ['Escudo', 'Tarja'], helmet: ['Yelmo', 'Casco'], armor: ['Armadura', 'Peto'], gloves: ['Guanteletes'], boots: ['Grebas'] },
-  ranger:   { weapon: ['Arco'], shield: ['Carcaj'], helmet: ['Capucha'], armor: ['Cota'], gloves: ['Manoplas'], boots: ['Botas'] },
-  sorcerer: { weapon: ['Bastón'], shield: ['Grimorio'], helmet: ['Caperuza'], armor: ['Túnica'], gloves: ['Mitones'], boots: ['Sandalias'] },
-  priest:   { weapon: ['Báculo'], shield: ['Égida'], helmet: ['Velo', 'Corona'], armor: ['Alba'], gloves: ['Guantes'], boots: ['Sandalias'] },
-  hunter:   { weapon: ['Cigarro Feliz'], shield: ['Picador 420'], helmet: ['Gorra crema'], armor: ['Camisa Hippie', 'Camisa de jean', 'Remera Feliz', 'Camisa de lino', 'Camisa escocesa verde'], gloves: ['Papelillos'], boots: ['Vans'] },
-  chef:     { weapon: ['Sartén', 'Cucharón'], shield: ['Tapa de olla'], helmet: ['Gorro de chef'], armor: ['Delantal'], gloves: ['Manoplas'], boots: ['Botas'] },
-  dad:      { weapon: ['Chancleta'], shield: ['Cochecito'], helmet: ['Gorra de papá'], armor: ['Camisa de asado'], gloves: ['Guantes de parrilla'], boots: ['Ojotas con medias'] },
-  fisher:   { weapon: ['Caña', 'Caña de mar'], shield: ['Reel', 'Red'], helmet: ['Gorro de pesca'], armor: ['Chaleco de pesca'], gloves: ['Manoplas'], boots: ['Botas de goma'] },
+  knight:   { weapon: ['Espada', 'Hacha', 'Mandoble', 'Maza de guerra'], shield: ['Escudo', 'Tarja', 'Escudo torre'], helmet: ['Yelmo', 'Casco', 'Almete alado'], armor: ['Armadura', 'Peto', 'Cota de malla', 'Coraza de placas', 'Brigantina'], gloves: ['Guanteletes', 'Manoplas de acero'], boots: ['Grebas', 'Botas de hierro', 'Escarpes'] },
+  ranger:   { weapon: ['Arco', 'Arco largo', 'Arco de caza', 'Ballesta ligera'], shield: ['Carcaj', 'Carcaj de cuero', 'Daga de mano'], helmet: ['Capucha', 'Cinta de cazador', 'Casco de cuero'], armor: ['Cota', 'Jubón de cuero', 'Capa del bosque', 'Chaleco de cazador', 'Túnica élfica'], gloves: ['Manoplas', 'Guantes de tiro'], boots: ['Botas', 'Botas silenciosas', 'Polainas de cazador'] },
+  sorcerer: { weapon: ['Bastón', 'Varita', 'Cetro arcano', 'Báculo de cristal'], shield: ['Grimorio', 'Orbe de maná', 'Libro de hechizos'], helmet: ['Caperuza', 'Sombrero puntiagudo', 'Diadema arcana'], armor: ['Túnica', 'Manto estrellado', 'Vestido de seda', 'Túnica de erudita', 'Capa de hechicera'], gloves: ['Mitones', 'Guantes rúnicos'], boots: ['Sandalias', 'Botines de tela', 'Zapatillas místicas'] },
+  priest:   { weapon: ['Báculo', 'Cetro sagrado', 'Maza bendita', 'Vara de luz'], shield: ['Égida', 'Relicario', 'Libro de salmos'], helmet: ['Velo', 'Corona', 'Aureola'], armor: ['Alba', 'Casulla', 'Hábito de lino', 'Manto de gracia', 'Túnica bendecida'], gloves: ['Guantes', 'Guantes de seda'], boots: ['Sandalias', 'Sandalias de lino', 'Botas de peregrino'] },
+  hunter:   { weapon: ['Cigarro', 'Pipa de madera', 'Vaporizador', 'Encendedor de plata'], shield: ['Picador 420', 'Cenicero de bolsillo', 'Mochila de tela'], helmet: ['Gorra crema', 'Gorra verde', 'Gorra de visera plana'], armor: ['Camisa Hippie', 'Camisa de jean', 'Remera Feliz', 'Camisa de lino', 'Camisa escocesa verde'], gloves: ['Papelillos', 'Pulseras de hilo'], boots: ['Vans', 'Zapatillas de lona', 'Ojotas'] },
+  chef:     { weapon: ['Sartén', 'Cucharón', 'Cuchillo de chef', 'Rodillo'], shield: ['Tapa de olla', 'Bandeja', 'Tabla de cortar'], helmet: ['Gorro de chef', 'Pañuelo de cocina', 'Bandana de cocinero'], armor: ['Delantal', 'Chaquetilla blanca', 'Delantal de cuero', 'Casaca de pastelero', 'Mandil bordado'], gloves: ['Manoplas', 'Guantes antiquemaduras'], boots: ['Botas', 'Zuecos blancos', 'Crocs de chef'] },
+  dad:      { weapon: ['Chancleta', 'Pinza de asador', 'Espátula de parrilla', 'Control remoto'], shield: ['Cochecito', 'Conservadora de telgopor', 'Silla de playa'], helmet: ['Gorra de papá', 'Gorro de sol', 'Visera de pesca'], armor: ['Camisa de asado', 'Remera de fútbol', 'Chomba', 'Buzo de domingo', 'Delantal de parrillero'], gloves: ['Guantes de parrilla', 'Guantes de jardinero'], boots: ['Ojotas con medias', 'Zapatillas de fútbol', 'Pantuflas'] },
+  fisher:   { weapon: ['Caña', 'Caña de mar', 'Arpón', 'Caña telescópica'], shield: ['Reel', 'Red', 'Balde de carnada'], helmet: ['Gorro de pesca', 'Sombrero de paja', 'Gorra con linterna'], armor: ['Chaleco de pesca', 'Piloto impermeable', 'Campera de lluvia', 'Buzo de lana', 'Mameluco de pescador'], gloves: ['Manoplas', 'Guantes de neoprene'], boots: ['Botas de goma', 'Botas de agua', 'Waders'] },
 };
 
 export const ACTS = [
@@ -578,3 +578,39 @@ export const FORGE = FORGE_RAW.map(([cls, slot, name, mods, jt], k) => ({
   id: 'f' + k, cls, slot, name, mods: mods.split(' '), tier: cls ? SLOT_TIER[slot] : jt,
   icon: cls ? CLASS_LOOT[cls][slot][0] : { amulet: 'Amuleto', ring: 'Anillo', earring: 'Pendiente', bracelet: 'Brazalete' }[slot],
 }));
+
+// ---------- Enemigos nuevos (20/12): 4 por acto, aparecen por dificultad ----------
+// Normal suma el 1º de cada acto, Pesadilla el 2º, Infierno el 3º y Tormento el 4º (los anteriores quedan). Dibujos de PixelLab.
+// b = comportamiento: multiplicadores de vida (hp) y ataque (atk), velocidad (walk), reducción de daño (dr) y marcas especiales.
+export const FRESH = {
+  bee: { act: 0, name: 'Abejorro gigante', look: '#e8b923', half: 9, scale: 0.37, res: {fire: -0.2}, b: {hp: 0.6, walk: 80} },
+  darkfae: { act: 0, name: 'Hada oscura', look: '#8a4ad0', half: 14, scale: 0.48, range: 84, res: {light: -0.25, chaos: 0.3}, b: {hp: 0.75, atk: 1.1} },
+  troll: { act: 0, name: 'Troll del puente', look: '#6a8a5a', half: 20, scale: 0.77, res: {phys: 0.25, fire: -0.25}, b: {hp: 1.7, walk: 24, dr: 0.2} },
+  stag: { act: 0, name: 'Ciervo espectral', look: '#9fd8ff', half: 15, scale: 0.6, res: {phys: 0.5, light: -0.2}, b: {walk: 78, charge: true} },
+  anglerfish: { act: 1, name: 'Pez linterna', look: '#2a6aa0', half: 15, scale: 0.49, res: {light: -0.3}, b: {hp: 0.9, atk: 1.15} },
+  harpy: { act: 1, name: 'Arpía marina', look: '#3aa89a', half: 15, scale: 0.52, res: {light: -0.2}, b: {hp: 0.75, walk: 72} },
+  turtle: { act: 1, name: 'Tortuga coralina', look: '#e07a6a', half: 15, scale: 0.52, res: {phys: 0.3, light: -0.3}, b: {hp: 1.3, walk: 16, dr: 0.4} },
+  merfolk: { act: 1, name: 'Tritón guerrero', look: '#3a9a5a', half: 15, scale: 0.58, res: {light: -0.2, fire: 0.1}, b: {hp: 1.1, atk: 1.3} },
+  zombie: { act: 2, name: 'Zombi de cripta', look: '#7a9a5a', half: 15, scale: 0.59, res: {fire: -0.3}, b: {hp: 1.25, walk: 20} },
+  gargoyle: { act: 2, name: 'Gárgola', look: '#8a8a9a', half: 18, scale: 0.59, res: {phys: 0.4, light: -0.2}, b: {hp: 1.2, walk: 40, dr: 0.3} },
+  banshee: { act: 2, name: 'Banshee', look: '#d8e8ff', half: 17, scale: 0.59, range: 90, res: {phys: 0.6, light: -0.2}, b: {hp: 0.8, atk: 1.1} },
+  minotaur: { act: 2, name: 'Minotauro', look: '#8a5a3a', half: 27, scale: 0.77, res: {fire: 0.2}, b: {hp: 1.7, atk: 1.4, cdMul: 1.4, walk: 26} },
+  magmaslime: { act: 3, name: 'Slime de magma', look: '#ff7a2a', half: 11, scale: 0.48, res: {fire: 0.6, cold: -0.4}, b: {splits: true} },
+  phoenix: { act: 3, name: 'Fénix menor', look: '#ff9a3a', half: 15, scale: 0.56, res: {fire: 0.7, cold: -0.4}, b: {hp: 0.8, walk: 66, burnHero: true} },
+  lavaserpent: { act: 3, name: 'Serpiente de lava', look: '#c04a1a', half: 15, scale: 0.48, res: {fire: 0.5, cold: -0.3}, b: {burrow: true, walk: 62} },
+  efreet: { act: 3, name: 'Efrit', look: '#e0552a', half: 15, scale: 0.59, range: 80, res: {fire: 0.7, cold: -0.35}, b: {hp: 1.2, atk: 1.25, burnHero: true} },
+  trojan: { act: 4, name: 'Caballo de Troya', look: '#b08a4a', half: 18, scale: 0.58, res: {light: -0.3}, b: {hp: 1.3, dr: 0.2, walk: 30} },
+  spambot: { act: 4, name: 'Spambot', look: '#ff5acd', half: 14, scale: 0.47, range: 90, res: {light: -0.35}, b: {hp: 0.7, walk: 56} },
+  glitch: { act: 4, name: 'Glitch', look: '#c04aff', half: 14, scale: 0.56, res: {light: -0.25, chaos: 0.3}, b: {blink: true} },
+  mainframe: { act: 4, name: 'Mainframe', look: '#c8b890', half: 18, scale: 0.71, res: {phys: 0.3, light: -0.3}, b: {hp: 1.6, dr: 0.4, walk: 14} },
+  tentacle: { act: 5, name: 'Tentáculo del vacío', look: '#8a3ad0', half: 17, scale: 0.6, res: {chaos: 0.4, light: -0.15}, b: {burrow: true, walk: 56} },
+  wisp: { act: 5, name: 'Fuego fatuo cósmico', look: '#6ae0ff', half: 12, scale: 0.5, res: {chaos: 0.3, phys: 0.5}, b: {blink: true, hp: 0.7} },
+  riftwalker: { act: 5, name: 'Caminante de grietas', look: '#7a2aa8', half: 17, scale: 0.66, res: {chaos: 0.4, light: -0.2}, b: {hp: 1.1, atk: 1.3, walk: 44} },
+  obelisk: { act: 5, name: 'Obelisco errante', look: '#5a4a8a', half: 17, scale: 0.73, res: {phys: 0.35, chaos: 0.3}, b: {hp: 1.6, dr: 0.45, walk: 12} },
+};
+const FRESH_BY_ACT = {0: ['bee', 'darkfae', 'troll', 'stag'], 1: ['anglerfish', 'harpy', 'turtle', 'merfolk'], 2: ['zombie', 'gargoyle', 'banshee', 'minotaur'], 3: ['magmaslime', 'phoenix', 'lavaserpent', 'efreet'], 4: ['trojan', 'spambot', 'glitch', 'mainframe'], 5: ['tentacle', 'wisp', 'riftwalker', 'obelisk']};
+ACTS.forEach((a, i) => { a.fresh = FRESH_BY_ACT[i] || []; });
+for (const [k, f] of Object.entries(FRESH)) {
+  ENEMY_NAMES[k] = f.name; ENEMY_LOOK[k] = f.look; ENEMY_HALF[k] = f.half; ENEMY_RES[k] = f.res;
+  if (f.range) ENEMY_RANGE[k] = f.range;
+}

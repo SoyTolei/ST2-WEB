@@ -1,7 +1,7 @@
 // Manifiesto de sprites incluidos (assets/*.png + *.json). Ajusta `base` si sirves los archivos desde otra ruta.
 // Cada personaje es un atlas estilo Aseprite con las animaciones: idle, walk, attack, hit, death, dead.
 // Para usar arte nuevo (por ejemplo de PixelLab o Aseprite) basta con exportar PNG + JSON con esos nombres de etiqueta.
-import { ASSET_V } from './data.js';
+import { ASSET_V, FRESH } from './data.js';
 export function defaultSprites(base = 'assets/') {
   const atlas = (name, scale) => ({ src: `${base}${name}.png?v=${ASSET_V}`, json: `${base}${name}.json?v=${ASSET_V}`, ...(scale ? { scale } : {}) });
   const BOSS_SCALE = { treant: 0.47, lich: 0.84, dragon: 0.8, titan: 0.72, leviathan: 0.65, aibukowski: 0.52 };   // más grandes: que impongan
@@ -17,6 +17,7 @@ export function defaultSprites(base = 'assets/') {
   for (const e of ['slime', 'goblin', 'wolf', 'mushroom', 'beetle', 'skeleton', 'bat', 'ghost', 'spider', 'imp', 'salamander', 'golem', 'hellhound', 'cultist', 'shadow', 'voideye', 'voiddemon', 'crab', 'stonewolf', 'gull', 'jelly', 'drowned', 'scarecrow', 'octopus', 'mimic', 'scorpion', 'echo', 'shaman', 'boar', 'siren', 'hermit', 'skarcher', 'necro', 'firelem', 'brute', 'voidmage', 'voidworm', 'printer', 'crtzombie', 'drone', 'sqlslime', 'serverrack', 'secbot', 'goblinking', 'bear', 'crabking', 'ghostsailor', 'skelking', 'deathknight', 'lavalord', 'obsidian', 'firewall', 'antivirus', 'voidemp', 'devourer']) {
     s['enemy_' + e] = atlas('enemy_' + e, ENEMY_SCALE[e]);
   }
+  for (const [e, f] of Object.entries(FRESH)) s['enemy_' + e] = atlas('enemy_' + e, f.scale);   // los 24 enemigos nuevos
   // fantasmita de cada héroe (PixelLab): flota en vez de estirar el sprite del héroe
   for (const h of ['knight', 'ranger', 'sorcerer', 'priest', 'hunter', 'chef', 'fisher', 'dad']) s['ghost_' + h] = atlas('ghost_' + h, 0.54);   // antes 0.42: quedaban chiquitos y sin detalle
 

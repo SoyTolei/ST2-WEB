@@ -1,7 +1,7 @@
 // Motor del juego. Sin dependencias del DOM (se puede probar en Node).
 import {
   W, FRONT_X, SPAWN_X, SCROLL_SPEED, HERO_GAP, KILLS_PER_STAGE, MAX_OFFLINE_SEC, MAX_LEVEL,
-  TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
+  TUNING, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, TRANSIT_SEC, FREE_CLASSES, CLASSES, SLOTS, RARITIES, ITEM_NAMES, CLASS_LOOT, CLASS_SLOTS, ACTS, UPGRADES, ENEMY_NAMES, FRESH, ENEMY_RANGE, ENEMY_HALF, upgradeCost, xpToNext, DROP_BASE, SELL_K,
   SOCKET_COUNT, SOCKET_KINDS, MODS,
   EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, reqLevel, ACTS_PER_DIFF, SECRET_ACT_G, STAGES_PER_DIFF,
   DIFFICULTIES, BOSS_STAGE, XP9_MULT, START_STONES, STONE_DROP, PETS, RUNES, RUNE_UNLOCK_LEVEL, RUNE_EVERY, RUNE_BOSS, ELITE_CHANCE, ELITE_AFFIXES, LEADER, CHESTS, STATUS, ACHIEVEMENTS, PASSIVES, PASSIVE_EVERY, PASSIVE_MAX, PASSIVE_FREE, ELEM_MIN, enemyElem, PET_OPEN_STAGE, FORGE, FORGE_TIERS, FORGE_PITY, areaLevel,
@@ -903,7 +903,8 @@ export class Game {
     const st = this.enemyStats(hold ? G - 1 : G, false);
     let x = SPAWN_X, eliteDone = false;
     for (let i = 0; i < n; i++) {
-      const pool = l.d === 0 ? act.enemies.filter((k) => !LATE_ENEMIES.has(k)) : act.enemies;   // los nuevos aparecen desde Pesadilla
+      const base = l.d === 0 ? act.enemies.filter((k) => !LATE_ENEMIES.has(k)) : act.enemies;   // los nuevos aparecen desde Pesadilla
+      const pool = base.concat((act.fresh || []).slice(0, l.d + 1));   // y cada dificultad suma uno más de los enemigos nuevos del acto
       const kind = pool[Math.floor(this.rng() * pool.length)];   // cada uno de un tipo al azar (mezcla)
       // el último de la fase es el líder de la oleada; además, de vez en cuando, uno sale élite.
       // 14/12: cada acto tiene su propio líder (coronado) y su élite, con dibujo propio (antes eran un común agrandado).
@@ -943,6 +944,14 @@ export class Game {
     if (kind === 'sqlslime') { e.splits = true; }                                       // inyección SQL: al morir se divide en dos
     if (kind === 'serverrack') { e.walk = 22; e.dr = 0.35; e.hp = e.maxHp = st.hp * 1.4; }   // rack: blindado
     if (kind === 'secbot') { e.atk = st.atk * 1.2; }                                    // bot de seguridad: láser de lejos
+    const fb = FRESH[kind]?.b;   // los 24 nuevos: cada uno con lo suyo
+    if (fb) {
+      if (fb.hp) e.hp = e.maxHp = st.hp * fb.hp;
+      if (fb.atk) e.atk = st.atk * fb.atk;
+      if (fb.walk) e.walk = fb.walk;
+      if (fb.dr) e.dr = fb.dr;
+      for (const f of ['charge', 'burrow', 'blink', 'splits', 'burnHero', 'jam', 'cdMul']) if (fb[f]) e[f] = fb[f];
+    }
     return e;
   }
 
@@ -1067,6 +1076,8 @@ export class Game {
       if (it.rarity >= 4) ss.immortal = (ss.immortal || 0) + 1;
       if (it.rarity >= 5) ss.arcana = (ss.arcana || 0) + 1;
       if (it.rarity >= 7) ss.celestial = (ss.celestial || 0) + 1;
+      // el bolso se llenaba de comunes y poco comunes que no le sirven a nadie: la mayoría de esos se vende solos (oro) y no ocupan lugar
+      if (it.rarity < 2 && !it.locked && !this.improvesSomeone(it) && this.rng() < 0.65) { this.s.gold += this.sellValue(it); continue; }
       this.addItem(it, e.x, k === 0 ? chest : 'normal');
     }
     this.emit('kill', { x: e.x, kind: e.kind, boss: e.boss, gold, bestRarity });
@@ -1605,7 +1616,7 @@ export class Game {
     merged.heroes.forEach((h) => { merged.unlocked[h.cls] = true; });
     if (merged.heroes.length) FREE_CLASSES.forEach((c) => { merged.unlocked[c] = true; });   // partidas viejas: el Pescador pasó a ser inicial
     // 17/12: el equipo del especialista 420 pasó a ser todo de temática 420 (los objetos viejos se renombran, con el mismo nivel y stats)
-    const OLD = { 'Pipa de vidrio': 'Cigarro Feliz', 'Porro encendido': 'Cigarro Feliz', 'Zippo': 'Picador 420', 'Molinillo Feliz': 'Picador 420', 'Muñequeras': 'Papelillos', 'Papelitos Felices': 'Papelillos',
+    const OLD = { 'Cigarro Feliz': 'Cigarro', 'Pipa de vidrio': 'Cigarro', 'Porro encendido': 'Cigarro', 'Zippo': 'Picador 420', 'Molinillo Feliz': 'Picador 420', 'Muñequeras': 'Papelillos', 'Papelitos Felices': 'Papelillos',
       'Bong de Cristal': 'Narguile Cósmico', 'Pipa Cósmica': 'Narguile Cósmico', 'Zippo Dorado': 'Hongo Mágico', 'Gorra de la Cosecha': 'Gorra Tie-Dye', 'Camisa de Jean Bordada': 'Camisa Psicodélica',
       'Muñequeras de Cáñamo': 'Pipa de Agua', 'Pipa de Agua de Cristal': 'Pipa de Agua', 'Burbujero de Cristal': 'Pipa de Agua', 'Remera negra con hoja': 'Remera Feliz', 'Remera negra con hojita': 'Remera Feliz' };
     const ren = (it) => { if (it && it.cls === 'hunter') { if (OLD[it.name]) it.name = OLD[it.name]; if (OLD[it.icon]) it.icon = OLD[it.icon]; } };

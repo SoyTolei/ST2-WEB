@@ -344,7 +344,12 @@ export class Renderer {
         const LEAD = { ranger: 0.14, priest: 0.14, sorcerer: 0.14, hunter: 0.18 };
         this.setAnim(h, an, g.time - (LEAD[a.cls] || 0));
         if (CLASSES[a.cls].reach >= 60) this.recoil.set(h, g.time);
-        else if (!this.dash.get(h) && a.tx - a.x > 16 && a.cls !== 'dad') this.dash.set(h, { t0: g.time, dist: Math.min(30, a.tx - a.x - 12), wind: 0.1 });   // se arrima al enemigo y vuelve
+        else if (!this.dash.get(h) && a.tx - a.x > 16 && a.cls !== 'dad') {   // se arrima al enemigo y vuelve; cada uno a su manera (antes el Caballero y el Cocinero se movían igual)
+          const gap = a.tx - a.x - 12;
+          if (a.cls === 'knight') this.dash.set(h, { t0: g.time, dist: Math.min(36, gap), wind: 0.24, hold: 0.46, back: 0.34 });          // paso pesado: avanza despacio, planta el escudo y vuelve con calma
+          else if (a.cls === 'chef') this.dash.set(h, { t0: g.time, dist: Math.min(24, gap), wind: 0.07, hold: 0.2, back: 0.14, arc: 7 });   // saltito ligero con rebote, rápido de ida y vuelta
+          else this.dash.set(h, { t0: g.time, dist: Math.min(30, gap), wind: 0.1 });
+        }
       }
       this.onAttack(a);
     });
@@ -1912,7 +1917,7 @@ export class Renderer {
     let dashRun = false, arcY = 0;
     const d = this.dash.get(h);
     if (d) {
-      const wind = d.wind || 0.12, hold = wind + 0.14, back = 0.2;
+      const wind = d.wind || 0.12, hold = d.hold ?? wind + 0.14, back = d.back ?? 0.2;
       const t = g.time - d.t0;
       const k = t < wind ? t / wind : t < hold ? 1 : Math.max(0, 1 - (t - hold) / back);
       if (t > hold + back) this.dash.delete(h); else { x += snap(d.dist * k); dashRun = t < wind && !d.arc; if (d.arc) arcY = -snap(d.arc * Math.sin(Math.PI * Math.min(1, t / (hold + back * 0.4)))); }
