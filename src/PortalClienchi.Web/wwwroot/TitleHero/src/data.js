@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.41';
-export const ASSET_V = 97;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.42';
+export const ASSET_V = 99;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -26,26 +26,26 @@ export const MAX_LEVEL = 100;
 export const CLASSES = {
   knight:   { name: 'El Caballero', rank: 'S', unlock: { stage: 1, kills: 12 }, hp: 150, atk: 10, spd: 1.0, reach: 44,  color: '#6aa9ff',
               dr: 0.25, aggro: 3, killHeal: 0.04,
-              desc: 'Tanque cuerpo a cuerpo. Escudo: -25% de daño recibido, atrae a los enemigos y se cura 4% al matar.' },
+              desc: 'Tanque cuerpo a cuerpo: va adelante y aguanta los golpes del grupo. Su escudo reduce 25% el daño recibido, atrae a los enemigos hacia él y se cura 4% al matar. Ideal para abrir camino.' },
   ranger:   { name: 'El Arquero', rank: 'B', unlock: { stage: 1, kills: 12 }, hp: 110, atk: 10, spd: 1.3, reach: 120, color: '#6fd36f',
-              desc: 'Arquero ágil: ataque muy rápido a distancia.' },
+              desc: 'Tirador a distancia, el más veloz del grupo. Dispara desde atrás con ataques muy seguidos y su poder suelta ráfagas de flechas. Cada flecha pega poco, pero en conjunto hace mucho daño sin recibir golpes.' },
   sorcerer: { name: 'La Hechicera Ajam', rank: 'A', unlock: { stage: 1, kills: 12 }, hp: 110, atk: 14, spd: 0.8, reach: 100, color: '#3ad0c0', aoe: 0.3, dr: 0.15,
-              desc: 'Magia en área: 30% de daño a los enemigos pegados al objetivo. Escudo arcano: -15% de daño recibido.' },
+              desc: 'Maga de daño en área que ataca desde lejos. Cada hechizo salpica 30% a los enemigos pegados al objetivo y su escudo arcano reduce 15% el daño recibido. Pega lento, pero limpia grupos enteros.' },
   priest:   { name: 'La Sacerdotisa', rank: 'S', hp: 100, atk: 10.5,  spd: 0.9, reach: 90,  color: '#ffe27a', heal: true,
-              desc: 'Cura al aliado más herido, da +8% de ATK al grupo y los caídos vuelven con toda la vida al pasar de fase.' },
+              desc: 'Sanadora y apoyo del grupo. Cura al aliado más herido, da +8% de ATK a todos y hace que los caídos vuelvan con la vida llena al pasar de fase. Ataca poco, pero con ella el equipo rinde mucho más.' },
   hunter:   { name: 'El especialista', rank: 'S', hp: 115, atk: 16, spd: 0.85, reach: 120, color: '#7ccf5a', crit: 6, slow: true,
-              desc: 'Tira hojas felices desde lejos: cada hojita ralentiza al enemigo y pega fuerte con más crítico, y su poder es una nube de humo que llueve hojas y ralentiza. Tranquilo, sin apuro. Su ulti: Apertura 2009, toma la fuerza del campeonato.' },
+              desc: 'Tirador relajado que pega a distancia con hojas felices: cada una ralentiza al enemigo y suele ser crítica. Su poder llueve hojas desde una nube de humo y su ulti lo vuelve un campeón invulnerable por unos segundos.' },
   chef:     { name: 'El Cocinero', rank: 'A', hp: 155, atk: 13, spd: 1.0, reach: 44, color: '#f4f1e8', unlock: { stage: 25, kills: 120 },
               dr: 0.15, aggro: 2, party: { goldP: 0.12, atkP: 0.05 },
-              desc: 'Cocina para el grupo: sartenazos que aturden y un banquete que cura. Su grupo gana +12% de oro y +5% de ATK.' },
+              desc: 'Tanque de apoyo cuerpo a cuerpo. Sus sartenazos aturden y su banquete cura al grupo. Mientras está en el equipo suma +12% de oro y +5% de ATK a todos. Aguanta mucho y hace que el grupo avance más rico.' },
   fisher:   { name: 'El Pescador', rank: 'A', hp: 115, atk: 13, spd: 1.0, reach: 110, color: '#f2c14e', unlock: { stage: 1, kills: 12 },
               party: { dropP: 0.1, atkP: 0.03 }, mend: { every: 8, pct: 0.06 },
-              desc: 'Lanza el anzuelo para ralentizar y pesca tesoros: su grupo gana +10% de botín y +3% de ATK. Filet de merluza: cada 8 s cura 6% al compañero más herido (si está solo, a él).' },
+              desc: 'Pescador de apoyo a distancia: su anzuelo y su red ralentizan a los enemigos. El grupo gana +10% de botín y +3% de ATK, y cada 8 s cura 6% al compañero más herido (o a sí mismo si va solo).' },
   // 14/12: meme nuevo. Cuerpo a cuerpo con el nene upa: segundo ataque (Pedro tira un juguete a otro enemigo), se cura con lo que pega y
   // aguanta más cuanto más herido está («papá no se rinde»). Su ulti llama al Padre de Valentino (Yoel) con su hijo.
   dad:      { name: 'El Padre de Pedro', rank: 'A', hp: 140, atk: 12.5, spd: 1.0, reach: 44, color: '#e8a46a', unlock: { stage: 1, kills: 12 },
               lifesteal: 0.08, grit: 0.3,
-              desc: 'Atiende la guardia con el nene upa: papá golpea con Pedro en brazos y, en el ataque cargado, lo lanza al aire para que caiga sobre el enemigo. Se cura con lo que pega y, cuanto más herido está, menos daño recibe. ¡Papá no se rinde!' },
+              desc: 'Luchador cuerpo a cuerpo con el nene en brazos: pega con Pedro, se cura con lo que golpea y cuanto más herido está menos daño recibe. Su poder lanza a Pedro por los aires y su ulti trae a otro papá al combate.' },
 };
 export const FREE_CLASSES = ['knight', 'ranger', 'priest'];   // los tres que se ven en la fogata al empezar
 export const CODE_CLASSES = ['chef', 'fisher', 'hunter', 'sorcerer', 'dad'];   // se abren con la clave de la fogata
@@ -134,51 +134,51 @@ export const skillMult = (lvl) => 1 + 0.07 * (lvl - 1);       // +9% por nivel (
 export const SKILLS = {
   knight: [
     { id: 'shield_charge', name: 'Carga de escudo', kind: 'cd', cd: 9, dmg: 340, type: 'phys', area: 'single', stun: 0.14, unlock: 1,
-      text: 'Embiste al enemigo del frente: 340% de daño físico y lo aturde un instante.' },
+      text: 'Embiste al enemigo del frente con el escudo: 340% de daño físico y lo aturde un instante.' },
     { id: 'aegis', name: 'Campo Égida', kind: 'cd', cd: 150, area: 'party', shield: 0.25, dur: 6, unlock: 20,
-      text: 'Escudo para todo el grupo: absorbe 25% de la vida máx. durante 6 s.' },
+      text: 'Levanta un escudo sobre todo el grupo: cada uno absorbe daño igual al 25% de su vida máxima durante 6 s.' },
   ],
   ranger: [
     { id: 'rapid_fire', name: 'Fuego rápido', kind: 'count', n: 4, dmg: 95, hits: 3, type: 'phys', area: 'single', unlock: 1,
-      text: 'Cada 4 ataques dispara 3 flechas de 95%.' },
+      text: 'Cada 4 ataques dispara una ráfaga de 3 flechas, cada una con 95% del ataque, a un mismo enemigo.' },
     { id: 'arrow_rain', name: 'Lluvia de flechas', kind: 'cd', cd: 150, dmg: 170, type: 'phys', area: 'all', unlock: 20,
-      text: 'Una lluvia de flechas golpea a todos los enemigos (170%).' },
+      text: 'Una lluvia de flechas cae sobre todos los enemigos en pantalla y golpea con 170% de daño a cada uno.' },
   ],
   sorcerer: [
     { id: 'fireball', name: 'Bola de fuego', kind: 'cd', cd: 8, dmg: 340, type: 'fire', area: 'cleave', unlock: 1,
-      text: 'Explota al impactar: 340% de daño de fuego en área.' },
+      text: 'Lanza una bola de fuego que explota al impactar: 340% de daño de fuego en área.' },
     { id: 'ice_orb', name: 'Orbe de hielo', kind: 'cd', cd: 150, dmg: 320, type: 'cold', area: 'all', slow: 0.9, unlock: 20,
-      text: 'Orbe gélido: 320% de frío a todos y los ralentiza un instante.' },
+      text: 'Un orbe gélido golpea a todos los enemigos con 320% de daño de frío y los ralentiza un instante.' },
   ],
   priest: [
     { id: 'blessing', name: 'Bendición de poder', kind: 'cd', cd: 18, area: 'party', buff: 0.4, dur: 8, unlock: 10,
-      text: 'El grupo gana +40% de ATK durante 8 s.' },
+      text: 'Bendice al grupo entero: todos ganan +40% de ATK durante 8 s. Se usa sola en cuanto hay pelea.' },
     { id: 'wrath', name: 'Ira del cielo', kind: 'cd', cd: 150, dmg: 380, type: 'light', area: 'all', unlock: 20,
-      text: 'Rayos del cielo golpean a todos los enemigos (380%).' },
+      text: 'Rayos del cielo caen sobre todos los enemigos y les pegan 380% de daño de luz.' },
   ],
   hunter: [
     { id: 'lluvia_chalas', name: 'Lluvia verde', kind: 'cd', cd: 12, area: 'all', barrage: { dur: 2, every: 0.2, mult: 0.4, slow: 2.5 }, unlock: 1,
-      text: 'Lanza hojas felices ;): una nube de humo que llueve hojitas durante 2 s sobre todos los enemigos, pegan (40% c/u) y los ralentizan.' },
+      text: 'Una nube de humo llueve hojas felices ;) durante 2 s sobre todos los enemigos: cada una pega 40% del ataque y ralentiza.' },
     { id: 'trap', name: 'Apertura 2009', kind: 'cd', cd: 150, area: 'all', form: { dur: 15, every: 0.7, mult: 0.3, finale: 3.0 }, unlock: 20,
-      text: 'Toma la fuerza del campeonato de Julio César: durante 15 s es invulnerable y recorre todo el mapa buscando a los enemigos, uno por uno, y los congela con Humo helado (30% de daño cada golpe). Al terminar, le cae una copa gigante a todos (300%).' },
+      text: 'Toma la fuerza del campeonato: 15 s invulnerable, recorre el mapa congelando enemigos (30% por golpe) y al final cae una copa gigante (300%).' },
   ],
   chef: [
     { id: 'frying_pan', name: 'Sartenazo', kind: 'cd', cd: 9, dmg: 380, type: 'phys', area: 'single', stun: 0.12, unlock: 1,
-      text: 'Un sartenazo: 380% de daño físico y aturde al objetivo un instante.' },
+      text: 'Un sartenazo al enemigo del frente: 380% de daño físico y lo aturde un instante.' },
     { id: 'feast', name: 'Banquete', kind: 'cd', cd: 150, area: 'party', heal: 0.4, buff: 0.25, dur: 7, unlock: 20,
-      text: 'Cura 40% de la vida de todo el grupo y da +25% de ATK durante 7 s.' },
+      text: 'Banquete para todo el grupo: cura 40% de la vida y da +25% de ATK durante 7 s.' },
   ],
   fisher: [
     { id: 'hook', name: 'Anzuelo', kind: 'cd', cd: 9, dmg: 280, type: 'phys', area: 'single', slow: 1.2, unlock: 1,
-      text: 'Lanza el anzuelo: 280% de daño y ralentiza al objetivo un momento.' },
+      text: 'Lanza el anzuelo y engancha a un enemigo: 280% de daño físico y lo ralentiza un momento.' },
     { id: 'net', name: 'Red de pesca', kind: 'cd', cd: 150, dmg: 230, type: 'cold', area: 'all', slow: 1.6, unlock: 20,
-      text: 'Una red cae sobre todos los enemigos: 230% de frío y los ralentiza.' },
+      text: 'Una red cae sobre todos los enemigos: 230% de daño de frío, y además los ralentiza un instante.' },
   ],
   dad: [
     { id: 'upa_pedro', name: 'Upa, Pedro', kind: 'cd', cd: 9, dmg: 130, hits: 2, type: 'phys', area: 'cleave', stun: 0.1, unlock: 1,
-      text: 'Papá lanza a Pedro para arriba y el nene les tira juguetes a los enemigos. Dos golpes de 130% (260% físico en total) en área y aturde un instante.' },
+      text: 'Papá lanza a Pedro por los aires y el nene tira juguetes a los enemigos: dos golpes de 130% en área que aturden un instante.' },
     { id: 'otro_papa', name: 'Llegó el gordo', kind: 'cd', cd: 150, dmg: 300, type: 'phys', area: 'all', summon: 'yoel', dur: 14, unlock: 20,
-      text: 'Aparece el Padre de Valentino con su hijo y pelean juntos 14 s: pega por su cuenta y, entre los dos, reparten los golpes (+25% ATK y -30% de daño recibido). Un cochecito arrolla a todos los enemigos (300%).' },
+      text: 'Un cochecito arrolla a todos (300%) y llega el Padre de Valentino: pelean juntos 14 s con +25% ATK y -30% de daño recibido.' },
   ],
 };
 

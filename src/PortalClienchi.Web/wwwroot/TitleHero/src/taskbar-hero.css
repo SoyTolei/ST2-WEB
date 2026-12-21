@@ -1077,7 +1077,7 @@ html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-intro-card { background: rgba(
 .tbh-campcard { background: radial-gradient(ellipse at 50% 60%, rgba(40, 20, 8, .55), rgba(4, 6, 16, .88) 70%); }
 .tbh-campcard > .tbh-cc-art, .tbh-campcard > .tbh-cc-info { position: relative; z-index: 1; }
 html:not(.tbh-mobile) .tbh-campcard { gap: 0; padding: 3% 6%; }
-html:not(.tbh-mobile) .tbh-cc-art { padding: 18px 26px 10px; background: radial-gradient(ellipse at 50% 85%, rgba(255, 150, 60, .35), transparent 65%); }
+html:not(.tbh-mobile) .tbh-cc-art { padding: 18px 26px 30px; background: radial-gradient(ellipse 54% 38% at 50% 64%, rgba(255, 150, 60, .34), transparent 100%); }   /* el brillo ya no toca el borde de abajo: antes quedaba cortado en una franja amarilla */
 html:not(.tbh-mobile) .tbh-panel.tbh-starter .tbh-cc-img { height: min(66vh, 560px, calc(var(--tbh-panel-max, 9999px) - 80px)); max-width: min(36vw, 400px); }
 html:not(.tbh-mobile) .tbh-cc-info { max-width: 560px; gap: 10px; padding: 18px 22px; border: 14px solid transparent; border-image: url('../assets/ui/panel.png') 36 / 14px stretch; background: #0b1130; background-clip: padding-box; box-shadow: 0 12px 40px rgba(0, 0, 0, .6); }
 html:not(.tbh-mobile) .tbh-cc-name { font-size: 32px; letter-spacing: 1px; }
