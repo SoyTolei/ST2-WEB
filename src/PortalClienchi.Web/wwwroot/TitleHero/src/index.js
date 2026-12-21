@@ -26,10 +26,10 @@ export function mount(container, opts = {}) {
 
   container.classList.add('tbh-root', dock === 'bottom' ? 'tbh-dock' : 'tbh-inline');
 
-  const load = () => {
-    try { const raw = storage.getItem(saveKey); return raw ? Game.fromJSON(raw) : null; } catch { return null; }
-  };
-  let game = load() || new Game(newState());
+  // Desde la temporada 4 NADIE conserva la partida: cada vez que se entra o se reabre la página la experiencia arranca de cero
+  // (sin partida guardada, sin la clave de la fogata, con la historia y la guía de nuevo). Solo queda el nombre del ranking.
+  try { storage.removeItem(saveKey); ['tbh-code-ok4', 'tbh-code-ok', 'tbh-lore-seen', 'tbh-howto-off'].forEach((k) => storage.removeItem(k)); } catch { /* sin almacenamiento */ }
+  let game = new Game(newState());
   game.s.settings.fx = 'high';
   let ui, renderer;
   const sprs = new Sprites(sprites);
@@ -64,7 +64,7 @@ export function mount(container, opts = {}) {
     save();
   };
 
-  const save = () => { try { storage.setItem(saveKey, game.serialize()); } catch { /* sin espacio */ } };
+  const save = () => { /* no se guarda nada: la partida vive solo mientras la página está abierta */ };
 
   setup();
 
