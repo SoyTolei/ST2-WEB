@@ -236,15 +236,15 @@ export class Fx {
   // Pedro: tira de cuadros de 48x48 (n cuadros en fila). (x,y) = el centro de los pies; k = escala
   drawPedro(ctx, x, y, frame, k = 0.8, alpha = 1, flip = false) {
     const im = this.pedroImg; if (!im?.complete || !im.naturalWidth) return false;
-    const n = Math.max(1, Math.round(im.naturalWidth / 48)), f = Math.max(0, Math.min(n - 1, frame | 0)), s = Math.round(48 * k);
+    const n = Math.max(1, Math.round(im.naturalWidth / 24)), f = Math.max(0, Math.min(n - 1, frame | 0)), s = Math.round(24 * k);   // tira de cuadros de 24 px (pixelado como el resto)
     ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false;
     ctx.translate(snap(x), snap(y)); if (flip) ctx.scale(-1, 1);
-    ctx.drawImage(im, f * 48, 0, 48, 48, -s / 2, -s, s, s);
+    ctx.drawImage(im, f * 24, 0, 24, 24, -s / 2, -s, s, s);
     ctx.restore(); return true;
   }
   drawStroller(ctx, x, y, k = 0.7, rot = 0) {   // el dibujo mira a la izquierda: en el mundo espejado hay que darlo vuelta
     const im = this.strollerImg; if (!im?.complete || !im.naturalWidth) return false;
-    const s = Math.round(64 * k);
+    const s = Math.round(32 * k);
     ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(snap(x), snap(y)); ctx.scale(-1, 1); ctx.rotate(rot);
     ctx.drawImage(im, -s / 2, -s * 0.85, s, s);
     ctx.restore(); return true;

@@ -878,7 +878,7 @@ export class Renderer {
         break;
       case 'upa_pedro':
         // papá lanza a Pedro para arriba: el nene flota, les tira juguetes a los enemigos y vuelve a los brazos de papá (el daño ya se aplicó, esto es lo que se ve)
-        (this.pedros ||= []).push({ t0: this.g.time, hero: s.hero, x: s.x, targets: (T || []).map((t) => ({ x: t.x, y: t.y })).slice(0, 4), thrown: 0 });
+        (this.pedros ||= []).push({ t0: this.g.time, hero: s.hero, x: s.x, targets: (T || []).map((t) => ({ x: t.x, y: t.y })).slice(0, 7), thrown: 0 });
         fx.ring(sx, GROUND_Y + 1, { r1: 12, color: '#ffb36a', life: 0.3, width: 2 });
         break;
       case 'lluvia_chalas':   // arranca la Lluvia verde: estalla un remolino de hojas y humo, y luego llueven chalas por todo el frente (barrageHit)
@@ -1883,9 +1883,9 @@ export class Renderer {
       if (t < 0.28 || t > 1.6) continue;
       const up = Math.min(1, (t - 0.28) / 0.25), down = Math.max(0, (t - 1.3) / 0.3);
       const rise = (1 - (1 - up) * (1 - up)) * (1 - down * down), hov = Math.sin(t * 8) * 1.2 * (1 - down);
-      const y = GROUND_Y - 22 - rise * 4 + hov, x = p.x + 3 + rise * 15 - down * 8;
-      const stage = Math.floor((t - 0.5) / 0.22);
-      if (stage >= 0 && stage < 4 && stage >= p.thrown && fx.on) {
+      const y = GROUND_Y - 24 - rise * 6 + hov, x = p.x + 3 + rise * 15 - down * 8;
+      const nT = Math.max(4, Math.min(7, p.targets.length)), stage = Math.floor((t - 0.5) / (0.8 / nT));
+      if (stage >= 0 && stage < nT && stage >= p.thrown && fx.on) {
         p.thrown = stage + 1;
         const tg = p.targets[stage % Math.max(1, p.targets.length)] || { x: mx(p.x) - 60, y: GROUND_Y - 12 };
         fx.projectile({ kind: 'toy', seed: stage + 1, x0: mx(x) + 4, y0: y - 8, x1: tg.x, y1: tg.y, arc: 18, dur: 0.3, onHit: () => {
@@ -1894,12 +1894,12 @@ export class Renderer {
         } });
       }
       const frame = t < 0.5 ? 0 : Math.min(12, Math.floor((t - 0.5) / 0.09));
-      fx.drawPedro(ctx, x, y, frame, 0.4, Math.min(1, (t - 0.28) * 10), false);
+      fx.drawPedro(ctx, x, y, frame, 1.0, Math.min(1, (t - 0.28) * 10), false);
     }
     this.strollers = (this.strollers || []).filter((s) => g.time - s.t0 < 3.2);
     for (const s of this.strollers) {
       const k = Math.min(1, (g.time - s.t0) / 2.8), x = s.x0 + (s.x1 - s.x0) * (0.85 * k + 0.15 * k * k * (3 - 2 * k)), y = GROUND_Y + 2 + Math.sin((g.time - s.t0) * 28) * 1.2;
-      fx.drawStroller(ctx, x, y, 0.72, Math.sin((g.time - s.t0) * 24) * 0.05);
+      fx.drawStroller(ctx, x, y, 1.45, Math.sin((g.time - s.t0) * 24) * 0.05);
       if (fx.on) {
         if (Math.random() < dt * 40) fx.add({ x: mx(x) + 16, y: GROUND_Y - rnd(0, 6), vx: rnd(10, 40), vy: -rnd(4, 18), life: rnd(0.25, 0.5), size: 2, color: '#d9cbb2', drag: 2 });
         for (const t0 of s.targets) if (!s.hit.has(t0) && x > t0.x - 8) {   // al pasar por encima de un enemigo

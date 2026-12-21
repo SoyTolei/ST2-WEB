@@ -6,8 +6,8 @@ export const H = 60;           // alto lógico del juego (franja baja, como una 
 export const TOP = 20;         // cielo extra arriba (13/12: fondos más grandes). Todo el juego se dibuja corrido TOP hacia abajo
 export const VIEW_H = H + TOP; // alto real del lienzo
 // Versión del juego (se ve bajo el título). Subila con cada cambio grande: 3.0 reinicio de temporada · 3.1 escenas de final · 3.2 Padre de Pedro.
-export const GAME_VERSION = '3.42';
-export const ASSET_V = 99;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
+export const GAME_VERSION = '3.43';
+export const ASSET_V = 101;      // sube este número cuando cambies arte, para que el navegador no use copias viejas
 export const FRONT_X = 108;    // línea de frente de los héroes (la pantalla se espeja: ellos van a la derecha)
 export const SPAWN_X = W + 24;    // los enemigos aparecen fuera de la pantalla y entran caminando (lado izquierdo en pantalla)
 export const SCROLL_SPEED = 22;   // velocidad del fondo cuando el grupo marcha (px/s)
@@ -175,8 +175,8 @@ export const SKILLS = {
       text: 'Una red cae sobre todos los enemigos: 230% de daño de frío, y además los ralentiza un instante.' },
   ],
   dad: [
-    { id: 'upa_pedro', name: 'Upa, Pedro', kind: 'cd', cd: 9, dmg: 130, hits: 2, type: 'phys', area: 'cleave', stun: 0.1, unlock: 1,
-      text: 'Papá lanza a Pedro por los aires y el nene tira juguetes a los enemigos: dos golpes de 130% en área que aturden un instante.' },
+    { id: 'upa_pedro', name: 'Upa, Pedro', kind: 'cd', cd: 9, dmg: 100, hits: 2, type: 'phys', area: 'all', stun: 0.1, unlock: 1,
+      text: 'Papá lanza a Pedro por los aires y el nene tira juguetes sobre todos los enemigos: dos golpes de 100% a cada uno que los aturden un instante.' },
     { id: 'otro_papa', name: 'Llegó el gordo', kind: 'cd', cd: 150, dmg: 300, type: 'phys', area: 'all', summon: 'yoel', dur: 14, unlock: 20,
       text: 'Un cochecito arrolla a todos (300%) y llega el Padre de Valentino: pelean juntos 14 s con +25% ATK y -30% de daño recibido.' },
   ],

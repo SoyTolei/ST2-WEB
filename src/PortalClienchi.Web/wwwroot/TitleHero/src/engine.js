@@ -229,6 +229,7 @@ export class Game {
     if (!was.farm && was.s === BOSS_STAGE) {
       const diffDone = was.a === ACTS_PER_DIFF - 1;
       const key = diffDone ? (was.d === 3 ? 'final' : `diff:${was.d}`) : `act:${was.d}-${was.a}`;
+      if (!s.finished) s.gate = { d: l.d, a: l.a, fromD: was.d, fromA: was.a };   // al llegar al acto o dificultad nuevo el juego espera a que el jugador apriete «Continuar»
       const seen = (s.story ||= {});
       if (!seen[key]) { seen[key] = Date.now(); this.emit('story', { key, party: this.s.heroes.filter((h, i) => !this.rt[i]?.dead).map((h) => h.cls) }); }   // en la escena solo aparecen los que quedaron en pie
     }
@@ -380,6 +381,8 @@ export class Game {
     this.emit('dirty');
     return true;
   }
+
+  ackGate() { this.gateWait = false; this.s.gate = null; this.emit('dirty'); }   // el jugador apretó «Continuar»
 
   // Lanza una habilidad. Calcula daño por objetivo y aplica efectos; el render lee el evento 'skill'.
   castSkill(i, sk, primary) {
@@ -625,6 +628,12 @@ export class Game {
     if (!heroes.length) return;
     this.achT = (this.achT || 0) + dt;
     if (this.achT > 2) { this.achT = 0; this.checkAch(); }
+    // Compuerta de acto/dificultad: terminado el viaje por el portal, el juego se frena hasta que el jugador apriete «Continuar»
+    // (antes se pasaba solo todo y no se veía la historia ni el cambio de acto). Con la pestaña oculta tampoco avanza.
+    if (s.gate && this.transit <= 0) {
+      if (!this.gateWait) { this.gateWait = true; this.emit('gate', { ...s.gate }); }
+      return;
+    }
     if (this.freeze > 0) { this.freeze -= dt; return; }     // hit stop: todo se congela un instante
     this.time += dt;
     if (this.buff.t > 0) this.buff.t -= dt;

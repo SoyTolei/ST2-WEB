@@ -54,6 +54,13 @@ export class SkillPreview {
   show(cls, skill, ult, anchor) {
     if (!this.g) this.init();
     if (this.cls !== cls) this.setup(cls);
+    if (this.skill !== skill) {   // otro poder: se limpia todo lo del anterior (nubes, transformación, bebé, cochecito…) para no mezclar efectos
+      const g = this.g, r = this.renderer;
+      g.enemies = []; g.barrages = []; g.forms = {}; g.summons = []; g.freeze = 0;
+      g.rt.forEach((x) => { x.cds = {}; x.cnt = {}; });
+      r.pedros = []; r.strollers = []; r.fx.clear();
+      this.t = 0;
+    }
     this.skill = skill;
     const head = this.el.querySelector('.tbh-skprev-head');
     head.querySelector('b').textContent = skill.name;
@@ -64,9 +71,11 @@ export class SkillPreview {
     // lugar: a la derecha de la tarjeta si entra, si no a la izquierda; a la altura de la habilidad (siempre dentro del contenedor)
     this.el.hidden = false;
     const pr = this.parent.getBoundingClientRect(), ar = anchor.getBoundingClientRect(), info = anchor.closest('.tbh-cc-info')?.getBoundingClientRect() || ar;
+    // lo más grande que entre al costado de la tarjeta (a la derecha o a la izquierda), sin taparla
+    const roomR = pr.right - info.right - 16, roomL = info.left - pr.left - 16, side = roomR >= roomL ? 'r' : 'l';
+    this.el.style.width = Math.max(300, Math.min(780, side === 'r' ? roomR : roomL)) + 'px';
     const w = this.el.offsetWidth, h = this.el.offsetHeight;
-    let left = info.right - pr.left + 10;
-    if (left + w > pr.width - 6) left = info.left - pr.left - w - 10;
+    let left = side === 'r' ? info.right - pr.left + 10 : info.left - pr.left - w - 10;
     left = Math.max(6, Math.min(pr.width - w - 6, left));
     const top = Math.max(6, Math.min(pr.height - h - 6, ar.top - pr.top + ar.height / 2 - h / 2));
     this.el.style.left = left + 'px'; this.el.style.top = top + 'px';

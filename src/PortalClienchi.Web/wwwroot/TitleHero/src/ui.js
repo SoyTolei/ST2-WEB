@@ -10,7 +10,7 @@ import { sfx } from './sfx.js';
 import { BAG_PAGE } from './engine.js';
 import {
   CLASSES, FREE_CLASSES, SLOTS, RARITIES, UPGRADES, upgradeCost, xpToNext, KILLS_PER_STAGE, MAX_LEVEL,
-  DIFFICULTIES, BOSS_STAGE, PETS, RUNES, RUNE_ARMS, RUNE_UNLOCK_LEVEL, ACTS, STAGES_PER_DIFF, TOTAL_STAGES,
+  DIFFICULTIES, ACTS_PER_DIFF, BOSS_STAGE, PETS, RUNES, RUNE_ARMS, RUNE_UNLOCK_LEVEL, ACTS, STAGES_PER_DIFF, TOTAL_STAGES,
   ASSET_V, SECOND_SLOT_STAGE, THIRD_SLOT_STAGE, MODS, EQUIP_KEYS, EQUIP_UNLOCK, slotUnlockLevel, keyType, SKILL_MAX, skillCost, skillMult, DMG_TYPES, stageZone, ENEMY_NAMES, ACHIEVEMENTS, PASSIVES, PASSIVE_MAX, PASSIVE_EVERY, PASSIVE_FREE, CUBE_NAME, FORGE, FORGE_TIERS, FORGE_PITY,
 } from './data.js';
 
@@ -79,7 +79,8 @@ export class UI {
     game.on('secret', () => this.toast('<b>¡Portal oscuro!</b> Tras apagar a la IA Bukowski se abre <b>El Vacío Final</b>, el último acto. Mira la Campaña. <button data-act="toastclose">OK</button>', 15000));
     game.on('boss', (p) => this.bossArrive(p?.kind));
     window.addEventListener('tbh-admin', () => { this.dirty = true; });   // llegó el permiso de admin: se redibuja Ajustes
-    game.on('story', ({ key, party }) => setTimeout(() => this.playStory(key, party), 4800));   // escena de final, después del festejo del jefe
+    game.on('gate', (info) => this.showGate(info));
+    game.on('story', ({ key, party }) => { this.storyPending = (this.storyPending || 0) + 1; setTimeout(() => { this.storyPending--; this.playStory(key, party); }, 4800); });   // escena de final, después del festejo del jefe
     // quienes ya venían jugando: aviso (una vez) de que hay historia nueva
     if (game.s.started && !loreSeen()) setTimeout(() => this.toast('<b>Nuevo:</b> la historia de Bejermancia y la presentación de sus héroes. <button data-act="lore">Verla</button> <button data-act="lorelater">Después</button>', 20000), 2500);
     if (game.s.runesReset) { delete game.s.runesReset; setTimeout(() => this.toast('<b>Runas nuevas:</b> el árbol ahora tiene 4 ramas más fuertes. Te devolvimos todos los puntos para que los repartas de nuevo. <button data-act="toastclose">OK</button>', 15000), 1500); }
@@ -646,6 +647,24 @@ export class UI {
       // «Volver al inicio»: de la hoguera a la pantalla principal (título, demo y ¡Jugar!)
       onExit: () => { this.campfire?.destroy(); this.campfire = null; this.introDone = false; this.panel.innerHTML = ''; this.dirty = true; this.force = true; },
     });
+  }
+  // Compuerta entre actos y dificultades: espera a que termine la escena de la historia y pide apretar «Continuar»
+  showGate(info) {
+    if (this.gateEl) return;
+    if (this.storyOn || this.storyQ?.length || this.storyPending > 0) { setTimeout(() => { if (this.g.gateWait) this.showGate(info); }, 700); return; }
+    const diffDone = info.fromA === ACTS_PER_DIFF - 1;
+    const acts = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+    const title = diffDone ? `¡${DIFFICULTIES[info.fromD]} superado!` : `¡Acto ${acts[info.fromA]} superado!`;
+    const next = diffDone ? `Empieza <b>${DIFFICULTIES[info.d]}</b>: los mismos actos, con enemigos más duros.` : `Sigue el acto <b>${acts[info.a]}: ${esc(ACTS[info.a]?.name || '')}</b>.`;
+    const el = document.createElement('div');
+    el.className = 'tbh-gate';
+    el.innerHTML = `<div class="tbh-gate-box"><b>${title}</b><span>${next}</span><small>Aprovechá para equiparte y mejorar antes de seguir.</small><button type="button" data-gate="go">Continuar ▶</button></div>`;
+    const go = () => { el.remove(); this.gateEl = null; this.g.ackGate(); this.dirty = true; document.removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Enter') go(); };
+    el.addEventListener('click', (e) => { if (e.target.closest('[data-gate]')) go(); });
+    document.addEventListener('keydown', onKey);
+    this.gateEl = el;
+    (this.root.closest('.tbh-root') || this.root).appendChild(el);
   }
   // Escenas de final (act / dificultad / final del juego): el juego queda en pausa mientras pasan; si llegan dos juntas, van en fila
   playStory(key, party) {
